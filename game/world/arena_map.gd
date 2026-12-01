@@ -87,6 +87,24 @@ func center() -> Vector2:
 	return cell_to_world(Vector2i(layout.width / 2, layout.height / 2))
 
 
+## Height in pixels of the wall block drawn on a cell (0 for non-walls).
+func wall_height(cell: Vector2i) -> int:
+	if not layout.is_wall(cell):
+		return 0
+	return ArenaTiles.LOW_WALL_HEIGHT if layout.is_front_edge(cell) else ArenaTiles.WALL_HEIGHT
+
+
+## True if a wall block drawn in front of something Y-sorted at sort_y covers this world point.
+## A wall block covers the column of pixels up to its height above its diamond footprint.
+func is_point_behind_wall(world_point: Vector2, sort_y: float) -> bool:
+	for h in range(ArenaTiles.WALL_HEIGHT, -1, -2):
+		var cell := world_to_cell(world_point + Vector2(0, h))
+		var wall_h := wall_height(cell)
+		if wall_h > 0 and h <= wall_h and cell_to_world(cell).y > sort_y:
+			return true
+	return false
+
+
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for cell in layout.find_cell_path(world_to_cell(from), world_to_cell(to)):

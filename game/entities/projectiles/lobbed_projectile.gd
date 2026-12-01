@@ -1,9 +1,14 @@
 class_name LobbedProjectile
 extends Node2D
-## Arcing projectile (grenades, globs). Ignores walls in flight; shows its landing marker the
-## whole time so the attack is always readable, then explodes on landing.
+## Arcing projectile (grenades, globs). Walls and pillars are cover: if one is in the way, the
+## projectile is cut short and bursts against it. The landing marker always shows the real impact
+## point, so the attack stays readable. Pits don't block.
+
+const WALL_STANDOFF := 4.0
 
 var faction: int = Faction.ENEMY
+## True when the flight was cut short by cover.
+var blocked: bool = false
 var start: Vector2
 var target: Vector2
 var flight_time: float = 0.6
@@ -29,6 +34,27 @@ func setup(p_faction: int, p_start: Vector2, p_target: Vector2, p_flight: float,
 
 func _ready() -> void:
 	add_to_group("lobbed_projectiles")
+	_clip_to_cover()
+
+
+func _clip_to_cover() -> void:
+	var full := target - start
+	if full.length() < 0.01:
+		return
+	var query := PhysicsRayQueryParameters2D.create(start, target, Layers.WORLD)
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var dir := full.normalized()
+	var impact: Vector2 = hit.position - dir * WALL_STANDOFF
+	if (impact - start).dot(dir) < 0.0:
+		impact = start
+	# Keep the same travel speed and arc shape for the shortened flight.
+	var fraction := clampf((impact - start).length() / full.length(), 0.15, 1.0)
+	flight_time *= fraction
+	arc_height *= fraction
+	target = impact
+	blocked = true
 
 
 func progress() -> float:

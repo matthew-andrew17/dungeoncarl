@@ -1,0 +1,254 @@
+class_name FogOfWar
+extends Node2D
+## Player fog of war: drives a VisionGrid from all players' positions and draws it as a soft overlay
+## (one texel per cell, bilinear-filtered in a shader that maps world -> isometric cell space).
+## Unseen cells are black, explored cells are dimmed, and enemies outside current vision are hidden.
+## Wall blocks are shaded with their own cell's fog value, not the cells their tall art overlaps.
+##
+## Admin settings: F4 cycles modes (radius -> line of sight -> off); PageUp/PageDown change the
+## vision radius; "--fog=MODE" and "--vision=PX" set them from the command line.
+
+const DEFAULT_VISION_RADIUS := 280.0
+## Never below the longest enemy attack reach (Spitter ~140 px) so nothing hits you from the dark.
+const MIN_VISION_RADIUS := 160.0
+const MAX_VISION_RADIUS := 640.0
+const VISION_RADIUS_STEP := 40.0
+const UPDATE_INTERVAL := 0.1
+const FADE_SPEED := 5.0
+const ENEMY_FADE_SPEED := 8.0
+const EXPLORED_ALPHA := 0.6
+const UNSEEN_ALPHA := 1.0
+const BOUNDS_MARGIN := 256.0
+## Wall heights are stored in the wall texture as height / WALL_HEIGHT_SCALE.
+const WALL_HEIGHT_SCALE := 64.0
+
+const SHADER_CODE := """
+shader_type canvas_item;
+uniform sampler2D fog_tex : filter_linear, repeat_disable;
+uniform sampler2D wall_tex : filter_nearest, repeat_disable;
+uniform vec2 origin;
+uniform vec2 inv_col0;
+uniform vec2 inv_col1;
+uniform vec2 tex_size;
+uniform float wall_height_scale;
+uniform int max_wall_height;
+uniform vec4 fog_color : source_color;
+uniform float steps = 5.0;
+varying vec2 local_pos;
+
+void vertex() {
+	local_pos = VERTEX;
+}
+
+// Continuous cell coordinates: integers are cell centres, each diamond is a unit square around them.
+vec2 to_cell(vec2 p) {
+	vec2 d = p - origin;
+	return inv_col0 * d.x + inv_col1 * d.y;
+}
+
+bool in_grid(vec2 c) {
+	return c.x >= 0.0 && c.y >= 0.0 && c.x < tex_size.x && c.y < tex_size.y;
+}
+
+// 4x4 ordered (Bayer) dither threshold in world pixels, so the fog edge reads as pixel art.
+float bayer4(vec2 p) {
+	ivec2 i = ivec2(mod(floor(p), 4.0));
+	int idx = i.x + i.y * 4;
+	int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	return (float(m[idx]) + 0.5) / 16.0;
+}
+
+void fragment() {
+	vec2 sample_cell = to_cell(local_pos);
+	// A pixel is part of a wall block if the wall's footprint lies up to its height below it.
+	// Scan from the furthest-down (frontmost) candidate so the wall drawn on top wins.
+	for (int h = max_wall_height; h >= 0; h--) {
+		vec2 c = to_cell(local_pos + vec2(0.0, float(h)));
+		vec2 ci = floor(c + 0.5);
+		if (!in_grid(ci)) {
+			continue;
+		}
+		float wall_h = texture(wall_tex, (ci + 0.5) / tex_size).r * wall_height_scale;
+		if (wall_h > 0.5 && float(h) <= wall_h + 0.5) {
+			sample_cell = ci + clamp(c - ci, -0.35, 0.35);
+			break;
+		}
+	}
+	float a = texture(fog_tex, (sample_cell + 0.5) / tex_size).r;
+	a = clamp(floor(a * steps + bayer4(local_pos)) / steps, 0.0, 1.0);
+	COLOR = vec4(fog_color.rgb, a * fog_color.a);
+}
+"""
+
+var map: ArenaMap
+var grid: VisionGrid
+var vision_radius: float = DEFAULT_VISION_RADIUS
+var _alpha := PackedFloat32Array()
+var _image: Image
+var _texture: ImageTexture
+var _timer := 0.0
+var _dirty := true
+var _bounds := Rect2()
+
+
+func build(p_map: ArenaMap, mode: VisionGrid.Mode = VisionGrid.Mode.RADIUS, radius: float = DEFAULT_VISION_RADIUS) -> void:
+	map = p_map
+	name = "FogOfWar"
+	z_index = 5
+	add_to_group("fog_of_war")
+	vision_radius = clampf(radius, MIN_VISION_RADIUS, MAX_VISION_RADIUS)
+	var layout := map.layout
+	var centers := PackedVector2Array()
+	var opaque := PackedByteArray()
+	var walls := Image.create_empty(layout.width, layout.height, false, Image.FORMAT_L8)
+	for y in layout.height:
+		for x in layout.width:
+			var cell := Vector2i(x, y)
+			centers.append(map.cell_to_world(cell))
+			opaque.append(1 if layout.is_wall(cell) else 0)
+			var h := map.wall_height(cell)
+			walls.set_pixel(x, y, Color(h / WALL_HEIGHT_SCALE, 0, 0))
+	grid = VisionGrid.new(layout.width, layout.height, centers, opaque)
+	grid.mode = mode
+	_alpha.resize(layout.width * layout.height)
+	_alpha.fill(UNSEEN_ALPHA)
+
+	_image = Image.create_empty(layout.width, layout.height, false, Image.FORMAT_L8)
+	_image.fill(Color(UNSEEN_ALPHA, UNSEEN_ALPHA, UNSEEN_ALPHA))
+	_texture = ImageTexture.create_from_image(_image)
+
+	var origin := map.cell_to_world(Vector2i.ZERO)
+	var ax := map.cell_to_world(Vector2i(1, 0)) - origin
+	var ay := map.cell_to_world(Vector2i(0, 1)) - origin
+	var inv := Transform2D(ax, ay, Vector2.ZERO).affine_inverse()
+	var shader := Shader.new()
+	shader.code = SHADER_CODE
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("fog_tex", _texture)
+	mat.set_shader_parameter("wall_tex", ImageTexture.create_from_image(walls))
+	mat.set_shader_parameter("origin", origin)
+	mat.set_shader_parameter("inv_col0", inv.x)
+	mat.set_shader_parameter("inv_col1", inv.y)
+	mat.set_shader_parameter("tex_size", Vector2(layout.width, layout.height))
+	mat.set_shader_parameter("wall_height_scale", WALL_HEIGHT_SCALE)
+	mat.set_shader_parameter("max_wall_height", ArenaTiles.WALL_HEIGHT)
+	mat.set_shader_parameter("fog_color", Color(0.03, 0.02, 0.06, 1.0))
+	material = mat
+
+	_bounds = Rect2(origin, Vector2.ZERO)
+	for corner: Vector2i in [Vector2i(layout.width - 1, 0), Vector2i(0, layout.height - 1), Vector2i(layout.width - 1, layout.height - 1)]:
+		_bounds = _bounds.expand(map.cell_to_world(corner))
+	_bounds = _bounds.grow(BOUNDS_MARGIN)
+	_refresh_grid()
+	_alpha_snap()
+	queue_redraw()
+
+
+func set_mode(mode: VisionGrid.Mode) -> void:
+	grid.mode = mode
+	_refresh_grid()
+
+
+func cycle_mode() -> void:
+	match grid.mode:
+		VisionGrid.Mode.RADIUS:
+			set_mode(VisionGrid.Mode.LINE_OF_SIGHT)
+		VisionGrid.Mode.LINE_OF_SIGHT:
+			set_mode(VisionGrid.Mode.OFF)
+		_:
+			set_mode(VisionGrid.Mode.RADIUS)
+	EventBus.announcer_line.emit("[admin] Fog of war: %s" % VisionGrid.Mode.keys()[grid.mode])
+
+
+func set_vision_radius(radius: float) -> void:
+	vision_radius = clampf(radius, MIN_VISION_RADIUS, MAX_VISION_RADIUS)
+	_refresh_grid()
+	EventBus.announcer_line.emit("[admin] Vision radius: %d px" % int(vision_radius))
+
+
+func is_world_position_visible(world_position: Vector2) -> bool:
+	return grid.is_visible(map.world_to_cell(world_position))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.keycode:
+		KEY_F4:
+			cycle_mode()
+		KEY_PAGEUP:
+			set_vision_radius(vision_radius + VISION_RADIUS_STEP)
+		KEY_PAGEDOWN:
+			set_vision_radius(vision_radius - VISION_RADIUS_STEP)
+
+
+func _process(delta: float) -> void:
+	_timer -= delta
+	if _timer <= 0.0:
+		_timer = UPDATE_INTERVAL
+		_refresh_grid()
+	_fade_cells(delta)
+	_fade_enemies(delta)
+
+
+func _refresh_grid() -> void:
+	var positions := PackedVector2Array()
+	var cells: Array[Vector2i] = []
+	for p in PlayerRegistry.get_players():
+		var node := p as Node2D
+		positions.append(node.global_position)
+		cells.append(map.world_to_cell(node.global_position))
+	if grid.update(positions, cells, vision_radius):
+		_dirty = true
+
+
+func _target_alpha(i: int) -> float:
+	match grid.states[i]:
+		VisionGrid.VISIBLE:
+			return 0.0
+		VisionGrid.EXPLORED:
+			return EXPLORED_ALPHA
+	return UNSEEN_ALPHA
+
+
+func _alpha_snap() -> void:
+	for i in _alpha.size():
+		_alpha[i] = _target_alpha(i)
+	_write_texture()
+
+
+func _fade_cells(delta: float) -> void:
+	if not _dirty:
+		return
+	var still_moving := false
+	var step := FADE_SPEED * delta
+	for i in _alpha.size():
+		var goal := _target_alpha(i)
+		if _alpha[i] != goal:
+			_alpha[i] = move_toward(_alpha[i], goal, step)
+			still_moving = still_moving or _alpha[i] != goal
+	_write_texture()
+	_dirty = still_moving
+
+
+func _write_texture() -> void:
+	var w := grid.width
+	for i in _alpha.size():
+		var a := _alpha[i]
+		_image.set_pixel(i % w, i / w, Color(a, a, a))
+	_texture.update(_image)
+
+
+func _fade_enemies(delta: float) -> void:
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var e := node as EnemyBase
+		if e == null:
+			continue
+		var goal := 1.0 if is_world_position_visible(e.global_position) else 0.0
+		e.fog_visibility = move_toward(e.fog_visibility, goal, ENEMY_FADE_SPEED * delta)
+
+
+func _draw() -> void:
+	draw_rect(_bounds, Color.WHITE)

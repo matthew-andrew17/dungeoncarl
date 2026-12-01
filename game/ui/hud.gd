@@ -5,6 +5,21 @@ extends CanvasLayer
 
 const TOAST_TIME := 3.5
 const MAX_TOASTS := 4
+## [action, keyboard + mouse, gamepad]. Keep in sync with player_input.gd and README "Controls".
+const CONTROLS := [
+	["Move", "WASD / Arrows", "Left stick / D-pad"],
+	["Aim", "Mouse", "Right stick"],
+	["Attack (combo, hold)", "LMB / J", "X / RT"],
+	["Skill: Sponsor Grenade", "RMB / K / Q", "Y / RB"],
+	["Dodge roll", "Space / Shift", "A / LB"],
+	["Respawn when dead", "Attack", "Attack"],
+	["Join as new player", "-", "START"],
+	["Pause / Restart", "Esc / R", "-"],
+	["Debug overlay", "F3", "-"],
+	["Add bot player", "F2", "-"],
+	["Cycle fog mode", "F4", "-"],
+	["Fog radius +/-", "PgUp / PgDn", "-"],
+]
 
 var _root: Control
 var _panels: Dictionary = {}
@@ -12,6 +27,7 @@ var _wave_label: Label
 var _center_label: Label
 var _sub_label: Label
 var _toasts: VBoxContainer
+var _pause_panel: PanelContainer
 var _cleared := false
 
 
@@ -40,6 +56,7 @@ func _ready() -> void:
 	_toasts.offset_bottom = -6
 	_toasts.custom_minimum_size = Vector2(300, 0)
 	_root.add_child(_toasts)
+	_pause_panel = _build_pause_panel()
 
 	PlayerRegistry.player_registered.connect(_add_panel)
 	PlayerRegistry.player_unregistered.connect(_remove_panel)
@@ -73,8 +90,9 @@ func show_toast(title: String, body: String, color: Color) -> void:
 
 
 func _process(_delta: float) -> void:
+	_pause_panel.visible = get_tree().paused
 	if get_tree().paused:
-		_set_center("PAUSED", "Esc: resume   R: restart")
+		_set_center("", "")
 	elif _cleared:
 		_set_center("SEASON RENEWED!", "R: restart the pilot")
 	elif PlayerRegistry.count() > 0 and PlayerRegistry.get_alive_players().is_empty():
@@ -132,6 +150,53 @@ func _layout_panels() -> void:
 		var x := 4.0 if i % 2 == 0 else view.x - PlayerPanel.PANEL_SIZE.x - 4.0
 		var y := 4.0 if i < 2 else view.y - PlayerPanel.PANEL_SIZE.y - 4.0
 		panel.position = Vector2(x, y)
+
+
+func _build_pause_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.04, 0.08, 0.85)
+	style.border_color = Color(1.0, 0.85, 0.3)
+	style.set_border_width_all(1)
+	style.set_content_margin_all(8)
+	panel.add_theme_stylebox_override("panel", style)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	panel.add_child(box)
+	box.add_child(_text("PAUSED", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(_text("Esc: resume   R: restart", 9, Color(0.8, 0.8, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
+
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 1)
+	box.add_child(grid)
+	var header := Color(1.0, 0.85, 0.3)
+	for heading: String in ["CONTROLS", "Keyboard + mouse", "Gamepad"]:
+		grid.add_child(_text(heading, 9, header))
+	for row: Array in CONTROLS:
+		grid.add_child(_text(row[0], 8, Color(0.9, 0.9, 1.0)))
+		grid.add_child(_text(row[1], 8, Color.WHITE))
+		grid.add_child(_text(row[2], 8, Color.WHITE))
+
+	_root.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.visible = false
+	return panel
+
+
+func _text(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = align
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
 
 
 func _make_label(font_size: int, align: HorizontalAlignment) -> Label:

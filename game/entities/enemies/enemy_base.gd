@@ -15,6 +15,8 @@ var always_aggro: bool = false
 var ai: AI = AI.IDLE
 var target: Node2D = null
 var attack_hitbox: Hitbox
+## 0..1, driven by the fog of war; enemies outside the players' vision fade out.
+var fog_visibility: float = 1.0
 
 var _state_time: float = 0.0
 var _attack_cooldown: float = 0.0
@@ -41,6 +43,11 @@ func _ready() -> void:
 	add_child(attack_hitbox)
 	attack_hitbox.setup(Faction.ENEMY, 9.0)
 	attack_hitbox.origin_node = self
+	add_child(OcclusionSilhouette.new().setup(self, Color(1.0, 0.45, 0.35), 16.0, body_radius + 1.0))
+	var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
+	if fog and not fog.is_world_position_visible(global_position):
+		fog_visibility = 0.0
+	modulate.a = fog_visibility
 
 
 func is_telegraphing() -> bool:
@@ -60,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	if ai == AI.DEAD:
 		_state_time += delta
 		var k := clampf(_state_time / DEATH_TIME, 0.0, 1.0)
-		modulate.a = 1.0 - k
+		modulate.a = (1.0 - k) * fog_visibility
 		scale = Vector2(1.0 + k * 0.4, 1.0 - k * 0.6)
 		if k >= 1.0:
 			queue_free()
@@ -68,6 +75,7 @@ func _physics_process(delta: float) -> void:
 
 	_state_time += delta
 	_attack_cooldown -= delta
+	modulate.a = fog_visibility
 	_tick_flash(delta)
 	_acquire_target()
 

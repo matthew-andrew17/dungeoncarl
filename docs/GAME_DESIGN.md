@@ -139,6 +139,22 @@ is shared across classes so hybrid builds work).
 | Magic | Pyromancer, Frost Warden, Necromancer (minions), Hexer (curses/DoTs) |
 | Hybrid / joke-but-real | Influencer (summons fans to fight for you), Janitor (mop + traps + environment kills), Artificer (turrets, crafting), Chaos Knight (random effects) |
 
+### Experience & levels
+- **XP is per run** (roguelike reset). Permanent progress comes from Residuals/Fame and retirement (§8).
+- **Sources:** kills drop XP orbs (the magnet pickup collects them), plus bonus XP for floor clears,
+  bosses, and achievements, so non-combat play (e.g. exploring, show events) is rewarded too.
+- **Curve:** fast early (a level about every minute on floors 1–2), slowing later. Target is about
+  level 25–30 at the season finale. Orgs scale XP so short seasons reach a similar level (Velocorp:
+  higher XP per kill; Gravemark: +XP as listed in §3).
+- **Each level grants** small automatic stat growth (from race/class data; flat before the Casting
+  Call) **plus a level-up offer** (see Skills). Unclassed contestants get generic offers (stat perks,
+  folding-chair upgrades).
+- **Offers are banked, not forced:** a level-up queues a pick instead of pausing the game. Open the
+  picker when it's safe (time slows in single player; no slowdown in co-op), or spend banked picks in
+  a Green Room. This keeps co-op from constantly pausing.
+- **Co-op:** XP from a kill goes to every living player nearby, in full. There's no splitting, so
+  playing together never feels like a penalty.
+
 ### Skills
 - Level-ups offer **3 random choices** (Vampire Survivors-style): new skill, skill upgrade, or passive.
 - Up to **4 active skills + 1 dodge + 1 consumable**. Skills have tags (`Fire`, `AoE`, `Projectile`,
@@ -217,6 +233,33 @@ Handcrafted or heavily scripted **special floors** that can show up at fixed poi
 5. **Populate:** spend the encounter budget on packs/elites from biome tables; add loot, traps, breakables.
 6. **Decorate:** autotiling, props, lighting.
 7. **Validate:** reachability check; regenerate with a new sub-seed if it fails.
+
+### Vision, cover & stealth
+**Cover (in from M0):**
+- Walls and pillars block projectiles, blasts, and melee for everyone. Players and enemies can both hide behind them.
+- A lobbed attack aimed through cover is cut short and bursts against it. Its landing marker always shows the real impact point.
+- Blasts only hit targets with a clear line from the blast centre, so standing behind a pillar shields you from splash.
+- Pits block walking but not shots.
+- Later additions:
+  - **Half cover** (crates, desks): blocks straight shots but not lobs.
+  - **Destructible cover**.
+  - **Cover-aware AI**: Spitters reposition for a clear shot and retreat behind pillars to "reload".
+
+**Fog of war (in from M0):**
+- A per-cell vision grid with explored memory, shared by all players. Unseen areas are black, explored areas are dimmed, and enemies outside current vision are hidden.
+- Default mode is a **vision radius** with no strict line of sight. The radius must always exceed the longest enemy attack reach, so nothing hits you from the dark.
+- A **line-of-sight mode** already exists behind a flag (F4 / `--fog=los`). We'll decide whether to adopt it once procgen rooms exist (M1).
+- The vision radius (default 280 px) is an admin/tuning setting, not a player option yet. Orgs or biomes may change it later (e.g. Gravemark darkness).
+- **Occlusion silhouettes:** an actor hidden behind a tall wall block is drawn as an outline above the wall, and a hidden enemy telegraph shows its danger zone. Nobody can vanish behind scenery.
+
+**Stealth (later):** builds on the same `VisionGrid` primitive, used for *enemy* perception.
+- **Perception:** each enemy has sight range, a vision cone, and line of sight through opaque cells. The current radius aggro is replaced by a per-enemy Perception component.
+- **Awareness:** each enemy moves through Unaware → Suspicious → Alerted → Hunting, with a visible indicator ("?" / "!"). It decays when the player breaks line of sight.
+- **Noise:** actions emit noise events with a radius on the EventBus: attacks, explosions, sprinting, smashing loot boxes, the announcer shouting your name.
+- **Light:** each tile has a light level (torches, darkness biomes, Gravemark's darkness rule). It scales how far enemies can see you and how far you can see.
+- **Payoffs:** a Stealth stat, sneak/rogue classes, ambush and backstab bonuses against Unaware enemies, and pack splitting.
+- **Satire:** the audience hates stealth. Hype drains while you sneak unless a sponsor pays for "tactical content". Bureau of Spectacle runs fine you for "dead air". A backstab finisher earns a huge hype spike ("UNSEEN! UNSPONSORED! UNSTOPPABLE!").
+- **Co-op:** each player is a separate noise and visibility source, and enemies track awareness per player.
 
 ---
 
@@ -360,7 +403,8 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-01 | Full season ≈ 2 h on standard orgs; orgs modulate length (≈1 h fast → ≈2.5 h long) |
 | 2026-12-01 | Satire: no holds barred, Mature rating, with an optional "Broadcast Standards" filter |
 | 2026-12-01 | Engine pinned to Godot 4.7.2 (GL Compatibility renderer); repo stays GPL-3.0, so DCSS lore/data can be adapted with credit |
-
+| 2026-12-01 | M0 playtest: core loop approved. Art is placeholder until M6 as planned. Walls/pillars are cover for projectiles, blasts, and melee (both sides). Fog of war uses a vision radius with explored memory; line of sight is kept as an option for stealth later |
+| 2026-12-01 | XP/levels pulled forward: XP v0 (orbs, curve, stat growth, XP bar) lands in M2 so the floor-to-floor difficulty curve can be tuned early; level-up offers (banked picks) follow in M3 |
 ### Still open
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.
 - Exact tile/sprite resolution. Proposed: 32×16 iso tiles, ~32 px tall characters, 640×360 base resolution.

@@ -31,8 +31,8 @@ What changed after reviewing the first draft, and why:
 |---|---|---|---|
 | M0 | Combat Prototype | Combat feels good; core architecture skeletons exist | 3–5 min arena fight vs. 2 enemy types feels responsive and readable (see M0 plan) |
 | M1 | One Floor | Procedural floor generation | Seeded Sewers floor: rooms, corridors, prefabs, enemies, drops, stairs; same seed gives the same floor |
-| M2 | Run Loop | Floors chain into a run | 5-floor mini-season with strike timer, Green Room shop, death/victory screens, suspend/resume |
-| M3 | Builds | Build variety | Casting Call, 3 races, 3 classes, level-up offers, items with affixes, inventory/equipment, data validators |
+| M2 | Run Loop | Floors chain into a run | 5-floor mini-season with strike timer, **XP and levels (v0)**, Green Room shop, death/victory screens, suspend/resume |
+| M3 | Builds | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
 | M4 | The Show | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
 | M5 | Meta | Long-term goal | Profile save, Residuals, The Lot hub, retirement creates an NPC + 2 facilities, unlock pool |
 | M6 | Vertical Slice | Quality bar | Act 1 (3 floors + boss) with final art for one biome, audio, juice; external playtest |
@@ -45,7 +45,7 @@ What changed after reviewing the first draft, and why:
 
 ## M0 — Combat Prototype (detailed plan)
 
-### Status (2026-12-01): implemented, awaiting human playtest (M0-16)
+### Status (2026-12-01): implemented; first playtest done
 Everything except the human playtest is built and verified:
 - 19 unit tests pass (stats, damage, health, RNG streams, arena layout and pathfinding).
 - A bot (which produces the same intents as a human) clears all 5 waves headless in ~50–90 s of game
@@ -53,6 +53,24 @@ Everything except the human playtest is built and verified:
 - **Difficulty probe:** a bot that dodges telegraphs took ~80 damage over the whole arena; a "lazy" bot
   that ignores them took ~170–250 and sometimes died. That fits the relaxed-difficulty target.
   Humans will be slower than the bot, so the 3–5 min arena target needs checking in the playtest.
+
+**First playtest feedback (M0-16):**
+- The core loop is what we want. ✅
+- **Art needs work.** This is expected: placeholder art until the M6 art lock (see M6). No change to the plan.
+- **Obstacles didn't block projectiles.** Fixed: walls and pillars are now cover for everyone.
+  - Lobs are cut short at the first wall, and their marker shows the real impact point.
+  - Blasts and melee need a clear line from the attacker or blast centre to the target.
+  - Pits still don't block.
+  - The bot only throws grenades when it has a clear shot.
+- **Fog of war wanted.** Added a `VisionGrid` (pure logic, unit tested) plus a `FogOfWar` overlay.
+  - Unseen areas are black, explored areas are dimmed, and the edge is dithered for pixel art.
+  - Enemies outside vision are hidden.
+  - Default is a 280 px vision radius, adjustable as an admin setting (PageUp/PageDown, `--vision=PX`; clamped to 160–640 px so it always exceeds enemy attack reach). A line-of-sight mode exists behind F4 / `--fog=los`, for stealth later (see M1/M4/M8 notes).
+  - Wall blocks are fogged by their own cell, so tall back walls aren't blacked out by the void behind them.
+- **Actors hidden behind tall walls** (follow-up feedback): a player or enemy covered by a wall block now shows a silhouette outline above the wall. A telegraphing enemy's silhouette flashes and shows its danger zone. This is a placeholder for a sprite-outline shader at M6.
+- **Controls on the pause screen** (follow-up feedback): Esc now shows a controls table (keyboard + mouse and gamepad).
+- **When does XP arrive?** (follow-up question): XP/levels v0 moved from M3 to M2, and level-up offers stay in M3 (see M2/M3 notes).
+- 23 unit tests pass. Smoke tests clear in all fog modes, solo and in co-op.
 
 **Deviations from the plan:**
 - **Tests:** a small built-in headless runner (`tests/run_tests.gd`) instead of gdUnit4. There's no
@@ -207,13 +225,23 @@ Estimates are in focused working days. Tasks with no dependency between them can
 - Generator pipeline (design §7) as pure-logic steps plus a scene builder: plan → room graph → prefabs → connect → populate → decorate → validate.
 - One biome (**Sewers**) with 8–12 handcrafted room prefabs, including start, stairs, and one vault.
 - Encounter budget by depth; enemy packs; breakables and traps (1–2 types).
-- Fog of war and a minimap.
+- Fog of war: carry explored memory per floor (in the save), add a minimap built from the same `VisionGrid`, and decide radius vs. line-of-sight vision in procgen rooms.
+- Enemy perception v1: packs aggro only with line of sight or noise (no aggro through walls into other rooms). Add a noise event on the EventBus for attacks/explosions.
+- Cover-aware AI basics: ranged enemies reposition for a clear shot.
 - Debug tools: seed input, regenerate key, a generation visualizer.
 - Tests: the same seed produces an identical layout; 1,000 random seeds all pass the reachability check.
 
 ### M2 — Run Loop
 - Floor transitions, a 5-floor mini-season, strike timer with warnings, and a Green Room shop (consumables only).
-- `OrgDefinition` data with one org (Velocorp) driving multipliers.
+- **XP and levels v0** (design §4 "Experience & levels"). Pulled forward from M3 so player power
+  grows across floors while the difficulty curve is first tuned:
+  - Enemies drop XP orbs (reusing the pickup/magnet system); bonus XP for floor clear and boss.
+  - `LevelCurve` data Resource plus a pure-logic `Experience` component (per player, unit tested).
+  - Each level grants flat stat growth through `StatBlock` modifiers (no choices yet).
+  - HUD XP bar and level number per player panel; a level-up flash and announcer bark.
+  - Co-op rule: every living player nearby gets full XP from a kill.
+  - Tests: the curve is monotonic; a bot reaches the target level band (about level 6–8) by floor 5.
+- `OrgDefinition` data with one org (Velocorp) driving multipliers (including XP).
 - Death screen (with "CANCELLED" satire) and victory screen with run stats.
 - **Run save/resume** at stairs and Green Rooms.
 - One floor boss with 2 phases.
@@ -221,14 +249,15 @@ Estimates are in focused working days. Tasks with no dependency between them can
 ### M3 — Builds
 - Casting Call UI; races/classes as data; 3 of each to start (Human/Hill Dwarf/Goblin × Fighter/Pyromancer/Hunter).
 - Ability = trigger + targeting + effects framework, with 12–15 skills built from it.
-- XP and level-up offers (3 choices).
+- Level-up offers (3 choices) on top of the M2 XP system. Picks are banked: no forced pause; a picker
+  with slow-time in single player, and spending in Green Rooms. Race/class stat growth per level.
 - Items, rarity, affixes, equipment slots, inventory UI, smart-loot weighting.
 - Content **data validators** (missing references, out-of-range values) and a first **balance simulator** (DPS/EHP vs. depth curves).
 
 ### M4 — The Show
 - Hype meter with decay to a floor, ~30 achievements, announcer bark system (event + cooldown + spice tag).
 - Loot boxes (5 tiers) with opening animation.
-- A second org (Gravemark: darkness rule script).
+- A second org (Gravemark: darkness rule script, using per-tile light levels that shrink vision radius for players and enemies).
 - 2 patrons with likes/dislikes and favor powers.
 
 ### M5 — Meta
@@ -252,6 +281,13 @@ Estimates are in focused working days. Tasks with no dependency between them can
 - Acts 2–4 biomes, special floors (Cooking Show, Dating Show, Game Show), side branches.
 - Full launch roster: 8 races, 10 classes, ~8 patrons, all 6 orgs, Celebrity uniques, sets.
 - Balance simulator tuned against target curves; difficulty "Network Mandates".
+- **Stealth** (design §7 "Vision, cover & stealth"):
+  - an awareness meter and vision cones
+  - a Stealth stat and sneak/rogue classes
+  - backstab/ambush bonuses
+  - "the audience hates stealth" hype rules
+  - half and destructible cover
+  - Can move earlier if a stealth class lands in M3.
 
 ### M9 — Online Co-op
 - Host-authoritative model using Godot high-level multiplayer (ENet; Steam networking later).

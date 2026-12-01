@@ -1,0 +1,57 @@
+extends TestCase
+
+
+## Builds a grid with unit-spaced cell centres from ASCII rows ('#' opaque).
+func _make_grid(rows: Array) -> VisionGrid:
+	var h := rows.size()
+	var w: int = rows[0].length()
+	var centers := PackedVector2Array()
+	var opaque := PackedByteArray()
+	for y in h:
+		for x in w:
+			centers.append(Vector2(x, y))
+			opaque.append(1 if rows[y][x] == "#" else 0)
+	return VisionGrid.new(w, h, centers, opaque)
+
+
+func _see_from(grid: VisionGrid, cell: Vector2i, radius: float) -> bool:
+	var cells: Array[Vector2i] = [cell]
+	return grid.update(PackedVector2Array([Vector2(cell)]), cells, radius)
+
+
+func test_radius_mode_reveals_within_radius_and_remembers_explored() -> void:
+	var grid := _make_grid([".......", ".......", "......."])
+	assert_true(_see_from(grid, Vector2i(0, 1), 1.5), "first update changes state")
+	assert_true(grid.is_visible(Vector2i(1, 1)))
+	assert_false(grid.is_explored(Vector2i(5, 1)))
+	_see_from(grid, Vector2i(6, 1), 1.5)
+	assert_false(grid.is_visible(Vector2i(1, 1)), "out of range is no longer visible")
+	assert_true(grid.is_explored(Vector2i(1, 1)), "but stays explored")
+	assert_true(grid.is_visible(Vector2i(5, 1)))
+	assert_false(_see_from(grid, Vector2i(6, 1), 1.5), "no change when nothing moved")
+
+
+func test_radius_mode_ignores_walls() -> void:
+	var grid := _make_grid(["..#.."])
+	_see_from(grid, Vector2i(0, 0), 10.0)
+	assert_true(grid.is_visible(Vector2i(4, 0)))
+
+
+func test_line_of_sight_mode_hides_cells_behind_walls() -> void:
+	var grid := _make_grid([
+		".....",
+		"..#..",
+		".....",
+	])
+	grid.mode = VisionGrid.Mode.LINE_OF_SIGHT
+	_see_from(grid, Vector2i(0, 1), 10.0)
+	assert_true(grid.is_visible(Vector2i(2, 1)), "the wall itself is visible")
+	assert_false(grid.is_visible(Vector2i(4, 1)), "cell directly behind the wall is hidden")
+	assert_true(grid.is_visible(Vector2i(4, 0)), "cells around the wall stay visible")
+
+
+func test_off_mode_sees_everything() -> void:
+	var grid := _make_grid(["..#.."])
+	grid.mode = VisionGrid.Mode.OFF
+	assert_true(grid.is_visible(Vector2i(4, 0)))
+	assert_true(grid.is_explored(Vector2i(4, 0)))

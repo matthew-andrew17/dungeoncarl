@@ -9,6 +9,9 @@ var spec: DamageSpec
 var active: bool = false
 ## Knockback pushes away from this node (e.g. the attacker); defaults to the hitbox center.
 var origin_node: Node2D = null
+## Physics layers that act as cover: a target is only hit if the line from the knockback origin to
+## the target's feet is clear. 0 disables the check.
+var occluder_mask: int = Layers.WORLD
 var _circle: CircleShape2D
 var _already_hit: Dictionary = {}
 var _debug_drawn := false
@@ -60,10 +63,22 @@ func _physics_process(_delta: float) -> void:
 		var id := hurtbox.get_instance_id()
 		if _already_hit.has(id):
 			continue
+		# Not marked as hit while covered: stepping out of cover during the active window still counts.
+		if _is_covered(hurtbox):
+			continue
 		_already_hit[id] = true
 		var result := Combat.apply_hit(self, hurtbox)
 		if result != null:
 			hit_landed.emit(hurtbox, result)
+
+
+func _is_covered(hurtbox: Hurtbox) -> bool:
+	if occluder_mask == 0:
+		return false
+	var target := hurtbox.get_parent() as Node2D
+	var target_pos := target.global_position if target else hurtbox.global_position
+	var query := PhysicsRayQueryParameters2D.create(knockback_origin(), target_pos, occluder_mask)
+	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _draw() -> void:

@@ -85,6 +85,7 @@ func _ready() -> void:
 	add_child(melee_hitbox)
 	melee_hitbox.setup(Faction.PLAYER, 15.0)
 	melee_hitbox.origin_node = self
+	add_child(OcclusionSilhouette.new().setup(self, color, 23.0, 6.0))
 
 	PlayerRegistry.register(self)
 	EventBus.player_spawned.emit(self)

@@ -7,6 +7,8 @@ extends Node2D
 ##   --players=N       spawn N bot players (co-op spike)
 ##   --lazy-bot        bots ignore telegraphs (difficulty probe)
 ##   --debug           start with the F3 debug overlay and hitboxes on
+##   --fog=MODE        fog of war: radius (default), los (line of sight), off. F4 cycles in game.
+##   --vision=PX       fog vision radius in pixels (default 280). PageUp/PageDown adjust in game.
 ##   --smoke-test      bot(s) play; exit 0 if the arena is cleared in time, 1 otherwise
 ##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit
 
@@ -68,6 +70,9 @@ func _ready() -> void:
 	else:
 		spawn_player(PlayerInput.Source.ANY)
 
+	var fog := FogOfWar.new()
+	add_child(fog)
+	fog.build(map, _fog_mode(), float(_options.get("vision", FogOfWar.DEFAULT_VISION_RADIUS)))
 	camera = GameCamera.new()
 	add_child(camera)
 	camera.snap_to_players()
@@ -154,6 +159,15 @@ func _on_arena_cleared() -> void:
 func _finish(code: int, reason: String) -> void:
 	print("[smoke] result=%s time=%.1fs kills=%d deaths=%d damage_taken=%d players=%d" % [reason, _elapsed, _kills, _deaths, _damage_taken, PlayerRegistry.count()])
 	get_tree().quit(code)
+
+
+func _fog_mode() -> VisionGrid.Mode:
+	match String(_options.get("fog", "radius")):
+		"off":
+			return VisionGrid.Mode.OFF
+		"los":
+			return VisionGrid.Mode.LINE_OF_SIGHT
+	return VisionGrid.Mode.RADIUS
 
 
 func _parse_args() -> void:

@@ -46,9 +46,15 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 		out.attack = true
 		return
 	if player.skill_cooldown <= 0.0 and to_enemy.length() <= PlayerCharacter.GRENADE_MAX_RANGE \
-			and (enemy is Spitter or _count_enemies_near(enemy.global_position, 40.0) >= 3):
+			and (enemy is Spitter or _count_enemies_near(enemy.global_position, 40.0) >= 3) \
+			and _has_clear_shot(player, enemy.global_position):
 		out.skill = true
 	out.move = _move_toward(player, enemy.global_position, delta)
+
+
+func _has_clear_shot(player: PlayerCharacter, goal: Vector2) -> bool:
+	var map := player.get_tree().get_first_node_in_group("arena_map") as ArenaMap
+	return map == null or map.has_line_of_sight(player.global_position, goal, 0.0, Layers.WORLD)
 
 
 func _move_toward(player: PlayerCharacter, goal: Vector2, delta: float) -> Vector2:

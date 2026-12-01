@@ -32,5 +32,8 @@ func _process(_delta: float) -> void:
 			lines.append("P%d %s hp %d/%d pos (%d,%d) src %s" % [pc.player_index + 1,
 				PlayerCharacter.State.keys()[pc.state], pc.health.current, pc.health.max_health,
 				pc.global_position.x, pc.global_position.y, PlayerInput.Source.keys()[pc.input.source]])
+	var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
+	if fog:
+		lines.append("fog %s   vision %d px   (F4 mode, PgUp/PgDn radius)" % [VisionGrid.Mode.keys()[fog.grid.mode], int(fog.vision_radius)])
 	lines.append("F3 overlay   F2 add bot player   gamepad START joins   Esc pause   R restart")
 	_label.text = "\n".join(lines)
