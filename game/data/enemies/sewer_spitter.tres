@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sewer_spitter"
+display_name = "Sewer Spitter"
+color = Color(0.62, 0.4, 0.75, 1)
+body_radius = 6.0
+max_health = 22.0
+move_speed = 55.0
+armor = 0.0
+damage = 12.0
+knockback = 90.0
+aggro_radius = 170.0
+attack_range = 170.0
+telegraph_time = 0.4
+attack_time = 0.05
+recover_time = 0.5
+attack_cooldown = 1.8
+gold_min = 2
+gold_max = 3
+health_orb_chance = 0.18

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      - name: Import project
+        working-directory: game
+        run: ~/godot/godot --headless --import
+
+      - name: Unit tests
+        working-directory: game
+        run: ~/godot/godot --headless -s res://tests/run_tests.gd
+
+      - name: Smoke test (bot clears the arena, single player)
+        working-directory: game
+        run: ~/godot/godot --headless --fixed-fps 60 --disable-vsync -- --smoke-test --seed=42
+
+      - name: Smoke test (co-op, 2 bots)
+        working-directory: game
+        run: ~/godot/godot --headless --fixed-fps 60 --disable-vsync -- --smoke-test --seed=7 --players=2

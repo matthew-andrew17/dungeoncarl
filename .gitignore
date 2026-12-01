@@ -1,0 +1,10 @@
+# Godot
+game/.godot/
+game/**/*.translation
+export_presets.cfg
+builds/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp

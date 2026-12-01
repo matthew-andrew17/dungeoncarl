@@ -1,0 +1,146 @@
+class_name Hud
+extends CanvasLayer
+## Player panels, wave banner, announcer/achievement toasts, death/victory text, pause.
+## Pause/restart live here because UI owns menu input (and it must run while paused).
+
+const TOAST_TIME := 3.5
+const MAX_TOASTS := 4
+
+var _root: Control
+var _panels: Dictionary = {}
+var _wave_label: Label
+var _center_label: Label
+var _sub_label: Label
+var _toasts: VBoxContainer
+var _cleared := false
+
+
+func _ready() -> void:
+	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	_wave_label = _make_label(12, HORIZONTAL_ALIGNMENT_CENTER)
+	_wave_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_wave_label.offset_top = 4
+	_center_label = _make_label(28, HORIZONTAL_ALIGNMENT_CENTER)
+	_center_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_sub_label = _make_label(10, HORIZONTAL_ALIGNMENT_CENTER)
+	_sub_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_sub_label.offset_top = 22
+
+	_toasts = VBoxContainer.new()
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_toasts.offset_left = 6
+	_toasts.offset_bottom = -6
+	_toasts.custom_minimum_size = Vector2(300, 0)
+	_root.add_child(_toasts)
+
+	PlayerRegistry.player_registered.connect(_add_panel)
+	PlayerRegistry.player_unregistered.connect(_remove_panel)
+	for p in PlayerRegistry.get_players():
+		_add_panel(p)
+	EventBus.wave_started.connect(func(i: int, total: int) -> void: _wave_label.text = "WAVE %d/%d" % [i, total])
+	EventBus.wave_cleared.connect(func(i: int, total: int) -> void:
+		if i < total:
+			_wave_label.text = "WAVE %d/%d CLEARED" % [i, total])
+	EventBus.arena_cleared.connect(_on_arena_cleared)
+	EventBus.achievement_unlocked.connect(func(title: String, desc: String) -> void:
+		show_toast("ACHIEVEMENT: %s" % title, desc, Color(1.0, 0.85, 0.3)))
+	EventBus.announcer_line.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0)))
+
+
+func show_toast(title: String, body: String, color: Color) -> void:
+	var label := Label.new()
+	label.text = ("%s\n%s" % [title, body]) if title != "" else "\"%s\"" % body
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 3)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.add_child(label)
+	while _toasts.get_child_count() > MAX_TOASTS:
+		_toasts.get_child(0).free()
+	var tween := label.create_tween()
+	tween.tween_interval(TOAST_TIME)
+	tween.tween_property(label, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(label.queue_free)
+
+
+func _process(_delta: float) -> void:
+	if get_tree().paused:
+		_set_center("PAUSED", "Esc: resume   R: restart")
+	elif _cleared:
+		_set_center("SEASON RENEWED!", "R: restart the pilot")
+	elif PlayerRegistry.count() > 0 and PlayerRegistry.get_alive_players().is_empty():
+		_set_center("CANCELLED", "Press Attack to respawn")
+	else:
+		_set_center("", "")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.keycode:
+		KEY_ESCAPE:
+			get_tree().paused = not get_tree().paused
+		KEY_R:
+			get_tree().paused = false
+			GameFeel.reset()
+			get_tree().reload_current_scene()
+
+
+func _on_arena_cleared() -> void:
+	_cleared = true
+	_wave_label.text = "ALL WAVES CLEARED"
+
+
+func _set_center(title: String, sub: String) -> void:
+	_center_label.text = title
+	_sub_label.text = sub
+
+
+func _add_panel(player: Node2D) -> void:
+	var pc := player as PlayerCharacter
+	if pc == null or _panels.has(pc):
+		return
+	var panel := PlayerPanel.new()
+	panel.player = pc
+	_root.add_child(panel)
+	_panels[pc] = panel
+	_layout_panels()
+
+
+func _remove_panel(player: Node2D) -> void:
+	if _panels.has(player):
+		(_panels[player] as Node).queue_free()
+		_panels.erase(player)
+		_layout_panels()
+
+
+func _layout_panels() -> void:
+	var view := Vector2(640, 360)
+	for pc: PlayerCharacter in _panels:
+		var panel: PlayerPanel = _panels[pc]
+		var i := pc.player_index
+		var x := 4.0 if i % 2 == 0 else view.x - PlayerPanel.PANEL_SIZE.x - 4.0
+		var y := 4.0 if i < 2 else view.y - PlayerPanel.PANEL_SIZE.y - 4.0
+		panel.position = Vector2(x, y)
+
+
+func _make_label(font_size: int, align: HorizontalAlignment) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = align
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 4)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_root.add_child(label)
+	return label

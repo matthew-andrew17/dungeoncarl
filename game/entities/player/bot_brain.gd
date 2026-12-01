@@ -1,0 +1,104 @@
+class_name BotBrain
+extends RefCounted
+## Simple AI that produces the same intents a human would. Used for automated smoke tests,
+## the co-op spike, and later as a balance-simulation driver.
+
+const ATTACK_RANGE := 24.0
+const DANGER_MARGIN := 10.0
+const REPATH_INTERVAL := 0.3
+
+var _path := PackedVector2Array()
+var _path_index := 0
+var _repath := 0.0
+var _respawn_toggle := false
+## When false the bot ignores telegraphs (used to probe how punishing enemies are).
+var avoids_danger := true
+
+
+func think(me: Node2D, delta: float, out: Dictionary) -> void:
+	var player := me as PlayerCharacter
+	if player == null:
+		return
+	if not player.is_alive():
+		_respawn_toggle = not _respawn_toggle
+		out.attack = _respawn_toggle
+		return
+
+	var danger := _find_danger(player) if avoids_danger else {}
+	if not danger.is_empty():
+		var away: Vector2 = (player.global_position - danger.position)
+		if away.length_squared() < 0.01:
+			away = Vector2.RIGHT.rotated(randf() * TAU)
+		out.move = away.normalized()
+		out.dodge = danger.urgent and player.can_dodge()
+		return
+
+	var enemy := _nearest_enemy(player)
+	if enemy == null:
+		var home := player.spawn_position - player.global_position
+		out.move = home.normalized() if home.length() > 24.0 else Vector2.ZERO
+		return
+
+	var to_enemy := enemy.global_position - player.global_position
+	out.aim = to_enemy
+	out.aim_distance = to_enemy.length()
+	if to_enemy.length() <= ATTACK_RANGE:
+		out.attack = true
+		return
+	if player.skill_cooldown <= 0.0 and to_enemy.length() <= PlayerCharacter.GRENADE_MAX_RANGE \
+			and (enemy is Spitter or _count_enemies_near(enemy.global_position, 40.0) >= 3):
+		out.skill = true
+	out.move = _move_toward(player, enemy.global_position, delta)
+
+
+func _move_toward(player: PlayerCharacter, goal: Vector2, delta: float) -> Vector2:
+	var map := player.get_tree().get_first_node_in_group("arena_map") as ArenaMap
+	if map == null or map.has_line_of_sight(player.global_position, goal, player.body_radius):
+		return (goal - player.global_position).normalized()
+	_repath -= delta
+	if _repath <= 0.0 or _path_index >= _path.size():
+		_path = map.find_path(player.global_position, goal)
+		_path_index = 1
+		_repath = REPATH_INTERVAL
+	while _path_index < _path.size() and player.global_position.distance_to(_path[_path_index]) < 6.0:
+		_path_index += 1
+	var next := _path[_path_index] if _path_index < _path.size() else goal
+	return (next - player.global_position).normalized()
+
+
+func _nearest_enemy(player: PlayerCharacter) -> EnemyBase:
+	var best: EnemyBase = null
+	var best_d := INF
+	for node in player.get_tree().get_nodes_in_group("enemies"):
+		var e := node as EnemyBase
+		if e == null or not e.is_alive():
+			continue
+		var d := player.global_position.distance_squared_to(e.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+func _count_enemies_near(pos: Vector2, radius: float) -> int:
+	var n := 0
+	for node in Engine.get_main_loop().get_nodes_in_group("enemies"):
+		if (node as Node2D).global_position.distance_to(pos) <= radius:
+			n += 1
+	return n
+
+
+## Returns {position, urgent} for the most pressing threat, or {} if safe.
+func _find_danger(player: PlayerCharacter) -> Dictionary:
+	var tree := player.get_tree()
+	for node in tree.get_nodes_in_group("enemies"):
+		var e := node as EnemyBase
+		if e and e.is_telegraphing():
+			var zone := e.danger_zone()
+			if not zone.is_empty() and player.global_position.distance_to(zone.position) <= float(zone.radius) + DANGER_MARGIN:
+				return {"position": e.global_position, "urgent": e.telegraph_progress() > 0.55}
+	for node in tree.get_nodes_in_group("lobbed_projectiles"):
+		var p := node as LobbedProjectile
+		if p and p.faction == Faction.ENEMY and player.global_position.distance_to(p.target) <= p.radius + DANGER_MARGIN:
+			return {"position": p.target, "urgent": p.progress() > 0.6}
+	return {}

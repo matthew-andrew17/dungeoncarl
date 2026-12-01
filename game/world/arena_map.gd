@@ -1,0 +1,141 @@
+class_name ArenaMap
+extends Node2D
+## Builds the isometric arena from an ArenaLayout: floor TileMapLayer (below everything),
+## Y-sorted wall TileMapLayer (sorted with actors), collision bodies, and A* pathfinding.
+
+const LAYOUT := [
+	"########################",
+	"#......................#",
+	"#......................#",
+	"#...OO..........OO.....#",
+	"#...OO..........OO.....#",
+	"#......................#",
+	"#.........~~~..........#",
+	"#........~~~~~.........#",
+	"#........~~~~~.........#",
+	"#.........~~~..........#",
+	"#......................#",
+	"#..###..........###....#",
+	"#......................#",
+	"#...........P..........#",
+	"#......................#",
+	"#.....O..........O.....#",
+	"#......................#",
+	"#...####.......####....#",
+	"#......................#",
+	"#..OO..............OO..#",
+	"#..OO..............OO..#",
+	"#......................#",
+	"#......................#",
+	"########################",
+]
+
+var layout: ArenaLayout
+var floor_layer: TileMapLayer
+var wall_layer: TileMapLayer
+
+
+func build(y_sort_root: Node2D, rows: Array = LAYOUT) -> void:
+	add_to_group("arena_map")
+	layout = ArenaLayout.new(PackedStringArray(rows))
+	var tileset := ArenaTiles.create_tileset()
+
+	floor_layer = TileMapLayer.new()
+	floor_layer.name = "Floor"
+	floor_layer.tile_set = tileset
+	add_child(floor_layer)
+
+	wall_layer = TileMapLayer.new()
+	wall_layer.name = "Walls"
+	wall_layer.tile_set = tileset
+	wall_layer.y_sort_enabled = true
+	y_sort_root.add_child(wall_layer)
+
+	var wall_body := _make_body("WallCollision", Layers.WORLD)
+	var pit_body := _make_body("PitCollision", Layers.PITS)
+
+	for y in layout.height:
+		for x in layout.width:
+			var cell := Vector2i(x, y)
+			if layout.cell_char(cell) == ArenaLayout.VOID:
+				continue
+			if layout.is_pit(cell):
+				floor_layer.set_cell(cell, ArenaTiles.PIT, Vector2i.ZERO)
+				_add_diamond(pit_body, cell)
+				continue
+			floor_layer.set_cell(cell, ArenaTiles.floor_source(cell), Vector2i.ZERO)
+			if layout.is_wall(cell):
+				var source := ArenaTiles.LOW_WALL if layout.is_front_edge(cell) else ArenaTiles.WALL
+				wall_layer.set_cell(cell, source, Vector2i.ZERO)
+				_add_diamond(wall_body, cell)
+
+
+func cell_to_world(cell: Vector2i) -> Vector2:
+	return to_global(floor_layer.map_to_local(cell))
+
+
+func world_to_cell(world_position: Vector2) -> Vector2i:
+	return floor_layer.local_to_map(to_local(world_position))
+
+
+func spawn_position(index: int) -> Vector2:
+	var offsets := [Vector2.ZERO, Vector2(16, 0), Vector2(-16, 0), Vector2(0, 12)]
+	return cell_to_world(layout.spawn_cells[0]) + offsets[index % offsets.size()]
+
+
+func center() -> Vector2:
+	return cell_to_world(Vector2i(layout.width / 2, layout.height / 2))
+
+
+func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for cell in layout.find_cell_path(world_to_cell(from), world_to_cell(to)):
+		points.append(cell_to_world(cell))
+	return points
+
+
+## Ray-based line of sight. With a radius, casts two parallel rays (a cheap "fat" ray).
+func has_line_of_sight(from: Vector2, to: Vector2, radius: float = 0.0, mask: int = Layers.WORLD | Layers.PITS) -> bool:
+	var space := get_world_2d().direct_space_state
+	var offsets: Array[Vector2] = [Vector2.ZERO]
+	if radius > 0.0:
+		var side := (to - from).orthogonal().normalized() * radius
+		offsets = [side, -side]
+	for offset in offsets:
+		var query := PhysicsRayQueryParameters2D.create(from + offset, to + offset, mask)
+		if not space.intersect_ray(query).is_empty():
+			return false
+	return true
+
+
+func random_walkable_position(rng: RandomNumberGenerator, avoid: Array[Vector2], min_distance: float) -> Vector2:
+	var cells := layout.walkable_cells()
+	var candidate := cell_to_world(cells[rng.randi() % cells.size()])
+	for attempt in 60:
+		candidate = cell_to_world(cells[rng.randi() % cells.size()])
+		var ok := true
+		for p in avoid:
+			if candidate.distance_to(p) < min_distance:
+				ok = false
+				break
+		if ok:
+			return candidate
+	return candidate
+
+
+func _make_body(body_name: String, layer: int) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.name = body_name
+	body.collision_layer = layer
+	body.collision_mask = 0
+	add_child(body)
+	return body
+
+
+func _add_diamond(body: StaticBody2D, cell: Vector2i) -> void:
+	var c := floor_layer.map_to_local(cell)
+	var hx := ArenaTiles.TILE_SIZE.x * 0.5
+	var hy := ArenaTiles.TILE_SIZE.y * 0.5
+	var poly := CollisionPolygon2D.new()
+	poly.polygon = PackedVector2Array([c + Vector2(0, -hy), c + Vector2(hx, 0), c + Vector2(0, hy), c + Vector2(-hx, 0)])
+	body.add_child(poly)

@@ -1,0 +1,62 @@
+class_name LobbedProjectile
+extends Node2D
+## Arcing projectile (grenades, globs). Ignores walls in flight; shows its landing marker the
+## whole time so the attack is always readable, then explodes on landing.
+
+var faction: int = Faction.ENEMY
+var start: Vector2
+var target: Vector2
+var flight_time: float = 0.6
+var arc_height: float = 28.0
+var radius: float = 20.0
+var spec: DamageSpec
+var color: Color = Color.GREEN
+var _t: float = 0.0
+
+
+func setup(p_faction: int, p_start: Vector2, p_target: Vector2, p_flight: float, p_radius: float,
+		p_spec: DamageSpec, p_color: Color) -> LobbedProjectile:
+	faction = p_faction
+	start = p_start
+	target = p_target
+	flight_time = p_flight
+	radius = p_radius
+	spec = p_spec
+	color = p_color
+	position = p_start
+	return self
+
+
+func _ready() -> void:
+	add_to_group("lobbed_projectiles")
+
+
+func progress() -> float:
+	return _t
+
+
+func _physics_process(delta: float) -> void:
+	_t += delta / flight_time
+	if _t >= 1.0:
+		_explode()
+		return
+	position = start.lerp(target, _t)
+	queue_redraw()
+
+
+func _explode() -> void:
+	get_parent().add_child(Explosion.new().setup(faction, target, radius, spec, color))
+	queue_free()
+
+
+func _draw() -> void:
+	var marker := target - position
+	draw_circle(marker, radius, Color(color, 0.1 + 0.2 * _t))
+	draw_circle(marker, radius * _t, Color(color, 0.25))
+	draw_arc(marker, radius, 0.0, TAU, 28, Color(color, 0.9), 1.0)
+	var height := 4.0 * arc_height * _t * (1.0 - _t)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+	draw_circle(Vector2.ZERO, 3.0, Color(0, 0, 0, 0.35))
+	draw_set_transform(Vector2.ZERO)
+	draw_circle(Vector2(0, -height - 4.0), 3.0, color)
+	draw_circle(Vector2(-1, -height - 5.0), 1.0, Color(1, 1, 1, 0.8))

@@ -1,0 +1,121 @@
+class_name ArenaLayout
+extends RefCounted
+## Pure-logic grid layout parsed from ASCII rows (unit tested; no scene access).
+## Legend: '#' wall, 'O' pillar, '~' pit, '.' floor, 'P' player spawn, ' ' void.
+
+const WALL := "#"
+const PILLAR := "O"
+const PIT := "~"
+const FLOOR := "."
+const SPAWN := "P"
+const VOID := " "
+
+var rows: PackedStringArray
+var width: int = 0
+var height: int = 0
+var spawn_cells: Array[Vector2i] = []
+var astar := AStarGrid2D.new()
+var _walkable: Array[Vector2i] = []
+
+
+func _init(p_rows: PackedStringArray) -> void:
+	rows = p_rows
+	height = rows.size()
+	for row in rows:
+		width = maxi(width, row.length())
+	astar.region = Rect2i(0, 0, width, height)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.update()
+	for y in height:
+		for x in width:
+			var cell := Vector2i(x, y)
+			var ch := cell_char(cell)
+			if ch == SPAWN:
+				spawn_cells.append(cell)
+			if is_walkable(cell):
+				_walkable.append(cell)
+			else:
+				astar.set_point_solid(cell, true)
+
+
+func cell_char(cell: Vector2i) -> String:
+	if cell.y < 0 or cell.y >= height or cell.x < 0 or cell.x >= rows[cell.y].length():
+		return VOID
+	return rows[cell.y][cell.x]
+
+
+func in_bounds(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < width and cell.y < height
+
+
+func is_walkable(cell: Vector2i) -> bool:
+	var ch := cell_char(cell)
+	return ch == FLOOR or ch == SPAWN
+
+
+func is_wall(cell: Vector2i) -> bool:
+	var ch := cell_char(cell)
+	return ch == WALL or ch == PILLAR
+
+
+func is_pit(cell: Vector2i) -> bool:
+	return cell_char(cell) == PIT
+
+
+## Walls on the camera-facing edges are drawn low so they don't hide the action.
+func is_front_edge(cell: Vector2i) -> bool:
+	return cell.x == width - 1 or cell.y == height - 1
+
+
+func walkable_cells() -> Array[Vector2i]:
+	return _walkable
+
+
+func nearest_walkable(cell: Vector2i, max_radius: int = 4) -> Vector2i:
+	if is_walkable(cell):
+		return cell
+	for r in range(1, max_radius + 1):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var c := cell + Vector2i(dx, dy)
+				if is_walkable(c):
+					return c
+	return cell
+
+
+func find_cell_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var start := nearest_walkable(from)
+	var goal := nearest_walkable(to)
+	if not is_walkable(start) or not is_walkable(goal):
+		return []
+	return astar.get_id_path(start, goal, true)
+
+
+## Cells reachable from a start cell using edge-adjacent steps (flood fill).
+func reachable_from(start: Vector2i) -> Dictionary:
+	var seen := {start: true}
+	var frontier: Array[Vector2i] = [start]
+	while not frontier.is_empty():
+		var c: Vector2i = frontier.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + d
+			if is_walkable(n) and not seen.has(n):
+				seen[n] = true
+				frontier.append(n)
+	return seen
+
+
+## Returns a list of problems; empty means the layout is valid.
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	for i in rows.size():
+		if rows[i].length() != width:
+			errors.append("Row %d has length %d, expected %d" % [i, rows[i].length(), width])
+	if spawn_cells.is_empty():
+		errors.append("No player spawn ('P')")
+		return errors
+	var reachable := reachable_from(spawn_cells[0])
+	for cell in _walkable:
+		if not reachable.has(cell):
+			errors.append("Cell %s is unreachable from spawn" % cell)
+	return errors

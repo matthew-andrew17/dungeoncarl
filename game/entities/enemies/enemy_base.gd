@@ -1,0 +1,175 @@
+class_name EnemyBase
+extends Actor
+## Shared enemy AI: Idle → Chase → Telegraph → Attack → Recover (Dead from anywhere).
+## Targets come from PlayerRegistry (nearest alive player), never from a global player reference.
+
+enum AI { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, DEAD }
+
+const DEATH_TIME := 0.35
+const REPATH_INTERVAL := 0.4
+
+var definition: EnemyDefinition
+var world: Node2D
+var map: ArenaMap
+var always_aggro: bool = false
+var ai: AI = AI.IDLE
+var target: Node2D = null
+var attack_hitbox: Hitbox
+
+var _state_time: float = 0.0
+var _attack_cooldown: float = 0.0
+var _path := PackedVector2Array()
+var _path_index: int = 0
+var _repath_timer: float = 0.0
+
+
+func setup(p_definition: EnemyDefinition, p_world: Node2D, p_map: ArenaMap, p_position: Vector2) -> void:
+	definition = p_definition
+	world = p_world
+	map = p_map
+	position = p_position
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	body_radius = definition.body_radius
+	_setup_actor(definition.to_stats(), Faction.ENEMY, body_radius + 2.0, Vector2(0, -body_radius))
+	collision_layer = Layers.ENEMIES
+	collision_mask = Layers.WORLD | Layers.PITS | Layers.ENEMIES
+	attack_hitbox = Hitbox.new()
+	attack_hitbox.name = "AttackHitbox"
+	add_child(attack_hitbox)
+	attack_hitbox.setup(Faction.ENEMY, 9.0)
+	attack_hitbox.origin_node = self
+
+
+func is_telegraphing() -> bool:
+	return ai == AI.TELEGRAPH
+
+
+func telegraph_progress() -> float:
+	return clampf(_state_time / definition.telegraph_time, 0.0, 1.0) if ai == AI.TELEGRAPH else 0.0
+
+
+## Area this enemy's pending attack will cover: {position, radius} or {} (used by bots and UI).
+func danger_zone() -> Dictionary:
+	return {}
+
+
+func _physics_process(delta: float) -> void:
+	if ai == AI.DEAD:
+		_state_time += delta
+		var k := clampf(_state_time / DEATH_TIME, 0.0, 1.0)
+		modulate.a = 1.0 - k
+		scale = Vector2(1.0 + k * 0.4, 1.0 - k * 0.6)
+		if k >= 1.0:
+			queue_free()
+		return
+
+	_state_time += delta
+	_attack_cooldown -= delta
+	_tick_flash(delta)
+	_acquire_target()
+
+	var desired := Vector2.ZERO
+	match ai:
+		AI.IDLE:
+			if target:
+				_set_ai(AI.CHASE)
+		AI.CHASE:
+			if target == null:
+				_set_ai(AI.IDLE)
+			else:
+				desired = _chase(delta)
+		AI.TELEGRAPH:
+			if _state_time >= definition.telegraph_time:
+				_set_ai(AI.ATTACK)
+		AI.ATTACK:
+			desired = _attack_update(delta)
+			if _state_time >= definition.attack_time:
+				_end_attack()
+				_attack_cooldown = definition.attack_cooldown
+				_set_ai(AI.RECOVER)
+		AI.RECOVER:
+			if _state_time >= definition.recover_time:
+				_set_ai(AI.CHASE)
+
+	velocity = Tuning.iso(desired) + _tick_knockback(delta)
+	move_and_slide()
+	queue_redraw()
+
+
+func _acquire_target() -> void:
+	var nearest := PlayerRegistry.get_nearest(global_position)
+	if nearest == null:
+		target = null
+		return
+	var in_range := global_position.distance_to(nearest.global_position) <= definition.aggro_radius
+	if always_aggro or in_range or target != null:
+		target = nearest
+
+
+func _set_ai(new_state: AI) -> void:
+	ai = new_state
+	_state_time = 0.0
+	match new_state:
+		AI.TELEGRAPH:
+			_begin_telegraph()
+		AI.ATTACK:
+			_begin_attack()
+
+
+## Movement toward a goal: direct when there is line of sight, otherwise along an A* path.
+func _steer_to(goal: Vector2, delta: float) -> Vector2:
+	var speed := stats.get_value(StatBlock.MOVE_SPEED)
+	if map == null or map.has_line_of_sight(global_position, goal, body_radius):
+		return (goal - global_position).normalized() * speed
+	_repath_timer -= delta
+	if _repath_timer <= 0.0 or _path_index >= _path.size():
+		_path = map.find_path(global_position, goal)
+		_path_index = 1
+		_repath_timer = REPATH_INTERVAL
+	while _path_index < _path.size() and global_position.distance_to(_path[_path_index]) < 6.0:
+		_path_index += 1
+	var next := _path[_path_index] if _path_index < _path.size() else goal
+	return (next - global_position).normalized() * speed
+
+
+func _on_died() -> void:
+	ai = AI.DEAD
+	_state_time = 0.0
+	attack_hitbox.deactivate()
+	remove_from_group("enemies")
+	collision_layer = 0
+	collision_mask = 0
+	hurtbox.set_deferred("monitorable", false)
+
+
+# --- Hooks for subclasses ---
+
+func _chase(_delta: float) -> Vector2:
+	return Vector2.ZERO
+
+
+func _begin_telegraph() -> void:
+	pass
+
+
+func _begin_attack() -> void:
+	pass
+
+
+func _attack_update(_delta: float) -> Vector2:
+	return Vector2.ZERO
+
+
+func _end_attack() -> void:
+	attack_hitbox.deactivate()
+
+
+func _make_spec() -> DamageSpec:
+	var spec := DamageSpec.new(definition.damage, definition.knockback)
+	spec.source = self
+	spec.hitstop = 0.05
+	spec.shake = 1.5
+	return spec

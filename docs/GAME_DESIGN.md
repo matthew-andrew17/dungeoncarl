@@ -1,0 +1,368 @@
+# Dungeon Crawler (working title) — Game Design & Structure
+
+> Status: early concept / structure draft. Everything here is a starting point to iterate on.
+
+## 1. Pitch
+
+An isometric pixel-art **action roguelike RPG**, played as a contestant on an interstellar
+reality game show that takes place in a dungeon. Real-time hack-and-slash combat (like *Heroes of
+Hammerwatch*), short and readable floors, piles of loot, and a satirical announcer
+mocking your every move. Each run is one **season** of the show, and the **production company**
+running that season changes how the run plays.
+
+The goal is fun and build expression, not punishing difficulty. Every run should feel like
+progress.
+
+### Pillars
+1. **Juicy action combat**: responsive 8-direction movement, dodge, a few active skills, big hits.
+2. **Builds and loot**: race × class × loot affixes × patron let you make strange, powerful combos.
+3. **Satire everywhere**: snarky achievements, sponsor messages, joke items with real effects.
+4. **Gentle curve with a long tail**: easy to start, steady power growth, optional hard content.
+5. **Retire into the world**: strong characters become NPCs who permanently expand the hub.
+
+### Inspirations (and how we use them)
+| Source | What we take | What we don't |
+|---|---|---|
+| Dungeon Crawler Carl | Game-show framing, satire tone, timed floors, loot boxes, choosing your class mid-run | Characters, names, text (copyrighted) |
+| Heroes of Hammerwatch | Isometric action combat, run-based floors, persistent town upgrades | Exact systems/art |
+| Vampire Survivors | Short sessions, constant power growth, many unlockable characters | Bullet-hell/auto-attack |
+| Dungeon Crawl Stone Soup | Breadth of races/classes/gods, themed branches, handcrafted "vaults" in procgen maps | Turn-based mechanics, art style |
+
+> **IP note:** this repo is licensed **GPL-3.0**, which is compatible with Dungeon Crawl Stone Soup's
+> GPL-2.0-or-later license. That means DCSS lore and data (race/class/god concepts, monster lists,
+> descriptions) can be adapted, as long as it's credited in `CREDITS.md`. Dungeon Crawler Carl is
+> copyrighted, so its names, characters, and text should not be used if the game is ever shared;
+> the names below (orgs, races, classes) are original or generic fantasy.
+
+---
+
+## 2. Core Loops
+
+```
+Moment-to-moment (seconds)   fight → dodge → use skill → grab loot
+Floor loop (5–10 min)        explore themed floor → events/achievements → floor boss → stairs before the timer runs out
+Run loop (60–150 min)        ~15–18 floors in acts → pick race/class → build up → season finale (length set by org)
+Meta loop (hours)            earn Residuals → unlock content → retire a champion → they become an NPC → hub grows
+```
+
+### The run as a TV season
+- **Lobby (floor 0):** you're an "unclassed contestant" with a basic weapon. This works as a short tutorial.
+- **Floor 3, the Casting Call:** choose a **race** and **class** from a *rolled offer* (e.g. 3 races × 3 classes).
+  What you did on floors 1–2 (achievements, kill style) weights the offer. This mirrors DCC, keeps
+  onboarding simple, and adds variety to every run. Floors 1–2 are short, and the unclassed contestant
+  gets a fun gimmick weapon (a folding chair) so the opening isn't dull. Fast orgs (Velocorp) hold the
+  Casting Call on floor 2.
+- **Acts:** floors are grouped into acts of 3. Each act ends with a showcase boss floor and a bigger
+  shop/upgrade stop.
+- **Season Finale:** the last floor is a handcrafted arena boss. Clearing it is the main "win".
+- **Endless/"Renewed for another season":** optional harder floors after the finale for players who want challenge.
+
+### Floor structure
+- Procedurally generated layout in the floor's **biome theme**, with handcrafted **set pieces** placed in it.
+- A **Strike Timer**: when it runs out, the crew "strikes the set" and the floor collapses. The timer is
+  generous on early floors; it exists to keep runs moving, not to stress players.
+- A **Green Room** (safe room) on most floors: shop, heal, change skills, open loot boxes.
+- Stairs are visible once found; the floor boss is optional on early floors and required on act-end floors.
+
+### Run length
+A full season targets **about 2 hours** on the standard orgs. Each **org modulates this** through
+floor count, floor size, and timer:
+
+| Pace | Example org | Floors | Avg floor | Total |
+|---|---|---|---|---|
+| Fast | Velocorp | 15 | ~4 min | ~60–75 min |
+| Standard | Gravemark, Sparkle, Bureau | 18 | ~6 min | ~110–120 min |
+| Long | Hungering Deep | 18 + side branches | ~8 min | ~150 min |
+
+Because runs are long, **suspend/resume is a core requirement, not polish.** The game autosaves at
+every stairs transition and Green Room, and a suspended run resumes at the start of the current floor.
+
+---
+
+## 3. Show-Runner Organizations (run modifiers)
+
+Before each run, pick (or roll) the **production company** running that season. Orgs work like
+difficulty/flavor presets plus a unique mechanic. New orgs unlock through meta progression.
+
+| Org (working name) | Fantasy | Rules | Difficulty |
+|---|---|---|---|
+| **Velocorp Productions** | Cheap, fast, ratings-hungry | Shorter floors, fewer but juicier mobs, +loot quantity, shorter timer, more loot boxes | Easy, starter org |
+| **Gravemark Entertainment** | Prestige horror | Darker floors (limited light radius), fewer but tougher elites, +XP, rare-item bias | Medium |
+| **Sparkle Bloodsport Network** | Glitzy audience show | Viewer/Hype mechanic is doubled; sponsors airdrop gifts, but stylish play is required to earn them | Medium |
+| **The Bureau of Spectacle** | Bureaucratic nightmare | Floors come with contracts/side objectives ("fill out Form 7B: kill 20 goblins without healing") that pay big | Medium |
+| **Hungering Deep Media** | Survival documentary | Longer floors, food/resource management, crafting from materials, fewer shops | Harder |
+| **Apex Syndicate** | Blood-sport purists | Champion mode: everything hits harder, best loot tables, leaderboards | Hard, unlocked late |
+
+Orgs are pure data (`OrgDefinition`): multipliers for floor size, mob density, loot quantity/quality,
+timer, XP, and shop prices, plus optional **rule scripts** (e.g. the darkness system, contracts,
+survival meters). Adding a new org should mean writing data plus at most one rule script.
+
+---
+
+## 4. Characters & Builds
+
+A build is made of **Race + Class + Skills + Loot + Patron**.
+
+### Stats
+Kept small and readable: **Might** (melee damage, carry), **Agility** (attack speed, dodge, crit),
+**Intellect** (spell power, mana), **Vitality** (HP, regen), **Charisma** (prices, viewer gain,
+sponsor gifts; this is the joke stat that is also secretly great).
+
+Derived: HP, Mana/Stamina, Armor, Evasion, Crit, Move Speed, Cooldown Reduction, Resistances
+(Fire/Cold/Lightning/Poison/Holy/Unholy), Pickup Radius, Luck.
+
+### Races (launch target: 8; expand to 15+)
+Each race has stat mods, one passive, one racial active ability, and item restrictions or bonuses.
+
+| Race | Flavor | Passive / Active (sketch) |
+|---|---|---|
+| Human | Default, adaptable | +1 skill choice at every level-up offer / "Second Wind" |
+| Hill Dwarf | Sturdy crafters | Better armor from items / "Ale Break" heal |
+| Wood Elf | Agile casters | +crit with bows/spells / "Blink" |
+| Minotaur-kin | Huge, angry | Headbutt counter-attack / "Gore Charge" |
+| Goblin | Sneaky, greedy | +gold, cheaper shops / "Pocket Sand" |
+| Lizardfolk | Cold-blooded | Poison immunity, regen / "Tail Sweep" |
+| Golem-born | Constructs | Can't drink potions; heals from scrap / "Overclock" |
+| Catfolk | Tiny & lucky | Can't wear body armor; 9 lives (extra revives) / "Pounce" |
+
+Later: Octopus-folk (8 ring slots), Vampire (life-steal, sunlight floors hurt), Mushroomkin,
+Draconic (breath weapon by color), Ghost, Troll, Merfolk, Birdfolk (flight over pits).
+
+### Classes (launch target: 10; expand to 25+)
+Each class has a starting kit, a weapon-family affinity, and **3 skill trees** (a third of the tree
+is shared across classes so hybrid builds work).
+
+| Archetype | Classes |
+|---|---|
+| Melee | Fighter, Berserker, Gladiator (crowd-pleaser: hype on kills), Monk (unarmed) |
+| Ranged | Hunter (bows + pet), Gunslinger-Bard (satirical: guitars that shoot) |
+| Magic | Pyromancer, Frost Warden, Necromancer (minions), Hexer (curses/DoTs) |
+| Hybrid / joke-but-real | Influencer (summons fans to fight for you), Janitor (mop + traps + environment kills), Artificer (turrets, crafting), Chaos Knight (random effects) |
+
+### Skills
+- Level-ups offer **3 random choices** (Vampire Survivors-style): new skill, skill upgrade, or passive.
+- Up to **4 active skills + 1 dodge + 1 consumable**. Skills have tags (`Fire`, `AoE`, `Projectile`,
+  `Minion`, `Melee`...). Loot and passives modify those tags, which is where synergies come from.
+
+### Patrons (DCSS gods, reimagined as sponsors)
+In Green Rooms, sign a **sponsorship deal** with a patron: a celebrity, megacorp, or bored deity.
+Each has likes and dislikes (e.g. "Chef Grimtooth likes fire kills and hates potion use") and grants
+powers as your **favor** grows. Patrons are the main mid-run build-defining choice after class.
+
+---
+
+## 5. Loot
+
+- **Rarity:** Common → Uncommon → Rare → Epic → Legendary → **Celebrity** (named unique items with
+  a gimmick and flavor text).
+- **Slots:** weapon, off-hand, head, body, hands, feet, 2 rings, amulet, and a "Merch" slot (cosmetic
+  item with a minor bonus; satire about brand deals).
+- **Affixes:** prefix/suffix pools by item type, tiered by item level. They roll stats or modify skill
+  tags ("+1 to Fire skills", "Projectiles split").
+- **Sets:** small 2–3-piece sets tied to themes/orgs.
+- **Smart loot:** a percentage of drops is weighted toward your class and current tags, so builds come
+  together more reliably (this keeps difficulty reasonable).
+- **Loot boxes:** awarded for achievements and boss kills. Tiers: Bronze/Silver/Gold/Platinum/Legendary,
+  plus themed boxes (Fan Box, Sponsor Box, Boss Box). Opened in Green Rooms with a showy animation.
+- **Joke items with real effects:** e.g. "Participation Trophy" (+5% all stats per floor where you
+  didn't die), "Cursed Selfie Stick" (huge viewer gain, -armor).
+
+---
+
+## 6. Audience, Achievements & Satire Systems
+
+- **Viewers/Hype meter:** stylish play (combos, low-HP kills, overkills, environment kills, taunts)
+  raises hype. Hype boosts loot box quality and sponsor gifts. Hype slowly decays toward a baseline
+  but never drops below it, so careful or casual play is not punished, just less rewarded.
+- **Achievements:** a big data-driven list of snarky achievements, triggered by gameplay events
+  ("Achievement: Floor Is Lava, Actually — you died to the clearly marked lava"). Each grants a loot box tier.
+- **Announcer:** an event-driven commentary system (bark lines keyed on events + cooldowns) delivers
+  most of the humor.
+- **Ad breaks / sponsor messages:** occasional short in-world "commercials" between floors, skippable.
+
+### Tone
+**No holds barred.** The satire targets reality TV, late-stage capitalism, corporate sponsorship,
+influencer culture, bureaucracy, and the player. Dark humor, gore gags, and crude jokes are all fine
+(rating target: Mature). The jokes should punch at systems and at the show, not at real-world groups.
+
+- **"Broadcast Standards" setting:** an in-world content filter that bleeps profanity and pixelates
+  gore with a smug network logo. It's a joke and an accessibility option at the same time.
+- Announcer lines are data, tagged with a spice level, so tone can be tuned per org (Sparkle Network
+  is saccharine-cruel; Apex Syndicate is openly bloodthirsty).
+
+---
+
+## 7. World & Level Generation
+
+### Themes / biomes
+Floors pull from a **biome pool per act** so that every season feels different:
+
+- Act 1: Sewers, Goblin Warrens, Abandoned Mall
+- Act 2: Haunted Suburb, Fungal Caverns, Clockwork Factory
+- Act 3: Frozen Theme Park, Desert Tombs, Infernal Kitchen
+- Act 4+: Elemental Planes, The Studio Backlot (meta: fight the crew), Finale Arena
+
+### Unique themed floors
+Handcrafted or heavily scripted **special floors** that can show up at fixed points:
+- *The Cooking Show:* gather ingredients under a timer while monsters attack.
+- *Dating Show:* choose 1 of 3 elite "suitors" to fight for a unique reward.
+- *Game Show Floor:* trivia/wheel spin that changes the next floor's modifiers.
+- *Branches:* optional side areas (like DCSS branches) off main floors, with a mini-boss and unique loot.
+
+### Generator pipeline (seeded, reproducible)
+1. **Plan:** pick biome, size, and encounter budget from floor depth × org multipliers.
+2. **Macro layout:** room graph (BSP or graph grammar) with a guaranteed start → stairs critical path.
+3. **Set pieces:** stamp handcrafted prefabs (vaults, shops, Green Room, boss room, events) authored as scenes.
+4. **Connect:** corridors, doors, secrets, shortcuts.
+5. **Populate:** spend the encounter budget on packs/elites from biome tables; add loot, traps, breakables.
+6. **Decorate:** autotiling, props, lighting.
+7. **Validate:** reachability check; regenerate with a new sub-seed if it fails.
+
+---
+
+## 8. Meta Progression — Retirement & the Hub
+
+### Currencies
+- **Residuals:** earned every run, win or lose (scaled by depth reached). Spent on unlocks.
+- **Fame:** tracks lifetime achievements. Unlocks orgs and cosmetic titles.
+
+### Retirement (the signature system)
+When a character reaches a **Retirement Milestone** (e.g. clears the Act 2 boss or the Season Finale),
+you may **retire** them. The character leaves the run pool permanently and **becomes an NPC in the
+hub** (backstage area called *The Lot*):
+
+- Their **race/class determines the facility** they open or upgrade:
+  - Fighter/Gladiator → **Training Guild** (permanent small stat bonuses, unlock starting skills)
+  - Artificer/Dwarf → **Workshop** (crafting, rerolling affixes)
+  - Necromancer/Hexer → **Occult Library** (unlock patrons, curses as run modifiers)
+  - Goblin/Influencer → **Merch Store** (sells items based on their final build, cosmetics)
+  - Hunter → **Kennel** (pets/companions)
+- They keep their **name, look, and a signature item**, and sometimes appear as a guest helper or
+  quest-giver in later runs ("Former contestant Grub the Unwashed has a job for you").
+- Retiring at higher milestones upgrades the facility tier.
+- Retiring unlocks **"legacy" options** at the Casting Call (e.g. play as their descendant with a bonus).
+
+This keeps every strong character meaningful and makes the hub a visible record of your history.
+
+### Other unlocks
+New races/classes in the Casting Call pool, new orgs, new biomes/special floors, Green Room upgrades,
+starting-loadout options, and an achievement codex.
+
+---
+
+## 9. Difficulty Curve
+
+Target: approachable and relaxed, with optional depth.
+
+- **Velocorp (starter org)** is short, loot-heavy, and forgiving.
+- **Early floors are generous:** a long timer, telegraphed enemy attacks, and frequent healing.
+- **Power outpaces enemies slightly** on the main path. Scaling is tuned so a player of average skill
+  reaches Act 2 on the first runs and finishes a season within a few hours of play.
+- **Safety nets:** one "Sponsor Bailout" revive per run (more with Catfolk/upgrades); Residuals always
+  paid out; meta upgrades soften difficulty over time.
+- **Optional heat:** harder orgs, "Network Mandates" (opt-in modifiers, like Hades' Heat), and endless
+  seasons for players who want challenge.
+- **Accessibility settings:** game speed, damage-taken slider, auto-aim toggle.
+
+Tuning approach: define an **expected player power curve** per floor (DPS, EHP) and an **enemy
+budget curve**. Then use a simulation script to check that time-to-kill and time-to-die stay in
+target bands per floor.
+
+---
+
+## 10. Technical Structure
+
+### Engine: **Godot 4** (GDScript, with C# optional) — decided
+- Free and open source, strong 2D support with isometric TileMap layers, lightweight, fast iteration.
+- Resources (`.tres`) make data-driven content (races, classes, items, orgs) easy to edit in-editor.
+- Built-in high-level multiplayer (`MultiplayerSpawner`/`MultiplayerSynchronizer`/RPCs) for later co-op.
+- Use the **latest stable Godot 4.x**, pin the exact version in `README` and CI, and only upgrade between milestones.
+- GDScript with **static typing everywhere**. Consider C# only for hot paths if profiling demands it.
+
+### Proposed project layout
+```
+game/
+  project.godot
+  core/            # RNG (seeded streams), EventBus, SaveSystem, GameState, Settings
+  data/            # Content as Resources — no logic
+    races/  classes/  skills/  items/  affixes/  monsters/
+    orgs/  biomes/  patrons/  achievements/  loot_tables/  announcer/
+  systems/
+    stats/         # StatBlock + Modifier (flat / increased / more, tag-filtered)
+    combat/        # Hitboxes, damage pipeline, status effects
+    abilities/     # Ability = trigger + targeting + list of Effects (composable)
+    loot/          # Drop rolling, affix rolling, smart-loot weighting, loot boxes
+    progression/   # XP, level-up offers, Casting Call
+    audience/      # Hype meter, achievements, announcer
+    meta/          # Residuals, unlocks, retirement → NPC conversion
+  world/
+    generation/    # Pipeline steps from §7
+    prefabs/       # Handcrafted rooms/vaults/special floors (scenes)
+    tilesets/
+  entities/
+    player/  enemies/  npcs/  projectiles/  pickups/
+    ai/            # State machines / behavior trees for enemies
+  ui/              # HUD, inventory, level-up picker, shop, hub menus
+  hub/             # The Lot scene and facilities
+tools/             # Balance simulator, content validators
+docs/
+```
+
+### Key architecture decisions
+- **Data-driven content:** adding a race, class, item, or org should mean creating Resources, not writing code.
+- **Modifier system:** all stats go through one pipeline (`base + flat`, `× (1 + Σincreased)`,
+  `× Π more`) with tag filters. Loot, passives, patrons, races, and orgs all emit modifiers.
+- **Composable abilities and effects:** skills are built from reusable effects (Damage, Projectile,
+  AoE, ApplyStatus, Summon, Dash). This allows hundreds of skills without writing hundreds of scripts.
+- **Event bus:** combat/gameplay events (`enemy_killed`, `damage_taken`, `floor_cleared`) drive
+  achievements, hype, the announcer, and patron favor, decoupled from gameplay code.
+- **Seeded RNG streams** (layout, loot, combat) make floors reproducible for debugging and daily-seed runs.
+- **Separate saves:** `profile.save` (meta) vs `run.save` (current run, suspend/resume).
+
+### Co-op readiness (single-player first, co-op later)
+Co-op is planned (local first, then online), so these rules apply from M0 even though only one
+player exists. They're cheap now and very expensive to retrofit:
+
+1. **No "the player" singleton.** Players register in a `PlayerRegistry`, and systems iterate over
+   players or take a `player_id`. Enemies target the "nearest/aggro" player, never a global.
+2. **Input is separate from the character.** `PlayerInput` (device/peer → intent: move vector, aim
+   vector, action presses) feeds a `PlayerCharacter` that only consumes intents. Local co-op = another
+   device; online co-op = intents arrive over the network.
+3. **Gameplay authority lives in one place.** Damage, drops, deaths, and RNG rolls go through
+   systems that could later run host-authoritative; visuals/UI react to events. Avoid gameplay logic
+   in UI or animation callbacks.
+4. **Per-player state:** inventory, XP, skills, and hype contribution are keyed by player. Loot
+   drops are **instanced per player** (no loot fights), with shared gold.
+5. **Camera and UI scale to N players:** a camera that frames all players (with a leash distance)
+   and a HUD made of per-player panels.
+6. **Seeded RNG streams** are owned by the run (host), not by entities, so clients can reproduce floors from the seed.
+7. **Pause model:** single-player pauses, but co-op menus will not pause the world, so menus shouldn't
+   assume `get_tree().paused`.
+
+---
+
+## 11. Roadmap
+
+The detailed roadmap, including a task-level **M0 plan**, lives in [ROADMAP.md](./ROADMAP.md).
+
+Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop → **M3** builds →
+**M4** show systems → **M5** meta hub → **M6** vertical slice → **M7** local co-op → **M8** content →
+**M9** online co-op → **M10** polish/release.
+
+---
+
+## 12. Decisions Log
+
+| Date | Decision |
+|---|---|
+| 2026-12-01 | Single-player first; architecture is co-op-ready; local co-op then online co-op later |
+| 2026-12-01 | Engine: Godot 4 (latest stable, pinned), statically typed GDScript |
+| 2026-12-01 | Full season ≈ 2 h on standard orgs; orgs modulate length (≈1 h fast → ≈2.5 h long) |
+| 2026-12-01 | Satire: no holds barred, Mature rating, with an optional "Broadcast Standards" filter |
+| 2026-12-01 | Engine pinned to Godot 4.7.2 (GL Compatibility renderer); repo stays GPL-3.0, so DCSS lore/data can be adapted with credit |
+
+### Still open
+- Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.
+- Exact tile/sprite resolution. Proposed: 32×16 iso tiles, ~32 px tall characters, 640×360 base resolution.
+- Controls: mouse + keyboard and gamepad (twin-stick) both first-class from M0.
+- Monetization/platform (Steam?) is not relevant until M6.
