@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RaceDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/race_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"human"
+display_name = "Human"
+order = 0
+description = "The default. Average at everything, which on this planet is a rounding error above dead. Your species built the plumbing these floors are made of, so: thanks, I suppose."
+passive_text = "Adaptable: every level-up offer shows one extra card."
+extra_offer_cards = 1

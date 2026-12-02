@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/affix_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"of_carnage"
+prefix = false
+label = "of Carnage"
+stat = &"crit_multiplier"
+percent = false
+min_value = 0.1
+max_value = 0.25
+per_depth = 0.02
+slots = PackedStringArray("weapon", "ring", "amulet", "hands")

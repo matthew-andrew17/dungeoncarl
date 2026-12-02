@@ -11,8 +11,9 @@ first; it is the shortest path to being productive and not breaking things.
 | [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md) | Design intent: pillars, systems, tone (§6 **Voices**), tech structure (§10), decisions log (§12) |
 | [`README.md`](README.md) | Controls, run options, project layout |
 
-**Current state:** M0 (combat), M1 (procedural floors) and M2 (run loop: XP v0, Velocorp mini-season, Green
-Room shop, strike timer, boss, save/resume) are done. Next up is M3 (builds: races, classes, abilities, items).
+**Current state:** M0 (combat), M1 (procedural floors), M2 (run loop: XP, Velocorp mini-season, Green Room shop,
+strike timer, boss, save/resume) and M3 (builds: species, Casting Call classes, attributes, mana, data-driven skills
+with ranks, level-up cards, items with affixes, inventory) are done. Next up is M4 (the show).
 
 ## 2. Commands
 Godot 4.7.2 standard build (not .NET). On this dev machine it lives at
@@ -23,10 +24,11 @@ Everything goes through one error-checked entry point. Run from the `game/` fold
 ```
 godot --headless -s res://tools/dev.gd -- setup        # import; needed after cloning and after adding a class_name script
 godot --headless -s res://tools/dev.gd -- test         # unit tests (~1 min)
-godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season (~5-6 min)
+godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes (~6-7 min)
 godot --headless -s res://tools/dev.gd -- smoke floor  # one suite
 godot --headless -s res://tools/dev.gd -- ci           # exactly what CI runs: setup + test + all smoke suites
 godot --headless -s res://tools/dev.gd -- bench 3      # difficulty benchmark: N bot seasons, average damage/time/level per floor
+godot --headless -s res://tools/dev.gd -- balance 5    # paper balance table (BalanceSim): kit DPS and seconds-to-kill by depth
 godot --headless -s res://tools/dev.gd -- run --smoke-test --seed=7 --players=4   # any game run, checked
 godot --headless -s res://tools/dev.gd -- dump --seed=42 --depth=2                # print a generated floor
 ```
@@ -37,9 +39,11 @@ Playing / screenshots (windowed, not headless):
 ```
 godot --path game                                                   # play (P1 = keyboard+mouse or pad)
 godot --path game -- --bot --seed=42 --screenshot=out.png --screenshot-frames=600
+godot --path game -- --seed=7 --class=fighter --items=12 --open=character --screenshot=out.png --screenshot-frames=120
+godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N`. Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --race=ID --class=A,B,C --items=N --open=character|level_up`. Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
@@ -48,19 +52,24 @@ game/
   core/       autoloads: EventBus (all gameplay events), PlayerRegistry (no global player!), Rng (named seeded streams),
               GameFeel, DebugFlags; constants (Layers, Faction, Tuning); Keybinds (rebindable keyboard/mouse,
               user://keybinds.cfg)
-  data/       content as Resources (.tres): enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
+  data/       content as Resources (.tres): races, classes, skills, items/bases, items/affixes, enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
               orgs (show-runner season rules: multipliers + difficulty ramp), progression (level curves)
-  systems/    pure-ish logic: stats (StatBlock/Modifier), combat (DamageSpec → Combat.apply_hit), vision (VisionGrid),
+  systems/    pure-ish logic: stats (StatBlock/Modifier, Attributes, ResourcePool for mana, ModifierText "armor +4"),
+              build (GameContent loads all build data; CharacterBuild = race + class + skills/ranks + slots + perks +
+              equipment + bag + banked picks; LevelUpOffers; Perks; BalanceSim), combat (DamageSpec → Combat.apply_hit), vision (VisionGrid),
               loot, audience (System AI barks), progress (AchievementBook, Achievements data, FieldNotes
               bestiary/notebook saved to user://, ProgressTracker wiring events to them), progression (Experience),
               run (RunState: the season + JSON save; StrikeClock; ShopCatalog)
-  entities/   player (PlayerInput → intents → PlayerCharacter; BotBrain produces the same intents), enemies
+  entities/   player (PlayerInput → intents → PlayerCharacter, which owns a CharacterBuild; SkillCaster turns a skill
+              def into nodes; BotBrain produces the same intents), skills (SkillProjectile, SkillZone, SkillTrap,
+              VisionBeacon, RemoteCharge), enemies
               (EnemyBase state machine + Grunt/Spitter/Boss, EnemyFactory), props (incl. GreenRoom safe zone,
               ShopTerminal, Door (Green Room doors), SecretWall (cracked walls), FallingRig overtime hazard), projectiles, pickups (gold/health/XP), effects
   world/      main.gd (the game scene; builds everything in code), RunDirector (season rules on a floor: timer,
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena)
-  ui/         title screen (own scene), HUD (strike timer, boss bar), PauseMenu (sidebar, key rebinding, pages,
+  ui/         title screen (own scene; species picker), HUD (strike timer, boss bar, level-up picker hook),
+              CardPicker (level-up cards, Casting Call), PauseMenu (sidebar, Character sheet, key rebinding, pages,
               settings, exit), ShopMenu, RunSummary
               (death/victory), TargetFrame, WorldPrompt (on-top world text), minimap, debug overlay, generation debug tools
   tools/      dev.gd (entry point), checked_run.gd, dump_floor.gd
@@ -105,6 +114,12 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New notebook entry | `FieldNotes.NOTEBOOK` + a `_discover(id)` call in `ProgressTracker`. Enemies need `display_name` + `description` (validator enforces). Automated runs (bots, smoke, screenshots) never write the player's notes file. |
 | New unit test | `tests/unit/test_<area>.gd`, `extends TestCase`, methods `test_*`; pure logic only (see rule 4). |
 | New org (show-runner) | `data/orgs/<id>.tres` (`OrgDefinition`): multipliers, strike timer, difficulty ramp, bailouts, and the show-runner lines for the death/victory stamp. The data test validates it. Wiring a second org into the title screen is M4 work. |
+| New skill | `data/skills/<id>.tres` (`SkillDefinition`): `delivery` (one of `SkillDefinition.DELIVERIES`: projectile, lob, nova, zone, trap, strike, dash, buff, melee_combo, remote_view, remote_charge), `scaling` attribute, `mana_cost`/`cooldown`, `damage`, `params` (delivery-specific, read in `SkillCaster`) and rank `breakpoints` (params merged in at that rank) with `breakpoint_text`. Add it to a class's `skill_pool` or set `generic`. The validator checks params per delivery; `dev.gd -- balance` shows the effect. A new delivery = a branch in `SkillCaster.cast` (plus a node in `entities/skills/` if needed), `BotBrain._worth_casting` and the aim guide in `PlayerCharacter`. |
+| New race | `data/races/<id>.tres` (`RaceDefinition`): attribute spread, `modifiers` (`ModifierText` strings), `passive_text`, `skin_color`/`height`. It appears on the title screen automatically. |
+| New class | `data/classes/<id>.tres` (`ClassDefinition`): `basic_attack` (a `basic` skill), `starting_skill`, `skill_pool`, `weapon_families`, attribute bonus/growth, `accent`, `role_text`. It appears at the Casting Call automatically; check `dev.gd -- balance` and add it to the `classes` smoke suite. |
+| New item base / affix | `data/items/bases/<id>.tres` (slot, family, implicit mods, min depth) or `data/items/affixes/<id>.tres` (prefix/suffix, slots, tiers of `ModifierText`). The System AI writes the names. Stats must be ones `ModifierText.is_known_stat` knows. |
+| New perk | A row in `Perks.ALL` (System AI text). |
+| New stat | A constant on `StatBlock`, a base in `CharacterDefinition.to_stats`, a label in `ModifierText.LABELS`, and the code that **reads** it (a stat nobody reads does nothing; `gold_find` was silently ignored until M3 shipped). |
 | New shop item | A row in `ShopCatalog.ITEMS` (System AI text) and a `match` branch in `RunDirector.buy`. |
 | Tuning XP / difficulty | `data/progression/contestant_curve.tres`, the org's ramp fields, enemy `xp_value`. Check with the `season` smoke suite (asserts the level band) and `dev.gd -- bench`. |
 | New run-state field | Add it to `RunState` (`to_dict`/`from_dict`, keep old saves loading or bump `VERSION`) and to `test_run_loop.gd`. |
@@ -133,6 +148,9 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 - **Visual probes:** a windowed `-s` SceneTree script that `change_scene_to_file("res://world/main.tscn")` works for
   screenshots, but must stay **untyped** (no class names that touch autoloads) and load classes at runtime with
   `load()`. Pass `--players=0` so the run counts as automated and never writes the player's save or notes.
+- **Build changes need `refresh_build()`:** after changing a `CharacterBuild` (class, offer, equip, sell), call`n  `PlayerCharacter.refresh_build()`; it re-derives stats (keeping the health/mana ratio) and emits `build_changed`.
+- **Card pickers** (`CardPicker`) pause the tree only with one player; in co-op they lock that player's input
+  (`PlayerInput.menu_lock`). Queue them; the Casting Call opens one player at a time.
 - The `season` smoke suite is the slowest (~3 min) and depends on bot skill; if a balance change breaks it,
   check `dev.gd -- bench` before loosening the assertion.
 

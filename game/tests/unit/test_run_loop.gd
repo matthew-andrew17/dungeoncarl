@@ -28,9 +28,10 @@ func test_org_validator_reports_problems() -> void:
 	org.floor_size_mult = 0.5
 	org.base_timer = 30.0
 	org.health_per_depth = -0.1
+	org.casting_call_floor = 0
 	var text := " | ".join(org.validate())
 	for expected: String in ["id and display_name", "cancelled_line", "season_floors", "loot_mult",
-			"too small", "not generous", "can't go down"]:
+			"too small", "not generous", "can't go down", "casting_call_floor"]:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 
 

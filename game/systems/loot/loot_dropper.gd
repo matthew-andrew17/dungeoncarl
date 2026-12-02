@@ -2,6 +2,8 @@ class_name LootDropper
 extends Node
 ## Rolls drops when enemies die (listens to the event bus; enemies know nothing about loot).
 ## The season's org scales gold (loot_mult) and XP (xp_mult) through the static multipliers.
+## Items: enemies drop one now and then (item_drop_chance), bosses drop two Rare-or-better; chests
+## and crates call drop_items too. Rarity improves with depth and the org's loot_mult.
 
 const HEALTH_ORB_AMOUNT := 20
 ## XP orbs are split into chunks of at most this much, so a big kill showers gems.
@@ -9,6 +11,9 @@ const XP_ORB_MAX := 5
 
 static var gold_mult := 1.0
 static var xp_mult := 1.0
+## Current floor (item level and rarity shift).
+static var depth := 1
+const BOSS_ITEMS := 2
 
 var world: Node2D
 
@@ -37,3 +42,22 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 		var chunk := mini(XP_ORB_MAX, xp)
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.XP, chunk, pos, rng))
 		xp -= chunk
+	if def.behavior == &"boss":
+		drop_items(world, pos, rng, BOSS_ITEMS, Item.Rarity.RARE)
+	elif rng.randf() < def.item_drop_chance:
+		drop_items(world, pos, rng, 1)
+
+
+## Rolls `count` items at a spot. Smart loot leans toward the weapon families of the classes in play.
+static func drop_items(p_world: Node2D, pos: Vector2, rng: RandomNumberGenerator, count: int, min_rarity: int = 0) -> void:
+	var families: Array = []
+	for p in PlayerRegistry.get_players():
+		for f in (p as PlayerCharacter).build.class_def().weapon_families:
+			if not families.has(f):
+				families.append(f)
+	var bonus := maxf(0.0, gold_mult - 1.0)
+	for i in count:
+		var item := LootRoller.roll(rng, depth, GameContent.item_bases().values(), GameContent.affixes().values(),
+			families, bonus, min_rarity)
+		if item:
+			p_world.add_child.call_deferred(Pickup.new().setup_item(item, pos, rng))

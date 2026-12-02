@@ -7,10 +7,13 @@ extends SceneTree
 ## Commands:
 ##   setup            import the project (first run after cloning, and after adding class_name scripts)
 ##   test             unit tests
-##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena, season (default: all)
+##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena, season, classes
+##                    (default: all)
 ##   ci               setup + test + every smoke suite (what CI runs)
 ##   bench [N]        difficulty benchmark: the bot plays N full seasons (default 3) and prints the
 ##                    average damage taken, time and level per floor (should rise gently)
+##   balance [N]      M3 balance table: expected level, kit DPS and seconds-to-kill per class and enemy
+##                    for depths 1..N (default 5), from the data (no game run)
 ##   run <args..>     any game run, error-checked (e.g. run --seed=7 --smoke-test --players=4)
 ##   dump <args..>    print a generated floor (forwards to tools/dump_floor.gd)
 ##   help             this text
@@ -27,6 +30,9 @@ const SMOKE_SUITES := {
 	# The whole Velocorp mini-season with the boss. Also checks the XP target: the bot ends floor 4
 	# (i.e. reaches floor 5) at level 6-8 (ROADMAP M2).
 	"season": [["--smoke-test", "--seed=5", "--floors=99"], 900.0, "\\[smoke\\] result=victory .*levels=\\d+,\\d+,\\d+,[6-8],\\d+"],
+	# Three bots with one class each (skills, mana, items and level-up offers all exercised).
+	"classes": [["--smoke-test", "--seed=21", "--players=3", "--floors=2", "--class=fighter,pyromancer,hunter"], 600.0,
+		"\\[smoke\\] result=descended .*floors=2 .*casts=[1-9]\\d* .*classes=fighter,pyromancer,hunter"],
 }
 
 
@@ -46,6 +52,8 @@ func _initialize() -> void:
 			ok = _setup() and _test() and _smoke(PackedStringArray())
 		"bench":
 			ok = _bench(int(rest[0]) if not rest.is_empty() and rest[0].is_valid_int() else 3)
+		"balance":
+			_balance(int(rest[0]) if not rest.is_empty() and rest[0].is_valid_int() else 5)
 		"run":
 			var game_args := PackedStringArray(HEADLESS_GAME)
 			game_args.append_array(rest)
@@ -59,6 +67,23 @@ func _initialize() -> void:
 			ok = command == "help"
 	print("[dev] %s: %s" % [command, "OK" if ok else "FAILED"])
 	quit(0 if ok else 1)
+
+
+func _balance(depths: int) -> void:
+	var enemies: Array = []
+	for file in DirAccess.get_files_at("res://data/enemies"):
+		if file.ends_with(".tres"):
+			enemies.append(load("res://data/enemies/" + file))
+	var org: OrgDefinition = load("res://data/orgs/velocorp.tres")
+	var header := "depth  lvl  class          dps"
+	for e: EnemyDefinition in enemies:
+		header += "  %16s" % String(e.id)
+	print(header + "   (seconds to kill)")
+	for row in BalanceSim.table(enemies, org, depths):
+		var line := "%5d  %3d  %-12s %5.1f" % [row.depth, row.level, row["class"], row.dps]
+		for e: EnemyDefinition in enemies:
+			line += "  %16.1f" % float(row[String(e.id)])
+		print(line)
 
 
 func _setup() -> bool:

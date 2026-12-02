@@ -81,3 +81,58 @@ func test_biome_validator_checks_its_enemy_definitions() -> void:
 	var text := " | ".join(biome.validate())
 	assert_true(text.contains("lazy_intern: telegraph_time"), text)
 	assert_true(text.contains("unknown enemy 'spitter'"), text)
+
+
+func test_all_build_content_is_valid() -> void:
+	var skills := GameContent.skills()
+	assert_true(skills.size() >= 16, "found %d skills" % skills.size())
+	for s: SkillDefinition in skills.values():
+		assert_eq(s.validate(), PackedStringArray(), String(s.id))
+	assert_true(GameContent.races().size() >= 3, "found races")
+	for r: RaceDefinition in GameContent.races().values():
+		assert_eq(r.validate(), PackedStringArray(), String(r.id))
+	assert_true(GameContent.selectable_classes().size() >= 3, "found selectable classes")
+	assert_true(GameContent.classes().has(GameContent.UNCLASSED), "the unclassed kit exists")
+	for c: ClassDefinition in GameContent.classes().values():
+		assert_eq(c.validate(skills), PackedStringArray(), String(c.id))
+	assert_true(GameContent.item_bases().size() >= 12, "found item bases")
+	for b: ItemBaseDefinition in GameContent.item_bases().values():
+		assert_eq(b.validate(), PackedStringArray(), String(b.id))
+	for slot in Item.SLOTS:
+		assert_true(GameContent.item_bases().values().any(func(b: ItemBaseDefinition) -> bool: return b.slot == slot),
+			"some item base fills %s" % slot)
+	for a: AffixDefinition in GameContent.affixes().values():
+		assert_eq(a.validate(), PackedStringArray(), String(a.id))
+	assert_eq(Perks.validate(), PackedStringArray(), "perks")
+	# Every selectable class's weapon family can actually drop.
+	for c: ClassDefinition in GameContent.selectable_classes():
+		for family in c.weapon_families:
+			assert_true(GameContent.item_bases().values().any(func(b: ItemBaseDefinition) -> bool: return b.family == family),
+				"%s: some item has family %s" % [c.id, family])
+
+
+func test_build_validators_report_problems() -> void:
+	var skill := SkillDefinition.new()
+	skill.delivery = &"interpretive_dance"
+	skill.scaling = &"luck"
+	skill.breakpoints = {9: {}}
+	var text := " | ".join(skill.validate())
+	for expected: String in ["description are required", "unknown delivery", "not an attribute", "need a mana_cost or a cooldown",
+			"breakpoint rank 9"]:
+		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
+	var klass := ClassDefinition.new()
+	klass.id = &"mime"
+	klass.basic_attack = &"invisible_box"
+	klass.starting_skill = &"folding_chair"
+	klass.skill_pool = [&"grenade"]
+	text = " | ".join(klass.validate(GameContent.skills()))
+	for expected: String in ["basic_attack 'invisible_box'", "can't be a basic attack", "must be a class skill", "total growth",
+			"weapon_families"]:
+		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
+	var race := RaceDefinition.new()
+	race.id = &"demigod"
+	race.might = 16
+	race.modifiers = PackedStringArray(["luck +9000"])
+	text = " | ".join(race.validate())
+	for expected: String in ["sum to 56", "bad modifier 'luck +9000'"]:
+		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])

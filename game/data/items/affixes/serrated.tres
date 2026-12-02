@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/affix_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"serrated"
+prefix = true
+label = "Serrated"
+stat = &"damage"
+percent = true
+min_value = 5.0
+max_value = 12.0
+per_depth = 1.5
+slots = PackedStringArray("weapon", "ring", "amulet")

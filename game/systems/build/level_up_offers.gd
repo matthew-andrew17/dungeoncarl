@@ -1,0 +1,110 @@
+class_name LevelUpOffers
+extends RefCounted
+## Level-up cards (pure; unit tested). Each banked level offers a few cards: a new skill, a rank on
+## one you know, +2 to an attribute (weighted toward your class), or a perk. Pick one.
+## Cards are plain dictionaries ({type, id, amount}) so the open offer can be saved.
+
+const BASE_CARDS := 3
+const ATTRIBUTE_POINTS := 2
+## At most this many cards of one type per offer, so there's always a real choice.
+const MAX_PER_TYPE := 2
+const WEIGHTS := {"class_skill": 4.0, "generic_skill": 2.0, "rank": 3.0, "main_attribute": 3.0,
+	"attribute": 1.0, "perk": 1.5}
+
+
+static func card_count(build: CharacterBuild) -> int:
+	return BASE_CARDS + build.race_def().extra_offer_cards
+
+
+static func candidates(build: CharacterBuild) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var pool := build.class_def().skill_pool
+	if build.free_slot() >= 0:
+		for s in build.learnable_skills():
+			out.append({"type": "skill", "id": String(s),
+				"weight": WEIGHTS.class_skill if pool.has(s) else WEIGHTS.generic_skill})
+	for s: StringName in build.skills:
+		var def := GameContent.skill(s)
+		if def and build.rank(s) < def.max_rank:
+			out.append({"type": "rank", "id": String(s), "weight": WEIGHTS.rank})
+	var main := build.class_def().main_attribute()
+	for a in Attributes.ALL:
+		out.append({"type": "attribute", "id": String(a), "amount": ATTRIBUTE_POINTS,
+			"weight": WEIGHTS.main_attribute if a == main and build.has_class() else WEIGHTS.attribute})
+	for p in Perks.ALL:
+		if build.perk_count(StringName(p.id)) < int(p.max):
+			out.append({"type": "perk", "id": String(p.id), "weight": WEIGHTS.perk})
+	return out
+
+
+static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int) -> Array:
+	var pool := candidates(build)
+	var picked: Array = []
+	var per_type := {}
+	while picked.size() < count and not pool.is_empty():
+		var total := 0.0
+		for c in pool:
+			total += float(c.weight)
+		var r := rng.randf() * total
+		var index := pool.size() - 1
+		for i in pool.size():
+			r -= float(pool[i].weight)
+			if r < 0.0:
+				index = i
+				break
+		var card: Dictionary = pool[index]
+		pool.remove_at(index)
+		var t: String = card.type
+		per_type[t] = int(per_type.get(t, 0)) + 1
+		var clean := card.duplicate()
+		clean.erase("weight")
+		picked.append(clean)
+		if int(per_type[t]) >= MAX_PER_TYPE:
+			pool = pool.filter(func(c: Dictionary) -> bool: return c.type != t)
+	return picked
+
+
+static func apply(build: CharacterBuild, card: Dictionary) -> bool:
+	var id := StringName(str(card.get("id", "")))
+	match str(card.get("type", "")):
+		"skill":
+			return build.learn(id)
+		"rank":
+			return build.rank_up(id)
+		"attribute":
+			if not Attributes.ALL.has(id):
+				return false
+			build.train(id, int(card.get("amount", ATTRIBUTE_POINTS)))
+			return true
+		"perk":
+			return build.add_perk(id)
+	return false
+
+
+## {title, text, color} for showing a card.
+static func describe(build: CharacterBuild, card: Dictionary) -> Dictionary:
+	var id := StringName(str(card.get("id", "")))
+	match str(card.get("type", "")):
+		"skill":
+			var def := GameContent.skill(id)
+			if def:
+				return {"title": "NEW: %s" % def.display_name, "text": "%s\n%s" % [def.description, def.summary(1)],
+					"color": def.color}
+		"rank":
+			var def := GameContent.skill(id)
+			if def:
+				var next := build.rank(id) + 1
+				var bp: String = def.breakpoint_text.get(next, "")
+				var line := "Rank %d: %s" % [next, bp] if bp != "" else "+%d%% damage. %s" % [roundi(def.rank_damage * 100.0), def.next_breakpoint(next)]
+				return {"title": "%s -> rank %d" % [def.display_name, next], "text": "%s\n%s" % [line.strip_edges(), def.summary(next)],
+					"color": def.color}
+		"attribute":
+			var label: String = ModifierText.LABELS.get(id, String(id))
+			return {"title": "+%d %s" % [int(card.get("amount", ATTRIBUTE_POINTS)), label],
+				"text": Attributes.BLURBS.get(id, ""), "color": Color(0.75, 0.85, 1.0)}
+		"perk":
+			var p := Perks.find(id)
+			if not p.is_empty():
+				return {"title": "%s (%d/%d)" % [p.name, build.perk_count(id) + 1, int(p.max)], "text": p.text,
+					"color": Color(1.0, 0.85, 0.45)}
+	return {"title": "???", "text": "This card was printed wrong. Contact nobody.", "color": Color.GRAY}

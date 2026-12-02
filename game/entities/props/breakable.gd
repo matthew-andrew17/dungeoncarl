@@ -1,11 +1,13 @@
 class_name Breakable
 extends Node2D
-## Smashable prop: a crate (sometimes coins) or a vault loot chest (a pile of coins plus a health orb).
+## Smashable prop: a crate (sometimes coins, rarely an item) or a vault loot chest (a pile of coins,
+## a health orb and one or two items).
 ## Blocks movement and pathfinding while intact, but is not cover, so attacks can reach it.
 ## Only players can damage it (its hurtbox is on the enemy side).
 
 const CRATE := &"crate"
 const CHEST := &"chest"
+const CRATE_ITEM_CHANCE := 0.04
 const BREAK_NOISE := 120.0
 
 var kind: StringName = CRATE
@@ -65,6 +67,10 @@ func _on_broken() -> void:
 	var coins := rng.randi_range(14, 22) if kind == CHEST else (rng.randi_range(1, 3) if rng.randf() < 0.5 else 0)
 	for i in LootDropper.scaled_gold(coins):
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.GOLD, 1, global_position, rng))
+	if kind == CHEST:
+		LootDropper.drop_items(world, global_position, rng, rng.randi_range(1, 2))
+	elif rng.randf() < CRATE_ITEM_CHANCE:
+		LootDropper.drop_items(world, global_position, rng, 1)
 	if kind == CHEST or rng.randf() < 0.1:
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.HEALTH, LootDropper.HEALTH_ORB_AMOUNT, global_position, rng))
 	world.add_child.call_deferred(Puff.new().setup(global_position, Color("8a6a4a")))

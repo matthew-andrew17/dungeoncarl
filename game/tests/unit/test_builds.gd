@@ -1,0 +1,242 @@
+extends TestCase
+## M3 builds: attributes, mana, modifier strings, skill ranks, class picks, level-up offers, items
+## and the paper balance of the class kits.
+
+
+func _stats() -> StatBlock:
+	return StatBlock.new(BalanceSim.CHARACTER.to_stats())
+
+
+func _rng(seed_value: int = 1) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return rng
+
+
+func test_modifier_text_parses_and_describes() -> void:
+	var flat := ModifierText.parse("armor +5")
+	assert_eq([flat.stat, flat.kind], [StatBlock.ARMOR, Modifier.Kind.FLAT])
+	assert_almost(flat.value, 5.0)
+	var inc := ModifierText.parse("damage +12%")
+	assert_eq(inc.kind, Modifier.Kind.INCREASED)
+	assert_almost(inc.value, 0.12)
+	var more := ModifierText.parse("move_speed x-20%")
+	assert_eq(more.kind, Modifier.Kind.MORE)
+	assert_almost(more.value, -0.2)
+	for bad: String in ["luck +3", "armor", "armor +x", "armor x5", "armor +5 +6"]:
+		assert_true(ModifierText.parse(bad) == null, "rejects '%s'" % bad)
+	assert_eq(ModifierText.describe_text("crit_chance +0.03"), "+3% crit chance")
+	assert_eq(ModifierText.describe_text("might +2"), "+2 Might")
+	assert_eq(ModifierText.describe_text("move_speed x-20%"), "20% less move speed")
+
+
+func test_attributes_derive_from_points_above_baseline() -> void:
+	var stats := _stats()
+	Attributes.refresh(stats)
+	var hp := stats.get_value(StatBlock.MAX_HEALTH)
+	var mana := stats.get_value(StatBlock.MAX_MANA)
+	stats.add_modifier(Modifier.new(StatBlock.VITALITY, Modifier.Kind.FLAT, 5.0, &"test"))
+	stats.add_modifier(Modifier.new(StatBlock.INTELLECT, Modifier.Kind.FLAT, 4.0, &"test"))
+	stats.add_modifier(Modifier.new(StatBlock.AGILITY, Modifier.Kind.FLAT, 10.0, &"test"))
+	stats.add_modifier(Modifier.new(StatBlock.CHARISMA, Modifier.Kind.FLAT, 50.0, &"test"))
+	Attributes.refresh(stats)
+	assert_almost(stats.get_value(StatBlock.MAX_HEALTH), hp + 5.0 * Attributes.VITALITY_HEALTH)
+	assert_almost(stats.get_value(StatBlock.MAX_MANA), mana + 4.0 * Attributes.INTELLECT_MANA)
+	assert_almost(stats.get_value(StatBlock.ATTACK_SPEED), 1.0 + 10.0 * Attributes.AGILITY_ATTACK_SPEED)
+	assert_almost(Attributes.price_multiplier(stats), 1.0 - Attributes.MAX_DISCOUNT, 0.001, "discount is capped")
+	# Refreshing twice doesn't stack.
+	Attributes.refresh(stats)
+	assert_almost(stats.get_value(StatBlock.MAX_HEALTH), hp + 5.0 * Attributes.VITALITY_HEALTH)
+	assert_almost(Attributes.scaling(stats, StatBlock.INTELLECT), 1.0 + 4.0 * Attributes.SKILL_SCALING)
+	assert_almost(Attributes.scaling(stats, &""), 1.0)
+
+
+func test_resource_pool_spends_regens_and_keeps_ratio() -> void:
+	var pool := ResourcePool.new(40.0, 2.0)
+	assert_true(pool.spend(30.0))
+	assert_false(pool.spend(20.0), "can't overspend")
+	assert_almost(pool.current, 10.0)
+	pool.tick(2.5)
+	assert_almost(pool.current, 15.0)
+	pool.tick(100.0)
+	assert_almost(pool.current, 40.0, 0.001, "regen stops at the cap")
+	pool.spend(20.0)
+	pool.set_max(80.0)
+	assert_almost(pool.current, 40.0, 0.001, "a bigger pool keeps the fill ratio")
+
+
+func test_skill_params_apply_breakpoints_in_order() -> void:
+	var grenade := GameContent.skill(&"grenade")
+	assert_false(grenade.params_at(2).has("cluster"))
+	assert_eq(int(grenade.params_at(3).cluster), 3)
+	assert_almost(float(grenade.params_at(4).radius), float(grenade.params.radius), 0.001, "rank 4 keeps the base radius")
+	assert_almost(float(grenade.params_at(5).radius), 46.0)
+	assert_almost(float(grenade.params_at(1).damage), grenade.damage)
+	assert_almost(float(grenade.params_at(3).damage), grenade.damage * (1.0 + 2.0 * grenade.rank_damage))
+	assert_false(grenade.params.has("cluster"), "params_at doesn't mutate the resource")
+
+
+func test_class_pick_swaps_the_kit_and_keeps_ranks() -> void:
+	var build := CharacterBuild.create(&"human")
+	assert_eq(build.basic_attack(), &"folding_chair")
+	assert_eq(build.slots[0], &"grenade")
+	build.rank_up(&"folding_chair")
+	assert_true(build.set_class(&"fighter"))
+	assert_false(build.set_class(&"contestant"), "the unclassed kit can't be picked")
+	assert_eq(build.basic_attack(), &"longsword")
+	assert_false(build.knows(&"folding_chair"), "the chair is retired")
+	assert_eq(build.rank(&"longsword"), 2, "basic attack ranks carry over")
+	assert_eq(build.slots.slice(0, 2), [&"grenade", &"cleave"])
+	assert_true(build.learnable_skills().has(&"war_cry"))
+	assert_false(build.learnable_skills().has(&"fireball"), "other classes' skills aren't offered")
+
+
+func test_build_stats_grow_with_level_and_class() -> void:
+	var build := CharacterBuild.create(&"hill_dwarf")
+	build.set_class(&"fighter")
+	var low := _stats()
+	build.apply_to(low, 1)
+	var high := _stats()
+	build.apply_to(high, 10)
+	assert_true(high.get_value(StatBlock.MIGHT) > low.get_value(StatBlock.MIGHT), "Might grows with level")
+	assert_almost(low.get_value(StatBlock.MIGHT), 12.0 + 3.0, 0.001, "dwarf 12 + fighter 3")
+	assert_true(low.get_value(StatBlock.ARMOR) >= 7.0, "dwarf and fighter armor")
+	# Reapplying replaces rather than stacks.
+	build.apply_to(low, 1)
+	assert_almost(low.get_value(StatBlock.MIGHT), 15.0)
+
+
+func test_level_up_offers_are_varied_and_apply() -> void:
+	var build := CharacterBuild.create(&"human")
+	build.set_class(&"pyromancer")
+	assert_eq(LevelUpOffers.card_count(build), 4, "humans see an extra card")
+	for seed_value in 20:
+		var cards := LevelUpOffers.roll(build, _rng(seed_value), 4)
+		assert_eq(cards.size(), 4)
+		var per_type := {}
+		var seen := {}
+		for c: Dictionary in cards:
+			per_type[c.type] = int(per_type.get(c.type, 0)) + 1
+			var key: String = "%s:%s" % [c.type, c.id]
+			assert_false(seen.has(key), "no duplicate cards")
+			seen[key] = true
+			assert_false(c.has("weight"))
+		for t: String in per_type:
+			assert_true(int(per_type[t]) <= LevelUpOffers.MAX_PER_TYPE, "at most %d %s cards" % [LevelUpOffers.MAX_PER_TYPE, t])
+	assert_eq(build.on_level(3), 2, "two levels bank two picks")
+	var offer := build.open_offer(_rng(5))
+	assert_eq(build.open_offer(_rng(99)), offer, "reopening shows the same cards")
+	assert_true(build.choose(0))
+	assert_eq(build.picks, 1)
+	assert_true(build.offer.is_empty())
+	assert_true(LevelUpOffers.apply(build, {"type": "skill", "id": "flame_nova"}))
+	assert_eq(build.slots.find(&"flame_nova") >= 0, true)
+	assert_false(LevelUpOffers.apply(build, {"type": "skill", "id": "flame_nova"}), "can't learn twice")
+	assert_false(LevelUpOffers.apply(build, {"type": "attribute", "id": "luck"}))
+
+
+func test_full_slots_stop_new_skill_cards() -> void:
+	var build := CharacterBuild.create()
+	build.set_class(&"fighter")
+	build.learn(&"war_cry")
+	build.learn(&"dramatic_entrance")
+	assert_eq(build.free_slot(), -1)
+	for c in LevelUpOffers.candidates(build):
+		assert_true(c.type != "skill", "no new-skill cards with full slots")
+
+
+func test_build_round_trips_through_a_dictionary() -> void:
+	var build := CharacterBuild.create(&"goblin")
+	build.set_class(&"hunter")
+	build.train(StatBlock.AGILITY, 2)
+	build.add_perk(&"cardio")
+	build.on_level(2)
+	build.open_offer(_rng(3))
+	var item := LootRoller.roll(_rng(4), 3, GameContent.item_bases().values(), GameContent.affixes().values())
+	build.take(item)
+	var copy := CharacterBuild.from_dict(JSON.parse_string(JSON.stringify(build.to_dict())))
+	assert_eq(copy.to_dict(), build.to_dict(), "JSON round trip")
+	var a := _stats()
+	var b := _stats()
+	build.apply_to(a, 4)
+	copy.apply_to(b, 4)
+	for stat: StringName in [StatBlock.AGILITY, StatBlock.MOVE_SPEED, StatBlock.GOLD_FIND, StatBlock.CRIT_CHANCE]:
+		assert_almost(b.get_value(stat), a.get_value(stat), 0.0001, String(stat))
+	assert_eq(CharacterBuild.from_dict({}).basic_attack(), &"folding_chair", "missing build = fresh contestant")
+
+
+func test_items_equip_swap_and_sell() -> void:
+	var build := CharacterBuild.create()
+	var bases := GameContent.item_bases()
+	var one := Item.new()
+	one.slot = &"head"
+	one.mods = PackedStringArray(["armor +4"])
+	var two := Item.new()
+	two.slot = &"head"
+	two.mods = PackedStringArray(["armor +9"])
+	assert_eq(build.take(one), "equipped")
+	assert_eq(build.take(two), "bagged")
+	assert_true(build.equip_from_bag(0))
+	assert_eq(build.equipped(&"head"), two)
+	assert_eq(build.bag, [one] as Array[Item], "the old item swaps into the bag")
+	var stats := _stats()
+	build.apply_to(stats, 1)
+	assert_almost(stats.get_value(StatBlock.ARMOR), 9.0)
+	assert_eq(build.sell_from_bag(0), one.sell_value())
+	assert_true(build.bag.is_empty())
+	assert_true(bases.size() > 0)
+
+
+func test_loot_rolls_named_items_with_rarity_affixes() -> void:
+	var bases: Array = GameContent.item_bases().values()
+	var affixes: Array = GameContent.affixes().values()
+	var rng := _rng(7)
+	var counts := [0, 0, 0, 0, 0]
+	for i in 400:
+		var item := LootRoller.roll(rng, 3, bases, affixes)
+		counts[item.rarity] += 1
+		var base := GameContent.item_bases()[item.base] as ItemBaseDefinition
+		assert_eq(item.mods.size(), base.implicits.size() + Item.AFFIX_COUNT[item.rarity], item.name)
+		assert_true(item.name.contains(base.display_name), item.name)
+		assert_eq(ModifierText.invalid(item.mods), PackedStringArray(), item.name)
+	assert_true(counts[0] > counts[2] and counts[2] > counts[4], "rarer is rarer: %s" % [counts])
+	var guaranteed := LootRoller.roll(rng, 1, bases, affixes, [], 0.0, Item.Rarity.RARE)
+	assert_true(guaranteed.rarity >= Item.Rarity.RARE, "min rarity is honoured")
+	var deep := 0
+	var shallow := 0
+	for i in 300:
+		deep += LootRoller.roll_rarity(rng, 8)
+		shallow += LootRoller.roll_rarity(rng, 1)
+	assert_true(deep > shallow, "deeper floors roll better")
+
+
+func test_smart_loot_leans_toward_class_families() -> void:
+	var bases: Array = GameContent.item_bases().values()
+	var rng := _rng(11)
+	var bows := 0
+	for i in 500:
+		if LootRoller.pick_base(rng, 1, bases, [&"bow"]).family == &"bow":
+			bows += 1
+	# One bow base among ~16: ~6% by chance, ~40% with smart loot.
+	assert_true(bows > 150, "bows: %d/500" % bows)
+
+
+func test_class_kits_are_balanced_on_paper() -> void:
+	var org := load("res://data/orgs/velocorp.tres") as OrgDefinition
+	var intern := load("res://data/enemies/unpaid_intern.tres") as EnemyDefinition
+	for level in [1, 5, 9]:
+		var dps := []
+		var total := 0.0
+		for c: ClassDefinition in GameContent.selectable_classes():
+			var v := BalanceSim.kit_dps(c.id, level)
+			dps.append(v)
+			total += v
+		var mean := total / dps.size()
+		for v: float in dps:
+			assert_true(absf(v - mean) / mean <= 0.35, "level %d kit DPS %s within 35%% of the mean" % [level, dps])
+		var unclassed := BalanceSim.kit_dps(GameContent.UNCLASSED, level)
+		assert_true(unclassed <= mean * 1.05, "picking a class is an upgrade (level %d: %.1f vs %.1f)" % [level, unclassed, mean])
+	for depth in range(1, 6):
+		for id: StringName in [&"contestant", &"fighter", &"pyromancer", &"hunter"]:
+			var ttk := BalanceSim.time_to_kill(id, intern, depth, org)
+			assert_true(ttk > 0.3 and ttk < 3.0, "%s kills an intern at depth %d in %.2fs" % [id, depth, ttk])

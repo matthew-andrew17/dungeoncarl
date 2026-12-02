@@ -235,9 +235,21 @@ func _refresh_grid() -> void:
 		var node := p as Node2D
 		positions.append(node.global_position)
 		cells.append(map.world_to_cell(node.global_position))
+	var radii := PackedFloat32Array()
+	radii.resize(positions.size())
+	radii.fill(vision_radius)
+	var widest := vision_radius
+	# Extra eyes (Remote Viewing beacons): anything in "vision_sources" with a vision_radius.
+	for node in get_tree().get_nodes_in_group("vision_sources"):
+		var source := node as Node2D
+		var r := float(source.get("vision_radius"))
+		positions.append(source.global_position)
+		cells.append(map.world_to_cell(source.global_position))
+		radii.append(r)
+		widest = maxf(widest, r)
 	# A screen-space circle of radius r spans at most r / tile_height cells along either iso axis.
-	var reach := int(ceil(vision_radius / ArenaTiles.TILE_SIZE.y)) + 1
-	if grid.update(positions, cells, vision_radius, reach):
+	var reach := int(ceil(widest / ArenaTiles.TILE_SIZE.y)) + 1
+	if grid.update(positions, cells, vision_radius, reach, radii):
 		for i in grid.last_changed:
 			_fading[i] = true
 		_dirty = true

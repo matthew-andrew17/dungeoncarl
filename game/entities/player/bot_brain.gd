@@ -13,10 +13,19 @@ var _repath := 0.0
 var _respawn_toggle := false
 var _interact_toggle := false
 var _potion_toggle := false
+var _mana_toggle := false
+var _release_slot := -1
+var _skill_wait := 0.0
 ## When false the bot ignores telegraphs (used to probe how punishing enemies are).
 var avoids_danger := true
+## Class the bot takes at the Casting Call (&"" = the first one offered).
+var preferred_class: StringName = &""
 ## Drinks a potion below this health fraction.
 const POTION_AT := 0.35
+const MANA_POTION_AT := 0.15
+## Seconds between skill casts, so bots don't dump every slot in one frame.
+const SKILL_GAP := 0.5
+const ITEM_SEEK_RADIUS := 220.0
 
 
 func think(me: Node2D, delta: float, out: Dictionary) -> void:
@@ -30,6 +39,10 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 	if player.potions > 0 and player.health.current < player.health.max_health * POTION_AT:
 		_potion_toggle = not _potion_toggle
 		out.potion = _potion_toggle
+	if player.mana_potions > 0 and player.mana.ratio() < MANA_POTION_AT:
+		_mana_toggle = not _mana_toggle
+		out.mana_potion = _mana_toggle
+	_manage_build(player)
 
 	var danger := _find_danger(player) if avoids_danger else {}
 	if not danger.is_empty():
@@ -46,6 +59,10 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 
 	var enemy := _nearest_enemy(player)
 	if enemy == null:
+		var loot := _nearest_item(player)
+		if loot:
+			out.move = _move_toward(player, loot.global_position, delta)
+			return
 		if _shop_for_potions(player, delta, out):
 			return
 		var stairs := player.get_tree().get_first_node_in_group("stairs") as Stairs
@@ -60,17 +77,113 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 		return
 
 	var to_enemy := enemy.global_position - player.global_position
+	var distance := to_enemy.length()
 	out.aim = to_enemy
-	out.aim_distance = to_enemy.length()
-	if to_enemy.length() <= ATTACK_RANGE and not player.safe:
+	out.aim_distance = distance
+	if player.safe:
+		out.move = _move_toward(player, enemy.global_position, delta)
+		return
+	if _use_skills(player, enemy, distance, out):
+		out.move = Vector2.ZERO
+		return
+	var basic := player.basic_def()
+	if basic.delivery == &"projectile":
+		var reach := float(player.basic_params().range) * 0.8
+		var clear := _has_clear_shot(player, enemy.global_position)
+		if distance <= reach and clear:
+			if player.basic_params().has("charge_time"):
+				# Bows: hold to full draw, then let go.
+				out.attack = not (player.state == PlayerCharacter.State.DRAW and player.draw_charge() >= 1.0)
+			else:
+				out.attack = true
+			# Keep some distance, ranged-class style.
+			out.move = -to_enemy.normalized() * 0.6 if distance < reach * 0.4 else Vector2.ZERO
+			return
+		if player.state == PlayerCharacter.State.DRAW:
+			out.attack = true
+		out.move = _move_toward(player, enemy.global_position, delta)
+		return
+	if distance <= ATTACK_RANGE:
 		out.attack = true
 		return
-	if player.skill_cooldown <= 0.0 and player.state != PlayerCharacter.State.AIM \
-			and to_enemy.length() <= PlayerCharacter.GRENADE_MAX_RANGE \
-			and (enemy is Spitter or _count_enemies_near(enemy.global_position, 40.0) >= 3) \
-			and _has_clear_shot(player, enemy.global_position):
-		out.skill = true
 	out.move = _move_toward(player, enemy.global_position, delta)
+
+
+## Fires one slotted skill if it's ready and worth it. Aimed skills are pressed for one frame (enter
+## AIM) and released the next (cast); a remote charge is detonated on the following press.
+func _use_skills(player: PlayerCharacter, enemy: EnemyBase, distance: float, out: Dictionary) -> bool:
+	if _release_slot >= 0:
+		_release_slot = -1
+		return true
+	_skill_wait = maxf(0.0, _skill_wait - player.get_physics_process_delta_time())
+	if player.state != PlayerCharacter.State.IDLE and player.state != PlayerCharacter.State.MOVE:
+		return player.state == PlayerCharacter.State.AIM
+	for i in player.build.slots.size():
+		var def := player.slot_def(i)
+		if def == null:
+			continue
+		if def.delivery == &"remote_charge" and player.has_charge_out(def.id):
+			var charge := player.remote_charges[def.id] as Node2D
+			if _count_enemies_near(charge.global_position, 44.0) >= 1:
+				out["skill_%d" % (i + 1)] = true
+				return true
+			continue
+		if _skill_wait > 0.0 or not player.can_cast(def) or not _worth_casting(player, def, enemy, distance):
+			continue
+		out["skill_%d" % (i + 1)] = true
+		_skill_wait = SKILL_GAP
+		if def.is_aimed():
+			_release_slot = i
+		return true
+	return false
+
+
+func _worth_casting(player: PlayerCharacter, def: SkillDefinition, enemy: EnemyBase, distance: float) -> bool:
+	var p := def.params_at(player.build.rank(def.id))
+	var crowd := _count_enemies_near(enemy.global_position, 40.0)
+	match def.delivery:
+		&"buff":
+			if float(p.get("heal", 0.0)) > 0.0:
+				return player.health.current < player.health.max_health * 0.6
+			return distance <= 90.0
+		&"nova":
+			return distance <= float(p.radius) * 0.8
+		&"strike":
+			return distance <= float(p.reach) + float(p.radius) * 0.8
+		&"dash":
+			return distance <= float(p.distance) and distance > 30.0 and _has_clear_shot(player, enemy.global_position)
+		&"projectile":
+			return distance <= float(p.range) * 0.8 and _has_clear_shot(player, enemy.global_position)
+		&"lob":
+			return distance <= float(p.max_range) and (enemy is Spitter or crowd >= 3) \
+				and _has_clear_shot(player, enemy.global_position)
+		&"zone", &"trap", &"remote_charge":
+			return distance <= float(p.max_range) and crowd >= 2 and _has_clear_shot(player, enemy.global_position)
+	return false
+
+
+## Bots don't use menus: they take level-up cards (new skills first, then ranks, then attributes)
+## and wear anything that scores higher than what they have on.
+func _manage_build(player: PlayerCharacter) -> void:
+	var offer := player.open_offer()
+	if not offer.is_empty():
+		var best := 0
+		var best_score := -1
+		for i in offer.size():
+			var score: int = {"skill": 4, "rank": 3, "attribute": 2, "perk": 1}.get(str(offer[i].type), 0)
+			if str(offer[i].type) == "attribute" and StringName(str(offer[i].id)) == player.build.class_def().main_attribute():
+				score = 3
+			if score > best_score:
+				best_score = score
+				best = i
+		player.choose_offer(best)
+	var bag := player.build.bag
+	for i in bag.size():
+		var worn := player.build.equipped(bag[i].slot)
+		if worn == null or bag[i].score() > worn.score():
+			player.build.equip_from_bag(i)
+			player.refresh_build()
+			return
 
 
 ## Once a floor is clear, stock up on potions at the Green Room terminal like a sensible human would.
@@ -79,14 +192,30 @@ func _shop_for_potions(player: PlayerCharacter, delta: float, out: Dictionary) -
 	var tree := player.get_tree()
 	var director := tree.get_first_node_in_group("run_director") as RunDirector
 	var terminal := tree.get_first_node_in_group("shop_terminals") as ShopTerminal
-	if director == null or terminal == null or player.potions >= int(ShopCatalog.find("potion").max) \
-			or player.gold < director.price(ShopCatalog.find("potion")):
+	if director == null or terminal == null:
+		return false
+	var want := ""
+	var potion := ShopCatalog.find("potion")
+	var mana_potion := ShopCatalog.find("mana_potion")
+	if player.potions < int(potion.max) and player.gold >= director.price(potion, player):
+		want = "potion"
+	elif _uses_mana(player) and player.mana_potions < int(mana_potion.max) and player.gold >= director.price(mana_potion, player):
+		want = "mana_potion"
+	if want == "":
 		return false
 	if player.global_position.distance_to(terminal.global_position) <= ShopTerminal.USE_RADIUS:
-		director.buy(player, "potion")
+		director.buy(player, want)
 	else:
 		out.move = _move_toward(player, terminal.global_position, delta)
 	return true
+
+
+func _uses_mana(player: PlayerCharacter) -> bool:
+	for i in player.build.slots.size():
+		var def := player.slot_def(i)
+		if def and def.mana_cost > 0.0:
+			return true
+	return false
 
 
 func _has_clear_shot(player: PlayerCharacter, goal: Vector2) -> bool:
@@ -107,6 +236,20 @@ func _move_toward(player: PlayerCharacter, goal: Vector2, delta: float) -> Vecto
 		_path_index += 1
 	var next := _path[_path_index] if _path_index < _path.size() else goal
 	return (next - player.global_position).normalized()
+
+
+## Item pickups worth walking to: close by, and room in the bag.
+func _nearest_item(player: PlayerCharacter) -> Pickup:
+	if player.build.bag.size() >= CharacterBuild.BAG_SIZE:
+		return null
+	var best: Pickup = null
+	var best_d := ITEM_SEEK_RADIUS
+	for node in player.get_tree().get_nodes_in_group("item_pickups"):
+		var d := player.global_position.distance_to((node as Node2D).global_position)
+		if d < best_d:
+			best_d = d
+			best = node as Pickup
+	return best
 
 
 func _nearest_enemy(player: PlayerCharacter) -> EnemyBase:

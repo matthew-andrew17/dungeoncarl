@@ -14,6 +14,7 @@ var _center_label: Label
 var _sub_label: Label
 var _toasts: VBoxContainer
 var _pause_menu: PauseMenu
+var target_frame: TargetFrame
 var _cleared := false
 var _floor_title := ""
 ## Enemy types shown in the bestiary page (set by main before adding the HUD).
@@ -53,7 +54,7 @@ func _ready() -> void:
 	_pause_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	_pause_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_pause_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var target_frame := TargetFrame.new()
+	target_frame = TargetFrame.new()
 	_root.add_child(target_frame)
 	target_frame.position = Vector2(320 - TargetFrame.SIZE.x * 0.5, 20)
 	_boss_bar = Control.new()
@@ -79,6 +80,32 @@ func _ready() -> void:
 		show_toast("ACHIEVEMENT: %s" % title, desc, Color(1.0, 0.85, 0.3)))
 	EventBus.announcer_line.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0)))
 	EventBus.run_saved.connect(func(_reason: String) -> void: show_toast("RUN SAVED", "Quit any time; you'll resume from this checkpoint.", Color(0.5, 1.0, 0.65)))
+	EventBus.level_up_requested.connect(func(p: Node) -> void: open_level_up(p as PlayerCharacter))
+	EventBus.player_leveled.connect(func(p: Node, _level: int) -> void:
+		var pc := p as PlayerCharacter
+		if pc and pc.input.source != PlayerInput.Source.BOT and pc.build.picks == 1:
+			show_toast("LEVEL UP", "Press %s to pick an upgrade. Picks keep; I'm patient. Unlike the audience." % \
+				Keybinds.short_label(&"level_up"), Color(0.55, 1.0, 0.75)))
+	EventBus.item_found.connect(func(p: Node, item: Item, result: String) -> void:
+		var pc := p as PlayerCharacter
+		if pc == null or pc.input.source == PlayerInput.Source.BOT or result == "full":
+			return
+		var where := "Equipped." if result == "equipped" else "In your bag (pause > Character to wear it)."
+		show_toast("%s: %s" % [item.rarity_name().to_upper(), item.name], where, item.color()))
+
+
+## The level-up card picker for one contestant (a no-op without a banked pick or with a modal up).
+func open_level_up(player: PlayerCharacter) -> void:
+	if player == null or player.build.picks <= 0 or get_tree().get_first_node_in_group("modal_prompt") != null:
+		return
+	var cards := func() -> Array:
+		var out: Array = []
+		for card: Dictionary in player.open_offer():
+			out.append(LevelUpOffers.describe(player.build, card))
+		return out
+	var subtitle := "P%d, pick one. %d banked. I curated these personally, which should worry you." % [
+		player.player_index + 1, player.build.picks]
+	add_child(CardPicker.new().setup(player, "LEVEL UP", subtitle, cards.call(), player.choose_offer, true, cards))
 
 
 func show_toast(title: String, body: String, color: Color) -> void:
@@ -113,6 +140,7 @@ func _process(_delta: float) -> void:
 	_boss_bar.queue_redraw()
 	var modal := get_tree().get_first_node_in_group("modal_prompt") != null
 	_pause_menu.visible = get_tree().paused and not modal
+	target_frame.visible = not get_tree().paused
 	if get_tree().paused:
 		_set_center("", "")
 	elif _cleared:
@@ -156,6 +184,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	if get_tree().get_first_node_in_group("modal_prompt") != null:
+		return
+	if not get_tree().paused and Keybinds.matches(&"character", event) and not _pause_menu.is_capturing():
+		_pause_menu.open_character()
+		get_tree().paused = true
 		return
 	match key.keycode:
 		KEY_ESCAPE:

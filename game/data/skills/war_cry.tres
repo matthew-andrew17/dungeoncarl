@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"war_cry"
+display_name = "War Cry"
+description = "Bellow something about honour. +25% damage and +10 armor for 6 seconds. Every enemy nearby hears it, obviously."
+tags = PackedStringArray("buff", "shout")
+delivery = &"buff"
+scaling = &"might"
+mana_cost = 15.0
+cooldown = 16.0
+noise = 200.0
+params = {"duration": 6.0, "modifiers": ["damage +25%", "armor +10"]}
+breakpoints = {3: {"slow_radius": 120.0, "slow": 0.4, "slow_time": 2.5}}
+breakpoint_text = {3: "nearby enemies are cowed: 40% slower for 2.5s."}
+color = Color(1, 0.4, 0.3, 1)

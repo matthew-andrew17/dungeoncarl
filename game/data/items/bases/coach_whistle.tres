@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"coach_whistle"
+display_name = "Coach's Whistle"
+description = "Blow it and everyone looks at you. Including things with teeth."
+slot = &"amulet"
+family = &"jewelry"
+implicits = PackedStringArray("charisma +2")
+color = Color(0.75, 0.75, 0.8, 1)

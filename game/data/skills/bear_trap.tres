@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bear_trap"
+display_name = "Bear Trap"
+description = "Hold to aim, release to set a trap. The first enemy to step in takes damage and is held in place. No bears were harmed. No bears were available."
+tags = PackedStringArray("trap", "silent")
+delivery = &"trap"
+scaling = &"agility"
+cooldown = 8.0
+damage = 20.0
+params = {"radius": 12.0, "root_time": 2.5, "lifetime": 30.0, "max_range": 90.0}
+breakpoints = {3: {"root_time": 4.0}}
+breakpoint_text = {3: "holds for 4 seconds."}
+color = Color(0.7, 0.7, 0.7, 1)

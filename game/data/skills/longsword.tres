@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"longsword"
+display_name = "Longsword"
+description = "A real sword, for real people with real dental plans. Three cuts, the last one heavy. Rank 3 adds a spin."
+tags = PackedStringArray("melee")
+delivery = &"melee_combo"
+scaling = &"might"
+basic = true
+noise = 110.0
+params = {"combo": [{"damage": 12.0, "knockback": 90.0, "windup": 0.1, "active": 0.1, "recovery": 0.16, "hitstop": 0.04, "shake": 0.0, "lunge": 120.0, "reach": 15.0, "radius": 17.0}, {"damage": 12.0, "knockback": 90.0, "windup": 0.1, "active": 0.1, "recovery": 0.16, "hitstop": 0.04, "shake": 0.0, "lunge": 120.0, "reach": 15.0, "radius": 17.0}, {"damage": 24.0, "knockback": 220.0, "windup": 0.12, "active": 0.12, "recovery": 0.28, "hitstop": 0.09, "shake": 3.0, "lunge": 190.0, "reach": 17.0, "radius": 21.0}], "weapon": "sword"}
+breakpoints = {3: {"combo": [{"damage": 12.0, "knockback": 90.0, "windup": 0.1, "active": 0.1, "recovery": 0.16, "hitstop": 0.04, "shake": 0.0, "lunge": 120.0, "reach": 15.0, "radius": 17.0}, {"damage": 12.0, "knockback": 90.0, "windup": 0.1, "active": 0.1, "recovery": 0.16, "hitstop": 0.04, "shake": 0.0, "lunge": 120.0, "reach": 15.0, "radius": 17.0}, {"damage": 24.0, "knockback": 220.0, "windup": 0.12, "active": 0.12, "recovery": 0.24, "hitstop": 0.09, "shake": 3.0, "lunge": 190.0, "reach": 17.0, "radius": 21.0}, {"damage": 18.0, "knockback": 240.0, "windup": 0.08, "active": 0.14, "recovery": 0.3, "hitstop": 0.06, "shake": 2.0, "lunge": 60.0, "reach": 0.0, "radius": 28.0}]}}
+breakpoint_text = {3: "the combo ends in a spinning strike that hits all around you."}
+color = Color(0.8, 0.82, 0.9, 1)

@@ -46,6 +46,10 @@ var _floor_time := 0.0
 var _floor_damage := 0
 var _floor_kills := 0
 var _last_hit_by := {}
+var _casting_done := false
+var _casting_opened := false
+## Seconds into a floor before the Casting Call opens (let the floor title land first).
+const CASTING_DELAY := 0.8
 
 
 func setup(p_game: Node, p_run: RunState, p_org: OrgDefinition, p_plan: FloorPlan, p_map: ArenaMap, p_world: Node2D,
@@ -75,6 +79,9 @@ func _ready() -> void:
 	EventBus.player_died.connect(func(_p: Node) -> void: run.add_stat("deaths"))
 	EventBus.bailout_used.connect(func(_p: Node) -> void: run.add_stat("bailouts_used"))
 	EventBus.potion_used.connect(func(_p: Node) -> void: run.add_stat("potions_used"))
+	EventBus.item_found.connect(func(_p: Node, _item: Item, result: String) -> void:
+		if result != "full":
+			run.add_stat("items_found"))
 	EventBus.pickup_collected.connect(func(_p: Node, kind: StringName, amount: int) -> void:
 		if kind == Pickup.GOLD:
 			run.add_stat("gold", amount))
@@ -103,7 +110,62 @@ func _physics_process(delta: float) -> void:
 		_tick_overtime(delta)
 	if not bool(run.checkpoint.get("cleared", false)) and _floor_time > 0.5 and get_tree().get_nodes_in_group("enemies").is_empty():
 		_on_floor_cleared()
+	if not _casting_done and _floor_time > CASTING_DELAY:
+		_casting_call()
 	_check_run_over(delta)
+
+
+# --- Casting Call ---
+
+## From the org's casting floor on, unclassed contestants pick a class (one picker at a time; bots
+## pick their preferred class instantly). Saves once everyone has one.
+func _casting_call() -> void:
+	if plan.depth < org.casting_call_floor:
+		_casting_done = true
+		return
+	if get_tree().get_first_node_in_group("modal_prompt") != null:
+		return
+	var picked := false
+	for p in PlayerRegistry.get_players():
+		var pc := p as PlayerCharacter
+		if pc.build.has_class():
+			continue
+		if pc.input.source == PlayerInput.Source.BOT:
+			var want := pc.input.bot.preferred_class if pc.input.bot else &""
+			pick_class(pc, want if want != &"" else (GameContent.selectable_classes()[0] as ClassDefinition).id)
+			picked = true
+			continue
+		_open_casting_call(pc)
+		return
+	_casting_done = true
+	if picked or _casting_opened:
+		_save("casting_call")
+
+
+func _open_casting_call(pc: PlayerCharacter) -> void:
+	_casting_opened = true
+	var classes := GameContent.selectable_classes()
+	var cards: Array = []
+	for c: ClassDefinition in classes:
+		var start := GameContent.skill(c.starting_skill)
+		var basic := GameContent.skill(c.basic_attack)
+		cards.append({"title": c.display_name.to_upper(), "color": c.accent,
+			"text": "%s\n\nAttack: %s\nSkill: %s\nMain: %s" % [c.role_text, basic.display_name, start.display_name,
+				ModifierText.LABELS.get(c.main_attribute(), String(c.main_attribute()))]})
+	var choose := func(i: int) -> bool:
+		pick_class(pc, (classes[i] as ClassDefinition).id)
+		return true
+	var subtitle := "CASTING CALL, P%d. Pick a class. This is permanent, like most decisions made down here. Your folding chair will be recycled." % (pc.player_index + 1)
+	game.add_child(CardPicker.new().setup(pc, "CASTING CALL", subtitle, cards, choose, false))
+
+
+func pick_class(pc: PlayerCharacter, id: StringName) -> bool:
+	if not pc.build.set_class(id):
+		return false
+	pc.refresh_build()
+	EventBus.announcer_line.emit("Contestant %d is now a %s. Paperwork filed. Refunds denied." % [
+		pc.player_index + 1, pc.build.class_def().display_name])
+	return true
 
 
 # --- Strike timer ---
@@ -244,8 +306,10 @@ func open_shop(player: PlayerCharacter) -> void:
 	game.add_child(ShopMenu.new().setup(player, buy, price))
 
 
-func price(item: Dictionary) -> int:
-	return ShopCatalog.price(item, plan.depth, org.shop_price_mult)
+## Charisma (and Goblin haggling) shave the price for the buyer.
+func price(item: Dictionary, player: PlayerCharacter = null) -> int:
+	var mult := org.shop_price_mult * (Attributes.price_multiplier(player.stats) if player else 1.0)
+	return ShopCatalog.price(item, plan.depth, mult)
 
 
 ## Returns "" on success, else the reason (in the System AI's voice).
@@ -253,7 +317,7 @@ func buy(player: PlayerCharacter, id: String) -> String:
 	var item := ShopCatalog.find(id)
 	if item.is_empty():
 		return "Out of stock. Permanently."
-	var cost := price(item)
+	var cost := price(item, player)
 	if player.gold < cost:
 		return "Insufficient funds. Have you considered being richer?"
 	match id:
@@ -261,6 +325,10 @@ func buy(player: PlayerCharacter, id: String) -> String:
 			if player.potions >= int(item.max):
 				return "Potion limit reached (%d). Drink one first; that's how potions work." % int(item.max)
 			player.potions += 1
+		"mana_potion":
+			if player.mana_potions >= int(item.max):
+				return "Mana potion limit reached (%d). You can only hold so much blue." % int(item.max)
+			player.mana_potions += 1
 		"patch_up":
 			if player.health.current >= player.health.max_health:
 				return "You're already at full health. I checked. Twice."

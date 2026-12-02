@@ -1,6 +1,6 @@
 class_name CharacterDefinition
 extends Resource
-## Base stats for a playable character archetype (races/classes extend this in M3).
+## Base stats every contestant starts from. Races and classes add modifiers on top (CharacterBuild).
 
 @export var id: StringName = &"contestant"
 @export var display_name: String = "Contestant"
@@ -10,6 +10,8 @@ extends Resource
 @export var damage: float = 1.0
 @export var crit_chance: float = 0.05
 @export var crit_multiplier: float = 1.75
+@export var max_mana: float = 30.0
+@export var mana_regen: float = 1.0
 
 
 func to_stats() -> Dictionary:
@@ -20,4 +22,14 @@ func to_stats() -> Dictionary:
 		StatBlock.DAMAGE: damage,
 		StatBlock.CRIT_CHANCE: crit_chance,
 		StatBlock.CRIT_MULTIPLIER: crit_multiplier,
+		StatBlock.MAX_MANA: max_mana,
+		StatBlock.MANA_REGEN: mana_regen,
+		StatBlock.ATTACK_SPEED: 1.0,
+		StatBlock.GOLD_FIND: 1.0,
+		StatBlock.COOLDOWN_RATE: 1.0,
+		StatBlock.MIGHT: Attributes.BASELINE,
+		StatBlock.AGILITY: Attributes.BASELINE,
+		StatBlock.INTELLECT: Attributes.BASELINE,
+		StatBlock.VITALITY: Attributes.BASELINE,
+		StatBlock.CHARISMA: Attributes.BASELINE,
 	}

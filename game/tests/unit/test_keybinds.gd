@@ -35,7 +35,7 @@ func test_events_map_to_codes_and_matches() -> void:
 	var mouse := InputEventMouseButton.new()
 	mouse.button_index = MOUSE_BUTTON_RIGHT
 	mouse.pressed = true
-	assert_true(Keybinds.matches(&"skill", mouse))
+	assert_true(Keybinds.matches(&"skill_1", mouse))
 	assert_eq(Keybinds.code_label("mouse:%d" % MOUSE_BUTTON_RIGHT), "RMB")
 
 

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hydration_break"
+display_name = "Hydration Break"
+description = "Takes a mandated hydration break mid-fight: heals 30% of max health over 4 seconds. Union rules. The monsters did not sign."
+tags = PackedStringArray("heal", "buff")
+delivery = &"buff"
+scaling = &"vitality"
+generic = true
+cooldown = 18.0
+params = {"duration": 4.0, "heal": 0.3, "modifiers": []}
+breakpoints = {3: {"modifiers": ["move_speed +15%"]}, 5: {"heal": 0.45}}
+breakpoint_text = {3: "you also move 15% faster while it lasts.", 5: "heals 45% instead."}
+color = Color(0.4, 0.8, 1, 1)

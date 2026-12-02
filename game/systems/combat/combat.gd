@@ -25,6 +25,34 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 	EventBus.damage_dealt.emit(target, result, source)
 	if result.killed:
 		EventBus.entity_died.emit(target, source)
+	elif not spec.status.is_empty() and target.has_method("apply_status"):
+		target.apply_status(spec.status, source)
 	GameFeel.hitstop(spec.hitstop * (1.5 if result.is_crit else 1.0))
 	GameFeel.shake(spec.shake)
+	return result
+
+
+## Damage over time (burning): ignores armor, crits, grace and knockback. Returns null if ignored.
+static func apply_dot(target: Actor, amount: float, damage_type: StringName, source: Node) -> DamageResult:
+	var health := target.health
+	if health == null or not health.is_alive() or health.invulnerable or health.shielded or amount <= 0.0:
+		return null
+	var result := DamageResult.new()
+	result.amount = maxi(1, roundi(amount))
+	result.damage_type = damage_type
+	result.position = target.global_position + Vector2(0, -10)
+	# DoT ticks neither wait for nor restart the target's post-hit grace.
+	var grace := health.grace_period
+	var left := health._grace_left
+	health.grace_period = 0.0
+	health._grace_left = 0.0
+	var landed := health.apply_damage(result)
+	health.grace_period = grace
+	health._grace_left = left
+	if not landed:
+		return null
+	var credited: Node = source if is_instance_valid(source) else null
+	EventBus.damage_dealt.emit(target, result, credited)
+	if result.killed:
+		EventBus.entity_died.emit(target, credited)
 	return result

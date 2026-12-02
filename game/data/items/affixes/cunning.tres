@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/affix_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"cunning"
+prefix = true
+label = "Cunning"
+stat = &"intellect"
+percent = false
+min_value = 1.0
+max_value = 3.0
+per_depth = 0.5

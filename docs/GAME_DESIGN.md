@@ -52,6 +52,10 @@ Meta loop (hours)            earn Residuals → unlock content → retire a cham
   onboarding simple, and adds variety to every run. Floors 1–2 are short, and the unclassed contestant
   gets a fun gimmick weapon (a folding chair) so the opening isn't dull. Fast orgs (Velocorp) hold the
   Casting Call on floor 2.
+  - *As built (M3):* the **species** is picked on the title screen (it shapes the body from floor 1:
+    stats, passive, look), and the **class** at the Casting Call, a card picker at the start of the org's
+    `casting_call_floor` (Velocorp: 2). All selectable classes are offered for now; a rolled, play-style
+    weighted offer comes when there are more than three classes (M8).
 - **Acts:** floors are grouped into acts of 3. Each act ends with a showcase boss floor and a bigger
   shop/upgrade stop.
 - **Season Finale:** the last floor is a handcrafted arena boss. Clearing it is the main "win".
@@ -137,6 +141,16 @@ sponsor gifts; this is the joke stat that is also secretly great).
 Derived: HP, Mana/Stamina, Armor, Evasion, Crit, Move Speed, Cooldown Reduction, Resistances
 (Fire/Cold/Lightning/Poison/Holy/Unholy), Pickup Radius, Luck.
 
+*As built (M3)* (`systems/stats/attributes.gd`; baseline 10, only points above or below it count):
+- Every skill names a **scaling attribute** and gains +4% damage per point (Might for swords, chairs and
+  grenades; Agility for bows; Intellect for fire and Remote Viewing).
+- **Agility:** +0.5% crit and +2% attack speed per point. **Intellect:** +5 max mana and +0.1 mana/s.
+  **Vitality:** +6 max HP. **Charisma:** 2% off shop prices (capped at 30% with other discounts) and +3%
+  gold find.
+- Sources, in order: race spread, class bonus, class growth per level, trained points (level-up cards
+  give +2), perks, item affixes, and a +10% damage weapon-affinity bonus when the weapon's family suits
+  the class. Resistances, evasion, pickup radius and luck are not in yet.
+
 ### Races (launch target: 8; expand to 15+)
 Each race has stat mods, one passive, one racial active ability, and item restrictions or bonuses.
 
@@ -178,6 +192,10 @@ is shared across classes so hybrid builds work).
 - **Offers are banked, not forced:** a level-up queues a pick instead of pausing the game. Open the
   picker when it's safe (time slows in single player; no slowdown in co-op), or spend banked picks in
   a Green Room. This keeps co-op from constantly pausing.
+  - *As built (M3):* the picker (L / L3) **pauses** in single player instead of slowing time (slow-time
+    made reading three cards mid-fight stressful, which goes against the relaxed pillar). In co-op it
+    doesn't pause; only that player's input is locked. Three cards (Humans see four): new skill, skill
+    rank, +2 main attribute, +2 other attribute, or a perk. Each card says what it does in the System AI's voice.
 - **Co-op:** XP from a kill goes to every living player nearby, in full. There's no splitting, so
   playing together never feels like a penalty.
 
@@ -214,6 +232,13 @@ powers as your **favor** grows. Patrons are the main mid-run build-defining choi
   plus themed boxes (Fan Box, Sponsor Box, Boss Box). Opened in Green Rooms with a showy animation.
 - **Joke items with real effects:** e.g. "Participation Trophy" (+5% all stats per floor where you
   didn't die), "Cursed Selfie Stick" (huge viewer gain, -armor).
+
+*As built (M3):* five rarities (Common to Legendary; 0/1/2/3/5 affixes; Celebrity uniques come later),
+seven slots (weapon, head, body, hands, feet, ring, amulet), 16 bases and 16 prefix/suffix affixes. Names
+come from affixes ("Nimble Steel-Toed Boots of Precision"). **Weapons are stat sticks:** the class decides
+the basic attack, and a weapon of a suited family adds +10% damage. Smart loot: 40% of drops pick a base from the party's weapon families. Items drop from enemies (6%), bosses (2, Rare+), chests (1–2) and
+crates (4%), and are never lost to a timer. A full 12-slot bag leaves them on the floor; bag items can be
+worn or sold (anywhere, at the System AI's buyback rate) from the pause menu's Character page.
 
 ---
 
@@ -471,6 +496,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-01 | M2 run loop: a season is a `RunState` saved as JSON at stairs and Green Room checkpoints (a Green Room save resumes there with kills and fog memory). One Sponsor Bailout per contestant per run (the arena stays unlimited). Strike-timer expiry means overtime hazards, not instant failure. The Green Room is a no-violence safe zone. The final floor's boss seals the exit. Per-depth enemy scaling lives on the org (+15% HP, +8% damage per floor for Velocorp). The v0 XP curve is tuned for the 5-floor mini-season (level ~7 entering floor 5). The death/victory stamp (CANCELLED/RENEWED) is the first show-runner text |
 | 2026-12-02 | M2 playtest response: Green Room doors (enemy barrier, block sight both ways; enemies search where they lost you, then give up); hidden vaults behind destructible cracked walls; minimap only shows enemies you've seen; rebindable keyboard/mouse controls (`user://keybinds.cfg`); an organised pause menu with Exit Game. Mana and an attribute (stat) system are scheduled for M3 alongside abilities |
 | 2026-12-02 | Idea backlog added to the ROADMAP: levels raise stats, skill and weapon ranks with behaviour breakpoints, Remote Viewing, a remote-control explosive (M3); leader auras, fear/morale and the ghoul generator (M4); a **multi-series structure** where roguelike and classical-RPG series gate a central thread (design spike at the start of M5); crafting (M8+, campaign series) |
+| 2026-12-03 | M3 builds: species on the title screen, class at the Casting Call (org field, Velocorp floor 2). Five attributes on `StatBlock` (Might/Agility/Intellect/Vitality/Charisma) fed by race, class growth, level-up cards, perks and items. Mana as a reusable `ResourcePool` (refills each floor, on level-up and on respawn). Skills are data (`SkillDefinition`: delivery + params + rank breakpoints), 4 slots plus a class basic attack; weapons are stat sticks. The level-up picker pauses in single player. Pad layout: RB/Y/LB/RT skills, Back/R3 potions, L3 level-up |
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.

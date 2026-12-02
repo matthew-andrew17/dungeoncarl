@@ -24,6 +24,8 @@ extends Resource
 @export var loot_mult: float = 1.0
 @export var xp_mult: float = 1.0
 @export var shop_price_mult: float = 1.0
+## Floor where unclassed contestants get the Casting Call (pick a class).
+@export var casting_call_floor: int = 2
 
 @export_group("Strike timer")
 ## Seconds on the strike timer at depth 1 before timer_mult, and the extra per depth.
@@ -66,6 +68,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: season_floors must be at least 1" % who)
 	if bailouts < 0:
 		errors.append("%s: bailouts can't be negative" % who)
+	if casting_call_floor < 1:
+		errors.append("%s: casting_call_floor must be at least 1" % who)
 	for field: String in ["floor_size_mult", "budget_mult", "loot_mult", "xp_mult", "shop_price_mult",
 			"timer_mult", "enemy_health_mult", "enemy_damage_mult"]:
 		var v := float(get(field))

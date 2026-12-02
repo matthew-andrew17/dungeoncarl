@@ -2,20 +2,15 @@ class_name PlayerCharacter
 extends Actor
 ## A contestant. Consumes intents from its PlayerInput and never reads devices directly.
 ## Hurt is an overlay (flash + i-frames), not a state, so there is no stun-lock.
+## What the attack button and the four skill slots do comes from the CharacterBuild (race, class,
+## skills, items); deliveries that move the body (combos, strikes, dashes, bow draws) are states
+## here, everything else goes through SkillCaster.
 
-enum State { IDLE, MOVE, ATTACK, SKILL, DODGE, DEAD, AIM }
+enum State { IDLE, MOVE, ATTACK, SKILL, DODGE, DEAD, AIM, DRAW, DASH }
 enum Phase { WINDUP, ACTIVE, RECOVERY }
 
 const COLORS: Array[Color] = [Color("3fc1c9"), Color("f5a623"), Color("c77dff"), Color("7ed957")]
-## Folding-chair combo. "lunge" is forward speed (px/s) during the active frames.
-const COMBO := [
-	{"damage": 10.0, "knockback": 80.0, "windup": 0.08, "active": 0.10, "recovery": 0.15,
-		"hitstop": 0.04, "shake": 0.0, "lunge": 120.0, "reach": 13.0, "radius": 15.0},
-	{"damage": 10.0, "knockback": 80.0, "windup": 0.08, "active": 0.10, "recovery": 0.15,
-		"hitstop": 0.04, "shake": 0.0, "lunge": 120.0, "reach": 13.0, "radius": 15.0},
-	{"damage": 18.0, "knockback": 200.0, "windup": 0.10, "active": 0.12, "recovery": 0.25,
-		"hitstop": 0.08, "shake": 2.5, "lunge": 180.0, "reach": 15.0, "radius": 18.0},
-]
+const CHARACTER: CharacterDefinition = preload("res://data/characters/contestant.tres")
 const ATTACK_BUFFER := 0.2
 const COMBO_WINDOW := 0.3
 const CHAIN_FROM_RECOVERY := 0.4
@@ -24,17 +19,11 @@ const DODGE_DURATION := 0.25
 const DODGE_IFRAMES := 0.2
 const DODGE_COOLDOWN := 0.6
 const DODGE_SPEED := 280.0
-const SKILL_COOLDOWN := 4.0
 const SKILL_CAST_TIME := 0.15
-const GRENADE_FLIGHT := 0.4
-const GRENADE_RADIUS := 36.0
-const GRENADE_DAMAGE := 25.0
-const GRENADE_MIN_RANGE := 30.0
-const GRENADE_MAX_RANGE := 130.0
-## Holding the skill button aims (with a landing preview) and charges the range up to this; release throws.
-const GRENADE_CHARGED_RANGE := 210.0
-const GRENADE_CHARGE_TIME := 0.8
 const AIM_MOVE_FACTOR := 0.45
+const DRAW_MOVE_FACTOR := 0.5
+## A bow released this early is a plain shot.
+const MIN_DRAW := 0.12
 ## Sneaking: slower, and enemies only notice you at a fraction of their usual distance.
 const SNEAK_SPEED_FACTOR := 0.45
 const SNEAK_DETECTION_FACTOR := 0.4
@@ -43,12 +32,13 @@ const AMBUSH_MULTIPLIER := 2.5
 const HIT_GRACE := 0.5
 const RESPAWN_DELAY := 1.0
 const RESPAWN_GRACE := 1.5
-## Noise radii (px) for perception: a chair swing is loud, a grenade is louder.
+## Noise radius (px) of a melee swing when the skill doesn't say.
 const MELEE_NOISE := 110.0
-const GRENADE_NOISE := 220.0
 const LEVEL_CURVE: LevelCurve = preload("res://data/progression/contestant_curve.tres")
 ## Co-op: XP picked up by one contestant goes in full to every living contestant this close.
 const XP_SHARE_RADIUS := 400.0
+## Seconds between "not enough mana" complaints.
+const DENY_COOLDOWN := 0.8
 
 signal state_changed(state: State)
 
@@ -62,23 +52,46 @@ var state: State = State.IDLE
 var gold: int = 0
 var experience := Experience.new(LEVEL_CURVE)
 var potions: int = 0
+var mana_potions: int = 0
 ## Sponsor Bailouts (revives) left; -1 means unlimited (the M0 arena has no run).
 var bailouts: int = -1
 ## Inside a Green Room: union rules, so no attacking and no taking damage.
 var safe: bool = false
-var skill_cooldown: float = 0.0
 var dodge_cooldown: float = 0.0
+## Set before the node enters the tree to override the default (title-screen race, unclassed).
+var build: CharacterBuild
+var mana := ResourcePool.new()
+## skill id -> seconds left.
+var cooldowns: Dictionary = {}
+## skill id -> RemoteCharge waiting for its detonation press.
+var remote_charges: Dictionary = {}
 var melee_hitbox: Hitbox
 var _aim_guide: Node2D
+var _offer_rng := RandomNumberGenerator.new()
 
 var _phase: Phase = Phase.WINDUP
 var _phase_time: float = 0.0
+## The swing being performed: combo steps (basic attack) or a single strike step (a skill).
+var _attack_def: SkillDefinition
+var _attack_params: Dictionary = {}
+var _combo: Array = []
 var _combo_index: int = 0
+var _attack_chains: bool = false
+var _attack_speed: float = 1.0
 var _combo_window: float = 0.0
 var _attack_buffer: float = 0.0
 var _swing_dir: Vector2 = Vector2.RIGHT
 var _state_time: float = 0.0
 var _dodge_dir: Vector2 = Vector2.RIGHT
+var _shot_timer: float = 0.0
+var _aim_slot: int = -1
+var _dash_def: SkillDefinition
+var _dash_params: Dictionary = {}
+var _dash_dir: Vector2 = Vector2.RIGHT
+var _dash_spec: DamageSpec
+## skill id -> {"time": left, "heal_rate": hp/s, "acc": fractional hp}.
+var _buffs: Dictionary = {}
+var _deny_timer: float = 0.0
 
 
 func setup(p_index: int, p_input: PlayerInput, p_definition: CharacterDefinition, p_spawn: Vector2, p_world: Node2D) -> void:
@@ -95,12 +108,18 @@ func setup(p_index: int, p_input: PlayerInput, p_definition: CharacterDefinition
 func _ready() -> void:
 	add_to_group("players")
 	body_radius = 5.0
+	if build == null:
+		build = CharacterBuild.create(RunState.chosen_race)
 	_setup_actor(definition.to_stats(), Faction.PLAYER, 7.0, Vector2(0, -9))
 	collision_layer = Layers.PLAYERS
 	collision_mask = Layers.WORLD | Layers.PITS
 	health.grace_period = HIT_GRACE
 	input.name = "Input"
 	add_child(input)
+	_offer_rng.seed = hash("offers:%d" % player_index)
+	_apply_level_stats()
+	health.set_current(health.max_health)
+	mana.fill()
 
 	melee_hitbox = Hitbox.new()
 	melee_hitbox.name = "MeleeHitbox"
@@ -123,39 +142,105 @@ func _exit_tree() -> void:
 
 
 func can_dodge() -> bool:
-	return state != State.DEAD and dodge_cooldown <= 0.0
+	return state != State.DEAD and state != State.DASH and dodge_cooldown <= 0.0
 
 
 func is_attack_active() -> bool:
 	return state == State.ATTACK and _phase == Phase.ACTIVE
 
 
-## Aiming and throwing a grenade stay stealthy; only the explosion makes noise.
+## Aiming, drawing and casting stay stealthy; only what the skill does makes noise.
 func is_sneaking() -> bool:
-	var quiet_state := state == State.IDLE or state == State.MOVE or state == State.AIM or state == State.SKILL
+	var quiet_state := state in [State.IDLE, State.MOVE, State.AIM, State.SKILL, State.DRAW]
 	return quiet_state and input != null and input.sneak_held
 
 
-## Current grenade reach: grows while the skill button is held.
-func grenade_range() -> float:
-	var t := clampf(_state_time / GRENADE_CHARGE_TIME, 0.0, 1.0) if state == State.AIM else 0.0
-	return lerpf(GRENADE_MAX_RANGE, GRENADE_CHARGED_RANGE, t)
+# --- Build queries --------------------------------------------------------------------------------
+
+func basic_def() -> SkillDefinition:
+	return GameContent.skill(build.basic_attack())
 
 
-func grenade_target() -> Vector2:
-	var reach := grenade_range()
+func basic_params() -> Dictionary:
+	return basic_def().params_at(build.rank(build.basic_attack()))
+
+
+func slot_def(slot: int) -> SkillDefinition:
+	if slot < 0 or slot >= build.slots.size() or build.slots[slot] == &"":
+		return null
+	return GameContent.skill(build.slots[slot])
+
+
+func cooldown_left(skill_id: StringName) -> float:
+	return float(cooldowns.get(skill_id, 0.0))
+
+
+## Seconds the skill's full cooldown takes with the current cooldown rate.
+func cooldown_total(def: SkillDefinition) -> float:
+	return def.cooldown / maxf(0.1, stats.get_value(StatBlock.COOLDOWN_RATE))
+
+
+func has_charge_out(skill_id: StringName) -> bool:
+	return remote_charges.has(skill_id) and is_instance_valid(remote_charges[skill_id])
+
+
+func can_cast(def: SkillDefinition) -> bool:
+	return def != null and cooldown_left(def.id) <= 0.0 and mana.can_spend(def.mana_cost)
+
+
+## The skill being aimed (AIM state), or null.
+func aiming_def() -> SkillDefinition:
+	return slot_def(_aim_slot) if state == State.AIM else null
+
+
+## Bow draw progress 0..1 (DRAW state), else 0.
+func draw_charge() -> float:
+	if state != State.DRAW:
+		return 0.0
+	return clampf(_state_time / maxf(0.05, float(basic_params().get("charge_time", 1.0))), 0.0, 1.0)
+
+
+func draw_range() -> float:
+	var p := basic_params()
+	return float(p.range) * lerpf(1.0, float(p.get("charge_range", 1.0)), draw_charge())
+
+
+## Reach of the skill being aimed: grows from max_range to charged_range for chargeable throws.
+func aim_range() -> float:
+	var def := aiming_def()
+	if def == null:
+		return 0.0
+	var p := def.params_at(build.rank(def.id))
+	var reach := float(p.max_range)
+	if p.has("charged_range") and p.has("charge_time"):
+		var t := clampf(_state_time / float(p.charge_time), 0.0, 1.0)
+		reach = lerpf(reach, float(p.charged_range), t)
+	return reach
+
+
+func aim_target() -> Vector2:
+	var def := aiming_def()
+	if def == null:
+		return global_position + facing * PlayerInput.STICK_AIM_DISTANCE
+	var p := def.params_at(build.rank(def.id))
+	var reach := aim_range()
 	var distance := reach
 	if input.aim_is_pointer:
-		distance = clampf(input.aim_distance, GRENADE_MIN_RANGE, reach)
+		distance = clampf(input.aim_distance, float(p.get("min_range", 0.0)), reach)
+	elif p.has("charged_range"):
+		var t := inverse_lerp(float(p.max_range), float(p.charged_range), reach)
+		distance = lerpf(minf(PlayerInput.STICK_AIM_DISTANCE, reach), float(p.charged_range), t)
 	else:
-		var t := inverse_lerp(GRENADE_MAX_RANGE, GRENADE_CHARGED_RANGE, reach)
-		distance = lerpf(PlayerInput.STICK_AIM_DISTANCE, GRENADE_CHARGED_RANGE, t)
+		distance = minf(PlayerInput.STICK_AIM_DISTANCE, reach)
 	return global_position + facing * distance
 
+
+# --- Pickups, XP and level-ups ----------------------------------------------------------------------
 
 func collect_pickup(kind: StringName, amount: int) -> void:
 	match kind:
 		Pickup.GOLD:
+			amount = roundi(amount * maxf(0.0, stats.get_value(StatBlock.GOLD_FIND)))
 			gold += amount
 		Pickup.HEALTH:
 			health.heal(amount)
@@ -166,6 +251,19 @@ func collect_pickup(kind: StringName, amount: int) -> void:
 	EventBus.pickup_collected.emit(self, kind, amount)
 
 
+## Picks up an item: worn at once if its slot is empty, otherwise bagged. Returns "equipped",
+## "bagged" or "full" (left on the floor).
+func take_item(item: Item) -> String:
+	var result := build.take(item)
+	if result == "equipped":
+		refresh_build()
+	if world and result != "full":
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28), item.name,
+			item.color(), 9, 1.4))
+	EventBus.item_found.emit(self, item, result)
+	return result
+
+
 func gain_xp(amount: int) -> void:
 	if amount <= 0 or not is_alive():
 		return
@@ -174,17 +272,45 @@ func gain_xp(amount: int) -> void:
 	if levels <= 0:
 		return
 	var before := health.max_health
+	build.on_level(experience.level)
 	_apply_level_stats()
 	health.heal(health.max_health - before + int(health.max_health * LEVEL_CURVE.heal_on_level))
+	mana.fill()
 	if world:
 		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -30), "LEVEL %d" % experience.level,
 			Color(0.55, 1.0, 0.75), 12, 1.2))
 	EventBus.player_leveled.emit(self, experience.level)
 
 
+## The open level-up offer (rolled on first look; [] if no pick is banked).
+func open_offer() -> Array:
+	return build.open_offer(_offer_rng)
+
+
+func choose_offer(index: int) -> bool:
+	if not build.choose(index):
+		return false
+	refresh_build()
+	return true
+
+
+## Re-derives stats after the build changed (offer, class, equipment). Keeps health and mana ratios.
+func refresh_build() -> void:
+	_apply_level_stats()
+	EventBus.build_changed.emit(self)
+
+
 func _apply_level_stats() -> void:
 	experience.apply_to(stats)
-	health.set_max(int(stats.get_value(StatBlock.MAX_HEALTH)))
+	build.apply_to(stats, experience.level)
+	var ratio := float(health.current) / float(maxi(1, health.max_health))
+	var new_max := int(stats.get_value(StatBlock.MAX_HEALTH))
+	if new_max != health.max_health:
+		health.set_max(new_max)
+		if is_alive():
+			health.set_current(maxi(1, roundi(new_max * ratio)))
+	mana.set_max(stats.get_value(StatBlock.MAX_MANA))
+	mana.regen = stats.get_value(StatBlock.MANA_REGEN)
 
 
 func drink_potion() -> bool:
@@ -198,30 +324,51 @@ func drink_potion() -> bool:
 	return true
 
 
+func drink_mana_potion() -> bool:
+	if mana_potions <= 0 or not is_alive() or mana.ratio() >= 1.0:
+		return false
+	mana_potions -= 1
+	mana.restore(mana.maximum * ShopCatalog.MANA_POTION_RESTORE)
+	if world:
+		world.add_child(Puff.new().setup(global_position, Color(0.3, 0.5, 1.0)))
+	EventBus.potion_used.emit(self)
+	return true
+
+
 ## Restores this contestant from the run state (floor start or resume). A contestant who ended the
 ## last floor dead comes back at half health.
 func load_record(record: Dictionary) -> void:
 	gold = int(record.gold)
 	potions = int(record.potions)
+	mana_potions = int(record.get("mana_potions", 0))
 	bailouts = int(record.bailouts)
+	var stored: Dictionary = record.get("build", {})
+	if not stored.is_empty():
+		build = CharacterBuild.from_dict(stored)
 	experience.set_total(int(record.xp))
+	build.on_level(experience.level)
 	_apply_level_stats()
 	var ratio := float(record.health) if bool(record.alive) and float(record.health) > 0.0 else 0.5
 	health.set_current(maxi(1, roundi(health.max_health * ratio)))
+	mana.fill()
 
 
 func save_record(record: Dictionary) -> void:
 	record.gold = gold
 	record.potions = potions
+	record.mana_potions = mana_potions
 	record.bailouts = bailouts
 	record.xp = experience.total
 	record.alive = is_alive()
 	record.health = float(health.current) / float(health.max_health)
+	record.build = build.to_dict()
 
 
 func can_respawn() -> bool:
 	return bailouts != 0
 
+
+# --- Frame ------------------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	input.poll(self, delta)
@@ -230,8 +377,13 @@ func _physics_process(delta: float) -> void:
 	health.shielded = safe
 	if input.attack_pressed and not safe:
 		_attack_buffer = ATTACK_BUFFER
-	if input.potion_pressed and state != State.DEAD:
-		drink_potion()
+	if state != State.DEAD:
+		if input.potion_pressed:
+			drink_potion()
+		if input.mana_potion_pressed:
+			drink_mana_potion()
+		if input.level_up_pressed:
+			EventBus.level_up_requested.emit(self)
 
 	var move_velocity := Vector2.ZERO
 	match state:
@@ -247,8 +399,12 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE)
 		State.AIM:
 			move_velocity = _process_aim()
+		State.DRAW:
+			move_velocity = _process_draw()
 		State.DODGE:
 			move_velocity = _process_dodge()
+		State.DASH:
+			move_velocity = _process_dash()
 
 	velocity = Tuning.iso(move_velocity) + _tick_knockback(delta)
 	move_and_slide()
@@ -260,14 +416,24 @@ func _physics_process(delta: float) -> void:
 func _tick_timers(delta: float) -> void:
 	_state_time += delta
 	_tick_flash(delta)
-	skill_cooldown = maxf(0.0, skill_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	_attack_buffer = maxf(0.0, _attack_buffer - delta)
 	_combo_window = maxf(0.0, _combo_window - delta)
+	_shot_timer = maxf(0.0, _shot_timer - delta)
+	_deny_timer = maxf(0.0, _deny_timer - delta)
+	for id: StringName in cooldowns.keys():
+		cooldowns[id] = maxf(0.0, float(cooldowns[id]) - delta)
+	if is_alive():
+		mana.tick(delta)
+	_tick_buffs(delta)
 
 
 func _speed() -> float:
 	return stats.get_value(StatBlock.MOVE_SPEED)
+
+
+func _free_speed(factor: float = 1.0) -> float:
+	return _speed() * (minf(factor, SNEAK_SPEED_FACTOR) if input.sneak_held else factor)
 
 
 func _process_free() -> Vector2:
@@ -275,17 +441,52 @@ func _process_free() -> Vector2:
 		facing = input.aim
 	if _try_dodge():
 		return Vector2.ZERO
-	if not safe and (_attack_buffer > 0.0 or input.attack_held):
-		_start_attack((_combo_index + 1) % COMBO.size() if _combo_window > 0.0 else 0)
-		return Vector2.ZERO
-	if input.skill_pressed and skill_cooldown <= 0.0 and not safe:
-		_set_state(State.AIM)
-		return Vector2.ZERO
+	if not safe:
+		for i in PlayerInput.SKILL_SLOTS:
+			if input.skill_pressed[i] and _try_skill(i):
+				return Vector2.ZERO
+		if _attack_buffer > 0.0 or input.attack_held:
+			if _try_basic_attack():
+				return Vector2.ZERO
 	_set_state(State.MOVE if input.move.length() > 0.1 else State.IDLE)
-	return input.move * _speed() * (SNEAK_SPEED_FACTOR if input.sneak_held else 1.0)
+	return input.move * _free_speed()
 
 
-func _process_aim() -> Vector2:
+# --- Basic attack -----------------------------------------------------------------------------------
+
+## What the attack button does depends on the class: a melee combo, a shot every interval, or
+## (bows) hold to draw, release to loose.
+func _try_basic_attack() -> bool:
+	var def := basic_def()
+	var p := basic_params()
+	match def.delivery:
+		&"melee_combo":
+			var steps: Array = []
+			for step: Dictionary in p.combo:
+				var s := step.duplicate()
+				s.damage = float(step.damage) * def.damage_factor(build.rank(def.id))
+				steps.append(s)
+			var next := (_combo_index + 1) % steps.size() if _combo_window > 0.0 and _attack_def == def else 0
+			_start_attack(def, p, steps, next, true)
+			return true
+		&"projectile":
+			if _shot_timer > 0.0:
+				return false
+			_attack_buffer = 0.0
+			if p.has("charge_time"):
+				_set_state(State.DRAW)
+				return true
+			SkillCaster.cast(self, def, build.rank(def.id), Vector2.ZERO)
+			_shot_timer = float(p.interval) / _attack_speed_stat()
+			return false
+	return false
+
+
+func _attack_speed_stat() -> float:
+	return maxf(0.1, stats.get_value(StatBlock.ATTACK_SPEED))
+
+
+func _process_draw() -> Vector2:
 	if input.aim.length() > 0.1:
 		facing = input.aim
 	if _try_dodge():
@@ -293,14 +494,36 @@ func _process_aim() -> Vector2:
 	if safe:
 		_set_state(State.IDLE)
 		return Vector2.ZERO
-	if not input.skill_held:
-		_start_skill()
+	if not input.attack_held:
+		_loose_arrow()
+		_set_state(State.IDLE)
 		return Vector2.ZERO
-	return input.move * _speed() * (minf(AIM_MOVE_FACTOR, SNEAK_SPEED_FACTOR) if input.sneak_held else AIM_MOVE_FACTOR)
+	return input.move * _free_speed(DRAW_MOVE_FACTOR)
 
 
-func _start_attack(index: int) -> void:
+func _loose_arrow() -> void:
+	var def := basic_def()
+	var p := basic_params()
+	var t := draw_charge() if _state_time >= MIN_DRAW else 0.0
+	var shot := p.duplicate()
+	shot.range = float(p.range) * lerpf(1.0, float(p.get("charge_range", 1.0)), t)
+	if t >= 1.0 and p.has("charged_pierce"):
+		shot.pierce = int(p.charged_pierce)
+	var spec := SkillCaster.make_spec(self, def, p, float(p.damage) * lerpf(1.0, float(p.get("charge_damage", 1.0)), t))
+	SkillCaster.fire_projectiles(self, def, shot, spec, facing)
+	_shot_timer = float(p.interval) / _attack_speed_stat()
+	if def.noise > 0.0:
+		EventBus.noise_emitted.emit(global_position, def.noise, self)
+
+
+## Starts a swing. Basic combos chain and speed up with attack speed; a strike skill is one step.
+func _start_attack(def: SkillDefinition, p: Dictionary, steps: Array, index: int, chains: bool) -> void:
+	_attack_def = def
+	_attack_params = p
+	_combo = steps
 	_combo_index = index
+	_attack_chains = chains
+	_attack_speed = _attack_speed_stat() if chains else 1.0
 	_phase = Phase.WINDUP
 	_phase_time = 0.0
 	_attack_buffer = 0.0
@@ -311,51 +534,200 @@ func _start_attack(index: int) -> void:
 
 
 func _process_attack(delta: float) -> Vector2:
-	_phase_time += delta
-	var step: Dictionary = COMBO[_combo_index]
+	_phase_time += delta * _attack_speed
+	var step: Dictionary = _combo[_combo_index]
 	match _phase:
 		Phase.WINDUP:
 			if _try_dodge():
 				return Vector2.ZERO
-			if _phase_time >= step.windup:
+			if _phase_time >= float(step.windup):
 				_phase = Phase.ACTIVE
 				_phase_time = 0.0
 				_activate_melee(step)
 		Phase.ACTIVE:
-			if _phase_time >= step.active:
+			if _phase_time >= float(step.active):
 				melee_hitbox.deactivate()
 				# Noise after the swing lands, so an ambush hits before the pack hears it.
-				EventBus.noise_emitted.emit(global_position, MELEE_NOISE, self)
+				var noise := _attack_def.noise if _attack_def.noise > 0.0 else MELEE_NOISE
+				EventBus.noise_emitted.emit(global_position, noise, self)
 				_phase = Phase.RECOVERY
 				_phase_time = 0.0
 			else:
-				return _swing_dir * float(step.lunge)
+				return _swing_dir * float(step.get("lunge", 0.0))
 		Phase.RECOVERY:
 			if _try_dodge():
 				return Vector2.ZERO
-			var wants_next := _attack_buffer > 0.0 or input.attack_held
-			if wants_next and _combo_index < COMBO.size() - 1 and _phase_time >= step.recovery * CHAIN_FROM_RECOVERY:
-				_start_attack(_combo_index + 1)
-				return Vector2.ZERO
-			if _phase_time >= step.recovery:
-				_combo_window = COMBO_WINDOW
+			if _attack_chains:
+				var wants_next := _attack_buffer > 0.0 or input.attack_held
+				if wants_next and _combo_index < _combo.size() - 1 and _phase_time >= float(step.recovery) * CHAIN_FROM_RECOVERY:
+					_start_attack(_attack_def, _attack_params, _combo, _combo_index + 1, true)
+					return Vector2.ZERO
+			if _phase_time >= float(step.recovery):
+				_combo_window = COMBO_WINDOW if _attack_chains else 0.0
 				_set_state(State.IDLE)
 			return input.move * _speed() * ATTACK_MOVE_FACTOR
 	return Vector2.ZERO
 
 
 func _activate_melee(step: Dictionary) -> void:
-	var spec := DamageSpec.new(float(step.damage) * stats.get_value(StatBlock.DAMAGE), float(step.knockback))
-	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
-	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
-	spec.hitstop = step.hitstop
-	spec.shake = step.shake
-	spec.ambush_multiplier = AMBUSH_MULTIPLIER
-	spec.source = self
+	var p := _attack_params.duplicate()
+	p.merge(step, true)
+	var spec := SkillCaster.make_spec(self, _attack_def, p, float(step.damage))
 	melee_hitbox.position = _swing_dir * float(step.reach) + Vector2(0, -6)
-	melee_hitbox.set_radius(step.radius)
+	melee_hitbox.set_radius(float(step.radius))
 	melee_hitbox.activate(spec)
 
+
+# --- Skills -----------------------------------------------------------------------------------------
+
+func _try_skill(slot: int) -> bool:
+	var def := slot_def(slot)
+	if def == null:
+		return false
+	if def.delivery == &"remote_charge" and has_charge_out(def.id):
+		(remote_charges[def.id] as RemoteCharge).detonate()
+		remote_charges.erase(def.id)
+		return true
+	if not can_cast(def):
+		_deny(def)
+		return false
+	if input.aim.length() > 0.1:
+		facing = input.aim
+	if def.is_aimed():
+		_aim_slot = slot
+		_set_state(State.AIM)
+		return true
+	var p := def.params_at(build.rank(def.id))
+	_pay(def)
+	match def.delivery:
+		&"strike":
+			var step := {"damage": float(p.damage), "windup": p.windup, "active": p.active, "recovery": p.recovery,
+				"reach": p.reach, "radius": p.radius, "lunge": float(p.get("lunge", 0.0))}
+			_start_attack(def, p, [step], 0, false)
+		&"dash":
+			_start_dash(def, p)
+		_:
+			SkillCaster.cast(self, def, build.rank(def.id), aim_target())
+			_set_state(State.SKILL)
+	return true
+
+
+func _pay(def: SkillDefinition) -> void:
+	mana.spend(def.mana_cost)
+	if def.cooldown > 0.0:
+		cooldowns[def.id] = cooldown_total(def)
+	EventBus.skill_cast.emit(self, def.id)
+
+
+## A short complaint when a skill can't go off (once per DENY_COOLDOWN).
+func _deny(def: SkillDefinition) -> void:
+	if _deny_timer > 0.0 or world == null:
+		return
+	_deny_timer = DENY_COOLDOWN
+	var text := "NO MANA" if cooldown_left(def.id) <= 0.0 else "COOLDOWN"
+	world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28), text, Color(0.6, 0.7, 1.0), 8, 0.6))
+
+
+func _process_aim() -> Vector2:
+	if input.aim.length() > 0.1:
+		facing = input.aim
+	if _try_dodge():
+		return Vector2.ZERO
+	var def := aiming_def()
+	if safe or def == null:
+		_set_state(State.IDLE)
+		return Vector2.ZERO
+	if not input.skill_held[_aim_slot]:
+		var target := aim_target()
+		if not can_cast(def):
+			_set_state(State.IDLE)
+			return Vector2.ZERO
+		_pay(def)
+		var rank := build.rank(def.id)
+		if def.delivery == &"lob":
+			SkillCaster.cast(self, def, rank, target)
+		else:
+			SkillCaster.cast(self, def, rank, SkillCaster.aimed_point(self, target, aim_range()))
+		_set_state(State.SKILL)
+		return Vector2.ZERO
+	return input.move * _free_speed(AIM_MOVE_FACTOR)
+
+
+func _start_dash(def: SkillDefinition, p: Dictionary) -> void:
+	_dash_def = def
+	_dash_params = p
+	_dash_dir = input.move.normalized() if input.move.length() > 0.1 else facing
+	facing = _dash_dir
+	_dash_spec = SkillCaster.make_spec(self, def, p, float(p.damage))
+	health.invulnerable = true
+	melee_hitbox.position = Vector2(0, -6)
+	melee_hitbox.set_radius(float(p.radius))
+	melee_hitbox.activate(_dash_spec)
+	_set_state(State.DASH)
+	if world:
+		world.add_child(Puff.new().setup(global_position, def.color))
+
+
+func _process_dash() -> Vector2:
+	var speed := float(_dash_params.get("speed", 400.0))
+	if _state_time >= float(_dash_params.distance) / speed:
+		_end_dash()
+		return Vector2.ZERO
+	return _dash_dir * speed
+
+
+func _end_dash() -> void:
+	melee_hitbox.deactivate()
+	health.invulnerable = false
+	if _dash_params.has("end_blast") and world:
+		world.add_child(Explosion.new().setup(Faction.PLAYER, global_position, float(_dash_params.end_blast),
+			_dash_spec, _dash_def.color))
+	if _dash_def.noise > 0.0:
+		EventBus.noise_emitted.emit(global_position, _dash_def.noise, self)
+	_set_state(State.IDLE)
+
+
+## A timed buff: stat modifiers under its own source, plus healing spread over the duration.
+func apply_buff(def: SkillDefinition, p: Dictionary) -> void:
+	var source := StringName("buff:" + String(def.id))
+	var duration := float(p.duration)
+	stats.replace_source(source, ModifierText.parse_all(PackedStringArray(p.get("modifiers", [])), source))
+	var heal := float(p.get("heal", 0.0)) * health.max_health * Attributes.scaling(stats, def.scaling)
+	_buffs[def.id] = {"time": duration, "heal_rate": heal / maxf(0.1, duration), "acc": 0.0}
+	_refresh_pools()
+	if world:
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -30), def.display_name.to_upper(),
+			def.color, 9, 1.0))
+
+
+func has_buff(skill_id: StringName) -> bool:
+	return _buffs.has(skill_id)
+
+
+func _tick_buffs(delta: float) -> void:
+	if _buffs.is_empty():
+		return
+	for id: StringName in _buffs.keys():
+		var b: Dictionary = _buffs[id]
+		b.time = float(b.time) - delta
+		if is_alive() and float(b.heal_rate) > 0.0:
+			b.acc = float(b.acc) + float(b.heal_rate) * delta
+			if float(b.acc) >= 1.0:
+				health.heal(int(b.acc))
+				b.acc = float(b.acc) - floorf(float(b.acc))
+		if float(b.time) <= 0.0:
+			stats.remove_modifiers_from(StringName("buff:" + String(id)))
+			_buffs.erase(id)
+			_refresh_pools()
+
+
+func _refresh_pools() -> void:
+	health.set_max(int(stats.get_value(StatBlock.MAX_HEALTH)))
+	mana.set_max(stats.get_value(StatBlock.MAX_MANA))
+	mana.regen = stats.get_value(StatBlock.MANA_REGEN)
+
+
+# --- Dodge, death, respawn --------------------------------------------------------------------------
 
 func _try_dodge() -> bool:
 	if not input.dodge_pressed or not can_dodge():
@@ -382,23 +754,6 @@ func _process_dodge() -> Vector2:
 	return _dodge_dir * DODGE_SPEED * lerpf(1.2, 0.6, t)
 
 
-func _start_skill() -> void:
-	# Read the charged target before the state change resets the charge timer.
-	var target := grenade_target()
-	skill_cooldown = SKILL_COOLDOWN
-	_set_state(State.SKILL)
-	var spec := DamageSpec.new(GRENADE_DAMAGE * stats.get_value(StatBlock.DAMAGE), 160.0)
-	spec.damage_type = &"blast"
-	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
-	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
-	spec.hitstop = 0.06
-	spec.shake = 3.0
-	spec.source = self
-	var grenade := LobbedProjectile.new().setup(Faction.PLAYER, global_position + Vector2(0, -1), target,
-		GRENADE_FLIGHT, GRENADE_RADIUS, spec, Color(1.0, 0.55, 0.15))
-	world.add_child(grenade)
-
-
 func _on_died() -> void:
 	melee_hitbox.deactivate()
 	health.invulnerable = false
@@ -422,6 +777,7 @@ func respawn() -> void:
 	_knockback = Vector2.ZERO
 	health.revive()
 	health.grant_grace(RESPAWN_GRACE)
+	mana.fill()
 	_attack_buffer = 0.0
 	_set_state(State.IDLE)
 	EventBus.player_respawned.emit(self)
@@ -430,89 +786,155 @@ func respawn() -> void:
 func _set_state(new_state: State) -> void:
 	if state == new_state:
 		return
+	if state == State.DASH and new_state != State.IDLE:
+		melee_hitbox.deactivate()
+		health.invulnerable = false
 	state = new_state
 	_state_time = 0.0
 	state_changed.emit(state)
 
 
 func _update_visibility() -> void:
-	var blinking := state != State.DODGE and state != State.DEAD and health.is_invulnerable() and not safe
+	var blinking := state != State.DODGE and state != State.DASH and state != State.DEAD \
+		and health.is_invulnerable() and not safe
 	modulate.a = 0.45 if blinking and int(Time.get_ticks_msec() / 70.0) % 2 == 0 else 1.0
 
 
+# --- Drawing ----------------------------------------------------------------------------------------
+
 func _draw() -> void:
+	var race := build.race_def()
+	var skin_base := race.skin_color
 	if state == State.DEAD:
 		_draw_shadow(8.0)
 		draw_rect(Rect2(-8, -4, 16, 5), color.darkened(0.5))
-		draw_circle(Vector2(9, -2), 3.0, Color("e8c39e").darkened(0.3))
+		draw_circle(Vector2(9, -2), 3.0, skin_base.darkened(0.3))
 		return
 	_draw_shadow(7.0)
 	var body := _body_color(color)
-	if state == State.DODGE:
+	if state == State.DODGE or state == State.DASH:
 		var spin := _state_time * 30.0
 		draw_circle(Vector2(0, -6), 6.0, body)
 		draw_line(Vector2(0, -6), Vector2(0, -6) + Vector2.from_angle(spin) * 5.0, body.darkened(0.4), 2.0)
+		if state == State.DASH:
+			for i in 3:
+				draw_circle(Vector2(0, -6) - _dash_dir * (6.0 + i * 5.0), 4.0 - i, Color(_dash_def.color, 0.5 - i * 0.15))
 		return
 
-	var skin := _body_color(Color("e8c39e"))
+	var skin := _body_color(skin_base)
 	var crouch := 0.75 if is_sneaking() else 1.0
 	if crouch < 1.0:
 		body = body.darkened(0.25)
 		skin = skin.darkened(0.25)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, crouch))
+	var height := race.height * crouch
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, height))
 	var bob := sin(_state_time * (9.0 if crouch < 1.0 else 18.0)) if state == State.MOVE else 0.0
 	draw_rect(Rect2(-4, -6, 3, 6), body.darkened(0.45))
 	draw_rect(Rect2(1, -6 + absf(bob) * 0.5, 3, 6 - absf(bob) * 0.5), body.darkened(0.45))
 	draw_rect(Rect2(-5, -16, 10, 11), body)
 	draw_rect(Rect2(-5, -9, 10, 1), body.darkened(0.3))
+	if build.has_class():
+		draw_rect(Rect2(-5, -16, 10, 2), build.class_def().accent)
 	draw_circle(Vector2(0, -19), 4.0, skin)
 	draw_circle(Vector2(facing.x * 2.0, -19.5 + facing.y), 1.0, Color.BLACK)
-
-	# The folding chair: the unclassed contestant's gimmick weapon.
-	var angle := facing.angle()
-	if state == State.ATTACK:
-		var swing := -1.0 if _combo_index == 1 else 1.0
-		var t := 0.0
-		match _phase:
-			Phase.WINDUP: t = -1.0
-			Phase.ACTIVE: t = lerpf(-1.0, 1.0, _phase_time / float(COMBO[_combo_index].active))
-			Phase.RECOVERY: t = 1.0
-		angle = _swing_dir.angle() + t * 1.1 * swing
-	draw_set_transform(Vector2(0, -11 * crouch), angle)
-	draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))
-	draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
-	draw_set_transform(Vector2.ZERO)
+	_draw_weapon(height)
 
 	if is_attack_active():
-		var step: Dictionary = COMBO[_combo_index]
+		var step: Dictionary = _combo[_combo_index]
 		var a := _swing_dir.angle()
 		var r := float(step.reach) + float(step.radius) * 0.6
-		draw_arc(Vector2(0, -6), r, a - 1.1, a + 1.1, 14, Color(1, 1, 1, 0.85), 3.0)
+		var arc := Color(1, 1, 1, 0.85) if _attack_chains else Color(_attack_def.color, 0.9)
+		draw_arc(Vector2(0, -6), r, a - 1.1, a + 1.1, 14, arc, 3.0)
 
 	if PlayerRegistry.count() > 1:
 		var font := ThemeDB.fallback_font
 		draw_string(font, Vector2(-6, -26), "P%d" % (player_index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
 
 
-## Grenade aiming preview: current reach, flight line and blast area at the landing point.
+func _draw_weapon(height: float) -> void:
+	var weapon := str(basic_params().get("weapon", "chair"))
+	var angle := facing.angle()
+	if state == State.ATTACK:
+		var swing := -1.0 if _combo_index % 2 == 1 else 1.0
+		var t := 0.0
+		match _phase:
+			Phase.WINDUP: t = -1.0
+			Phase.ACTIVE: t = lerpf(-1.0, 1.0, _phase_time / float(_combo[_combo_index].active))
+			Phase.RECOVERY: t = 1.0
+		angle = _swing_dir.angle() + t * 1.1 * swing
+	draw_set_transform(Vector2(0, -11 * height), angle)
+	match weapon:
+		"sword":
+			draw_rect(Rect2(4, -1, 3, 3), Color("8d6e63"))
+			draw_rect(Rect2(7, -3, 1, 7), Color("bdbdbd"))
+			draw_rect(Rect2(8, -1, 11, 2), Color("e0e0e0"))
+		"staff":
+			draw_line(Vector2(2, 0), Vector2(16, 0), Color("8d6e63"), 2.0)
+			var glow := basic_def().color
+			draw_circle(Vector2(17, 0), 2.5, glow)
+			draw_circle(Vector2(17, 0), 1.2, glow.lightened(0.6))
+		"bow":
+			var pull := 4.0 * draw_charge()
+			draw_arc(Vector2(6, 0), 7.0, -1.2, 1.2, 10, Color("a1887f"), 1.5)
+			var top := Vector2(6, 0) + Vector2.from_angle(-1.2) * 7.0
+			var bottom := Vector2(6, 0) + Vector2.from_angle(1.2) * 7.0
+			var nock := Vector2(top.x - pull, 0)
+			draw_line(top, nock, Color(1, 1, 1, 0.8), 1.0)
+			draw_line(nock, bottom, Color(1, 1, 1, 0.8), 1.0)
+			if state == State.DRAW:
+				draw_line(nock, Vector2(14, 0), Color("d7ccc8"), 1.0)
+		_:
+			# The folding chair: the unclassed contestant's gimmick weapon.
+			draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))
+			draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Aiming previews: reach ring plus the landing area (lob arc, zone line, trap, scouting circle),
+## or the bow's current range while drawing.
 func _draw_aim_guide() -> void:
-	if state != State.AIM:
+	if state == State.DRAW:
+		var reach := draw_range()
+		var col := basic_def().color
+		var full := draw_charge() >= 1.0
+		_aim_guide.draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, Color(1, 1, 1, 0.35 if full else 0.18), 1.0)
+		var dir := facing
+		var from := Vector2(0, -7)
+		for i in 12:
+			if i % 2 == 0:
+				_aim_guide.draw_line(from + dir * reach * i / 12.0, from + dir * reach * (i + 1) / 12.0, Color(col, 0.7), 1.0)
 		return
-	var reach := grenade_range()
-	var throw_from := global_position + Vector2(0, -1)
-	var target := LobbedProjectile.impact_point(get_world_2d().direct_space_state, throw_from, grenade_target()) - global_position
-	var charged := reach >= GRENADE_CHARGED_RANGE - 0.5
-	var col := Color(1.0, 0.55, 0.15)
+	var def := aiming_def()
+	if def == null:
+		return
+	var p := def.params_at(build.rank(def.id))
+	var reach := aim_range()
+	var col := def.color
+	var charged := not p.has("charged_range") or reach >= float(p.charged_range) - 0.5
 	_aim_guide.draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, Color(1, 1, 1, 0.35 if charged else 0.18), 1.0)
-	var start := Vector2(0, -10)
-	var segments := 10
-	for i in segments:
-		if i % 2 == 1:
-			continue
-		var a := float(i) / segments
-		var b := float(i + 1) / segments
-		var arc_a := start.lerp(target, a) + Vector2(0, -sin(a * PI) * 24.0)
-		var arc_b := start.lerp(target, b) + Vector2(0, -sin(b * PI) * 24.0)
-		_aim_guide.draw_line(arc_a, arc_b, Color(col, 0.8), 1.0)
-	_aim_guide.draw_circle(target, GRENADE_RADIUS, Color(col, 0.15))
-	_aim_guide.draw_arc(target, GRENADE_RADIUS, 0.0, TAU, 32, Color(col, 0.9), 1.0)
+	var space := get_world_2d().direct_space_state
+	var target: Vector2
+	if def.delivery == &"lob":
+		target = LobbedProjectile.impact_point(space, global_position + Vector2(0, -1), aim_target()) - global_position
+		var start := Vector2(0, -10)
+		var segments := 10
+		for i in segments:
+			if i % 2 == 1:
+				continue
+			var a := float(i) / segments
+			var b := float(i + 1) / segments
+			var arc_a := start.lerp(target, a) + Vector2(0, -sin(a * PI) * 24.0)
+			var arc_b := start.lerp(target, b) + Vector2(0, -sin(b * PI) * 24.0)
+			_aim_guide.draw_line(arc_a, arc_b, Color(col, 0.8), 1.0)
+	else:
+		target = SkillCaster.aimed_point(self, aim_target(), reach) - global_position
+		_aim_guide.draw_line(Vector2(0, -6), target, Color(col, 0.35), 1.0)
+	var radius := float(p.get("radius", p.get("vision_radius", 12.0)))
+	if def.delivery == &"remote_view":
+		radius = float(p.vision_radius)
+	var centers := PackedVector2Array([Vector2.ZERO])
+	if def.delivery == &"zone":
+		centers = SkillCaster.zone_offsets(self, target + global_position, p)
+	for c in centers:
+		_aim_guide.draw_circle(target + c, radius, Color(col, 0.15))
+		_aim_guide.draw_arc(target + c, radius, 0.0, TAU, 32, Color(col, 0.9), 1.0)

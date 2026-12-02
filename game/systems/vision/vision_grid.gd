@@ -91,29 +91,31 @@ func restore_explored(mask: PackedByteArray) -> bool:
 ## Recomputes visibility for a set of viewers. viewer_cells[i] must be the cell containing
 ## viewer_positions[i]. max_cells (> 0) bounds the scan to that many cells around each viewer,
 ## which keeps big floors cheap; 0 scans the whole grid. Returns true if any cell changed state
-## (the changed indices are in last_changed).
+## (the changed indices are in last_changed). radii (optional) overrides the radius per viewer.
 ## Line of sight uses recursive shadowcasting: each lit cell is visited once per octant, instead of
 ## tracing a line to every cell. Opaque cells are visible themselves and shadow what lies behind.
-func update(viewer_positions: PackedVector2Array, viewer_cells: Array[Vector2i], radius: float, max_cells: int = 0) -> bool:
+func update(viewer_positions: PackedVector2Array, viewer_cells: Array[Vector2i], radius: float, max_cells: int = 0,
+		radii: PackedFloat32Array = PackedFloat32Array()) -> bool:
 	var now_visible := {}
 	if mode == Mode.OFF:
 		for i in states.size():
 			now_visible[i] = true
 	else:
-		var radius_sq := radius * radius
 		var reach := max_cells if max_cells > 0 else maxi(width, height)
 		for v in viewer_positions.size():
 			var vc := viewer_cells[v]
 			var vp := viewer_positions[v]
+			var r := radii[v] if v < radii.size() else radius
+			var radius_sq := r * r
 			if mode == Mode.LINE_OF_SIGHT or mode == Mode.HYBRID:
 				if in_bounds(vc):
 					now_visible[index(vc)] = true
 				for oct in 8:
 					_cast(now_visible, vc, vp, radius_sq, reach, 1, 1.0, 0.0, OCTANTS[oct])
 				if mode == Mode.HYBRID and near_radius > 0.0:
-					_scan_radius(now_visible, vc, vp, minf(near_radius, radius), reach)
+					_scan_radius(now_visible, vc, vp, minf(near_radius, r), reach)
 				continue
-			_scan_radius(now_visible, vc, vp, radius, reach)
+			_scan_radius(now_visible, vc, vp, r, reach)
 	last_changed = PackedInt32Array()
 	for i in _visible:
 		if not now_visible.has(i):

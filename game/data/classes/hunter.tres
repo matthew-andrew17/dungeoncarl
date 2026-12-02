@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/class_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hunter"
+display_name = "Hunter"
+order = 2
+description = "Patient, quiet and slightly too comfortable in bushes. Hunters shoot first and ask questions never; the questions are filed by me."
+role_text = "Ranged. Shortbow (hold to charge, release to fire), volleys and bear traps. Agility; stealthy."
+basic_attack = &"shortbow"
+starting_skill = &"volley"
+skill_pool = Array[StringName]([&"volley", &"bear_trap"])
+weapon_families = Array[StringName]([&"bow"])
+agility = 4
+vitality = 1
+agility_growth = 0.9
+vitality_growth = 0.4
+might_growth = 0.2
+charisma_growth = 0.1
+modifiers = PackedStringArray("move_speed +5%")
+accent = Color(0.55, 0.8, 0.4, 1)

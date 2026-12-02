@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/class_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"contestant"
+display_name = "Unclassed Contestant"
+order = -1
+description = "No class, no training, no plan. A folding chair, a grenade and the glassy optimism of someone who skipped the safety video."
+role_text = "Everyone starts here. The Casting Call fixes it."
+selectable = false
+basic_attack = &"folding_chair"
+starting_skill = &"grenade"
+skill_pool = Array[StringName]([])
+weapon_families = Array[StringName]([&"blunt"])
+might_growth = 0.3
+agility_growth = 0.3
+intellect_growth = 0.3
+vitality_growth = 0.3
+charisma_growth = 0.2
+accent = Color(0.6, 0.63, 0.65, 1)

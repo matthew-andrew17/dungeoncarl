@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RaceDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/race_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hill_dwarf"
+display_name = "Hill Dwarf"
+order = 1
+description = "Dense, bearded and legally classified as load-bearing. Hill Dwarves complain about the ceilings, the beer and you, in that order."
+passive_text = "Built like a filing cabinet: +4 armor, +10 max health. Slow to bend (-3 Agility)."
+might = 12
+agility = 7
+intellect = 9
+vitality = 13
+charisma = 9
+modifiers = PackedStringArray("armor +4", "max_health +10")
+skin_color = Color(0.86, 0.66, 0.52, 1)
+height = 0.82

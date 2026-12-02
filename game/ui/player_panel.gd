@@ -1,9 +1,10 @@
 class_name PlayerPanel
 extends Control
-## One player's HUD panel: HP, level + XP, skill/dodge cooldowns, gold, potions, Sponsor Bailouts.
+## One player's HUD panel: HP, mana, level + XP, the four skill slots, dodge, gold, potions,
+## Sponsor Bailouts and a LEVEL UP prompt while a pick is banked.
 ## One per player (co-op ready).
 
-const PANEL_SIZE := Vector2(132, 44)
+const PANEL_SIZE := Vector2(132, 60)
 const LEVEL_FLASH := 1.2
 
 var player: PlayerCharacter
@@ -43,19 +44,52 @@ func _draw() -> void:
 	var hp_text := "%d/%d" % [hp.current, hp.max_health] if player.is_alive() else ("DOWN" if player.can_respawn() else "OUT")
 	draw_string(font, bar.position + Vector2(3, 8), hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
 
-	var xp_bar := Rect2(26, 15, 100, 3)
+	var mp_bar := Rect2(26, 15, 100, 4)
+	draw_rect(mp_bar, Color(0.05, 0.07, 0.2))
+	draw_rect(Rect2(mp_bar.position, Vector2(mp_bar.size.x * player.mana.ratio(), mp_bar.size.y)), Color(0.3, 0.5, 1.0))
+
+	var xp_bar := Rect2(26, 21, 100, 2)
 	draw_rect(xp_bar, Color(0.05, 0.15, 0.1))
 	draw_rect(Rect2(xp_bar.position, Vector2(xp_bar.size.x * player.experience.progress(), xp_bar.size.y)), Color(0.35, 0.95, 0.65))
 
-	_draw_cooldown(Rect2(26, 21, 48, 5), 1.0 - player.skill_cooldown / PlayerCharacter.SKILL_COOLDOWN, Color(1.0, 0.6, 0.2))
-	_draw_cooldown(Rect2(78, 21, 48, 5), 1.0 - player.dodge_cooldown / PlayerCharacter.DODGE_COOLDOWN, Color(0.4, 0.7, 1.0))
-	draw_string(font, Vector2(26, 38), "$%d" % player.gold, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("f2c94c"))
-	draw_string(font, Vector2(62, 38), "POT %d" % player.potions, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1.0, 0.5, 0.55))
+	for i in PlayerInput.SKILL_SLOTS:
+		_draw_slot(Rect2(26 + i * 25, 26, 23, 15), i, font)
+	_draw_cooldown(Rect2(26, 43, 98, 2), 1.0 - player.dodge_cooldown / PlayerCharacter.DODGE_COOLDOWN, Color(0.4, 0.7, 1.0))
+	draw_string(font, Vector2(26, 56), "$%d" % player.gold, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("f2c94c"))
+	draw_string(font, Vector2(58, 56), "HP%d" % player.potions, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(1.0, 0.5, 0.55))
+	draw_string(font, Vector2(78, 56), "MP%d" % player.mana_potions, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.5, 0.65, 1.0))
 	if player.bailouts >= 0:
-		draw_string(font, Vector2(96, 38), "BAIL %d" % player.bailouts, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.75, 0.85, 1.0))
+		draw_string(font, Vector2(98, 56), "BAIL%d" % player.bailouts, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.75, 0.85, 1.0))
+	if player.build.picks > 0:
+		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0)
+		var gold := Color(1.0, 0.85, 0.3, pulse)
+		draw_rect(Rect2(Vector2.ZERO, size), gold, false, 1.0)
+		draw_string(font, Vector2(4, 34), "UP!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, gold)
+		draw_string(font, Vector2(4, 43), "[%s]" % Keybinds.short_label(&"level_up"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, gold)
 	if player.safe:
-		draw_string(font, Vector2(6, 38), "SAFE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.5, 1.0, 0.65))
+		draw_string(font, Vector2(4, 56), "SAFE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.5, 1.0, 0.65))
 
+
+## A skill slot: colour swatch, short name, key, cooldown sweep; dimmed without the mana for it.
+func _draw_slot(rect: Rect2, slot: int, font: Font) -> void:
+	var def := player.slot_def(slot)
+	draw_rect(rect, Color(0.1, 0.1, 0.12))
+	if def == null:
+		draw_rect(rect, Color(0.3, 0.3, 0.3), false, 1.0)
+		return
+	var ready := 1.0
+	if def.cooldown > 0.0:
+		ready = 1.0 - player.cooldown_left(def.id) / maxf(0.01, player.cooldown_total(def))
+	var castable := player.can_cast(def) or player.has_charge_out(def.id)
+	var col := def.color if castable else def.color.darkened(0.6)
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(ready, 0.0, 1.0), rect.size.y)), Color(col, 0.55))
+	draw_rect(rect, col, false, 1.0)
+	if player.has_charge_out(def.id):
+		draw_rect(rect.grow(-2), Color(1, 0.3, 0.2, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0)), false, 1.0)
+	var short := def.display_name.substr(0, 4).to_upper()
+	draw_string(font, rect.position + Vector2(2, 8), short, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color.WHITE)
+	draw_string(font, rect.position + Vector2(2, 14), Keybinds.short_label(StringName("skill_%d" % (slot + 1))),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 5, Color(0.8, 0.8, 0.8))
 
 func _draw_cooldown(rect: Rect2, ready_ratio: float, color: Color) -> void:
 	draw_rect(rect, Color(0.1, 0.1, 0.12))

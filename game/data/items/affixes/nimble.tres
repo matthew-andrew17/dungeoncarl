@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/affix_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"nimble"
+prefix = true
+label = "Nimble"
+stat = &"move_speed"
+percent = true
+min_value = 3.0
+max_value = 7.0
+per_depth = 0.0
+slots = PackedStringArray("feet")

@@ -69,11 +69,12 @@ func _ready() -> void:
 func _refresh() -> void:
 	if not is_instance_valid(player):
 		return
-	_gold.text = "Your gold: $%d   Potions: %d/%d   Bailouts: %d" % [player.gold, player.potions,
-		int(ShopCatalog.find("potion").max), maxi(0, player.bailouts)]
+	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d" % [player.gold, player.potions,
+		int(ShopCatalog.find("potion").max), player.mana_potions, int(ShopCatalog.find("mana_potion").max),
+		maxi(0, player.bailouts)]
 	for i in _rows.size():
 		var item: Dictionary = ShopCatalog.ITEMS[i]
-		var price: int = price_of.call(item)
+		var price: int = price_of.call(item, player)
 		var selected := i == _index
 		_rows[i].text = "%s %s  -  $%d" % [">" if selected else " ", item.name, price]
 		var affordable := player.gold >= price

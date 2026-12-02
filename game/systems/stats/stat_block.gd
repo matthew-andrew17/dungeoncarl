@@ -11,6 +11,23 @@ const ARMOR := &"armor"
 const DAMAGE := &"damage"
 const CRIT_CHANCE := &"crit_chance"
 const CRIT_MULTIPLIER := &"crit_multiplier"
+## Attributes (GAME_DESIGN §4). Base 10 each; Attributes.refresh turns them into the derived stats.
+const MIGHT := &"might"
+const AGILITY := &"agility"
+const INTELLECT := &"intellect"
+const VITALITY := &"vitality"
+const CHARISMA := &"charisma"
+const MAX_MANA := &"max_mana"
+## Mana per second.
+const MANA_REGEN := &"mana_regen"
+## Multiplier on attack and cast speed (base 1.0).
+const ATTACK_SPEED := &"attack_speed"
+## Multiplier on gold picked up (base 1.0).
+const GOLD_FIND := &"gold_find"
+## Fraction knocked off shop prices (see Attributes.price_multiplier).
+const SHOP_DISCOUNT := &"shop_discount"
+## Multiplier on how fast skill cooldowns recover (base 1.0).
+const COOLDOWN_RATE := &"cooldown_rate"
 
 var _base: Dictionary = {}
 var _modifiers: Array[Modifier] = []
@@ -36,6 +53,24 @@ func add_modifier(modifier: Modifier) -> void:
 
 
 ## Removes all modifiers from a source (e.g. an unequipped item). Returns how many were removed.
+## Swaps every modifier from a source for a new set, emitting `changed` once.
+func replace_source(source: StringName, modifiers: Array[Modifier]) -> void:
+	_modifiers = _modifiers.filter(func(m: Modifier) -> bool: return m.source != source)
+	for m in modifiers:
+		m.source = source
+		_modifiers.append(m)
+	changed.emit()
+
+
+## Sum of FLAT modifiers on a stat from one source (character sheet breakdowns).
+func flat_from(stat: StringName, source: StringName) -> float:
+	var total := 0.0
+	for m in _modifiers:
+		if m.stat == stat and m.source == source and m.kind == Modifier.Kind.FLAT:
+			total += m.value
+	return total
+
+
 func remove_modifiers_from(source: StringName) -> int:
 	var before := _modifiers.size()
 	_modifiers = _modifiers.filter(func(m: Modifier) -> bool: return m.source != source)

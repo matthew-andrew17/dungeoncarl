@@ -1,0 +1,321 @@
+class_name CharacterBuild
+extends RefCounted
+## Everything that makes one contestant's build (pure; unit tested; saved in the run record as
+## "build"): race, class, skills and ranks, slotted skills, trained attributes, perks, banked
+## level-up picks, the open offer, and items. `apply_to` turns it into stat modifiers.
+
+const SLOT_COUNT := 4
+const BAG_SIZE := 12
+## Extra "increased" damage for a weapon of one of the class's families.
+const WEAPON_AFFINITY := "damage +10%"
+
+var race: StringName = GameContent.DEFAULT_RACE
+var klass: StringName = GameContent.UNCLASSED
+## skill id -> rank (includes the basic attack).
+var skills: Dictionary = {}
+## Slotted skills (skill_1..skill_4); &"" is empty.
+var slots: Array[StringName] = [&"", &"", &"", &""]
+## attribute -> points bought with level-up cards.
+var trained: Dictionary = {}
+## perk id -> times taken.
+var perks: Dictionary = {}
+## Level-up picks banked and not yet spent.
+var picks: int = 0
+## Highest level whose pick has been banked.
+var levels_banked: int = 1
+## The open level-up offer (cards stay the same if the picker is closed and reopened).
+var offer: Array = []
+## slot -> Item.
+var equipment: Dictionary = {}
+var bag: Array[Item] = []
+
+
+static func create(p_race: StringName = GameContent.DEFAULT_RACE) -> CharacterBuild:
+	var build := CharacterBuild.new()
+	build.race = p_race if GameContent.races().has(p_race) else GameContent.DEFAULT_RACE
+	build._grant_kit(GameContent.get_class_def(GameContent.UNCLASSED))
+	return build
+
+
+func race_def() -> RaceDefinition:
+	return GameContent.race(race)
+
+
+func class_def() -> ClassDefinition:
+	return GameContent.get_class_def(klass)
+
+
+func has_class() -> bool:
+	return klass != GameContent.UNCLASSED
+
+
+func basic_attack() -> StringName:
+	return class_def().basic_attack
+
+
+func rank(skill: StringName) -> int:
+	return int(skills.get(skill, 0))
+
+
+func knows(skill: StringName) -> bool:
+	return rank(skill) > 0
+
+
+func free_slot() -> int:
+	return slots.find(&"")
+
+
+## Picks a class at the Casting Call: swaps the basic attack and teaches the starting skill.
+## Ranks already earned on the old basic attack carry over.
+func set_class(id: StringName) -> bool:
+	var def := GameContent.classes().get(id) as ClassDefinition
+	if def == null or not def.selectable:
+		return false
+	var old_basic := basic_attack()
+	var carried := rank(old_basic)
+	skills.erase(old_basic)
+	klass = id
+	_grant_kit(def)
+	skills[def.basic_attack] = maxi(rank(def.basic_attack), carried)
+	return true
+
+
+func _grant_kit(def: ClassDefinition) -> void:
+	skills[def.basic_attack] = maxi(1, rank(def.basic_attack))
+	if not knows(def.starting_skill):
+		skills[def.starting_skill] = 1
+	if not slots.has(def.starting_skill):
+		var free := free_slot()
+		if free >= 0:
+			slots[free] = def.starting_skill
+
+
+## Skills the offers may teach: the class pool plus generic skills, not already known.
+func learnable_skills() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for s in class_def().skill_pool:
+		if not knows(s):
+			out.append(s)
+	for s in GameContent.generic_skills():
+		if not knows(s) and not out.has(s):
+			out.append(s)
+	return out
+
+
+func learn(skill: StringName) -> bool:
+	var free := free_slot()
+	if knows(skill) or free < 0 or GameContent.skill(skill) == null:
+		return false
+	skills[skill] = 1
+	slots[free] = skill
+	return true
+
+
+func rank_up(skill: StringName) -> bool:
+	var def := GameContent.skill(skill)
+	if def == null or not knows(skill) or rank(skill) >= def.max_rank:
+		return false
+	skills[skill] = rank(skill) + 1
+	return true
+
+
+func train(attribute: StringName, amount: int) -> void:
+	trained[attribute] = int(trained.get(attribute, 0)) + amount
+
+
+func perk_count(id: StringName) -> int:
+	return int(perks.get(id, 0))
+
+
+func add_perk(id: StringName) -> bool:
+	var p := Perks.find(id)
+	if p.is_empty() or perk_count(id) >= int(p.max):
+		return false
+	perks[id] = perk_count(id) + 1
+	return true
+
+
+## Banks one pick per level gained. Returns how many were added.
+func on_level(level: int) -> int:
+	var gained := maxi(0, level - levels_banked)
+	picks += gained
+	levels_banked = maxi(levels_banked, level)
+	return gained
+
+
+## Rolls the offer if a pick is banked and none is open. Returns the open offer.
+func open_offer(rng: RandomNumberGenerator) -> Array:
+	if picks > 0 and offer.is_empty():
+		offer = LevelUpOffers.roll(self, rng, LevelUpOffers.card_count(self))
+	return offer
+
+
+func choose(index: int) -> bool:
+	if picks <= 0 or index < 0 or index >= offer.size():
+		return false
+	if not LevelUpOffers.apply(self, offer[index]):
+		return false
+	picks -= 1
+	offer = []
+	return true
+
+
+# --- Items -------------------------------------------------------------------------------------
+
+func equipped(slot: StringName) -> Item:
+	return equipment.get(slot) as Item
+
+
+## A new item: worn at once if the slot is empty, otherwise into the bag. Returns "equipped",
+## "bagged" or "full".
+func take(item: Item) -> String:
+	if equipped(item.slot) == null:
+		equipment[item.slot] = item
+		return "equipped"
+	if bag.size() < BAG_SIZE:
+		bag.append(item)
+		return "bagged"
+	return "full"
+
+
+## Wears a bag item; whatever was in that slot goes back into the bag in its place.
+func equip_from_bag(index: int) -> bool:
+	if index < 0 or index >= bag.size():
+		return false
+	var item := bag[index]
+	var old := equipped(item.slot)
+	equipment[item.slot] = item
+	if old:
+		bag[index] = old
+	else:
+		bag.remove_at(index)
+	return true
+
+
+func unequip(slot: StringName) -> bool:
+	var item := equipped(slot)
+	if item == null or bag.size() >= BAG_SIZE:
+		return false
+	equipment.erase(slot)
+	bag.append(item)
+	return true
+
+
+## Removes a bag item and returns its sale value (0 if the index is bad).
+func sell_from_bag(index: int) -> int:
+	if index < 0 or index >= bag.size():
+		return 0
+	var item := bag[index]
+	bag.remove_at(index)
+	return item.sell_value()
+
+
+func weapon_affinity() -> bool:
+	var weapon := equipped(&"weapon")
+	return weapon != null and class_def().weapon_families.has(weapon.family)
+
+
+# --- Stats -------------------------------------------------------------------------------------
+
+## Rebuilds the race, class, growth, training, perk and item modifiers on a stat block, then
+## the attribute-derived stats. Call after Experience.apply_to.
+func apply_to(stats: StatBlock, level: int) -> void:
+	var r := race_def()
+	var c := class_def()
+	var race_mods := ModifierText.parse_all(r.modifiers)
+	var class_mods := ModifierText.parse_all(c.modifiers)
+	var growth_mods: Array[Modifier] = []
+	var trained_mods: Array[Modifier] = []
+	for stat in Attributes.ALL:
+		race_mods.append(Modifier.new(stat, Modifier.Kind.FLAT, r.attribute(stat) - Attributes.BASELINE))
+		if c.attribute_bonus(stat) != 0:
+			class_mods.append(Modifier.new(stat, Modifier.Kind.FLAT, c.attribute_bonus(stat)))
+		var grown := floorf(c.growth(stat) * maxi(0, level - 1))
+		if grown > 0.0:
+			growth_mods.append(Modifier.new(stat, Modifier.Kind.FLAT, grown))
+		if int(trained.get(stat, 0)) != 0:
+			trained_mods.append(Modifier.new(stat, Modifier.Kind.FLAT, int(trained[stat])))
+	var perk_mods: Array[Modifier] = []
+	for id: StringName in perks:
+		for _i in perk_count(id):
+			perk_mods.append_array(Perks.modifiers(id, &""))
+	var item_mods: Array[Modifier] = []
+	for slot: StringName in equipment:
+		item_mods.append_array((equipment[slot] as Item).modifiers(&""))
+	if weapon_affinity():
+		item_mods.append(ModifierText.parse(WEAPON_AFFINITY))
+	stats.replace_source(&"race", race_mods)
+	stats.replace_source(&"class", class_mods)
+	stats.replace_source(&"class_growth", growth_mods)
+	stats.replace_source(&"training", trained_mods)
+	stats.replace_source(&"perks", perk_mods)
+	stats.replace_source(&"items", item_mods)
+	Attributes.refresh(stats)
+
+
+# --- Persistence -------------------------------------------------------------------------------
+
+func to_dict() -> Dictionary:
+	var eq := {}
+	for slot: StringName in equipment:
+		eq[String(slot)] = (equipment[slot] as Item).to_dict()
+	var bag_out: Array = []
+	for item in bag:
+		bag_out.append(item.to_dict())
+	var skill_out := {}
+	for s: StringName in skills:
+		skill_out[String(s)] = int(skills[s])
+	var trained_out := {}
+	for a: StringName in trained:
+		trained_out[String(a)] = int(trained[a])
+	var perk_out := {}
+	for p: StringName in perks:
+		perk_out[String(p)] = int(perks[p])
+	var slot_out: Array = []
+	for s in slots:
+		slot_out.append(String(s))
+	return {"race": String(race), "class": String(klass), "skills": skill_out, "slots": slot_out,
+		"trained": trained_out, "perks": perk_out, "picks": picks, "levels_banked": levels_banked,
+		"offer": offer.duplicate(true), "equipment": eq, "bag": bag_out}
+
+
+static func from_dict(d: Dictionary) -> CharacterBuild:
+	if d.is_empty():
+		return CharacterBuild.create()
+	var build := CharacterBuild.new()
+	build.race = StringName(str(d.get("race", GameContent.DEFAULT_RACE)))
+	if not GameContent.races().has(build.race):
+		build.race = GameContent.DEFAULT_RACE
+	build.klass = StringName(str(d.get("class", GameContent.UNCLASSED)))
+	if not GameContent.classes().has(build.klass):
+		build.klass = GameContent.UNCLASSED
+	var stored_skills: Dictionary = d.get("skills", {})
+	for s: Variant in stored_skills:
+		if GameContent.skill(StringName(str(s))) != null:
+			build.skills[StringName(str(s))] = int(stored_skills[s])
+	var stored_slots: Array = d.get("slots", [])
+	for i in mini(SLOT_COUNT, stored_slots.size()):
+		var s := StringName(str(stored_slots[i]))
+		build.slots[i] = s if build.knows(s) else &""
+	var stored_trained: Dictionary = d.get("trained", {})
+	for a: Variant in stored_trained:
+		build.trained[StringName(str(a))] = int(stored_trained[a])
+	var stored_perks: Dictionary = d.get("perks", {})
+	for p: Variant in stored_perks:
+		build.perks[StringName(str(p))] = int(stored_perks[p])
+	build.picks = maxi(0, int(d.get("picks", 0)))
+	build.levels_banked = maxi(1, int(d.get("levels_banked", 1)))
+	for card: Variant in d.get("offer", []):
+		if card is Dictionary:
+			var clean: Dictionary = (card as Dictionary).duplicate()
+			if clean.has("amount"):
+				clean["amount"] = int(clean["amount"])  # JSON stores numbers as floats
+			build.offer.append(clean)
+	var stored_eq: Dictionary = d.get("equipment", {})
+	for slot: Variant in stored_eq:
+		build.equipment[StringName(str(slot))] = Item.from_dict(stored_eq[slot])
+	for item_d: Variant in d.get("bag", []):
+		build.bag.append(Item.from_dict(item_d))
+	# Old saves or retuned data: make sure the class kit is intact.
+	build._grant_kit(build.class_def())
+	return build

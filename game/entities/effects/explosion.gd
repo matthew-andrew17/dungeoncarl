@@ -11,14 +11,17 @@ var hitbox: Hitbox
 var _faction: int = Faction.ENEMY
 var _spec: DamageSpec
 var _t: float = 0.0
+## Perception radius of the bang when a contestant set it off (0 = silent).
+var _noise: float = 0.0
 
 
-func setup(p_faction: int, p_position: Vector2, p_radius: float, p_spec: DamageSpec, p_color: Color) -> Explosion:
+func setup(p_faction: int, p_position: Vector2, p_radius: float, p_spec: DamageSpec, p_color: Color, p_noise: float = 0.0) -> Explosion:
 	_faction = p_faction
 	position = p_position
 	radius = p_radius
 	_spec = p_spec
 	color = p_color
+	_noise = p_noise
 	return self
 
 
@@ -28,8 +31,8 @@ func _ready() -> void:
 	add_child(hitbox)
 	hitbox.setup(_faction, radius)
 	hitbox.activate(_spec)
-	if _spec and is_instance_valid(_spec.source) and _spec.source is PlayerCharacter:
-		EventBus.noise_emitted.emit(global_position, PlayerCharacter.GRENADE_NOISE, _spec.source)
+	if _noise > 0.0 and _spec and is_instance_valid(_spec.source) and _spec.source is PlayerCharacter:
+		EventBus.noise_emitted.emit(global_position, _noise, _spec.source)
 
 
 func _physics_process(delta: float) -> void:

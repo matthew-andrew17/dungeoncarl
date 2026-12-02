@@ -8,10 +8,12 @@ extends RefCounted
 const VERSION := 1
 const SAVE_PATH := "user://run_save.json"
 const STAT_KEYS: Array[String] = ["kills", "deaths", "damage_taken", "floors", "gold", "bailouts_used",
-	"potions_used", "items_bought", "bosses"]
+	"potions_used", "items_bought", "bosses", "items_found"]
 
 ## The run in progress (null in the M0 arena and before a run starts). Survives scene reloads.
 static var current: RunState = null
+## Species picked on the title screen; new contestants (empty "build" records) start as it.
+static var chosen_race: StringName = &"human"
 
 var run_seed: int = 0
 var org_id: StringName = &""
@@ -21,7 +23,8 @@ var depth: int = 1
 ## Game-time seconds played this run.
 var elapsed: float = 0.0
 var stats: Dictionary = {}
-## Per player: {gold, xp, potions, bailouts, health (0..1), alive, source + device (PlayerInput)}.
+## Per player: {gold, xp, potions, mana_potions, bailouts, health (0..1), alive, source + device
+## (PlayerInput), build (CharacterBuild.to_dict; {} = a fresh contestant of chosen_race)}.
 var players: Array[Dictionary] = []
 ## The run's AchievementBook (to_dict form).
 var achievements: Dictionary = {}
@@ -50,8 +53,8 @@ static func create(p_seed: int, org: OrgDefinition) -> RunState:
 
 func player(index: int) -> Dictionary:
 	while players.size() <= index:
-		players.append({"gold": 0, "xp": 0, "potions": 0, "bailouts": default_bailouts, "health": 1.0, "alive": true,
-			"source": -1, "device": 0})
+		players.append({"gold": 0, "xp": 0, "potions": 0, "mana_potions": 0, "bailouts": default_bailouts,
+			"health": 1.0, "alive": true, "source": -1, "device": 0, "build": {}})
 	return players[index]
 
 
@@ -105,8 +108,10 @@ static func from_dict(d: Dictionary) -> RunState:
 		run.stats[key] = int((d.get("stats", {}) as Dictionary).get(key, 0))
 	for p: Dictionary in d.get("players", []):
 		run.players.append({"gold": int(p.get("gold", 0)), "xp": int(p.get("xp", 0)), "potions": int(p.get("potions", 0)),
+			"mana_potions": int(p.get("mana_potions", 0)),
 			"bailouts": int(p.get("bailouts", 0)), "health": float(p.get("health", 1.0)), "alive": bool(p.get("alive", true)),
-			"source": int(p.get("source", -1)), "device": int(p.get("device", 0))})
+			"source": int(p.get("source", -1)), "device": int(p.get("device", 0)),
+			"build": p.get("build", {}) if p.get("build", {}) is Dictionary else {}})
 	run.achievements = d.get("achievements", {})
 	var cp: Dictionary = d.checkpoint
 	run.checkpoint = {"depth": int(cp.get("depth", run.depth)), "spawn": String(cp.get("spawn", "start")),

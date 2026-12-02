@@ -11,6 +11,9 @@ extends Node2D
 ##   --bot             player 1 is controlled by the bot
 ##   --players=N       spawn N bot players (co-op)
 ##   --lazy-bot        bots ignore telegraphs (difficulty probe)
+##   --race=ID         species for new contestants (human, hill_dwarf, goblin; default: the title-screen pick)
+##   --class=A,B,..    give contestant i class i (cycling) from the start instead of at the Casting Call
+##   --items=N         each new contestant starts with N random items (inventory testing)
 ##   --debug           start with the F3 debug overlay and hitboxes on
 ##   --genview         start with the F6 generation visualizer on
 ##   --fog=MODE        fog of war: hybrid (default on floors: line of sight + a short see-around-corners
@@ -19,7 +22,9 @@ extends Node2D
 ##   --smoke-test      bots play. Floors: exit 0 after taking the stairs --floors=N times (default 1),
 ##                     or on winning the season; exit 1 if the run is lost. Arena: exit 0 when every
 ##                     wave is cleared. Exit 1 on timeout.
-##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit
+##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit (works while paused)
+##   --open=WHAT       with --screenshot: 30 frames before the shot open "character" (pause menu page)
+##                     or "level_up" (grants XP, opens the picker)
 
 const MAX_PLAYERS := 4
 const SMOKE_TIMEOUT := 1800.0
@@ -47,13 +52,18 @@ var depth := 1
 var _options: Dictionary = {}
 ## Arena-only stats (floors keep theirs in the RunState).
 var _stats := {"elapsed": 0.0, "kills": 0, "deaths": 0, "damage_taken": 0}
-var _frames := 0
+var _shot_frames := 0
+## Skill casts this scene (smoke-test output).
+var _casts := 0
 var _leaving := false
 
 
 func _ready() -> void:
 	_parse_args()
 	GameFeel.reset()
+	EventBus.skill_cast.connect(func(_p: Node, _id: StringName) -> void: _casts += 1)
+	if _options.has("screenshot"):
+		get_tree().process_frame.connect(_on_frame)
 	if not _is_arena() and RunState.current == null and not _is_automated() \
 			and not _options.has("seed") and not _options.has("depth"):
 		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
@@ -61,6 +71,8 @@ func _ready() -> void:
 	if _options.has("debug"):
 		DebugFlags.show_overlay = true
 		DebugFlags.show_hitboxes = true
+	if _options.has("race"):
+		RunState.chosen_race = StringName(str(_options.race))
 	if _options.has("genview"):
 		DebugFlags.show_generation = true
 	if FieldNotes.active == null:
@@ -78,6 +90,7 @@ func _ready() -> void:
 		depth = run.depth
 	LootDropper.gold_mult = ORG.loot_mult if run else 1.0
 	LootDropper.xp_mult = ORG.xp_mult if run else 1.0
+	LootDropper.depth = depth
 	Rng.seed_run(hash("%d:%d" % [run_seed, depth]))
 
 	map = ArenaMap.new()
@@ -208,6 +221,19 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 	world.add_child(player)
 	if run:
 		player.load_record(run.player(index))
+	var classes := str(_options.get("class", "")).split(",", false)
+	if not classes.is_empty():
+		var want := StringName(classes[index % classes.size()])
+		if input.bot:
+			input.bot.preferred_class = want
+		if not player.build.has_class() and player.build.set_class(want):
+			player.refresh_build()
+	if _options.has("items"):
+		var rng := Rng.stream(&"debug_items")
+		for _i in int(_options["items"]):
+			var item := LootRoller.roll(rng, depth, GameContent.item_bases().values(), GameContent.affixes().values())
+			if item:
+				player.take_item(item)
 	return player
 
 
@@ -280,9 +306,24 @@ func _physics_process(delta: float) -> void:
 		_finish(1, "timeout")
 
 
-func _process(_delta: float) -> void:
-	_frames += 1
-	if _options.has("screenshot") and _frames == int(_options.get("screenshot-frames", 240)):
+## SceneTree.process_frame also fires while paused (menus), so screenshots can capture them.
+func _on_frame() -> void:
+	_shot_frames += 1
+	var at := int(_options.get("screenshot-frames", 240))
+	if _shot_frames == at - 30 and _options.has("open"):
+		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
+		match str(_options.open):
+			"character":
+				var key := InputEventKey.new()
+				key.keycode = KEY_I
+				key.pressed = true
+				Input.parse_input_event(key)
+			"level_up":
+				if pc:
+					while pc.build.picks == 0:
+						pc.gain_xp(50)
+					EventBus.level_up_requested.emit(pc)
+	if _shot_frames == at:
 		var path := String(_options["screenshot"])
 		get_viewport().get_texture().get_image().save_png(path)
 		print("[game] screenshot saved: %s" % path)
@@ -335,9 +376,12 @@ func _finish(code: int, reason: String) -> void:
 		var levels := PackedStringArray()
 		for entry in run.floor_log:
 			levels.append(str(entry.level))
-		print("[smoke] result=%s time=%.1fs floors=%d kills=%d deaths=%d damage_taken=%d bailouts_used=%d players=%d levels=%s" % [
+		var classes := PackedStringArray()
+		for p in PlayerRegistry.get_players():
+			classes.append(String((p as PlayerCharacter).build.klass))
+		print("[smoke] result=%s time=%.1fs floors=%d kills=%d deaths=%d damage_taken=%d bailouts_used=%d players=%d levels=%s casts=%d items=%d classes=%s" % [
 			reason, run.elapsed, int(run.stats.floors), int(run.stats.kills), int(run.stats.deaths), int(run.stats.damage_taken),
-			int(run.stats.bailouts_used), PlayerRegistry.count(), ",".join(levels)])
+			int(run.stats.bailouts_used), PlayerRegistry.count(), ",".join(levels), _casts, int(run.stats.items_found), ",".join(classes)])
 	else:
 		print("[smoke] result=%s time=%.1fs kills=%d deaths=%d damage_taken=%d players=%d" % [reason,
 			_stats.elapsed, _stats.kills, _stats.deaths, _stats.damage_taken, PlayerRegistry.count()])

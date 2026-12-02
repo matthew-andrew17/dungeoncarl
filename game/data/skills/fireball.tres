@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fireball"
+display_name = "Fireball"
+description = "A slow ball of fire that bursts on impact. Classic. Iconic. Covered by no insurance policy I administer."
+tags = PackedStringArray("spell", "fire", "ranged", "explosive")
+delivery = &"projectile"
+scaling = &"intellect"
+mana_cost = 12.0
+cooldown = 1.2
+noise = 40.0
+damage = 28.0
+params = {"speed": 220.0, "range": 220.0, "radius": 6.0, "interval": 0.3, "explode_radius": 32.0, "damage_type": "fire", "knockback": 150.0, "explosion_noise": 160.0}
+breakpoints = {3: {"zone_dps": 8.0, "zone_time": 3.0}, 5: {"explode_radius": 42.0}}
+breakpoint_text = {3: "leaves burning ground for 3s.", 5: "a bigger burst."}
+color = Color(1, 0.45, 0.1, 1)

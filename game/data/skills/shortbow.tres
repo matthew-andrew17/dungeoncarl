@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"shortbow"
+display_name = "Shortbow"
+description = "Tap to loose an arrow; hold to draw (you slow down, the range ring grows) and release for a heavy shot. Arrows are quiet, and quiet is how ambushes happen."
+tags = PackedStringArray("ranged", "bow")
+delivery = &"projectile"
+scaling = &"agility"
+basic = true
+damage = 12.0
+params = {"speed": 380.0, "range": 250.0, "radius": 4.0, "interval": 0.4, "charge_time": 0.7, "charge_damage": 2.2, "charge_range": 1.4, "ambush": 2.0, "knockback": 40.0, "weapon": "bow"}
+breakpoints = {3: {"charged_pierce": 2}}
+breakpoint_text = {3: "fully drawn shots pierce two enemies."}
+color = Color(0.75, 0.6, 0.35, 1)

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/class_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fighter"
+display_name = "Fighter"
+order = 0
+description = "Hit it until it stops. Then hit it once more, for the camera. The Fighter's guild motto is unprintable, but it rhymes."
+role_text = "Melee. Longsword combo, big cleaves, a dash and a shout. Might and Vitality."
+basic_attack = &"longsword"
+starting_skill = &"cleave"
+skill_pool = Array[StringName]([&"cleave", &"dramatic_entrance", &"war_cry"])
+weapon_families = Array[StringName]([&"sword", &"blunt"])
+might = 3
+vitality = 2
+might_growth = 0.8
+agility_growth = 0.2
+vitality_growth = 0.6
+charisma_growth = 0.1
+modifiers = PackedStringArray("armor +3")
+accent = Color(0.8, 0.82, 0.9, 1)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hi_vis_vest"
+display_name = "Hi-Vis Vest"
+description = "Makes you easier to see, for the monsters. And for the viewers, which matters more."
+slot = &"body"
+family = &"armor"
+implicits = PackedStringArray("armor +6")
+color = Color(0.9, 1, 0.2, 1)

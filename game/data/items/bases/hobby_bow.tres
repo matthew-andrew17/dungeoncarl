@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hobby_bow"
+display_name = "Hobby-Shop Shortbow"
+description = "Rated for ages 8 and up. You are, emotionally, eight."
+slot = &"weapon"
+family = &"bow"
+implicits = PackedStringArray("damage +6%", "crit_chance +0.02")
+color = Color(0.6, 0.45, 0.25, 1)

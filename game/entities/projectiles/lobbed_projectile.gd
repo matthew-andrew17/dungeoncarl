@@ -16,6 +16,10 @@ var arc_height: float = 28.0
 var radius: float = 20.0
 var spec: DamageSpec
 var color: Color = Color.GREEN
+## Noise of the landing explosion (contestant throws only; 0 = silent).
+var noise: float = 0.0
+## Extra bomblets scattered around the landing point (Sponsored Grenade rank 3).
+var cluster: int = 0
 var _t: float = 0.0
 
 
@@ -80,7 +84,19 @@ func _physics_process(delta: float) -> void:
 
 
 func _explode() -> void:
-	get_parent().add_child(Explosion.new().setup(faction, target, radius, spec, color))
+	var parent := get_parent()
+	parent.add_child(Explosion.new().setup(faction, target, radius, spec, color, noise))
+	if cluster > 0 and spec:
+		var small := DamageSpec.new(spec.amount * 0.5, spec.knockback * 0.5)
+		small.damage_type = spec.damage_type
+		small.crit_chance = spec.crit_chance
+		small.crit_multiplier = spec.crit_multiplier
+		small.source = spec.source
+		var space := get_world_2d().direct_space_state
+		for i in cluster:
+			var offset := Vector2.from_angle(TAU * i / cluster + 0.4) * radius * 0.9
+			var spot := LobbedProjectile.impact_point(space, target, target + offset)
+			parent.add_child(Explosion.new().setup(faction, spot, radius * 0.55, small, color.lightened(0.2)))
 	queue_free()
 
 

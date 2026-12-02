@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends PanelContainer
 ## The pause screen (owned by the HUD; shown while the tree is paused and no modal is open).
-## Sidebar: Resume, Controls (rebindable keys), Bestiary, Notebook, Settings, New Season, Quit to
+## Sidebar: Resume, Character (stats, skills, equipment and bag: wear / take off / sell), Controls (rebindable keys), Bestiary, Notebook, Settings, New Season, Quit to
 ## Title, Exit Game. Works with mouse, keyboard (arrows / Enter) and gamepad (D-pad / A).
 ## Destructive entries ask for a second press. Rebinding: click a slot, press the new key or mouse
 ## button (Esc cancels, Backspace clears the slot).
@@ -32,8 +32,9 @@ const ADMIN_CONTROLS := [
 ## Gamepad buttons per rebindable action (fixed for now).
 const PAD := {
 	&"move_up": "Left stick / D-pad", &"move_down": "Left stick / D-pad", &"move_left": "Left stick / D-pad",
-	&"move_right": "Left stick / D-pad", &"attack": "X / RT", &"skill": "Y / RB", &"dodge": "A / LB",
-	&"sneak": "LT (hold)", &"interact": "B", &"potion": "Back", &"map": "-",
+	&"move_right": "Left stick / D-pad", &"attack": "X", &"skill_1": "RB", &"skill_2": "Y", &"skill_3": "LB",
+	&"skill_4": "RT", &"dodge": "A", &"sneak": "LT (hold)", &"interact": "B", &"potion": "Back",
+	&"mana_potion": "R3", &"level_up": "L3", &"character": "-", &"map": "-",
 }
 
 ## Enemy types for the bestiary page.
@@ -50,6 +51,8 @@ var _capture: Array = []
 var _capture_button: Button
 var _confirm_id := ""
 var _confirm_left := 0.0
+## Whose sheet the Character page shows.
+var _char_index := 0
 
 
 func _ready() -> void:
@@ -78,6 +81,7 @@ func _ready() -> void:
 	row.add_child(side)
 	_sections = [
 		{"id": "resume", "label": "Resume"},
+		{"id": "character", "label": "Character", "page": true},
 		{"id": "controls", "label": "Controls", "page": true},
 		{"id": "bestiary", "label": "Bestiary", "page": true},
 		{"id": "notebook", "label": "Notebook", "page": true},
@@ -213,6 +217,7 @@ func _show_page(id: String) -> void:
 		child.free()
 	_scroll.scroll_vertical = 0
 	match id:
+		"character": _build_character_page()
 		"controls": _build_controls_page()
 		"bestiary": _build_bestiary_page()
 		"notebook": _build_notebook_page()
@@ -321,6 +326,130 @@ func _build_settings_page() -> void:
 	_page_box.add_child(radius_row)
 	_page_box.add_child(_wrapped("HYBRID sees around corners a little; LINE_OF_SIGHT is strict; RADIUS ignores walls. Radius is clamped to %d-%d px. Also on F4 and PgUp / PgDn." % [
 		int(FogOfWar.MIN_VISION_RADIUS), int(FogOfWar.MAX_VISION_RADIUS)], 8, Color(0.7, 0.7, 0.75)))
+
+
+# --- Character (build, equipment, bag) ---
+
+## Opens straight onto the Character page (the "character" key).
+func open_character() -> void:
+	_page = "character"
+
+
+func _character_player() -> PlayerCharacter:
+	var players := PlayerRegistry.get_players()
+	if players.is_empty():
+		return null
+	_char_index = posmod(_char_index, players.size())
+	return players[_char_index] as PlayerCharacter
+
+
+func _build_character_page() -> void:
+	var pc := _character_player()
+	if pc == null:
+		_page_box.add_child(_text("No contestants. Bleak.", 9, DIM))
+		return
+	var b := pc.build
+	var head := HBoxContainer.new()
+	head.add_child(_text("P%d  %s %s  -  level %d  -  $%d" % [pc.player_index + 1, b.race_def().display_name,
+		b.class_def().display_name, pc.experience.level, pc.gold], 10, GOLD))
+	if PlayerRegistry.count() > 1:
+		var next := _button("Next contestant >", 8)
+		next.pressed.connect(func() -> void:
+			_char_index += 1
+			_show_page("character"))
+		head.add_child(next)
+	_page_box.add_child(head)
+	if b.picks > 0:
+		_page_box.add_child(_text("%d level-up pick(s) banked: press %s in game." % [b.picks, Keybinds.short_label(&"level_up")],
+			8, Color(0.55, 1.0, 0.75)))
+	elif not b.has_class():
+		_page_box.add_child(_text("Unclassed. The Casting Call comes on floor %d." % _casting_floor(), 8, DIM))
+
+	var s := pc.stats
+	var attrs := PackedStringArray()
+	for a in Attributes.ALL:
+		attrs.append("%s %d" % [Attributes.SHORT[a], int(s.get_value(a))])
+	_page_box.add_child(_text("   ".join(attrs), 9, Color(0.75, 0.9, 1.0)))
+	_page_box.add_child(_text("HP %d  |  Mana %d (+%.1f/s)  |  Armor %d  |  Damage x%.2f  |  Crit %d%%  |  Attack speed x%.2f" % [
+		pc.health.max_health, int(pc.mana.maximum), s.get_value(StatBlock.MANA_REGEN), int(s.get_value(StatBlock.ARMOR)),
+		s.get_value(StatBlock.DAMAGE), roundi(s.get_value(StatBlock.CRIT_CHANCE) * 100.0), s.get_value(StatBlock.ATTACK_SPEED)],
+		8, Color.WHITE))
+	_page_box.add_child(_text("Cooldowns x%.2f  |  Gold find +%d%%  |  Shop prices x%.2f  |  Speed %d" % [
+		s.get_value(StatBlock.COOLDOWN_RATE), roundi((s.get_value(StatBlock.GOLD_FIND) - 1.0) * 100.0),
+		Attributes.price_multiplier(s), int(s.get_value(StatBlock.MOVE_SPEED))], 8, Color.WHITE))
+
+	_page_box.add_child(_text("SKILLS", 9, GOLD))
+	var basic := pc.basic_def()
+	_page_box.add_child(_text("Attack [%s]: %s (rank %d)" % [Keybinds.short_label(&"attack"), basic.display_name,
+		b.rank(basic.id)], 8, basic.color))
+	for i in b.slots.size():
+		var def := pc.slot_def(i)
+		var key := Keybinds.short_label(StringName("skill_%d" % (i + 1)))
+		if def == null:
+			_page_box.add_child(_text("[%s] -- empty --" % key, 8, DIM))
+			continue
+		_page_box.add_child(_text("[%s] %s  rank %d/%d  -  %d mana, %.1fs" % [key, def.display_name, b.rank(def.id), def.max_rank,
+			int(def.mana_cost), pc.cooldown_total(def)], 8, def.color))
+		_page_box.add_child(_wrapped("      " + def.summary(b.rank(def.id)), 7, Color(0.8, 0.8, 0.85)))
+	if not b.perks.is_empty():
+		var perk_names := PackedStringArray()
+		for id: StringName in b.perks:
+			perk_names.append("%s x%d" % [Perks.find(id).get("name", String(id)), b.perk_count(id)])
+		_page_box.add_child(_wrapped("Perks: " + ", ".join(perk_names), 8, Color(1.0, 0.8, 0.6)))
+
+	_page_box.add_child(_text("EQUIPPED  (click to take off)", 9, GOLD))
+	for slot: StringName in Item.SLOTS:
+		var item := b.equipped(slot)
+		if item == null:
+			_page_box.add_child(_text("%s: -" % Item.SLOT_LABELS[slot], 8, DIM))
+			continue
+		var take_off := _button("%s: %s  (%s)" % [Item.SLOT_LABELS[slot], item.name, item.rarity_name()], 8)
+		take_off.add_theme_color_override("font_color", item.color())
+		take_off.tooltip_text = "\n".join(item.describe_lines())
+		take_off.pressed.connect(func() -> void:
+			if b.unequip(slot):
+				pc.refresh_build()
+			else:
+				_status.text = "Bag full. Sell something; I take a cut."
+			_show_page("character"))
+		_page_box.add_child(take_off)
+		_page_box.add_child(_wrapped("      " + ", ".join(item.describe_lines()), 7, Color(0.8, 0.8, 0.85)))
+
+	_page_box.add_child(_text("BAG  %d/%d  (selling pays the System AI's buyback rate, anywhere)" % [b.bag.size(), CharacterBuild.BAG_SIZE], 9, GOLD))
+	if b.bag.is_empty():
+		_page_box.add_child(_text("Empty. Like your promises.", 8, DIM))
+	for i in b.bag.size():
+		var item: Item = b.bag[i]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var wear := _button("Wear", 8)
+		wear.pressed.connect(func() -> void:
+			b.equip_from_bag(i)
+			pc.refresh_build()
+			_show_page("character"))
+		row.add_child(wear)
+		var sell := _button("Sell $%d" % item.sell_value(), 8)
+		sell.pressed.connect(func() -> void:
+			var paid := b.sell_from_bag(i)
+			pc.gold += paid
+			_status.text = "Sold for $%d. A steal. For me." % paid
+			_show_page("character"))
+		row.add_child(sell)
+		var label := _text("%s %s  (%s, %s)" % ["+" if item.score() > _score_of(b.equipped(item.slot)) else " ", item.name,
+			item.rarity_name(), Item.SLOT_LABELS[item.slot]], 8, item.color())
+		label.tooltip_text = "\n".join(item.describe_lines())
+		row.add_child(label)
+		_page_box.add_child(row)
+		_page_box.add_child(_wrapped("      " + ", ".join(item.describe_lines()), 7, Color(0.8, 0.8, 0.85)))
+
+
+func _score_of(item: Item) -> float:
+	return item.score() if item else -1.0
+
+
+func _casting_floor() -> int:
+	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
+	return director.org.casting_call_floor if director else 2
 
 
 # --- Bestiary and notebook ---

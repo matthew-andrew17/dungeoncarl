@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/affix_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"of_overtime"
+prefix = false
+label = "of Overtime"
+stat = &"cooldown_rate"
+percent = false
+min_value = 0.04
+max_value = 0.1
+per_depth = 0.005

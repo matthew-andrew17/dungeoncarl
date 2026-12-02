@@ -41,4 +41,10 @@ signal boss_phase_changed(boss: Node, phase: int)
 signal run_ended(victory: bool)
 ## A cracked wall was smashed open (key = its checkpoint id).
 signal secret_found(key: String, position: Vector2)
+signal skill_cast(player: Node, skill_id: StringName)
+## The contestant pressed Level Up (or a pick was banked); the picker UI listens.
+signal level_up_requested(player: Node)
+## Build changed (offer chosen, class picked, item equipped): HUD and sheets refresh.
+signal build_changed(player: Node)
+signal item_found(player: Node, item: Item, result: String)
 @warning_ignore_restore("unused_signal")

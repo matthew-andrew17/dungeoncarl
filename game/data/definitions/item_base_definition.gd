@@ -1,0 +1,34 @@
+class_name ItemBaseDefinition
+extends Resource
+## An item base ("Rusty Longsword", "Hi-Vis Vest"): the slot, family and implicit modifiers every
+## copy has. Rarity adds random affixes on top (LootRoller). Text is the System AI's.
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+@export_multiline var description: String = ""
+@export var slot: StringName = &"weapon"
+## Weapon family (sword, staff, bow, blunt...) or armor family; smart loot and class affinity use it.
+@export var family: StringName = &""
+## ModifierText strings every copy has.
+@export var implicits: PackedStringArray = []
+## Doesn't drop above shallower depths than this.
+@export var min_depth: int = 1
+@export var color: Color = Color.WHITE
+
+
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	var who := String(id) if id != &"" else resource_path
+	if id == &"" or display_name.strip_edges() == "" or description.strip_edges() == "":
+		errors.append("%s: id, display_name and description are required" % who)
+	if not Item.SLOTS.has(slot):
+		errors.append("%s: unknown slot '%s' (known: %s)" % [who, slot, Item.SLOTS])
+	if family == &"":
+		errors.append("%s: family is required" % who)
+	if implicits.is_empty():
+		errors.append("%s: needs at least one implicit modifier" % who)
+	for bad in ModifierText.invalid(implicits):
+		errors.append("%s: bad implicit '%s'" % [who, bad])
+	if min_depth < 1:
+		errors.append("%s: min_depth must be at least 1" % who)
+	return errors

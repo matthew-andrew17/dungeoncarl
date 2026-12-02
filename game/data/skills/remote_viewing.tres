@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"remote_viewing"
+display_name = "Remote Viewing"
+description = "Hold to aim, release to plant a silent eye that sees around corners for a while. You can target what it sees. Peeping, but in the rules."
+tags = PackedStringArray("spell", "scouting", "silent")
+delivery = &"remote_view"
+scaling = &"intellect"
+generic = true
+mana_cost = 15.0
+cooldown = 10.0
+params = {"vision_radius": 110.0, "duration": 8.0, "max_range": 260.0}
+breakpoints = {3: {"duration": 14.0}, 5: {"vision_radius": 150.0}}
+breakpoint_text = {3: "the eye stays open much longer.", 5: "the eye sees further."}
+color = Color(0.55, 0.85, 1, 1)

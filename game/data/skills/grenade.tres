@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"grenade"
+display_name = "Sponsored Grenade"
+description = "Hold to aim (the range grows while held), release to throw. Silent until it isn't. The sponsor asks that you shout their name. Nobody does."
+tags = PackedStringArray("thrown", "explosive")
+delivery = &"lob"
+scaling = &"might"
+generic = true
+cooldown = 4.0
+damage = 25.0
+params = {"damage_type": "blast", "flight": 0.4, "radius": 36.0, "min_range": 30.0, "max_range": 130.0, "charged_range": 210.0, "charge_time": 0.8, "knockback": 160.0, "explosion_noise": 220.0}
+breakpoints = {3: {"cluster": 3}, 5: {"radius": 46.0}}
+breakpoint_text = {3: "splits into three bomblets on landing.", 5: "a much bigger blast."}
+color = Color(1, 0.55, 0.15, 1)

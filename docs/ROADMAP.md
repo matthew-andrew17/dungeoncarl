@@ -32,7 +32,7 @@ What changed after reviewing the first draft, and why:
 | M0 | Combat Prototype ✅ | Combat feels good; core architecture skeletons exist | 3–5 min arena fight vs. 2 enemy types feels responsive and readable (see M0 plan) |
 | M1 | One Floor ✅ | Procedural floor generation | Seeded Sewers floor: rooms, corridors, prefabs, enemies, drops, stairs; same seed gives the same floor (see M1 plan) |
 | M2 | Run Loop ✅ | Floors chain into a run | 5-floor mini-season with strike timer, **XP and levels (v0)**, Green Room shop, death/victory screens, suspend/resume (see M2 plan) |
-| M3 | Builds | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
+| M3 | Builds ✅ | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
 | M4 | The Show | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
 | M5 | Meta | Long-term goal | Profile save, Residuals, The Lot hub, retirement creates an NPC + 2 facilities, unlock pool |
 | M6 | Vertical Slice | Quality bar | Act 1 (3 floors + boss) with final art for one biome, audio, juice; external playtest |
@@ -395,7 +395,46 @@ bailouts) are tweaks for later. Notes and responses:
 | Minimap movement clunky; maybe upsample | Rewritten: real pixel diamonds at 1/4 world scale (8×4 per cell, previously 4×1 runs at 1/8), drawn at half size, so it's sharper. It follows the party continuously instead of jumping a cell at a time, and repaints only cells whose fog state changed. | ✅ |
 | Needs a key-mapping interface | `Keybinds` (`core/keybinds.gd`): two keyboard/mouse slots per action, saved to `user://keybinds.cfg`. Rebinding an input removes it from any other action. Esc and the F-key admin tools are reserved. Rebind from the pause menu's **Controls** page (click a slot, press a key or mouse button; Esc cancels, Backspace clears; there's also Reset to defaults). World prompts show the current binding. Gamepad buttons are still fixed. | ✅ (gamepad rebinding later) |
 | Pause menu needs work and organisation; need to be able to exit | New `PauseMenu`: a header with floor, level and play time, plus a sidebar (Resume, Controls, Bestiary, Notebook, Settings, New Season, Quit to Title, **Exit Game**). Works with mouse, keyboard and gamepad. Destructive entries need a second press. **Settings** holds the admin fog mode and vision radius. The old R/T shortcuts are gone. | ✅ |
-| Will need a mana system for spells and a stat system for progression and levelling | Planned into M3 (see below): a **resource** framework (mana first) and **attributes** (STR/DEX/INT-style) that classes, races, items and level-ups feed. | 📋 M3 |
+| Will need a mana system for spells and a stat system for progression and levelling | Planned into M3 (see below): a **resource** framework (mana first) and **attributes** (STR/DEX/INT-style) that classes, races, items and level-ups feed. | ✅ M3 (Might/Agility/Intellect/Vitality/Charisma; mana pool) |
+
+---
+
+## M3 — Builds (detailed plan)
+
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 93 unit tests and all six bot smoke suites (floor, floors3,
+coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
+floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
+`dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
+items keep pace with enemy scaling), and kit DPS ranks Fighter > Hunter ≈ Pyromancer > unclassed contestant.
+
+| Piece | As built |
+|---|---|
+| Attributes | `Attributes`: Might, Agility, Intellect, Vitality, Charisma (baseline 10). The skill's scaling attribute adds +4% damage per point; AGI +0.5% crit and +2% attack speed; INT +5 mana and +0.1 mana/s; VIT +6 HP; CHA −2% prices (cap 30%) and +3% gold find. Race spread + class bonus + class growth per level + points from cards. |
+| Mana | `ResourcePool` (max, regen, spend, refund); mana bar in the player panel; refills on a new floor, on level-up and on respawn; mana potion in the shop (T / R3). |
+| Skills | `SkillDefinition` data (16 skills) with a `delivery` (projectile, lob, nova, zone, trap, strike, dash, buff, melee_combo, remote_view, remote_charge), scaling attribute, cost/cooldown, status effects (burn, slow, root, stun) and rank **breakpoints** that merge new params (e.g. fireball splits, volley adds arrows). `SkillCaster` builds nodes from `entities/skills/`. 4 skill slots plus a class basic attack. |
+| Races | Human (+1 offer card), Hill Dwarf (+armor, +HP, −AGI), Goblin (+gold find, shop discount, −VIT). Picked on the title screen. |
+| Classes | Fighter (longsword; Cleave, Dramatic Entrance, War Cry), Pyromancer (fire bolt; Fireball, Flame Nova, Fire Wall), Hunter (shortbow with draw; Volley, Bear Trap). Unclassed contestant: folding chair + Sponsored Grenade. Generic: Grenade, Remote Charge, Remote Viewing, Hydration Break. |
+| Casting Call | `OrgDefinition.casting_call_floor` (Velocorp: 2). On arrival each human gets a non-closable class picker (one at a time); bots take their preferred class. Saved with the run. |
+| Level-up offers | Banked picks; L / L3 opens a `CardPicker` with 3 cards (Human: 4): new skill, skill rank, attribute points (+2), or a perk (`Perks`). Pauses in single player; locks only that player's input in co-op. |
+| Items and loot | 16 bases, 16 affixes, rarities Common–Legendary (0–5 affixes), 7 equipment slots, a 12-slot bag, smart loot (40% weighting toward your class), class weapon affinity (+10% damage). Drops from enemies, elites, bosses, chests and crates. System AI names and flavour text. |
+| Character page | Pause menu → Character (I / K): attributes, derived stats, skills with ranks, perks, equipment (click to take off), bag (wear / sell anywhere). "Next contestant" cycles players. |
+| Validators | Races, classes, skills (per-delivery params, breakpoint ranks), items and affixes (known stats), org `casting_call_floor`. |
+| BalanceSim | Pure-logic DPS/EHP estimate per class kit vs. each enemy and depth; `dev.gd -- balance N`. |
+| Tooling | `--race`, `--class=a,b,c`, `--items=N`, `--open=character|level_up` (menu screenshots; screenshots now work while paused). |
+
+Decisions and deviations:
+- **Species on the title screen, class at the Casting Call**: all three classes are offered (no rolled offer yet).
+- **The level-up picker pauses in single player** rather than slowing time: it reads better with cards full of numbers. Picks still bank, so it's never forced.
+- **Weapons are stat sticks** (implicit mods + affixes + affinity); the class decides the basic attack. Weapon upgrade tiers wait for M8.
+- **Selling works anywhere** from the Character page (the System AI takes a cut); a vendor-only rule can come with M5 stores.
+- **Bug fixed**: `gold_find` was never applied to gold pickups; it is now, so Goblins and Charisma actually pay.
+
+M3 exit-review playtest questions:
+1. Is floor 2 the right moment for the Casting Call, or should it come sooner/later?
+2. Picker pause vs. slow-time: does pausing for level-up cards feel OK?
+3. Item drop rate: too many, too few? Is the bag size (12) right?
+4. Class feel and balance: does any class feel weak or boring?
+5. Gamepad layout (X attack, RB/Y/LB/RT skills, A dodge, LT sneak, L3 level-up): comfortable?
 
 ---
 
@@ -405,10 +444,10 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 
 | Idea | Where it lands | Notes |
 |---|---|---|
-| Higher levels give higher stats, which raise damage (e.g. STR → physical hit damage) | M3 | Part of the attribute system: attribute → derived-stat formulas, level growth per race/class |
-| Skills and weapons can be levelled/upgraded, improving damage **and changing behaviour** | M3 (framework), M8 (breadth) | Ability ranks with behaviour breakpoints (e.g. rank 3 grenade splits into clusters); weapon upgrade tiers |
-| **Remote viewing** spell: silent, grants vision from the cast point, allows targeting from there | M3 (one of the first 12–15 skills) | Needs a second vision source in fog/`VisionGrid` and targeting through it; a stealth tool |
-| **Remote-control explosive**: quiet, player-triggered detonation | M3 | A variant of the grenade: place, then detonate on a second press; noise only on detonation |
+| Higher levels give higher stats, which raise damage (e.g. STR → physical hit damage) | ✅ M3 | Part of the attribute system: attribute → derived-stat formulas, level growth per race/class |
+| Skills and weapons can be levelled/upgraded, improving damage **and changing behaviour** | ✅ M3 (skill ranks + breakpoints), M8 (weapon tiers, breadth) | Ability ranks with behaviour breakpoints (e.g. rank 3 grenade splits into clusters); weapon upgrade tiers |
+| **Remote viewing** spell: silent, grants vision from the cast point, allows targeting from there | ✅ M3 | Needs a second vision source in fog/`VisionGrid` and targeting through it; a stealth tool |
+| **Remote-control explosive**: quiet, player-triggered detonation | ✅ M3 (Remote Charge) | A variant of the grenade: place, then detonate on a second press; noise only on detonation |
 | **Fear** for large mobs | M4 (morale v0), M8 (tuning) | Pack morale: heavy losses or a big hit make mobs flee for a while; bosses and elites resist |
 | **Leader auras** for group mobs | M4 | Pack leader (elite) buffs nearby members; kill the leader to break the buff (and trigger fear) |
 | **Ghoul generator** enemy: mobs that die near it rise as ghouls; type depends on how they died | M4 (first one), M8 (variants) | Death cause (fire/blunt/poison...) picks the ghoul type: burnt ghouls, shamblers, bloated poison ghouls |
@@ -440,6 +479,7 @@ Done. See the detailed plan above. Original scope:
 - **First difficulty-ramp pass** (playtest: M1 felt a little easy): per-depth enemy stat scaling, pack composition by depth, budget curve, and a bot benchmark (damage taken per floor) that should rise gently across floors.
 
 ### M3 — Builds
+Done. See the detailed plan above. Original scope:
 - Casting Call UI; races/classes as data; 3 of each to start (Human/Hill Dwarf/Goblin × Fighter/Pyromancer/Hunter).
 - **Attributes (stat system)** (M2 playtest): a small set of primary attributes (STR / DEX / INT style, plus
   CON or similar) on the existing `StatBlock`, deriving secondary stats (max HP, damage per weapon type,

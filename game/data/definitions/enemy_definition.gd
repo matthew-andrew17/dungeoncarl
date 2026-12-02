@@ -34,6 +34,8 @@ const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter", &"boss"]
 @export var gold_min: int = 1
 @export var gold_max: int = 2
 @export_range(0.0, 1.0) var health_orb_chance: float = 0.1
+## Chance to drop an item (bosses always drop LootDropper.BOSS_ITEMS).
+@export_range(0.0, 1.0) var item_drop_chance: float = 0.06
 ## XP dropped as orbs on death (before the org's xp_mult).
 @export var xp_value: int = 3
 

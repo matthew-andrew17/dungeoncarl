@@ -7,10 +7,12 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 - Roadmap and milestone plans: [docs/ROADMAP.md](docs/ROADMAP.md)
 - AI developers: [AGENTS.md](AGENTS.md)
 
-**Status:** M2: a full run loop. A 5-floor **Velocorp mini-season** of procedurally generated Sewers floors,
-with XP and levels, a strike timer, a Green Room (safe room, shop and save point) on every floor, Sponsor
-Bailouts (revives), a two-phase floor boss (The Regional Manager) guarding the final exit, death and victory
-screens, and suspend/resume from a title screen. The M0 wave arena is still available with `--arena`.
+**Status:** M3: builds. Pick a **species** on the title screen (Human, Hill Dwarf, Goblin) and a **class** at the
+floor-2 **Casting Call** (Fighter, Pyromancer, Hunter). Five attributes, mana, 16 data-driven skills with ranks and
+behaviour breakpoints (incl. Remote Viewing and a Remote Charge), banked level-up cards, and loot: items with rarity
+and affixes, 7 equipment slots and a bag, worn or sold from the pause menu's Character page. All of it runs on the M2
+loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
+shop, save point), Sponsor Bailouts, a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from
@@ -34,16 +36,19 @@ press the new key or mouse button); they're saved to `user://keybinds.cfg`. Game
 | Move | WASD / arrows | Left stick / D-pad |
 | Aim | Mouse | Right stick (else move direction) |
 | Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
-| Attack (3-hit folding-chair combo; hold to keep swinging) | Left mouse / J | X / Right trigger |
-| Sponsor Grenade: hold to aim (landing preview; range grows while held, movement slows), release to throw | Right mouse / Q | Y / RB |
+| Basic attack: set by your class (folding-chair or longsword combo, fire bolts; the Hunter's bow: hold to draw, release to fire; range and damage grow with the draw). Hold to keep attacking | Left mouse / J | X |
+| Skill 1-4 (shown in your panel with key, mana and cooldown). Aimed skills (grenade, fireball, fire wall, bear trap, Remote Viewing...): hold to aim with a preview, release to cast. Remote Charge: press to place, press again to detonate. Unclassed contestants start with the Sponsored Grenade in slot 1 | Right mouse or Q / R / G / V | RB / Y / LB / RT |
+| Level up: open the card picker when the panel shows **UP!** (banked picks keep; pauses in single player) | L | L3 |
+| Character sheet: attributes, stats, skills, equipment, bag (wear / take off / sell) | I / K | (pause menu) |
 | Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage; you can aim and throw grenades while sneaking) | Ctrl / C (hold) | Left trigger (hold) |
-| Dodge roll (i-frames) | Space / Shift | A / LB |
-| Drink a health potion (bought in the Green Room) | F | Back |
+| Dodge roll (i-frames) | Space / Shift | A |
+| Drink a health / mana potion (bought in the Green Room) | F / T | Back / R3 |
 | Use a Sponsor Bailout when dead (respawn at the floor start or the last Green Room) | Attack | Attack |
 | Join as another player (local co-op) | — | START |
 | Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal | E / Enter | B |
 | Map: corner radar / full map | Tab / M | — |
-| Pause menu: Resume, Controls (rebinding), Bestiary, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
+| Pause menu: Resume, Character, Controls (rebinding), Bestiary, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
+| Title screen: species | Q / E or arrows | LB / RB or D-pad |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
@@ -58,16 +63,19 @@ exit code or missing expected output). From `game/`:
 ```powershell
 godot --headless -s res://tools/dev.gd -- setup     # first time, and after adding class_name scripts
 godot --headless -s res://tools/dev.gd -- test      # unit tests
-godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena, season
+godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena, season, classes
 godot --headless -s res://tools/dev.gd -- ci        # everything CI runs
 godot --headless -s res://tools/dev.gd -- bench 3   # difficulty benchmark: 3 bot seasons, averages per floor
+godot --headless -s res://tools/dev.gd -- balance 5 # paper balance: kit DPS and seconds-to-kill per class, enemy and depth
 godot --headless -s res://tools/dev.gd -- run --smoke-test --seed=7 --players=4   # any checked game run
 godot --headless -s res://tools/dev.gd -- dump --seed=42 --depth=1                # print a floor as ASCII
 godot --headless -s res://tools/dev.gd -- help
 ```
 Game options (after `--`): `--seed=N` (run seed; skips the title screen), `--depth=N` (also skips it), `--arena`,
 `--bot`, `--lazy-bot` (the bot ignores telegraphs), `--players=N`, `--debug`, `--genview`,
-`--fog=hybrid|los|radius|off`, `--vision=PX`, `--smoke-test`, `--floors=N`, `--screenshot=PATH --screenshot-frames=N`.
+`--fog=hybrid|los|radius|off`, `--vision=PX`, `--smoke-test`, `--floors=N`, `--race=human|hill_dwarf|goblin`,
+`--class=fighter,pyromancer,hunter` (contestant i gets class i from the start), `--items=N` (start with N random items),
+`--screenshot=PATH --screenshot-frames=N` (works while paused) and `--open=character|level_up` (opens that UI before the shot).
 Automated runs (bots, smoke tests, screenshots) never write the run save or the bestiary/notebook file.
 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).
@@ -75,15 +83,18 @@ CI (GitHub Actions) runs the same commands on every push. AI assistants: start w
 ```
 game/
   core/       autoloads (EventBus, PlayerRegistry, Rng, GameFeel, DebugFlags) + shared constants
-  systems/    stats, combat, loot, audience, vision, progress (achievements, bestiary), progression (XP),
-              run (run state + save, strike clock, shop catalog) — pure logic where possible
-  entities/   player (input → intents → character), enemies (incl. the boss), props (crates, traps, stairs,
+  systems/    stats (StatBlock, attributes, mana pool), build (races/classes/skills content, CharacterBuild, level-up
+              offers, perks, balance sim), combat (incl. status effects), loot (items, affixes, roller, drops), audience,
+              vision, progress (achievements, bestiary), progression (XP), run (run state + save, strike clock, shop)
+              — pure logic where possible
+  entities/   player (input → intents → character, SkillCaster), skills (skill projectiles, zones, traps, vision
+              beacons, remote charges), enemies (incl. the boss), props (crates, traps, stairs,
               Green Room, shop terminal, overtime rigs), projectiles, pickups (gold, health, XP), effects
-  data/       content Resources (.tres): characters, enemies, biomes (room prefabs, packs, budgets, boss),
+  data/       content Resources (.tres): races, classes, skills, items (bases, affixes), characters, enemies, biomes (room prefabs, packs, budgets, boss),
               orgs (show-runners), progression (level curves)
   world/      layout/tiles/map, generation (pure-logic floor generator + scene builder), fog of war, camera,
               run director (season rules), main scene
-  ui/         title screen, HUD, player panels, shop, run summary, minimap, debug overlay, generation debug tools
+  ui/         title screen (species), HUD, player panels, card picker (level-up, Casting Call), pause menu (character sheet), shop, run summary, minimap, debug overlay, generation debug tools
   tools/      dev.gd (checked test/smoke/CI entry point), checked_run.gd, dump_floor.gd
   tests/      headless test runner + unit tests
 ```
