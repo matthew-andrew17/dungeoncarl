@@ -12,8 +12,11 @@ var _path_index := 0
 var _repath := 0.0
 var _respawn_toggle := false
 var _interact_toggle := false
+var _potion_toggle := false
 ## When false the bot ignores telegraphs (used to probe how punishing enemies are).
 var avoids_danger := true
+## Drinks a potion below this health fraction.
+const POTION_AT := 0.35
 
 
 func think(me: Node2D, delta: float, out: Dictionary) -> void:
@@ -24,18 +27,27 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 		_respawn_toggle = not _respawn_toggle
 		out.attack = _respawn_toggle
 		return
+	if player.potions > 0 and player.health.current < player.health.max_health * POTION_AT:
+		_potion_toggle = not _potion_toggle
+		out.potion = _potion_toggle
 
 	var danger := _find_danger(player) if avoids_danger else {}
 	if not danger.is_empty():
 		var away: Vector2 = (player.global_position - danger.position)
 		if away.length_squared() < 0.01:
 			away = Vector2.RIGHT.rotated(randf() * TAU)
+		if danger.has("dir"):
+			# A lane attack (a charge): step out sideways instead of running down the lane.
+			var side: Vector2 = (danger.dir as Vector2).orthogonal()
+			away = side * (1.0 if away.dot(side) >= 0.0 else -1.0)
 		out.move = away.normalized()
 		out.dodge = danger.urgent and player.can_dodge()
 		return
 
 	var enemy := _nearest_enemy(player)
 	if enemy == null:
+		if _shop_for_potions(player, delta, out):
+			return
 		var stairs := player.get_tree().get_first_node_in_group("stairs") as Stairs
 		var goal := stairs.global_position if stairs else player.spawn_position
 		if stairs and stairs.is_on_hatch(player.global_position):
@@ -50,7 +62,7 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 	var to_enemy := enemy.global_position - player.global_position
 	out.aim = to_enemy
 	out.aim_distance = to_enemy.length()
-	if to_enemy.length() <= ATTACK_RANGE:
+	if to_enemy.length() <= ATTACK_RANGE and not player.safe:
 		out.attack = true
 		return
 	if player.skill_cooldown <= 0.0 and player.state != PlayerCharacter.State.AIM \
@@ -59,6 +71,22 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 			and _has_clear_shot(player, enemy.global_position):
 		out.skill = true
 	out.move = _move_toward(player, enemy.global_position, delta)
+
+
+## Once a floor is clear, stock up on potions at the Green Room terminal like a sensible human would.
+## Bots don't use menus, so they buy through the run director directly.
+func _shop_for_potions(player: PlayerCharacter, delta: float, out: Dictionary) -> bool:
+	var tree := player.get_tree()
+	var director := tree.get_first_node_in_group("run_director") as RunDirector
+	var terminal := tree.get_first_node_in_group("shop_terminals") as ShopTerminal
+	if director == null or terminal == null or player.potions >= int(ShopCatalog.find("potion").max) \
+			or player.gold < director.price(ShopCatalog.find("potion")):
+		return false
+	if player.global_position.distance_to(terminal.global_position) <= ShopTerminal.USE_RADIUS:
+		director.buy(player, "potion")
+	else:
+		out.move = _move_toward(player, terminal.global_position, delta)
+	return true
 
 
 func _has_clear_shot(player: PlayerCharacter, goal: Vector2) -> bool:
@@ -111,15 +139,19 @@ func _find_danger(player: PlayerCharacter) -> Dictionary:
 		if e and e.is_telegraphing():
 			var zone := e.danger_zone()
 			if not zone.is_empty() and player.global_position.distance_to(zone.position) <= float(zone.radius) + DANGER_MARGIN:
-				return {"position": e.global_position, "urgent": e.telegraph_progress() > 0.55}
+				var threat := {"position": e.global_position, "urgent": e.telegraph_progress() > 0.55}
+				if zone.has("dir"):
+					threat.position = zone.position
+					threat.dir = zone.dir
+				return threat
 	for node in tree.get_nodes_in_group("lobbed_projectiles"):
 		var p := node as LobbedProjectile
 		if p and p.faction == Faction.ENEMY and player.global_position.distance_to(p.target) <= p.radius + DANGER_MARGIN:
 			return {"position": p.target, "urgent": p.progress() > 0.6}
+	# Traps, overtime rigs: anything in "hazards" with the telegraph interface.
 	for node in tree.get_nodes_in_group("hazards"):
-		var h := node as SpikeTrap
-		if h and h.is_telegraphing():
-			var zone := h.danger_zone()
+		if node.has_method("is_telegraphing") and node.is_telegraphing():
+			var zone: Dictionary = node.danger_zone()
 			if player.global_position.distance_to(zone.position) <= float(zone.radius) + DANGER_MARGIN:
-				return {"position": zone.position, "urgent": h.telegraph_progress() > 0.4}
+				return {"position": zone.position, "urgent": float(node.telegraph_progress()) > 0.4}
 	return {}

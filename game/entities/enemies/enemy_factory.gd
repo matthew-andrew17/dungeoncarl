@@ -9,6 +9,8 @@ static func create(definition: EnemyDefinition, world: Node2D, map: ArenaMap, po
 	match definition.behavior:
 		&"spitter":
 			enemy = Spitter.new()
+		&"boss":
+			enemy = Boss.new()
 		_:
 			enemy = Grunt.new()
 	enemy.setup(definition, world, map, position)

@@ -29,6 +29,10 @@ var target: Node2D = null
 var attack_hitbox: Hitbox
 ## 0..1, driven by the fog of war; enemies outside the players' vision fade out.
 var fog_visibility: float = 1.0
+## Stable id from the floor plan ("pack:member" or "boss"), so a resumed floor can skip the dead.
+var spawn_key: String = ""
+## Outgoing damage multiplier from the season's difficulty ramp.
+var damage_scale: float = 1.0
 
 var _state_time: float = 0.0
 var _attack_cooldown: float = 0.0
@@ -63,7 +67,7 @@ func _ready() -> void:
 	_home = position
 	_wander_wait = Rng.stream(&"ai").randf_range(0.0, WANDER_PAUSE.y)
 	add_child(EnemyStatus.new())
-	add_child(OcclusionSilhouette.new().setup(self, Color(1.0, 0.45, 0.35), 16.0, body_radius + 1.0))
+	add_child(OcclusionSilhouette.new().setup(self, Color(1.0, 0.45, 0.35), 16.0 * maxf(1.0, body_radius / 6.0), body_radius + 1.0))
 	var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
 	if fog and not fog.is_world_position_visible(global_position):
 		fog_visibility = 0.0
@@ -75,11 +79,34 @@ func is_aware() -> bool:
 	return target != null
 
 
+## Difficulty ramp (call after the enemy is in the tree): more health and harder hits per depth.
+func scale_for_depth(health_mult: float, damage_mult: float) -> void:
+	stats.remove_modifiers_from(&"depth")
+	stats.add_modifier(Modifier.new(StatBlock.MAX_HEALTH, Modifier.Kind.MORE, health_mult - 1.0, &"depth"))
+	health.set_max(int(stats.get_value(StatBlock.MAX_HEALTH)), true)
+	damage_scale = damage_mult
+
+
+## Nearest living player that may be targeted (contestants in a Green Room are off limits).
+func _nearest_target() -> Node2D:
+	var best: Node2D = null
+	var best_d := INF
+	for p in PlayerRegistry.get_alive_players():
+		var pc := p as PlayerCharacter
+		if pc and pc.safe:
+			continue
+		var d := global_position.distance_squared_to(p.global_position)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
 ## Wakes this enemy (and its pack) and points it at the nearest player.
 func alert(propagate: bool = true) -> void:
 	if target != null or not is_alive():
 		return
-	target = PlayerRegistry.get_nearest(global_position)
+	target = _nearest_target()
 	if target == null:
 		return
 	add_child(AlertMark.new())
@@ -113,7 +140,7 @@ func is_telegraphing() -> bool:
 
 
 func telegraph_progress() -> float:
-	return clampf(_state_time / definition.telegraph_time, 0.0, 1.0) if ai == AI.TELEGRAPH else 0.0
+	return clampf(_state_time / _telegraph_duration(), 0.0, 1.0) if ai == AI.TELEGRAPH else 0.0
 
 
 ## Area this enemy's pending attack will cover: {position, radius} or {} (used by bots and UI).
@@ -153,11 +180,11 @@ func _physics_process(delta: float) -> void:
 			else:
 				desired = _chase(delta)
 		AI.TELEGRAPH:
-			if _state_time >= definition.telegraph_time:
+			if _state_time >= _telegraph_duration():
 				_set_ai(AI.ATTACK)
 		AI.ATTACK:
 			desired = _attack_update(delta)
-			if _state_time >= definition.attack_time:
+			if _state_time >= _attack_duration():
 				_end_attack()
 				_attack_cooldown = definition.attack_cooldown
 				_set_ai(AI.RECOVER)
@@ -171,7 +198,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _acquire_target() -> void:
-	var nearest := PlayerRegistry.get_nearest(global_position)
+	var nearest := _nearest_target()
 	if nearest == null:
 		target = null
 		return
@@ -187,9 +214,13 @@ func _acquire_target() -> void:
 
 
 ## Idle ambling: walk to a random nearby point around home, pause, repeat. Only straight, clear moves.
+## An enemy that lost its target far from home (e.g. at a Green Room door) walks back first.
 func _wander(delta: float) -> Vector2:
 	if always_aggro or map == null:
 		return Vector2.ZERO
+	if global_position.distance_to(_home) > WANDER_RADIUS * 2.0:
+		facing = (_home - global_position).normalized()
+		return _steer_to(_home, delta) * 0.6
 	if _wander_wait > 0.0:
 		_wander_wait -= delta
 		return Vector2.ZERO
@@ -213,7 +244,7 @@ func _pick_wander_goal() -> Vector2:
 	var rng := Rng.stream(&"ai")
 	for i in 6:
 		var p := _home + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(12.0, WANDER_RADIUS)
-		if map.layout.is_walkable(map.world_to_cell(p)) \
+		if map.layout.is_walkable(map.world_to_cell(p)) and not GreenRoom.is_safe(get_tree(), p) \
 				and map.has_line_of_sight(global_position, p, body_radius, Layers.WORLD | Layers.PITS | Layers.PROPS):
 			return p
 	return Vector2.INF
@@ -257,6 +288,14 @@ func _on_died() -> void:
 
 # --- Hooks for subclasses ---
 
+func _telegraph_duration() -> float:
+	return definition.telegraph_time
+
+
+func _attack_duration() -> float:
+	return definition.attack_time
+
+
 func _chase(_delta: float) -> Vector2:
 	return Vector2.ZERO
 
@@ -278,7 +317,7 @@ func _end_attack() -> void:
 
 
 func _make_spec() -> DamageSpec:
-	var spec := DamageSpec.new(definition.damage, definition.knockback)
+	var spec := DamageSpec.new(definition.damage * damage_scale, definition.knockback)
 	spec.source = self
 	spec.hitstop = 0.05
 	spec.shake = 1.5

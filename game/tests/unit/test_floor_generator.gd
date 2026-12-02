@@ -63,6 +63,59 @@ func test_encounter_budget_is_respected_and_grows_with_depth() -> void:
 	assert_true(deep > shallow * 1.4, "depth 5 (%d) should field far more enemies than depth 1 (%d)" % [deep, shallow])
 
 
+## M2: every floor gets an empty Green Room with a reachable shop terminal, roughly mid-floor.
+func test_green_room_is_safe_and_reachable() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	for s in 200:
+		var plan := gen.generate(1 + s % 5, s)
+		assert_eq(gen.last_errors, PackedStringArray(), "seed %d" % s)
+		assert_true(plan.green_room >= 0, "seed %d has a green room" % s)
+		if plan.green_room < 0:
+			continue
+		var room: Dictionary = plan.rooms[plan.green_room]
+		assert_eq(room.role, "green_room")
+		assert_true((room.rect as Rect2i).has_point(plan.terminal_cell), "seed %d: terminal inside the room" % s)
+		assert_true(plan.critical_path[0] != plan.green_room, "seed %d: not the start room" % s)
+		for p in plan.props:
+			assert_true(plan.room_at(p.cell) != plan.green_room, "seed %d: %s inside the green room" % [s, p.kind])
+
+
+func test_boss_floor_guards_the_stairs() -> void:
+	var biome := _sewers()
+	var normal := FloorGenerator.new(biome)
+	var gen := FloorGenerator.new(biome)
+	gen.boss_floor = true
+	for s in 100:
+		var plan := gen.generate(5, s)
+		assert_eq(gen.last_errors, PackedStringArray(), "seed %d" % s)
+		assert_false(plan.boss.is_empty(), "seed %d has a boss" % s)
+		if plan.boss.is_empty():
+			continue
+		var stairs_room := plan.room_at(plan.stairs_cell)
+		assert_eq(plan.room_at(plan.boss.cell), stairs_room, "seed %d: boss in the stairs room" % s)
+		for pack in plan.packs:
+			assert_true(int(pack.room) != stairs_room, "seed %d: no packs crowd the boss arena" % s)
+		assert_true(plan.budget < normal.generate(5, s).budget, "seed %d: the boss floor has fewer mobs" % s)
+
+
+func test_org_scales_floor_size_and_budget() -> void:
+	var biome := _sewers()
+	var org := OrgDefinition.new()
+	org.floor_size_mult = 0.8
+	org.budget_mult = 2.0
+	var plain := FloorGenerator.new(biome).generate(3, 9)
+	var gen := FloorGenerator.new(biome, org)
+	var scaled := gen.generate(3, 9)
+	assert_eq(gen.last_errors, PackedStringArray())
+	assert_eq(scaled.width, roundi(plain.width * 0.8))
+	assert_eq(scaled.budget, plain.budget * 2)
+	var velocorp: OrgDefinition = load("res://data/orgs/velocorp.tres")
+	var vgen := FloorGenerator.new(biome, velocorp)
+	for s in 200:
+		vgen.generate(1 + s % 5, s)
+		assert_eq(vgen.last_errors, PackedStringArray(), "velocorp seed %d" % s)
+
+
 func test_floor_opens_calmly_near_the_start() -> void:
 	var biome := _sewers()
 	var gen := FloorGenerator.new(biome)

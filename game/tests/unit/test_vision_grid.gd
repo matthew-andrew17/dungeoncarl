@@ -31,6 +31,18 @@ func test_radius_mode_reveals_within_radius_and_remembers_explored() -> void:
 	assert_false(_see_from(grid, Vector2i(6, 1), 1.5), "no change when nothing moved")
 
 
+func test_explored_memory_survives_a_save() -> void:
+	var grid := _make_grid([".......", ".......", "......."])
+	_see_from(grid, Vector2i(0, 1), 1.5)
+	var mask := grid.explored_mask()
+	var resumed := _make_grid([".......", ".......", "......."])
+	assert_true(resumed.restore_explored(mask))
+	assert_true(resumed.is_explored(Vector2i(1, 1)), "seen cells come back explored")
+	assert_false(resumed.is_visible(Vector2i(1, 1)), "but not visible")
+	assert_false(resumed.is_explored(Vector2i(5, 1)))
+	assert_false(resumed.restore_explored(PackedByteArray([1, 1])), "a mask for another floor is ignored")
+
+
 func test_radius_mode_ignores_walls() -> void:
 	var grid := _make_grid(["..#.."])
 	_see_from(grid, Vector2i(0, 0), 10.0)

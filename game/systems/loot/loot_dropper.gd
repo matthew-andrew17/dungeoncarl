@@ -1,10 +1,20 @@
 class_name LootDropper
 extends Node
 ## Rolls drops when enemies die (listens to the event bus; enemies know nothing about loot).
+## The season's org scales gold (loot_mult) and XP (xp_mult) through the static multipliers.
 
 const HEALTH_ORB_AMOUNT := 20
+## XP orbs are split into chunks of at most this much, so a big kill showers gems.
+const XP_ORB_MAX := 5
+
+static var gold_mult := 1.0
+static var xp_mult := 1.0
 
 var world: Node2D
+
+
+static func scaled_gold(amount: int) -> int:
+	return roundi(amount * gold_mult)
 
 
 func _ready() -> void:
@@ -18,7 +28,12 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 	var rng := Rng.stream(&"loot")
 	var def := enemy.definition
 	var pos := enemy.global_position
-	for i in rng.randi_range(def.gold_min, def.gold_max):
+	for i in scaled_gold(rng.randi_range(def.gold_min, def.gold_max)):
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.GOLD, 1, pos, rng))
 	if rng.randf() < def.health_orb_chance:
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.HEALTH, HEALTH_ORB_AMOUNT, pos, rng))
+	var xp := roundi(def.xp_value * xp_mult)
+	while xp > 0:
+		var chunk := mini(XP_ORB_MAX, xp)
+		world.add_child.call_deferred(Pickup.new().setup(Pickup.XP, chunk, pos, rng))
+		xp -= chunk

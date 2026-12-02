@@ -1,14 +1,18 @@
 class_name Pickup
 extends Node2D
-## Gold coin or health orb. Pops out, magnetizes toward the nearest player, collected on contact.
+## Gold coin, health orb or XP orb. Pops out, magnetizes toward the nearest player, collected on contact.
 ## (Co-op: loot becomes per-player instanced in M7; gold stays shared.)
 
 const GOLD := &"gold"
 const HEALTH := &"health"
+## XP is shared: every living contestant nearby gets the full amount (PlayerCharacter.collect_pickup).
+const XP := &"xp"
 const MAGNET_RADIUS := 40.0
+const XP_MAGNET_RADIUS := 80.0
 const COLLECT_RADIUS := 8.0
 const PICKUP_DELAY := 0.35
 const LIFETIME := 30.0
+const XP_LIFETIME := 90.0
 const GRAVITY := 300.0
 
 var kind: StringName = GOLD
@@ -30,7 +34,8 @@ func setup(p_kind: StringName, p_amount: int, p_position: Vector2, rng: RandomNu
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= LIFETIME:
+	var lifetime := XP_LIFETIME if kind == XP else LIFETIME
+	if _age >= lifetime:
 		queue_free()
 		return
 	_vz -= GRAVITY * delta
@@ -49,14 +54,16 @@ func _physics_process(delta: float) -> void:
 				player.collect_pickup(kind, amount)
 				queue_free()
 				return
-			if dist <= MAGNET_RADIUS:
-				_velocity = to_player.normalized() * lerpf(200.0, 90.0, dist / MAGNET_RADIUS)
+			var magnet := XP_MAGNET_RADIUS if kind == XP else MAGNET_RADIUS
+			if dist <= magnet:
+				_velocity = to_player.normalized() * lerpf(200.0, 90.0, dist / magnet)
 	position += _velocity * delta
 	queue_redraw()
 
 
 func _draw() -> void:
-	if _age > LIFETIME - 5.0 and int(_age * 8.0) % 2 == 0:
+	var lifetime := XP_LIFETIME if kind == XP else LIFETIME
+	if _age > lifetime - 5.0 and int(_age * 8.0) % 2 == 0:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, 3.0, Color(0, 0, 0, 0.3))
@@ -65,6 +72,11 @@ func _draw() -> void:
 	if kind == GOLD:
 		draw_circle(center, 2.5, Color("f2c94c"))
 		draw_circle(center + Vector2(-0.8, -0.8), 0.8, Color("fff3b0"))
+	elif kind == XP:
+		var s := 2.0 + minf(2.0, amount * 0.4)
+		var gem := PackedVector2Array([center + Vector2(0, -s), center + Vector2(s * 0.7, 0), center + Vector2(0, s), center + Vector2(-s * 0.7, 0)])
+		draw_colored_polygon(gem, Color(0.35, 0.95, 0.75))
+		draw_circle(center + Vector2(-0.6, -0.8), 0.7, Color(0.9, 1.0, 0.95))
 	else:
 		draw_circle(center, 3.5, Color(0.9, 0.15, 0.2))
 		draw_rect(Rect2(center + Vector2(-0.5, -2.0), Vector2(1, 4)), Color.WHITE)

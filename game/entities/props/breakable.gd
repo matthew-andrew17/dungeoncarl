@@ -63,7 +63,7 @@ func _on_broken() -> void:
 	map.set_cell_blocked(cell, false)
 	var rng := Rng.stream(&"loot")
 	var coins := rng.randi_range(14, 22) if kind == CHEST else (rng.randi_range(1, 3) if rng.randf() < 0.5 else 0)
-	for i in coins:
+	for i in LootDropper.scaled_gold(coins):
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.GOLD, 1, global_position, rng))
 	if kind == CHEST or rng.randf() < 0.1:
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.HEALTH, LootDropper.HEALTH_ORB_AMOUNT, global_position, rng))

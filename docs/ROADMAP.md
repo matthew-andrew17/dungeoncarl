@@ -31,7 +31,7 @@ What changed after reviewing the first draft, and why:
 |---|---|---|---|
 | M0 | Combat Prototype ✅ | Combat feels good; core architecture skeletons exist | 3–5 min arena fight vs. 2 enemy types feels responsive and readable (see M0 plan) |
 | M1 | One Floor ✅ | Procedural floor generation | Seeded Sewers floor: rooms, corridors, prefabs, enemies, drops, stairs; same seed gives the same floor (see M1 plan) |
-| M2 | Run Loop | Floors chain into a run | 5-floor mini-season with strike timer, **XP and levels (v0)**, Green Room shop, death/victory screens, suspend/resume |
+| M2 | Run Loop ✅ | Floors chain into a run | 5-floor mini-season with strike timer, **XP and levels (v0)**, Green Room shop, death/victory screens, suspend/resume (see M2 plan) |
 | M3 | Builds | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
 | M4 | The Show | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
 | M5 | Meta | Long-term goal | Profile save, Residuals, The Lot hub, retirement creates an NPC + 2 facilities, unlock pool |
@@ -277,8 +277,8 @@ A seeded **Sewers** floor is the new default scene. The M0 wave arena stays behi
 - **Deliberate stairs.** Descending needs Interact on the hatch. In early tests, standing on the hatch for a second was enough, which ended floors in the middle of a fight.
 
 ### Deviations and deferrals
-- **Explored memory is not saved yet.** There is no save system until M2 (run save/resume); memory lasts for the floor.
-- **Floor transitions reload the scene** and carry only the seed, depth, gold and stats. The real run state (players joined mid-run, achievements, inventory) arrives with M2's run loop.
+- **Explored memory is not saved yet.** There is no save system until M2 (run save/resume); memory lasts for the floor. *(Done in M2: saved at Green Room checkpoints.)*
+- **Floor transitions reload the scene** and carry only the seed, depth, gold and stats. The real run state (players joined mid-run, achievements, inventory) arrives with M2's run loop. *(Done in M2: `RunState`.)*
 - **Decorate step** is minimal: floor variation, procedural pillars and pools. Props, lighting and autotiling belong to the M6 art pass.
 
 ### M1 exit review (questions for the playtest)
@@ -304,7 +304,80 @@ Answers: (1) yes, about right; (2) line of sight is a bit claustrophobic, so try
 | Health bars and enemy names | Floating health bar once an enemy is hurt; name over the focused enemy; a **target frame** (hovered or last-hit enemy) with name, HP and HUNTING/UNAWARE (ambush) state. | ✅ |
 | Bestiary and notebook | Pause screen pages: **Bestiary** (seen/killed counts, a System AI description, HP/damage/notice range) and **Notebook** (hazards and props discovered, run and career achievements). Saved in `user://field_notes.json` across runs; automated runs never write it. Becomes part of the M5 profile save. | ✅ v0 |
 | More cumulative achievements | Data-driven tiers (`Achievements.RUN` / `CAREER`): 19 run tiers (kills, crates, chests, gold, deaths, floors, ambushes, grenade kills, traps, dodges) plus 8 persistent career tiers. Run achievements now carry across floors instead of resetting each floor. | ✅ |
-| A little easy | Placeholder. Difficulty-ramp testing is part of M2 (strike timer, boss, XP v0 tuning) and the M3 balance simulator. | ⏳ M2/M3 |
+| A little easy | Placeholder. Difficulty-ramp testing is part of M2 (strike timer, boss, XP v0 tuning) and the M3 balance simulator. | ✅ first pass in M2 (see below) |
+
+---
+
+## M2 — Run Loop (detailed plan)
+
+### Status (2026-12-01): implemented; awaiting the first human playtest
+A run is now a **season**: the title screen starts a 5-floor **Velocorp Productions** mini-season (or continues
+the saved one). Floors 1–4 end at the stairs; floor 5's stairs are the finale exit, sealed until its boss dies.
+- **Bot season:** the `season` smoke suite plays the whole season with one bot and must win (seed 5: about
+  7.8 game-minutes, no deaths). Levels at each floor exit are 4, 5, 6, 7, 8, so the bot reaches floor 5 at
+  level 7 (target band 6–8, asserted by the suite). Bots buy potions at the Green Room once a floor is clear,
+  like a sensible human.
+- **Difficulty bench** (`dev.gd -- bench 4`, seeds 100–103): average damage taken per floor of **34 → 37 → 62 → 125 → 402**
+  (floor 5 is the boss), and floor times of 57 → 56 → 76 → 114 → 178 s. Every season the bot finished, it won,
+  usually drinking 3 potions on the boss and sometimes spending its bailout. One season hit a stalemate at a
+  Green Room door (fixed: idle enemies no longer wander into the room, and the bot steps out to fight).
+- **Save/resume** was checked end to end with a real save: kills, the Green Room spawn point, explored fog,
+  timer, gold and XP all come back on Continue.
+- 69 unit tests (new: XP curve and Experience, run state round trip and corrupt saves, strike clock, shop
+  prices, org data, Green Room and boss floors over hundreds of seeds, fog memory masks). All smoke suites pass.
+
+### What was built
+| Area | Result |
+|---|---|
+| Run state | `RunState` (pure, `systems/run/`): seed, org, depth, stats, per-player records (gold, XP, potions, bailouts, health, input device), the run's achievement book, the per-floor benchmark log and a **checkpoint** for the current floor. `RunState.current` survives scene reloads and replaces M1's `_carry`. JSON save in `user://run_save.json`, versioned; corrupt or foreign saves are ignored with a warning. |
+| Suspend/resume | Autosaves at every **stairs** transition (resume at the floor start) and the **first Green Room visit** on a floor (resume in the Green Room, with explored fog, killed enemies, broken props, the strike timer and `cleared` remembered). Title screen: **New season** or **Continue** (shows floor, level, gold, play time). Esc → T quits to the title; the save stays. Death and victory delete it. |
+| XP and levels v0 | `LevelCurve` data (`data/progression/contestant_curve.tres`: 22 XP to level 2, ×1.45 per level) plus the pure `Experience` component. Enemies drop **XP gems** (split into chunks, a bigger magnet radius and a 90 s lifetime). There's bonus XP for clearing a floor (`(10 + 4 × depth) × xp_mult`) and +4 per achievement. Each level gives +8 max HP and +4% damage (flat `StatBlock` modifiers), plus a 25% heal. HUD: level and XP bar in each player panel, a level-up flash, floating "LEVEL N" and a System AI bark. Co-op: an XP pickup goes in full to every living player within 400 px. |
+| Org | `OrgDefinition` data: season length, bailouts, floor size, budget, loot, XP, prices, strike timer and the **difficulty ramp**. **Velocorp** (`data/orgs/velocorp.tres`): 5 floors, floors ×0.9, mobs ×0.9 but enemy HP ×1.1, loot ×1.5, XP ×1.25, timer ×0.85. Its show-runner lines sign the death/victory screens. |
+| Strike timer | `StrikeClock` (pure): `(480 + 30 × (depth − 1)) × timer_mult` s, so ~6:48 on floor 1 for Velocorp. Warnings at 2:00, 1:00, 0:30 and 0:10. At zero: **overtime**, with telegraphed falling lighting rigs dropping near each contestant, faster over time (players only, scaled by the damage ramp). A Contractual Extension (shop) ends it. |
+| Green Room | Every floor gets one: a procedural room roughly halfway along the floor, preferably off the critical path, with no packs, traps or crates. Inside, "union rules" apply: contestants can't attack and can't be hurt, and enemies drop the chase and walk home. A green-tinted floor, a sign and the **concierge terminal**. |
+| Shop | `ShopCatalog` (consumables only, System AI text) in a pausing `ShopMenu`: Sponsored Health Potion (carry 3, drink with F / Back, heals 50%), Full-Service Patch-Up (full heal), Contractual Extension (+60 s) and Bailout Insurance (+1 revive, max 2). Prices are `base + per_depth × (depth − 1)`, times the org's price multiplier. |
+| Death and Sponsor Bailouts | One **Sponsor Bailout** per contestant per run (design §9 safety net). Dying with one left: press Attack to respawn at the floor start or the last Green Room. With none left, a co-op contestant stays down until the next floor (back at 50% HP); when nobody can respawn, the run ends. |
+| Death / victory screens | `RunSummary`: a System AI notice ("NOTICE OF CONTESTANT TERMINATION": who killed you, on which floor, after how long; or "NOTICE OF UNEXPECTED SURVIVAL") with run stats, plus the show-runners' **CANCELLED** / **RENEWED** stamp and the org's line, the first show-runner component. Enter: new season; Esc: title. |
+| Boss | **The Regional Manager** (`regional_manager.tres`, behavior `boss`) waits in the stairs room of the final floor; that room is a full-size procedural arena with no packs, and the floor's budget is ×0.6. Phase 1: **desk slam** (ring) and **deadline charge** (a lane, clipped at walls). Phase 2 at 50%: 25% faster, shorter telegraphs, an **all-hands meeting** every 13 s (summons up to 5 interns through portals), and a ring of lobbed memos after each slam. Mostly immune to knockback. Boss bar with a phase marker; the stairs stay sealed until it dies. |
+| Difficulty ramp | Per depth, enemies get +15% HP (`MORE` modifier) and +8% damage (on top of the org multipliers). A new elite, the **Shift Supervisor** (a 75 HP grunt, depth 3+), and new depth 3–4 packs: supervisor squads and spitter nests. The budget curve is unchanged (26 + 6/depth, ×0.9 for Velocorp). |
+| Benchmark | Each floor exit prints `[bench] depth time damage_taken kills level`. `dev.gd -- bench N` plays N bot seasons and prints averages per depth. |
+
+### Task breakdown (as executed)
+| ID | Task | Status |
+|---|---|---|
+| M2-01 | Pure logic: `LevelCurve`, `Experience`, `OrgDefinition`, `RunState`, `StrikeClock`, `ShopCatalog` + unit tests and data validators | ✅ |
+| M2-02 | Generator: org multipliers, Green Room role + terminal, boss floor (arena, boss cell, reduced budget); plan validation | ✅ |
+| M2-03 | XP gems, shared XP, level-ups, stat growth, HUD level/XP | ✅ |
+| M2-04 | Run director: strike timer + overtime, floor-clear and achievement XP, run stats, bench log, end of run | ✅ |
+| M2-05 | Green Room safe zone, shop terminal and menu, potions | ✅ |
+| M2-06 | Sponsor Bailouts, death/victory screens with the CANCELLED/RENEWED stamp | ✅ |
+| M2-07 | Save/resume: checkpoints at stairs and Green Room, fog memory, title screen with Continue | ✅ |
+| M2-08 | Boss: two phases, summons, volley, boss bar, sealed exit | ✅ |
+| M2-09 | Difficulty ramp: per-depth scaling, Shift Supervisor, depth-gated packs, `season` smoke suite (level band), `bench` command | ✅ |
+| M2-10 | Human playtest of a full season | ⏳ next |
+
+### Decisions
+- **Resume at the checkpoint, not always the floor start.** The design said "resume at the start of the current floor". A Green Room save instead resumes *in* the Green Room with the floor's kills and explored map remembered, so quitting never farms respawned enemies and never loses map knowledge. Bailout respawns also move to the last Green Room.
+- **Sponsor Bailouts instead of unlimited respawns.** One per run (more from the shop), matching design §9's safety net. The arena keeps unlimited respawns for testing.
+- **Overtime is a push, not a death sentence.** The timer starting a lethal hazard everywhere would contradict the relaxed-difficulty pillar. Falling rigs only target living contestants outside the Green Room, are telegraphed, and the shop sells more time.
+- **The v0 XP curve is tuned for the 5-floor mini-season.** Design §4's target of level 25–30 at a 15–18 floor finale needs either a gentler curve or per-org XP scaling. Revisit in M3 together with level-up offers.
+- **The Green Room pauses nothing.** The strike timer keeps running there; only the shop menu pauses the game. This keeps the room a pit stop, not a hiding place. Co-op shopping without a pause is M7 work.
+- **The boss lives in the stairs room and seals the exit.** On the final floor it is mandatory; optional early-floor bosses come with acts (M6).
+
+### Deviations and deferrals
+- **One org, picked automatically.** The title screen shows the season's org; choosing or rolling between orgs needs a second org (M4).
+- **The shop is consumables-only and pauses the game**, including in co-op.
+- **Boss minions don't despawn** when the boss dies, and they drop normal XP. This is harmless in a mini-season, but should be revisited before endless floors.
+- **No floor-start ad breaks or show-runner commentary yet**; the CANCELLED/RENEWED stamp is the only show-runner text (M4).
+- **The bench is bot-based**, so it measures the bot more than a human. The M3 balance simulator (DPS/EHP curves) complements it.
+
+### M2 exit review (questions for the playtest)
+1. Does a 5-floor season land in the 30–45 min range for a human? Is the strike timer ever felt, and is overtime fair?
+2. Is levelling satisfying (frequency, the size of each bump), and does floor 5 feel harder than floor 1 without feeling unfair?
+3. Is the Green Room worth the detour? Is anything in the shop worth buying, and are prices right for the gold you find?
+4. Is the boss readable (slam, charge, all-hands meeting, memos), and is it beatable on a first try with a potion or two?
+5. Does one Sponsor Bailout feel right for the default org?
+6. Do save and Continue behave as expected (Esc → T, then Continue)?
 
 ---
 
@@ -314,6 +387,7 @@ Answers: (1) yes, about right; (2) line of sight is a bit claustrophobic, so try
 Done. See the detailed plan above.
 
 ### M2 — Run Loop
+Done. See the detailed plan above. Original scope:
 - Floor transitions, a 5-floor mini-season, strike timer with warnings, and a Green Room shop (consumables only).
   M1 already chains floors through the stairs, so this replaces its scene-reload carry with a proper
   run state that also saves explored fog memory.

@@ -13,6 +13,8 @@ var current: int = 100
 var grace_period: float = 0.0
 ## Set by the owner, e.g. during dodge i-frames.
 var invulnerable: bool = false
+## Set while standing in a safe zone (Green Room): no damage, no hit flash.
+var shielded: bool = false
 var _grace_left: float = 0.0
 
 
@@ -22,12 +24,18 @@ func set_max(value: int, refill: bool = false) -> void:
 	changed.emit(current, max_health)
 
 
+## Sets current health directly (run state restore); 0 kills silently, without a death event.
+func set_current(value: int) -> void:
+	current = clampi(value, 0, max_health)
+	changed.emit(current, max_health)
+
+
 func is_alive() -> bool:
 	return current > 0
 
 
 func is_invulnerable() -> bool:
-	return invulnerable or _grace_left > 0.0
+	return invulnerable or shielded or _grace_left > 0.0
 
 
 func grant_grace(seconds: float) -> void:

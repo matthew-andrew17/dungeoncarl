@@ -19,6 +19,11 @@ var edges: Array[Vector2i] = []
 var critical_path: PackedInt32Array = []
 var start_cell: Vector2i
 var stairs_cell: Vector2i
+## Index of the Green Room in rooms (-1 = none) and its shop terminal cell.
+var green_room: int = -1
+var terminal_cell: Vector2i = Vector2i(-1, -1)
+## {kind: StringName, cell: Vector2i} on the boss floor, else empty.
+var boss: Dictionary = {}
 ## [{id: int, room: int, anchor: Vector2i, enemies: [{kind: StringName, cell: Vector2i}]}]
 var packs: Array[Dictionary] = []
 ## [{kind: StringName, cell: Vector2i}] with kind in crate / chest / trap.
@@ -57,7 +62,7 @@ func room_at(cell: Vector2i) -> int:
 func fingerprint() -> String:
 	var parts := PackedStringArray()
 	parts.append("\n".join(rows))
-	parts.append(str(start_cell) + str(stairs_cell))
+	parts.append(str(start_cell) + str(stairs_cell) + str(terminal_cell) + str(boss))
 	for pack in packs:
 		parts.append(str(pack.anchor) + str(pack.enemies))
 	for p in props:
@@ -77,7 +82,11 @@ func to_ascii() -> String:
 		put.call(p.cell, {&"crate": "b", &"chest": "c", &"trap": "t"}.get(p.kind, "?"))
 	for pack in packs:
 		for e: Dictionary in pack.enemies:
-			put.call(e.cell, "s" if e.kind == &"spitter" else "g")
+			put.call(e.cell, {&"spitter": "s", &"supervisor": "v"}.get(e.kind, "g"))
+	if green_room >= 0:
+		put.call(terminal_cell, "G")
+	if not boss.is_empty():
+		put.call(boss.cell, "B")
 	put.call(stairs_cell, "S")
 	put.call(start_cell, "P")
 	return "\n".join(grid)
@@ -115,6 +124,14 @@ func validate() -> PackedStringArray:
 		occupied[p.cell] = true
 	if rooms.size() < 4:
 		errors.append("only %d rooms" % rooms.size())
+	if green_room >= 0:
+		if not reach.has(terminal_cell):
+			errors.append("green room terminal %s unreachable" % terminal_cell)
+		for pack in packs:
+			if int(pack.room) == green_room:
+				errors.append("pack %d spawned inside the green room" % pack.id)
+	if not boss.is_empty() and not reach.has(boss.cell):
+		errors.append("boss at %s unreachable" % boss.cell)
 	return errors
 
 

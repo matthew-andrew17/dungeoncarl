@@ -45,6 +45,9 @@ func _draw() -> void:
 	if ai == AI.TELEGRAPH:
 		_draw_lunge_marker(telegraph_progress())
 	_draw_shadow(body_radius + 1.0)
+	# Bigger grunt-types (Shift Supervisor) draw scaled up.
+	var s := body_radius / 6.0
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
 	var base := definition.color
 	if ai == AI.TELEGRAPH and int(_state_time * 20.0) % 2 == 0:
 		base = Color(1.0, 0.25, 0.2)

@@ -7,6 +7,7 @@ const TOAST_TIME := 3.5
 const PAGES := ["CONTROLS", "BESTIARY", "NOTEBOOK"]
 const PAGE_WIDTH := 430.0
 const MAX_TOASTS := 4
+const BOSS_BAR_WIDTH := 300.0
 ## [action, keyboard + mouse, gamepad]. Keep in sync with player_input.gd and README "Controls".
 const CONTROLS := [
 	["Move", "WASD / Arrows", "Left stick / D-pad"],
@@ -16,11 +17,12 @@ const CONTROLS := [
 	["Grenade (hold: aim + range, release: throw)", "RMB / K / Q", "Y / RB"],
 	["Sneak (unaware foes take x2.5 melee)", "Ctrl / C (hold)", "LT (hold)"],
 	["Dodge roll", "Space / Shift", "A / LB"],
-	["Respawn when dead", "Attack", "Attack"],
+	["Drink a health potion", "F", "Back"],
+	["Use a Sponsor Bailout when dead", "Attack", "Attack"],
 	["Join as new player", "-", "START"],
-	["Pause / Restart", "Esc / R", "-"],
+	["Pause (then R: new season, T: title)", "Esc", "-"],
 	["Map (big / small)", "Tab", "-"],
-	["Take the stairs (on the hatch)", "E / Enter", "B"],
+	["Take the stairs (on the hatch) / shop", "E / Enter", "B"],
 	["Debug overlay", "F3", "-"],
 	["Add bot player", "F2", "-"],
 	["Cycle fog mode", "F4", "-"],
@@ -45,6 +47,7 @@ var _page := 0
 var _page_tabs: Array[Label] = []
 var _page_box: VBoxContainer
 var _was_paused := false
+var _boss_bar: Control
 
 
 func _ready() -> void:
@@ -76,6 +79,12 @@ func _ready() -> void:
 	var target_frame := TargetFrame.new()
 	_root.add_child(target_frame)
 	target_frame.position = Vector2(320 - TargetFrame.SIZE.x * 0.5, 20)
+	_boss_bar = Control.new()
+	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_bar.position = Vector2(320 - BOSS_BAR_WIDTH * 0.5, 48)
+	_boss_bar.size = Vector2(BOSS_BAR_WIDTH, 24)
+	_boss_bar.draw.connect(_draw_boss_bar)
+	_root.add_child(_boss_bar)
 
 	PlayerRegistry.player_registered.connect(_add_panel)
 	PlayerRegistry.player_unregistered.connect(_remove_panel)
@@ -87,10 +96,12 @@ func _ready() -> void:
 			_wave_label.text = "WAVE %d/%d CLEARED" % [i, total])
 	EventBus.arena_cleared.connect(_on_arena_cleared)
 	EventBus.floor_started.connect(func(depth: int, biome_name: String, _seed: int) -> void:
-		_floor_title = "%s - FLOOR %d" % [biome_name.to_upper(), depth])
+		var run := RunState.current
+		_floor_title = "%s - FLOOR %d" % [biome_name.to_upper(), depth] + ("/%d" % run.season_floors if run else ""))
 	EventBus.achievement_unlocked.connect(func(title: String, desc: String) -> void:
 		show_toast("ACHIEVEMENT: %s" % title, desc, Color(1.0, 0.85, 0.3)))
 	EventBus.announcer_line.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0)))
+	EventBus.run_saved.connect(func(_reason: String) -> void: show_toast("RUN SAVED", "Quit any time; you'll resume from this checkpoint.", Color(0.5, 1.0, 0.65)))
 
 
 func show_toast(title: String, body: String, color: Color) -> void:
@@ -111,9 +122,20 @@ func show_toast(title: String, body: String, color: Color) -> void:
 
 
 func _process(_delta: float) -> void:
+	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
 	if _floor_title != "":
-		_wave_label.text = "%s   ENEMIES %d" % [_floor_title, get_tree().get_nodes_in_group("enemies").size()]
-	_pause_panel.visible = get_tree().paused and get_tree().get_first_node_in_group("modal_prompt") == null
+		var text := "%s   ENEMIES %d" % [_floor_title, get_tree().get_nodes_in_group("enemies").size()]
+		if director:
+			if director.is_overtime():
+				text += "   OVERTIME"
+			else:
+				text += "   STRIKE %s" % StrikeClock.format(director.clock.left)
+			var urgent := director.is_overtime() or director.clock.left <= 60.0
+			_wave_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35) if urgent else Color.WHITE)
+		_wave_label.text = text
+	_boss_bar.queue_redraw()
+	var modal := get_tree().get_first_node_in_group("modal_prompt") != null
+	_pause_panel.visible = get_tree().paused and not modal
 	if _pause_panel.visible and not _was_paused:
 		_show_page(_page)
 	_was_paused = _pause_panel.visible
@@ -122,14 +144,44 @@ func _process(_delta: float) -> void:
 	elif _cleared:
 		_set_center("TRIAL COMPLETE", "R: restart. Or don't. I'm not your mother.")
 	elif PlayerRegistry.count() > 0 and PlayerRegistry.get_alive_players().is_empty():
-		_set_center("DECEASED", "Press Attack to respawn. Try harder this time.")
+		_set_center("DECEASED", _respawn_hint())
 	else:
 		_set_center("", "")
+
+
+func _respawn_hint() -> String:
+	var best := 0
+	for p in PlayerRegistry.get_players():
+		var pc := p as PlayerCharacter
+		if pc.bailouts < 0:
+			return "Press Attack to respawn. Try harder this time."
+		best = maxi(best, pc.bailouts)
+	if best > 0:
+		return "Press Attack to cash in a Sponsor Bailout (%d left). Terms and conditions apply." % best
+	return "Out of Sponsor Bailouts. Processing your termination paperwork..."
+
+
+func _draw_boss_bar() -> void:
+	var boss := get_tree().get_first_node_in_group("bosses") as Boss
+	if boss == null or not boss.is_alive() or not boss.is_aware():
+		return
+	var font := ThemeDB.fallback_font
+	var w := BOSS_BAR_WIDTH
+	var title := boss.definition.display_name.to_upper() + ("   PHASE 2: ALL-HANDS MEETING" if boss.phase == 2 else "")
+	_boss_bar.draw_string_outline(font, Vector2(0, 8), title, HORIZONTAL_ALIGNMENT_CENTER, w, 9, 3, Color.BLACK)
+	_boss_bar.draw_string(font, Vector2(0, 8), title, HORIZONTAL_ALIGNMENT_CENTER, w, 9, Color(1.0, 0.8, 0.75))
+	var ratio := float(boss.health.current) / float(boss.health.max_health)
+	_boss_bar.draw_rect(Rect2(0, 12, w, 8), Color(0.15, 0.03, 0.03, 0.85))
+	_boss_bar.draw_rect(Rect2(0, 12, w * ratio, 8), Color(0.85, 0.15, 0.15) if boss.phase == 1 else Color(1.0, 0.4, 0.1))
+	_boss_bar.draw_line(Vector2(w * Boss.PHASE_TWO_AT, 12), Vector2(w * Boss.PHASE_TWO_AT, 20), Color(1, 1, 1, 0.6), 1.0)
+	_boss_bar.draw_rect(Rect2(0, 12, w, 8), Color(0, 0, 0), false, 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
+		return
+	if get_tree().get_first_node_in_group("modal_prompt") != null:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
@@ -141,9 +193,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _pause_panel.visible:
 				_show_page(wrapi(_page + (1 if key.keycode == KEY_RIGHT else -1), 0, PAGES.size()))
 		KEY_R:
-			get_tree().paused = false
-			GameFeel.reset()
-			get_tree().reload_current_scene()
+			if get_tree().paused or _cleared:
+				var scene := get_tree().current_scene
+				if scene.has_method("restart_run"):
+					scene.restart_run()
+		KEY_T:
+			if get_tree().paused:
+				var scene := get_tree().current_scene
+				if scene.has_method("quit_to_title"):
+					scene.quit_to_title()
 
 
 func _on_arena_cleared() -> void:
@@ -198,7 +256,7 @@ func _build_pause_panel() -> PanelContainer:
 	box.add_theme_constant_override("separation", 4)
 	panel.add_child(box)
 	box.add_child(_text("PAUSED", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-	box.add_child(_text("Esc: resume   R: restart   1/2/3 or Left/Right: page", 9, Color(0.8, 0.8, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(_text("Esc: resume   R: new season   T: title (resume later from the last save)   1/2/3: page", 9, Color(0.8, 0.8, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
 
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -8,7 +8,7 @@ extends Node
 ## Achievements, bestiary and notebook are awarded by ProgressTracker.
 
 const DEATH_LINES := [
-	"Contestant deceased. Respawn granted, against my better judgement.",
+	"Contestant deceased. Filing the paperwork, again.",
 	"Cause of death: you. Filed under 'predictable'.",
 	"Your vital signs have been reclassified as optional.",
 	"The viewers enjoyed that. I have no opinion. I have paperwork.",
@@ -16,6 +16,18 @@ const DEATH_LINES := [
 const RESPAWN_LINES := [
 	"Respawn processed. Your dignity was not recovered.",
 	"Restored from backup. The backup was also disappointing.",
+]
+const BAILOUT_LINES := [
+	"Sponsor Bailout applied. Your sponsor would like you to know they are disappointed.",
+	"Bailout processed. The fine print says the next one costs extra. There is no next one.",
+]
+const LEVEL_LINES := [
+	"Level up. The bar was on the floor and you stepped over it.",
+	"Level gained. Your stats are now marginally less embarrassing.",
+	"Promotion approved. No raise. There is never a raise.",
+]
+const BOSS_PHASE_LINES := [
+	"Management has called an all-hands meeting. Attendance is mandatory. So is dying.",
 ]
 const WAVE_LINES := [
 	"Trial wave commencing. Please be less embarrassing than your file suggests.",
@@ -51,11 +63,22 @@ var _time := 0.0
 var _last_alert_line := -100.0
 var _last_trap_line := -100.0
 var _last_ambush_line := -100.0
+var _last_level_line := -100.0
 
 
 func _ready() -> void:
 	EventBus.player_died.connect(func(_p: Node) -> void: _say(_pick(DEATH_LINES)))
-	EventBus.player_respawned.connect(func(_p: Node) -> void: _say(_pick(RESPAWN_LINES)))
+	EventBus.player_respawned.connect(func(p: Node) -> void:
+		if (p as PlayerCharacter) and (p as PlayerCharacter).bailouts < 0:
+			_say(_pick(RESPAWN_LINES)))
+	EventBus.bailout_used.connect(func(_p: Node) -> void: _say(_pick(BAILOUT_LINES)))
+	EventBus.player_leveled.connect(func(_p: Node, _level: int) -> void:
+		if _time - _last_level_line >= LINE_COOLDOWN * 0.5:
+			_last_level_line = _time
+			_say(_pick(LEVEL_LINES)))
+	EventBus.boss_phase_changed.connect(func(_b: Node, phase: int) -> void:
+		if phase == 2:
+			_say(_pick(BOSS_PHASE_LINES)))
 	EventBus.wave_started.connect(func(index: int, _total: int) -> void:
 		_say(WAVE_LINES[mini(index - 1, WAVE_LINES.size() - 1)]))
 	EventBus.floor_started.connect(func(depth: int, biome_name: String, _seed: int) -> void:

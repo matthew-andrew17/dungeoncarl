@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://data/definitions/biome_definition.gd" id="1_biome"]
 [ext_resource type="Script" path="res://data/definitions/room_prefab.gd" id="2_room"]
 [ext_resource type="Resource" path="res://data/enemies/unpaid_intern.tres" id="3_grunt"]
 [ext_resource type="Resource" path="res://data/enemies/sewer_spitter.tres" id="4_spitter"]
+[ext_resource type="Resource" path="res://data/enemies/shift_supervisor.tres" id="5_supervisor"]
+[ext_resource type="Resource" path="res://data/enemies/regional_manager.tres" id="6_boss"]
 
 [sub_resource type="Resource" id="start_drop_zone"]
 script = ExtResource("2_room")
@@ -111,8 +113,10 @@ display_name = "The Sewers"
 prefabs = Array[ExtResource("2_room")]([SubResource("start_drop_zone"), SubResource("start_orientation"), SubResource("stairs_next_episode"), SubResource("stairs_service_elevator"), SubResource("vault_lockbox"), SubResource("vault_plunger"), SubResource("combat_pipe_junction"), SubResource("combat_sludge_channel"), SubResource("combat_grotto"), SubResource("combat_rat_office"), SubResource("combat_liability"), SubResource("combat_cistern"), SubResource("combat_breakroom"), SubResource("combat_overflow")])
 enemies = {
 &"grunt": ExtResource("3_grunt"),
-&"spitter": ExtResource("4_spitter")
+&"spitter": ExtResource("4_spitter"),
+&"supervisor": ExtResource("5_supervisor")
 }
+boss = ExtResource("6_boss")
 packs = Array[Dictionary]([{
 "enemies": {
 &"grunt": 3
@@ -151,5 +155,27 @@ packs = Array[Dictionary]([{
 &"spitter": 1
 },
 "min_depth": 3,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 3,
+&"supervisor": 1
+},
+"min_depth": 3,
+"weight": 1.5
+}, {
+"enemies": {
+&"grunt": 1,
+&"spitter": 3
+},
+"min_depth": 4,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 2,
+&"spitter": 2,
+&"supervisor": 1
+},
+"min_depth": 4,
 "weight": 1.0
 }])

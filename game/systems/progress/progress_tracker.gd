@@ -44,6 +44,13 @@ func _ready() -> void:
 		if not _damage_taken_this_wave and i > 1:
 			_one_off("untouchable"))
 	EventBus.arena_cleared.connect(func() -> void: _one_off("trial_complete"))
+	EventBus.green_room_entered.connect(func(_p: Node) -> void: _discover("green_room"))
+	EventBus.strike_warning.connect(func(seconds: int) -> void:
+		if seconds == 0:
+			_discover("overtime"))
+	EventBus.run_ended.connect(func(victory: bool) -> void:
+		if victory:
+			_one_off("renewed"))
 
 
 func _exit_tree() -> void:
@@ -60,6 +67,8 @@ func _on_entity_died(entity: Node, killer: Node) -> void:
 		return
 	notes.record_kill(enemy.definition.id, enemy.definition.display_name)
 	_count(&"kills")
+	if enemy is Boss:
+		_one_off("let_go")
 	_kill_times.append(_time)
 	_kill_times = _kill_times.filter(func(t: float) -> bool: return _time - t <= STREAK_WINDOW)
 	if _kill_times.size() >= 3:

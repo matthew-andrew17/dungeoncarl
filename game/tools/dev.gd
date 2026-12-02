@@ -7,8 +7,10 @@ extends SceneTree
 ## Commands:
 ##   setup            import the project (first run after cloning, and after adding class_name scripts)
 ##   test             unit tests
-##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena (default: all)
+##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena, season (default: all)
 ##   ci               setup + test + every smoke suite (what CI runs)
+##   bench [N]        difficulty benchmark: the bot plays N full seasons (default 3) and prints the
+##                    average damage taken, time and level per floor (should rise gently)
 ##   run <args..>     any game run, error-checked (e.g. run --seed=7 --smoke-test --players=4)
 ##   dump <args..>    print a generated floor (forwards to tools/dump_floor.gd)
 ##   help             this text
@@ -22,6 +24,9 @@ const SMOKE_SUITES := {
 	"floors3": [["--smoke-test", "--seed=7", "--floors=3"], 600.0, "\\[smoke\\] result=descended .*floors=3"],
 	"coop": [["--smoke-test", "--seed=11", "--players=2"], 300.0, "\\[smoke\\] result=descended"],
 	"arena": [["--smoke-test", "--seed=42", "--arena"], 300.0, "\\[smoke\\] result=cleared"],
+	# The whole Velocorp mini-season with the boss. Also checks the XP target: the bot ends floor 4
+	# (i.e. reaches floor 5) at level 6-8 (ROADMAP M2).
+	"season": [["--smoke-test", "--seed=5", "--floors=99"], 900.0, "\\[smoke\\] result=victory .*levels=\\d+,\\d+,\\d+,[6-8],\\d+"],
 }
 
 
@@ -39,6 +44,8 @@ func _initialize() -> void:
 			ok = _smoke(rest)
 		"ci":
 			ok = _setup() and _test() and _smoke(PackedStringArray())
+		"bench":
+			ok = _bench(int(rest[0]) if not rest.is_empty() and rest[0].is_valid_int() else 3)
 		"run":
 			var game_args := PackedStringArray(HEADLESS_GAME)
 			game_args.append_array(rest)
@@ -76,6 +83,32 @@ func _smoke(names: PackedStringArray) -> bool:
 		game_args.append_array(suite[0])
 		ok = CheckedRun.new().run("smoke " + suite_name, game_args, suite[1], suite[2]) and ok
 	return ok
+
+
+func _bench(seasons: int) -> bool:
+	var re := RegEx.create_from_string("\\[bench\\] depth=(\\d+) time=([\\d.]+)s damage_taken=(\\d+) kills=(\\d+) level=(\\d+)")
+	var totals := {}
+	var wins := 0
+	for i in seasons:
+		var game_args := PackedStringArray(HEADLESS_GAME)
+		game_args.append_array(["--smoke-test", "--seed=%d" % (100 + i), "--floors=99"])
+		var check := CheckedRun.new()
+		var ok := check.run("bench season %d" % (i + 1), game_args, 900.0, "\\[smoke\\] result=victory")
+		if not ok and not check.errors.is_empty():
+			return false
+		wins += 1 if ok else 0
+		for m in re.search_all(check.output):
+			var depth := int(m.get_string(1))
+			var t: Array = totals.get(depth, [0, 0.0, 0.0, 0.0])
+			totals[depth] = [t[0] + 1, t[1] + float(m.get_string(2)), t[2] + float(m.get_string(3)), t[3] + float(m.get_string(5))]
+	print("[bench] %d/%d seasons won" % [wins, seasons])
+	print("[bench] depth | runs | avg time | avg damage taken | avg level at exit")
+	var depths := totals.keys()
+	depths.sort()
+	for depth: int in depths:
+		var t: Array = totals[depth]
+		print("[bench] %5d | %4d | %7.1fs | %16.1f | %5.1f" % [depth, t[0], t[1] / t[0], t[2] / t[0], t[3] / t[0]])
+	return true
 
 
 func _help() -> String:

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LevelCurve" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/level_curve.gd" id="1_curve"]
+
+[resource]
+script = ExtResource("1_curve")
+id = &"contestant"
+first_level_xp = 22
+growth = 1.45
+max_level = 30
+health_per_level = 8.0
+damage_per_level = 0.04
+heal_on_level = 0.25

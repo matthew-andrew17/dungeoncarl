@@ -59,9 +59,12 @@ Meta loop (hours)            earn Residuals → unlock content → retire a cham
 
 ### Floor structure
 - Procedurally generated layout in the floor's **biome theme**, with handcrafted **set pieces** placed in it.
-- A **Strike Timer**: when it runs out, the crew "strikes the set" and the floor collapses. The timer is
-  generous on early floors; it exists to keep runs moving, not to stress players.
-- A **Green Room** (safe room) on most floors: shop, heal, change skills, open loot boxes.
+- A **Strike Timer**: when it runs out, the crew "strikes the set". The timer is generous on early floors;
+  it exists to keep runs moving, not to stress players. *(M2: at zero the floor goes into **overtime**:
+  telegraphed lighting rigs start dropping near contestants, more often over time. A Contractual Extension
+  from the shop ends it.)*
+- A **Green Room** (safe room) on most floors: shop, heal, change skills, open loot boxes. Union rules: no
+  violence inside. Contestants can't attack or be hurt there, and enemies give up the chase at the door.
 - Stairs are visible once found; the floor boss is optional on early floors and required on act-end floors.
 
 ### Run length
@@ -75,7 +78,8 @@ floor count, floor size, and timer:
 | Long | Hungering Deep | 18 + side branches | ~8 min | ~150 min |
 
 Because runs are long, **suspend/resume is a core requirement, not polish.** The game autosaves at
-every stairs transition and Green Room, and a suspended run resumes at the start of the current floor.
+every stairs transition (resume at the floor start) and on the first Green Room visit of a floor (resume in
+the Green Room, with the floor's kills, broken props and explored map remembered).
 
 ---
 
@@ -436,6 +440,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-01 | M1: line-of-sight fog is the default on generated floors (radius stays an admin option); room prefabs are ASCII data in biome `.tres` files rather than scenes; the stairs need a deliberate Interact press |
 | 2026-12-01 | M1 playtest response: hybrid fog default; `canvas_items` stretch for smooth scrolling (still a 640×360 layout); grenade becomes hold-to-aim with a landing preview (the template for charged weapons); sneak plus ambush bonus; idle wandering; enemy health bars, names and a target frame; persistent Field Notes (bestiary, notebook, career achievements); data-driven tiered achievements that carry across floors |
 | 2026-12-01 | Two voices: the System AI (sarcastic administrator of the game) writes all world text, item descriptions, achievements and most barks; the show-runners (per org) only speak about the show itself, via show-system components from M4 |
+| 2026-12-01 | M2 run loop: a season is a `RunState` saved as JSON at stairs and Green Room checkpoints (a Green Room save resumes there with kills and fog memory). One Sponsor Bailout per contestant per run (the arena stays unlimited). Strike-timer expiry means overtime hazards, not instant failure. The Green Room is a no-violence safe zone. The final floor's boss seals the exit. Per-depth enemy scaling lives on the org (+15% HP, +8% damage per floor for Velocorp). The v0 XP curve is tuned for the 5-floor mini-season (level ~7 entering floor 5). The death/victory stamp (CANCELLED/RENEWED) is the first show-runner text |
 ### Still open
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.
 - Exact tile/sprite resolution. Proposed: 32×16 iso tiles, ~32 px tall characters, 640×360 base resolution.

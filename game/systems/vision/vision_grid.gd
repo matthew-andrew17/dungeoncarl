@@ -63,6 +63,25 @@ func is_opaque(cell: Vector2i) -> bool:
 	return not in_bounds(cell) or _opaque[index(cell)] != 0
 
 
+## Explored memory for run saves: 1 for every cell seen at least once, else 0.
+func explored_mask() -> PackedByteArray:
+	var mask := PackedByteArray()
+	mask.resize(states.size())
+	for i in states.size():
+		mask[i] = 1 if states[i] != UNSEEN else 0
+	return mask
+
+
+## Restores explored memory from explored_mask() (a mask of the wrong size is ignored).
+func restore_explored(mask: PackedByteArray) -> bool:
+	if mask.size() != states.size():
+		return false
+	for i in states.size():
+		if mask[i] != 0 and states[i] == UNSEEN:
+			states[i] = EXPLORED
+	return true
+
+
 ## Recomputes visibility for a set of viewers. viewer_cells[i] must be the cell containing
 ## viewer_positions[i]. max_cells (> 0) bounds the scan to that many cells around each viewer,
 ## which keeps big floors cheap; 0 scans the whole grid. Returns true if any cell changed state

@@ -28,6 +28,10 @@ extends Resource
 @export var budget_per_depth: int = 6
 ## No pack anchor closer than this to the player start (cells), so the floor opens calmly.
 @export var safe_radius: int = 9
+## Guards the stairs on the season's final floor (behavior "boss").
+@export var boss: EnemyDefinition
+## Encounter budget multiplier on the boss floor (the boss is the main event).
+@export_range(0.0, 1.0) var boss_floor_budget: float = 0.6
 
 @export_group("Props")
 @export_range(0.0, 1.0) var crate_marker_chance: float = 0.4
@@ -95,4 +99,10 @@ func validate() -> PackedStringArray:
 			errors.append("%s: pack %s has no cost" % [id, pack])
 	if min_leaf * 2 > max_leaf + 1:
 		errors.append("%s: min_leaf too large for max_leaf" % id)
+	if boss == null:
+		errors.append("%s: no boss" % id)
+	else:
+		errors.append_array(boss.validate())
+		if boss.behavior != &"boss":
+			errors.append("%s: boss %s must use the 'boss' behavior" % [id, boss.id])
 	return errors

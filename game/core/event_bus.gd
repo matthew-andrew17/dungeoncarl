@@ -24,4 +24,19 @@ signal floor_started(depth: int, biome_name: String, floor_seed: int)
 signal stairs_used(depth: int)
 signal prop_broken(kind: StringName, position: Vector2)
 signal trap_triggered(trap: Node)
+# --- Run loop (M2) ---
+signal xp_gained(player: Node, amount: int)
+signal player_leveled(player: Node, level: int)
+signal potion_used(player: Node)
+## A dead contestant spent a Sponsor Bailout to respawn.
+signal bailout_used(player: Node)
+signal floor_cleared(depth: int)
+## Strike timer warning (seconds left); 0 means overtime has started.
+signal strike_warning(seconds_left: int)
+signal green_room_entered(player: Node)
+signal item_bought(player: Node, item_id: String)
+## The run was autosaved ("stairs" or "green_room").
+signal run_saved(reason: String)
+signal boss_phase_changed(boss: Node, phase: int)
+signal run_ended(victory: bool)
 @warning_ignore_restore("unused_signal")

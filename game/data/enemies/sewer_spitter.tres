@@ -23,5 +23,6 @@ attack_cooldown = 1.8
 gold_min = 2
 gold_max = 3
 health_orb_chance = 0.18
+xp_value = 5
 budget_cost = 2
 behavior = &"spitter"

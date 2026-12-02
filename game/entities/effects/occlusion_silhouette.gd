@@ -66,8 +66,9 @@ func _draw() -> void:
 			var center: Vector2 = zone.position - actor.global_position
 			draw_arc(center, float(zone.radius), 0.0, TAU, 24, Color(1.0, 0.2, 0.15, 0.8), 1.0)
 	var r := half_width
-	var top := -height + r
 	var bottom := -r * 0.5
+	# Wide, short actors would cross the two caps over; keep the outline a simple capsule.
+	var top := minf(-height + r, bottom - 1.0)
 	var points := PackedVector2Array()
 	for i in 11:
 		points.append(Vector2(0, top) + Vector2.from_angle(PI + PI * i / 10.0) * r)

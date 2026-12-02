@@ -11,7 +11,7 @@ extends Resource
 
 ## Behaviours EnemyFactory can build. Kept here (not in the factory) so pure-logic validators and
 ## tests can check data without loading scene scripts.
-const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter"]
+const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter", &"boss"]
 @export var color: Color = Color.WHITE
 @export var body_radius: float = 6.0
 
@@ -34,6 +34,8 @@ const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter"]
 @export var gold_min: int = 1
 @export var gold_max: int = 2
 @export_range(0.0, 1.0) var health_orb_chance: float = 0.1
+## XP dropped as orbs on death (before the org's xp_mult).
+@export var xp_value: int = 3
 
 @export_group("Encounters")
 ## Points this enemy costs from a floor's encounter budget.
@@ -72,4 +74,6 @@ func validate() -> PackedStringArray:
 		errors.append("%s: gold range %d..%d is invalid" % [who, gold_min, gold_max])
 	if budget_cost < 1:
 		errors.append("%s: budget_cost must be at least 1" % who)
+	if xp_value < 0:
+		errors.append("%s: xp_value can't be negative" % who)
 	return errors

@@ -1,0 +1,310 @@
+class_name RunDirector
+extends Node
+## Runs the season's rules on a floor (M2 run loop): strike timer and overtime, floor-clear and
+## achievement XP bonuses, autosaves (floor start, first Green Room visit), the Green Room shop,
+## run stats and the per-floor benchmark log, and the end of the run (victory or everyone out of
+## Sponsor Bailouts). The scene (main.gd) builds the floor; this node only applies rules to it.
+
+const ACHIEVEMENT_XP := 4
+const RUN_OVER_DELAY := 2.0
+## Overtime: a rig drops near every living contestant this often (seconds), ramping up.
+const OVERTIME_INTERVAL := Vector2(2.2, 0.9)
+const OVERTIME_RAMP := 60.0
+const OVERTIME_SPREAD := 40.0
+const GREEN_SPAWN_OFFSETS: Array[Vector2] = [Vector2(0, 14), Vector2(16, 8), Vector2(-16, 8), Vector2(0, 24)]
+const STRIKE_LINES := {
+	120: "Strike timer: two minutes. The crew is eyeing the set with intent.",
+	60: "One minute until the crew strikes the set. I won't be stopping them.",
+	30: "Thirty seconds. Locate the stairs or locate religion.",
+	10: "Ten seconds. Hard hats are for employees only.",
+	0: "Strike timer expired. The crew is dismantling the set around you. With you in it.",
+}
+const CLEAR_LINES := [
+	"Floor cleared. Bonus XP disbursed. The stairs remain wherever you didn't look.",
+	"Every hostile on this floor is deceased. HR has questions.",
+]
+
+## main.gd: provides next_floor() and on_run_ended(victory).
+var game: Node
+var run: RunState
+var org: OrgDefinition
+var plan: FloorPlan
+var map: ArenaMap
+var world: Node2D
+var effects_root: Node2D
+var fog: FogOfWar
+var clock: StrikeClock
+var boss: Boss
+var green_room: GreenRoom
+var ended := false
+var _overtime := 0.0
+var _rig_timer := 0.0
+var _run_over_timer := 0.0
+var _floor_time := 0.0
+var _floor_damage := 0
+var _floor_kills := 0
+var _last_hit_by := {}
+
+
+func setup(p_game: Node, p_run: RunState, p_org: OrgDefinition, p_plan: FloorPlan, p_map: ArenaMap, p_world: Node2D,
+		p_effects: Node2D, p_fog: FogOfWar, built: Dictionary) -> void:
+	game = p_game
+	run = p_run
+	org = p_org
+	plan = p_plan
+	map = p_map
+	world = p_world
+	effects_root = p_effects
+	fog = p_fog
+	boss = built.get("boss") as Boss
+	green_room = built.get("green_room") as GreenRoom
+	var terminal := built.get("terminal") as ShopTerminal
+	if terminal:
+		terminal.open_shop = open_shop
+	var left := float(run.checkpoint.get("timer_left", -1.0))
+	clock = StrikeClock.new(org.strike_time(plan.depth), left)
+
+
+func _ready() -> void:
+	name = "RunDirector"
+	add_to_group("run_director")
+	EventBus.entity_died.connect(_on_entity_died)
+	EventBus.damage_dealt.connect(_on_damage_dealt)
+	EventBus.player_died.connect(func(_p: Node) -> void: run.add_stat("deaths"))
+	EventBus.bailout_used.connect(func(_p: Node) -> void: run.add_stat("bailouts_used"))
+	EventBus.potion_used.connect(func(_p: Node) -> void: run.add_stat("potions_used"))
+	EventBus.pickup_collected.connect(func(_p: Node, kind: StringName, amount: int) -> void:
+		if kind == Pickup.GOLD:
+			run.add_stat("gold", amount))
+	EventBus.prop_broken.connect(func(_kind: StringName, pos: Vector2) -> void:
+		(run.checkpoint.broken as Array).append(FloorBuilder.prop_key(map.world_to_cell(pos))))
+	EventBus.stairs_used.connect(_on_stairs_used)
+	EventBus.green_room_entered.connect(_on_green_room_entered)
+	EventBus.achievement_unlocked.connect(func(_t: String, _d: String) -> void: _grant_party_xp(ACHIEVEMENT_XP))
+	if run.checkpoint.spawn == "start":
+		_save("stairs")
+
+
+func _physics_process(delta: float) -> void:
+	if ended:
+		return
+	run.elapsed += delta
+	_floor_time += delta
+	for w in clock.tick(delta):
+		EventBus.strike_warning.emit(w)
+		EventBus.announcer_line.emit(STRIKE_LINES.get(w, ""))
+	if clock.is_overtime():
+		_tick_overtime(delta)
+	if not bool(run.checkpoint.get("cleared", false)) and _floor_time > 0.5 and get_tree().get_nodes_in_group("enemies").is_empty():
+		_on_floor_cleared()
+	_check_run_over(delta)
+
+
+# --- Strike timer ---
+
+func is_overtime() -> bool:
+	return clock.is_overtime()
+
+
+func _tick_overtime(delta: float) -> void:
+	_overtime += delta
+	_rig_timer -= delta
+	if _rig_timer > 0.0:
+		return
+	_rig_timer = lerpf(OVERTIME_INTERVAL.x, OVERTIME_INTERVAL.y, clampf(_overtime / OVERTIME_RAMP, 0.0, 1.0))
+	var rng := Rng.stream(&"hazards")
+	var damage := FallingRig.DAMAGE * org.enemy_damage_scale(plan.depth)
+	for p in PlayerRegistry.get_alive_players():
+		var pc := p as PlayerCharacter
+		if pc == null or pc.safe:
+			continue
+		var spot := pc.global_position + pc.velocity * 0.4 + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, OVERTIME_SPREAD)
+		if map.layout.is_walkable(map.world_to_cell(spot)):
+			effects_root.add_child(FallingRig.new().setup(spot, damage))
+
+
+# --- XP and floor flow ---
+
+func _grant_party_xp(amount: int) -> void:
+	for p in PlayerRegistry.get_alive_players():
+		(p as PlayerCharacter).gain_xp(amount)
+
+
+func floor_clear_xp() -> int:
+	return roundi((10 + 4 * plan.depth) * org.xp_mult)
+
+
+func _on_floor_cleared() -> void:
+	run.checkpoint.cleared = true
+	_grant_party_xp(floor_clear_xp())
+	EventBus.floor_cleared.emit(plan.depth)
+	EventBus.announcer_line.emit(CLEAR_LINES[Rng.stream(&"announcer").randi() % CLEAR_LINES.size()])
+
+
+func _on_entity_died(entity: Node, _killer: Node) -> void:
+	var enemy := entity as EnemyBase
+	if enemy == null:
+		return
+	run.add_stat("kills")
+	_floor_kills += 1
+	if enemy.spawn_key != "":
+		(run.checkpoint.dead as Array).append(enemy.spawn_key)
+	if enemy is Boss:
+		run.add_stat("bosses")
+		EventBus.announcer_line.emit("The Regional Manager has been let go. Effective immediately. The exit is unsealed.")
+
+
+func _on_damage_dealt(target: Node, result: DamageResult, source: Node) -> void:
+	if not (target is PlayerCharacter):
+		return
+	run.add_stat("damage_taken", result.amount)
+	_floor_damage += result.amount
+	_last_hit_by[target] = _describe(source)
+
+
+func _describe(source: Node) -> String:
+	if source is EnemyBase:
+		return (source as EnemyBase).definition.display_name
+	return "the set (a falling rig or a Liability Waiver Plate)"
+
+
+func max_level() -> int:
+	var best := 1
+	for p in PlayerRegistry.get_players():
+		best = maxi(best, (p as PlayerCharacter).experience.level)
+	return best
+
+
+func _on_stairs_used(used_depth: int) -> void:
+	if ended:
+		return
+	run.add_stat("floors")
+	var entry := {"depth": used_depth, "time": snappedf(_floor_time, 0.1), "damage_taken": _floor_damage,
+		"kills": _floor_kills, "level": max_level()}
+	run.floor_log.append(entry)
+	print("[bench] depth=%d time=%.1fs damage_taken=%d kills=%d level=%d potions_used=%d" % [used_depth, _floor_time,
+		_floor_damage, _floor_kills, entry.level, int(run.stats.potions_used)])
+	write_players()
+	if run.is_final_floor():
+		end_run(true)
+	else:
+		game.next_floor()
+
+
+# --- Saves ---
+
+func write_players() -> void:
+	for p in PlayerRegistry.get_players():
+		var pc := p as PlayerCharacter
+		var record := run.player(pc.player_index)
+		pc.save_record(record)
+		record.source = int(pc.input.source)
+		record.device = pc.input.device
+	run.achievements = ProgressTracker.run_book.to_dict()
+
+
+func _save(reason: String) -> void:
+	write_players()
+	run.checkpoint.timer_left = clock.left
+	if fog:
+		run.checkpoint.fog = RunState.pack_bytes(fog.grid.explored_mask())
+	if run.save():
+		EventBus.run_saved.emit(reason)
+
+
+func _on_green_room_entered(_player: Node) -> void:
+	if green_room == null:
+		return
+	for p in PlayerRegistry.get_players():
+		var pc := p as PlayerCharacter
+		pc.spawn_position = green_spawn_point(map, plan, pc.player_index)
+	if run.checkpoint.spawn == "green_room":
+		return
+	run.checkpoint.spawn = "green_room"
+	_save("green_room")
+	EventBus.announcer_line.emit("Checkpoint filed. Respawns now process here. If you die, at least the paperwork survives.")
+
+
+## Where contestant `index` appears when respawning or resuming at the Green Room.
+static func green_spawn_point(p_map: ArenaMap, p_plan: FloorPlan, index: int) -> Vector2:
+	return p_map.cell_to_world(p_plan.terminal_cell) + GREEN_SPAWN_OFFSETS[index % GREEN_SPAWN_OFFSETS.size()]
+
+
+# --- Shop ---
+
+func open_shop(player: PlayerCharacter) -> void:
+	if ended or get_tree().get_first_node_in_group("modal_prompt") != null:
+		return
+	game.add_child(ShopMenu.new().setup(player, buy, price))
+
+
+func price(item: Dictionary) -> int:
+	return ShopCatalog.price(item, plan.depth, org.shop_price_mult)
+
+
+## Returns "" on success, else the reason (in the System AI's voice).
+func buy(player: PlayerCharacter, id: String) -> String:
+	var item := ShopCatalog.find(id)
+	if item.is_empty():
+		return "Out of stock. Permanently."
+	var cost := price(item)
+	if player.gold < cost:
+		return "Insufficient funds. Have you considered being richer?"
+	match id:
+		"potion":
+			if player.potions >= int(item.max):
+				return "Potion limit reached (%d). Drink one first; that's how potions work." % int(item.max)
+			player.potions += 1
+		"patch_up":
+			if player.health.current >= player.health.max_health:
+				return "You're already at full health. I checked. Twice."
+			player.health.heal(player.health.max_health)
+		"extension":
+			var was_overtime := clock.is_overtime()
+			clock.extend(ShopCatalog.EXTENSION_SECONDS)
+			_overtime = 0.0
+			if was_overtime:
+				EventBus.announcer_line.emit("Overtime approved. The crew has put down its tools, mostly.")
+		"insurance":
+			if player.bailouts < 0:
+				return "You already have unlimited bailouts. This is the tutorial arena, apparently."
+			if player.bailouts >= int(item.max):
+				return "Coverage limit reached. Even we have standards."
+			player.bailouts += 1
+	player.gold -= cost
+	run.add_stat("items_bought")
+	EventBus.item_bought.emit(player, id)
+	return ""
+
+
+# --- End of run ---
+
+func _check_run_over(delta: float) -> void:
+	var players := PlayerRegistry.get_players()
+	if players.is_empty() or not PlayerRegistry.get_alive_players().is_empty():
+		_run_over_timer = 0.0
+		return
+	for p in players:
+		if (p as PlayerCharacter).can_respawn():
+			_run_over_timer = 0.0
+			return
+	_run_over_timer += delta
+	if _run_over_timer >= RUN_OVER_DELAY:
+		end_run(false)
+
+
+func end_run(victory: bool) -> void:
+	if ended:
+		return
+	ended = true
+	write_players()
+	run.outcome = "victory" if victory else "dead"
+	var cause := ""
+	if not victory and not _last_hit_by.is_empty():
+		cause = String(_last_hit_by.values()[_last_hit_by.size() - 1])
+	if run.persist:
+		RunState.delete_save()
+	EventBus.run_ended.emit(victory)
+	var summary := RunSummary.new().setup(run, org, victory, cause, max_level())
+	game.add_child(summary)
+	game.on_run_ended(victory)

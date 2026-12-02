@@ -69,6 +69,8 @@ const ONE_OFFS := {
 	"overkill": ["Gratuitous", "Crit-killed something. Its pay remains unchanged at zero."],
 	"untouchable": ["Untouchable", "Cleared a wave without a scratch. Boring. Do it again."],
 	"trial_complete": ["Trial Complete", "Survived the trial arena. The show calls it a pilot. I call it the bare minimum."],
+	"let_go": ["Restructured", "Defeated The Regional Manager. Middle management will regenerate by Tuesday."],
+	"renewed": ["Renewed", "Finished a whole season. The paperwork for this outcome had to be invented."],
 }
 
 

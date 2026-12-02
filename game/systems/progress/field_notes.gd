@@ -13,6 +13,8 @@ const NOTEBOOK := {
 	"liability_plate": ["Liability Waiver Plate", "Spike trap. Telegraphs, then stabs anyone on it, including the locals. Step off it. That's the whole puzzle."],
 	"stairwell": ["Stairwell Hatch", "Leads down. Everyone alive must be present and someone must press the button. Teamwork. Ugh."],
 	"ambush": ["Field Note: Ambushes", "Sneak (Ctrl / C / LT) to halve your footprint. Enemies that haven't noticed anyone take 2.5x melee damage."],
+	"green_room": ["Green Room", "Union-mandated safe room: no violence, a concierge who resents you, and a save point. The strike timer does not care that you're on break."],
+	"overtime": ["Overtime", "When the strike timer hits zero the crew strikes the set around you. Lighting rigs fall where you stand. Keep moving, or buy a Contractual Extension."],
 }
 
 ## The notes for this session (main sets it up; null when nothing is tracking).

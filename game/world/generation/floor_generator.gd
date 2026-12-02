@@ -16,6 +16,12 @@ const FLOOR := 46
 const WALL := 35
 
 var biome: BiomeDefinition
+## Optional season org: scales floor size and encounter budget.
+var org: OrgDefinition = null
+## The season's final floor: the biome boss guards the stairs room (and the budget shrinks).
+var boss_floor := false
+## Most floors get a Green Room (safe room with the shop and a save point).
+var with_green_room := true
 ## Validation errors of the last attempt (empty when generation succeeded).
 var last_errors := PackedStringArray()
 
@@ -30,8 +36,9 @@ var _occupied := {}
 var _prefab_uses := {}
 
 
-func _init(p_biome: BiomeDefinition) -> void:
+func _init(p_biome: BiomeDefinition, p_org: OrgDefinition = null) -> void:
 	biome = p_biome
+	org = p_org
 
 
 func generate(depth: int, floor_seed: int) -> FloorPlan:
@@ -53,6 +60,8 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 	_plan.depth = depth
 	_plan.floor_seed = floor_seed
 	var size := biome.floor_size(depth)
+	if org:
+		size = Vector2i(roundi(size.x * org.floor_size_mult), roundi(size.y * org.floor_size_mult))
 	_w = size.x
 	_h = size.y
 	_plan.width = _w
@@ -73,6 +82,7 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 		_carve_corridor(_plan.rooms[e.x].center, _plan.rooms[e.y].center)
 	_wrap_walls()
 	_place_props(depth)
+	_place_boss()
 	_populate(depth)
 	_plan.rows = _to_rows()
 	return _plan
@@ -174,7 +184,28 @@ func _assign_roles(leaves: Array[Rect2i], adjacency: Array[PackedInt32Array]) ->
 	var pool := dead_ends if not dead_ends.is_empty() else off_path
 	if not pool.is_empty():
 		roles[pool[_rng.randi() % pool.size()]] = "vault"
+	if with_green_room:
+		var green := _pick_green_room(roles, adjacency, a)
+		if green >= 0:
+			roles[green] = "green_room"
 	return roles
+
+
+## A plain combat room roughly halfway (in room hops) between start and stairs, preferably off the
+## critical path, so the safe room is a detour you choose rather than a corridor you run through.
+func _pick_green_room(roles: PackedStringArray, adjacency: Array[PackedInt32Array], start: int) -> int:
+	var dist := _bfs(adjacency, start)
+	var half := (_plan.critical_path.size() - 1) * 0.5
+	var best := -1
+	var best_score := INF
+	for i in roles.size():
+		if roles[i] != "combat" or dist[i] <= 1:
+			continue
+		var score := absf(dist[i] - half) + (1.5 if _plan.critical_path.has(i) else 0.0) + _rng.randf() * 0.5
+		if score < best_score:
+			best_score = score
+			best = i
+	return best
 
 
 func _bfs(adjacency: Array[PackedInt32Array], from: int) -> PackedInt32Array:
@@ -226,7 +257,8 @@ func _place_room(leaf: Rect2i, role: String, depth: int) -> void:
 	var avail := leaf.size - Vector2i(2, 2)
 	var rows := PackedStringArray()
 	var prefab_id := &"procedural"
-	if role != "combat" or _rng.randf() < biome.prefab_chance:
+	var boss_arena := role == "stairs" and boss_floor
+	if not boss_arena and (role != "combat" or _rng.randf() < biome.prefab_chance):
 		var picked := _pick_prefab(role, depth, avail)
 		if not picked.is_empty():
 			rows = picked.rows
@@ -235,6 +267,8 @@ func _place_room(leaf: Rect2i, role: String, depth: int) -> void:
 		rows = _procedural_room(avail, role)
 	var size := Vector2i(rows[0].length(), rows.size())
 	var pos := leaf.position + Vector2i.ONE + Vector2i(_rng.randi_range(0, avail.x - size.x), _rng.randi_range(0, avail.y - size.y))
+	if role == "green_room":
+		_plan.green_room = _plan.rooms.size()
 	_plan.rooms.append({"rect": Rect2i(pos, size), "role": role, "prefab": prefab_id, "center": pos + size / 2})
 	_stamp(rows, pos)
 
@@ -266,10 +300,14 @@ func _pick_prefab(role: String, depth: int, avail: Vector2i) -> Dictionary:
 	return {"rows": rows, "id": prefab.id}
 
 
-## A plain rectangle with optional pillars or a sludge pool and a few crates.
+## A plain rectangle with optional pillars or a sludge pool and a few crates. The boss arena uses
+## the whole leaf.
 func _procedural_room(avail: Vector2i, role: String) -> PackedStringArray:
 	var w := _rng.randi_range(maxi(MIN_ROOM, int(avail.x * 0.6)), avail.x)
 	var h := _rng.randi_range(maxi(MIN_ROOM, int(avail.y * 0.6)), avail.y)
+	if role == "stairs" and boss_floor:
+		w = avail.x
+		h = avail.y
 	var grid: Array[PackedByteArray] = []
 	for y in h:
 		var line := PackedByteArray()
@@ -289,6 +327,7 @@ func _procedural_room(avail: Vector2i, role: String) -> PackedStringArray:
 		"start": grid[center.y][center.x] = "P".unicode_at(0)
 		"stairs": grid[center.y][center.x] = "S".unicode_at(0)
 		"vault": grid[center.y][center.x] = "c".unicode_at(0)
+		"green_room": grid[center.y][center.x] = "G".unicode_at(0)
 	if role == "combat":
 		for n in _rng.randi_range(0, 1):
 			var c := Vector2i(_rng.randi_range(1, w - 2), _rng.randi_range(1, h - 2))
@@ -312,6 +351,10 @@ func _stamp(rows: PackedStringArray, pos: Vector2i) -> void:
 					ch = "."
 				"S":
 					_plan.stairs_cell = cell
+					ch = "."
+				"G":
+					_plan.terminal_cell = cell
+					_occupied[cell] = true
 					ch = "."
 				"e", "b", "t", "c":
 					(markers[ch] as Array).append(cell)
@@ -394,14 +437,42 @@ func _add_prop(kind: StringName, cell: Vector2i) -> void:
 	_plan.props.append({"kind": kind, "cell": cell})
 
 
+func _place_boss() -> void:
+	if not boss_floor or biome.boss == null:
+		return
+	var room := _plan.room_at(_plan.stairs_cell)
+	var rect: Rect2i = _plan.rooms[room].rect
+	var best := NO_CELL
+	var best_score := INF
+	for y in range(rect.position.y + 1, rect.end.y - 1):
+		for x in range(rect.position.x + 1, rect.end.x - 1):
+			var c := Vector2i(x, y)
+			if _cell_at(c) != FLOOR or _occupied.has(c) or c == _plan.stairs_cell:
+				continue
+			var score := absf(_cell_distance(c, _plan.stairs_cell) - 3.5)
+			if score < best_score:
+				best_score = score
+				best = c
+	if best != NO_CELL:
+		_occupied[best] = true
+		_plan.boss = {"kind": biome.boss.id, "cell": best}
+
+
 func _populate(depth: int) -> void:
 	_plan.budget = biome.budget(depth)
+	if org:
+		_plan.budget = roundi(_plan.budget * org.budget_mult)
+	if boss_floor:
+		_plan.budget = roundi(_plan.budget * biome.boss_floor_budget)
 	var remaining := _plan.budget
 	var order: Array[int] = []
 	var others: Array[int] = []
 	for i in _plan.rooms.size():
 		match _plan.rooms[i].role:
-			"stairs", "vault":
+			"stairs":
+				if not boss_floor:
+					order.append(i)
+			"vault":
 				order.append(i)
 			"combat":
 				others.append(i)

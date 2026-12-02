@@ -54,3 +54,7 @@ jobs:
       - name: Smoke test (M0 wave arena)
         working-directory: game
         run: ~/godot/godot --headless -s res://tools/dev.gd -- smoke arena
+
+      - name: Smoke test (full 5-floor season with the boss; checks the XP level band)
+        working-directory: game
+        run: ~/godot/godot --headless -s res://tools/dev.gd -- smoke season

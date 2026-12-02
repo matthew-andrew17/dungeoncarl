@@ -180,6 +180,13 @@ func is_world_position_visible(world_position: Vector2) -> bool:
 	return grid.is_visible(map.world_to_cell(world_position))
 
 
+## Restores the explored map from a run checkpoint.
+func restore_explored(mask: PackedByteArray) -> void:
+	if grid.restore_explored(mask):
+		_refresh_grid()
+		_alpha_snap()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:

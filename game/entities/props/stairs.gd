@@ -2,7 +2,8 @@ class_name Stairs
 extends Node2D
 ## Stairwell hatch down to the next floor. A contestant standing on it presses Interact to end the floor, as long as
 ## the whole (living) cast is gathered nearby. Deliberate input, so fights near the hatch never
-## end a floor by accident. Lives on the floor-decal layer, under actors.
+## end a floor by accident. On the season's final floor it's the finale exit, sealed while the boss
+## lives. Lives on the floor-decal layer, under actors.
 
 const RADIUS := 16.0
 const GATHER_RADIUS := 140.0
@@ -10,6 +11,10 @@ const NAG_COOLDOWN := 3.0
 
 var depth: int = 1
 var used := false
+## The season finale exit (final floor): using it wins the run.
+var final := false
+## While this boss is alive the hatch is sealed.
+var locked_by: Node = null
 var _someone_on := false
 var _t := 0.0
 var _last_nag := -100.0
@@ -49,8 +54,17 @@ func is_on_hatch(point: Vector2) -> bool:
 	return Vector2(d.x, d.y * 2.0).length() <= RADIUS
 
 
+func is_locked() -> bool:
+	return is_instance_valid(locked_by) and locked_by.has_method("is_alive") and locked_by.is_alive()
+
+
 func _try_use(alive: Array[Node2D]) -> void:
 	if used:
+		return
+	if is_locked():
+		if _t - _last_nag >= NAG_COOLDOWN:
+			_last_nag = _t
+			EventBus.announcer_line.emit("Exit sealed pending a meeting with management. Management is the large angry one.")
 		return
 	for p in alive:
 		if p.global_position.distance_to(global_position) > GATHER_RADIUS:
@@ -72,6 +86,13 @@ func _draw() -> void:
 		var half := 8.0 - absf(y) * 1.4
 		draw_line(Vector2(-half, y), Vector2(half, y), Color("6b5d52"), 1.0)
 	var pulse := 0.6 + 0.4 * sin(_t * 4.0)
-	draw_polyline(outer + PackedVector2Array([outer[0]]), Color(0.3, 1.0, 0.6, pulse), 1.0)
-	_prompt.text = "[E / B] DESCEND" if _someone_on else "STAIRS (DOWN, OBVIOUSLY)"
-	_prompt.color = Color(0.3, 1.0, 0.6, 1.0 if _someone_on else pulse)
+	var locked := is_locked()
+	var col := Color(1.0, 0.35, 0.3) if locked else (Color(1.0, 0.85, 0.3) if final else Color(0.3, 1.0, 0.6))
+	draw_polyline(outer + PackedVector2Array([outer[0]]), Color(col, pulse), 1.0)
+	if locked:
+		_prompt.text = "SEALED: DEFEAT THE MANAGEMENT"
+	elif final:
+		_prompt.text = "[E / B] FINALE EXIT" if _someone_on else "EXIT (SEASON FINALE)"
+	else:
+		_prompt.text = "[E / B] DESCEND" if _someone_on else "STAIRS (DOWN, OBVIOUSLY)"
+	_prompt.color = Color(col, 1.0 if _someone_on else pulse)

@@ -26,6 +26,19 @@ func test_all_biome_data_is_valid() -> void:
 		assert_eq((biome as BiomeDefinition).validate(), PackedStringArray(), biome.resource_path)
 
 
+func test_all_org_and_curve_data_is_valid() -> void:
+	var orgs := _resources_in("res://data/orgs")
+	assert_true(orgs.size() >= 1, "found org data")
+	for org in orgs:
+		assert_true(org is OrgDefinition, "%s is an OrgDefinition" % org.resource_path)
+		assert_eq((org as OrgDefinition).validate(), PackedStringArray(), org.resource_path)
+	var curves := _resources_in("res://data/progression")
+	assert_true(curves.size() >= 1, "found level curves")
+	for curve in curves:
+		assert_true(curve is LevelCurve, "%s is a LevelCurve" % curve.resource_path)
+		assert_eq((curve as LevelCurve).validate(), PackedStringArray(), curve.resource_path)
+
+
 func test_enemy_validator_reports_problems() -> void:
 	var def := EnemyDefinition.new()
 	def.behavior = &"interpretive_dance"

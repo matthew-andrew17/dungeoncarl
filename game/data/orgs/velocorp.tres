@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="OrgDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/org_definition.gd" id="1_org"]
+
+[resource]
+script = ExtResource("1_org")
+id = &"velocorp"
+display_name = "Velocorp Productions"
+tagline = "A five-episode mini-season! Fast floors, fat loot, zero filler. Our focus groups have the attention span of a ferret, and so do we."
+cancelled_line = "Velocorp thanks you for your sacrifice and has already greenlit your replacement."
+renewed_line = "Velocorp is thrilled to announce Season 2, pending contract renegotiations (there will be none)."
+season_floors = 5
+bailouts = 1
+floor_size_mult = 0.9
+budget_mult = 0.9
+loot_mult = 1.5
+xp_mult = 1.25
+shop_price_mult = 1.0
+base_timer = 480.0
+timer_per_depth = 30.0
+timer_mult = 0.85
+enemy_health_mult = 1.1
+enemy_damage_mult = 1.0
+health_per_depth = 0.15
+damage_per_depth = 0.08

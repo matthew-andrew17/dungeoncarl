@@ -46,6 +46,9 @@ const RESPAWN_GRACE := 1.5
 ## Noise radii (px) for perception: a chair swing is loud, a grenade is louder.
 const MELEE_NOISE := 110.0
 const GRENADE_NOISE := 220.0
+const LEVEL_CURVE: LevelCurve = preload("res://data/progression/contestant_curve.tres")
+## Co-op: XP picked up by one contestant goes in full to every living contestant this close.
+const XP_SHARE_RADIUS := 400.0
 
 signal state_changed(state: State)
 
@@ -57,6 +60,12 @@ var spawn_position: Vector2
 var color: Color = COLORS[0]
 var state: State = State.IDLE
 var gold: int = 0
+var experience := Experience.new(LEVEL_CURVE)
+var potions: int = 0
+## Sponsor Bailouts (revives) left; -1 means unlimited (the M0 arena has no run).
+var bailouts: int = -1
+## Inside a Green Room: union rules, so no attacking and no taking damage.
+var safe: bool = false
 var skill_cooldown: float = 0.0
 var dodge_cooldown: float = 0.0
 var melee_hitbox: Hitbox
@@ -148,14 +157,79 @@ func collect_pickup(kind: StringName, amount: int) -> void:
 			gold += amount
 		Pickup.HEALTH:
 			health.heal(amount)
+		Pickup.XP:
+			for p in PlayerRegistry.get_alive_players():
+				if p == self or p.global_position.distance_to(global_position) <= XP_SHARE_RADIUS:
+					(p as PlayerCharacter).gain_xp(amount)
 	EventBus.pickup_collected.emit(self, kind, amount)
+
+
+func gain_xp(amount: int) -> void:
+	if amount <= 0 or not is_alive():
+		return
+	var levels := experience.add(amount)
+	EventBus.xp_gained.emit(self, amount)
+	if levels <= 0:
+		return
+	var before := health.max_health
+	_apply_level_stats()
+	health.heal(health.max_health - before + int(health.max_health * LEVEL_CURVE.heal_on_level))
+	if world:
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -30), "LEVEL %d" % experience.level,
+			Color(0.55, 1.0, 0.75), 12, 1.2))
+	EventBus.player_leveled.emit(self, experience.level)
+
+
+func _apply_level_stats() -> void:
+	experience.apply_to(stats)
+	health.set_max(int(stats.get_value(StatBlock.MAX_HEALTH)))
+
+
+func drink_potion() -> bool:
+	if potions <= 0 or not is_alive() or health.current >= health.max_health:
+		return false
+	potions -= 1
+	health.heal(int(ceil(health.max_health * ShopCatalog.POTION_HEAL)))
+	if world:
+		world.add_child(Puff.new().setup(global_position, Color(0.9, 0.2, 0.3)))
+	EventBus.potion_used.emit(self)
+	return true
+
+
+## Restores this contestant from the run state (floor start or resume). A contestant who ended the
+## last floor dead comes back at half health.
+func load_record(record: Dictionary) -> void:
+	gold = int(record.gold)
+	potions = int(record.potions)
+	bailouts = int(record.bailouts)
+	experience.set_total(int(record.xp))
+	_apply_level_stats()
+	var ratio := float(record.health) if bool(record.alive) and float(record.health) > 0.0 else 0.5
+	health.set_current(maxi(1, roundi(health.max_health * ratio)))
+
+
+func save_record(record: Dictionary) -> void:
+	record.gold = gold
+	record.potions = potions
+	record.bailouts = bailouts
+	record.xp = experience.total
+	record.alive = is_alive()
+	record.health = float(health.current) / float(health.max_health)
+
+
+func can_respawn() -> bool:
+	return bailouts != 0
 
 
 func _physics_process(delta: float) -> void:
 	input.poll(self, delta)
 	_tick_timers(delta)
-	if input.attack_pressed:
+	safe = state != State.DEAD and GreenRoom.is_safe(get_tree(), global_position)
+	health.shielded = safe
+	if input.attack_pressed and not safe:
 		_attack_buffer = ATTACK_BUFFER
+	if input.potion_pressed and state != State.DEAD:
+		drink_potion()
 
 	var move_velocity := Vector2.ZERO
 	match state:
@@ -199,10 +273,10 @@ func _process_free() -> Vector2:
 		facing = input.aim
 	if _try_dodge():
 		return Vector2.ZERO
-	if _attack_buffer > 0.0 or input.attack_held:
+	if not safe and (_attack_buffer > 0.0 or input.attack_held):
 		_start_attack((_combo_index + 1) % COMBO.size() if _combo_window > 0.0 else 0)
 		return Vector2.ZERO
-	if input.skill_pressed and skill_cooldown <= 0.0:
+	if input.skill_pressed and skill_cooldown <= 0.0 and not safe:
 		_set_state(State.AIM)
 		return Vector2.ZERO
 	_set_state(State.MOVE if input.move.length() > 0.1 else State.IDLE)
@@ -213,6 +287,9 @@ func _process_aim() -> Vector2:
 	if input.aim.length() > 0.1:
 		facing = input.aim
 	if _try_dodge():
+		return Vector2.ZERO
+	if safe:
+		_set_state(State.IDLE)
 		return Vector2.ZERO
 	if not input.skill_held:
 		_start_skill()
@@ -327,11 +404,16 @@ func _on_died() -> void:
 
 
 func _process_dead() -> void:
-	if _state_time >= RESPAWN_DELAY and (input.attack_pressed or input.interact_pressed):
+	if _state_time >= RESPAWN_DELAY and can_respawn() and (input.attack_pressed or input.interact_pressed):
 		respawn()
 
 
+## Back on your feet at the spawn point (floor start or the last Green Room). Spends a Sponsor
+## Bailout unless they're unlimited.
 func respawn() -> void:
+	if bailouts > 0:
+		bailouts -= 1
+		EventBus.bailout_used.emit(self)
 	global_position = spawn_position
 	reset_physics_interpolation()
 	_knockback = Vector2.ZERO
@@ -351,7 +433,7 @@ func _set_state(new_state: State) -> void:
 
 
 func _update_visibility() -> void:
-	var blinking := state != State.DODGE and state != State.DEAD and health.is_invulnerable()
+	var blinking := state != State.DODGE and state != State.DEAD and health.is_invulnerable() and not safe
 	modulate.a = 0.45 if blinking and int(Time.get_ticks_msec() / 70.0) % 2 == 0 else 1.0
 
 

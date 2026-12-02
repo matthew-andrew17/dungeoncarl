@@ -1,0 +1,80 @@
+class_name OrgDefinition
+extends Resource
+## A show-runner org: the production company running the season (GAME_DESIGN §3). Pure data:
+## multipliers on floors, mobs, loot, XP, timer and prices, plus the difficulty ramp per depth.
+## The text fields are the show-runners' voice (they care about the show, not the dungeon).
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+## Show-runner pitch shown when picking the season.
+@export_multiline var tagline: String = ""
+## Show-runner sign-off stamped on the death screen ("CANCELLED") and the victory screen.
+@export var cancelled_line: String = ""
+@export var renewed_line: String = ""
+
+@export_group("Season")
+@export var season_floors: int = 5
+## Sponsor Bailouts (revives) each contestant starts the run with.
+@export var bailouts: int = 1
+
+@export_group("Floors")
+@export var floor_size_mult: float = 1.0
+## Encounter budget multiplier (mob density).
+@export var budget_mult: float = 1.0
+@export var loot_mult: float = 1.0
+@export var xp_mult: float = 1.0
+@export var shop_price_mult: float = 1.0
+
+@export_group("Strike timer")
+## Seconds on the strike timer at depth 1 before timer_mult, and the extra per depth.
+@export var base_timer: float = 480.0
+@export var timer_per_depth: float = 30.0
+@export var timer_mult: float = 1.0
+
+@export_group("Difficulty ramp")
+@export var enemy_health_mult: float = 1.0
+@export var enemy_damage_mult: float = 1.0
+## Extra enemy health / damage per depth beyond the first (0.15 = +15% per floor).
+@export var health_per_depth: float = 0.15
+@export var damage_per_depth: float = 0.08
+
+
+func enemy_health_scale(depth: int) -> float:
+	return enemy_health_mult * (1.0 + health_per_depth * maxi(0, depth - 1))
+
+
+func enemy_damage_scale(depth: int) -> float:
+	return enemy_damage_mult * (1.0 + damage_per_depth * maxi(0, depth - 1))
+
+
+func strike_time(depth: int) -> float:
+	return (base_timer + timer_per_depth * maxi(0, depth - 1)) * timer_mult
+
+
+func scaled_amount(amount: int, mult: float) -> int:
+	return maxi(0, roundi(amount * mult))
+
+
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	var who := String(id) if id != &"" else resource_path
+	if id == &"" or display_name.strip_edges() == "":
+		errors.append("%s: id and display_name are required" % who)
+	if cancelled_line.strip_edges() == "" or renewed_line.strip_edges() == "":
+		errors.append("%s: cancelled_line and renewed_line are required (death/victory screens)" % who)
+	if season_floors < 1:
+		errors.append("%s: season_floors must be at least 1" % who)
+	if bailouts < 0:
+		errors.append("%s: bailouts can't be negative" % who)
+	for field: String in ["floor_size_mult", "budget_mult", "loot_mult", "xp_mult", "shop_price_mult",
+			"timer_mult", "enemy_health_mult", "enemy_damage_mult"]:
+		var v := float(get(field))
+		if v <= 0.0 or v > 4.0:
+			errors.append("%s: %s %.2f is outside (0, 4]" % [who, field, v])
+	if floor_size_mult < 0.75:
+		errors.append("%s: floor_size_mult below 0.75 makes floors too small for the generator" % who)
+	if strike_time(1) < 120.0:
+		errors.append("%s: strike timer %.0fs at depth 1 is not generous (min 120s)" % [who, strike_time(1)])
+	if health_per_depth < 0.0 or damage_per_depth < 0.0:
+		errors.append("%s: the difficulty ramp can't go down with depth" % who)
+	return errors

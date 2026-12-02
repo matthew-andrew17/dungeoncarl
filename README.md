@@ -7,9 +7,10 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 - Roadmap and milestone plans: [docs/ROADMAP.md](docs/ROADMAP.md)
 - AI developers: [AGENTS.md](AGENTS.md)
 
-**Status:** M1: procedurally generated Sewers floors (rooms, corridors, handcrafted prefabs, enemy packs,
-crates, traps, a vault chest, stairs to the next floor), fog of war and a minimap. The M0 wave arena is still
-available with `--arena`.
+**Status:** M2: a full run loop. A 5-floor **Velocorp mini-season** of procedurally generated Sewers floors,
+with XP and levels, a strike timer, a Green Room (safe room, shop and save point) on every floor, Sponsor
+Bailouts (revives), a two-phase floor boss (The Regional Manager) guarding the final exit, death and victory
+screens, and suspend/resume from a title screen. The M0 wave arena is still available with `--arena`.
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from
@@ -21,6 +22,8 @@ Open `game/project.godot` in Godot and press **F5**, or from the command line:
 ```powershell
 godot --path game
 ```
+The title screen starts a new season or continues the saved one. The game saves at every stairs transition and
+the first time you enter a floor's Green Room; quitting (Esc, then T) resumes from the last save.
 
 ## Controls
 | Action | Keyboard + mouse | Gamepad |
@@ -32,11 +35,12 @@ godot --path game
 | Sponsor Grenade: hold to aim (landing preview; range grows while held, movement slows), release to throw | Right mouse / K / Q | Y / RB |
 | Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage) | Ctrl / C (hold) | Left trigger (hold) |
 | Dodge roll (i-frames) | Space / Shift | A / LB |
-| Respawn when dead | Attack | Attack |
+| Drink a health potion (bought in the Green Room) | F | Back |
+| Use a Sponsor Bailout when dead (respawn at the floor start or the last Green Room) | Attack | Attack |
 | Join as another player (local co-op) | — | START |
-| Take the stairs (stand on the "Next Episode" hatch, whole party nearby) | E / Enter | B |
+| Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal | E / Enter | B |
 | Map: corner radar / full map | Tab | — |
-| Pause (pages: controls, bestiary, notebook; 1/2/3 or ←/→) / restart | Esc / R | — |
+| Pause (pages: controls, bestiary, notebook; 1/2/3 or ←/→); while paused: R new season, T title screen | Esc | — |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
@@ -51,26 +55,32 @@ exit code or missing expected output). From `game/`:
 ```powershell
 godot --headless -s res://tools/dev.gd -- setup     # first time, and after adding class_name scripts
 godot --headless -s res://tools/dev.gd -- test      # unit tests
-godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena
+godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena, season
 godot --headless -s res://tools/dev.gd -- ci        # everything CI runs
+godot --headless -s res://tools/dev.gd -- bench 3   # difficulty benchmark: 3 bot seasons, averages per floor
 godot --headless -s res://tools/dev.gd -- run --smoke-test --seed=7 --players=4   # any checked game run
 godot --headless -s res://tools/dev.gd -- dump --seed=42 --depth=1                # print a floor as ASCII
 godot --headless -s res://tools/dev.gd -- help
 ```
-Game options (after `--`): `--seed=N` (run seed), `--depth=N`, `--arena`, `--bot`, `--lazy-bot` (the bot
-ignores telegraphs), `--players=N`, `--debug`, `--genview`, `--fog=hybrid|los|radius|off`, `--vision=PX`,
-`--smoke-test`, `--floors=N`, `--screenshot=PATH --screenshot-frames=N`.
+Game options (after `--`): `--seed=N` (run seed; skips the title screen), `--depth=N` (also skips it), `--arena`,
+`--bot`, `--lazy-bot` (the bot ignores telegraphs), `--players=N`, `--debug`, `--genview`,
+`--fog=hybrid|los|radius|off`, `--vision=PX`, `--smoke-test`, `--floors=N`, `--screenshot=PATH --screenshot-frames=N`.
+Automated runs (bots, smoke tests, screenshots) never write the run save or the bestiary/notebook file.
 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).
 ## Project layout
 ```
 game/
   core/       autoloads (EventBus, PlayerRegistry, Rng, GameFeel, DebugFlags) + shared constants
-  systems/    stats, combat, loot, audience, vision (pure logic where possible)
-  entities/   player (input → intents → character), enemies, props (crates, traps, stairs), projectiles, pickups, effects
-  data/       content Resources (.tres): characters, enemies, biomes (room prefabs, packs, budgets)
-  world/      layout/tiles/map, generation (pure-logic floor generator + scene builder), fog of war, camera, main scene
-  ui/         HUD, player panels, minimap, debug overlay, generation debug tools
+  systems/    stats, combat, loot, audience, vision, progress (achievements, bestiary), progression (XP),
+              run (run state + save, strike clock, shop catalog) — pure logic where possible
+  entities/   player (input → intents → character), enemies (incl. the boss), props (crates, traps, stairs,
+              Green Room, shop terminal, overtime rigs), projectiles, pickups (gold, health, XP), effects
+  data/       content Resources (.tres): characters, enemies, biomes (room prefabs, packs, budgets, boss),
+              orgs (show-runners), progression (level curves)
+  world/      layout/tiles/map, generation (pure-logic floor generator + scene builder), fog of war, camera,
+              run director (season rules), main scene
+  ui/         title screen, HUD, player panels, shop, run summary, minimap, debug overlay, generation debug tools
   tools/      dev.gd (checked test/smoke/CI entry point), checked_run.gd, dump_floor.gd
   tests/      headless test runner + unit tests
 ```
