@@ -401,7 +401,7 @@ bailouts) are tweaks for later. Notes and responses:
 
 ## M3 — Builds (detailed plan)
 
-**Status: done (2026-12-03).** `dev.gd -- ci` passes: 93 unit tests and all six bot smoke suites (floor, floors3,
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 95 unit tests and all six bot smoke suites (floor, floors3,
 coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
 floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
 `dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
@@ -413,20 +413,20 @@ items keep pace with enemy scaling), and kit DPS ranks Fighter > Hunter ≈ Pyro
 | Mana | `ResourcePool` (max, regen, spend, refund); mana bar in the player panel; refills on a new floor, on level-up and on respawn; mana potion in the shop (T / R3). |
 | Skills | `SkillDefinition` data (16 skills) with a `delivery` (projectile, lob, nova, zone, trap, strike, dash, buff, melee_combo, remote_view, remote_charge), scaling attribute, cost/cooldown, status effects (burn, slow, root, stun) and rank **breakpoints** that merge new params (e.g. fireball splits, volley adds arrows). `SkillCaster` builds nodes from `entities/skills/`. 4 skill slots plus a class basic attack. |
 | Races | Human (+1 offer card), Hill Dwarf (+armor, +HP, −AGI), Goblin (+gold find, shop discount, −VIT). Picked on the title screen. |
-| Classes | Fighter (longsword; Cleave, Dramatic Entrance, War Cry), Pyromancer (fire bolt; Fireball, Flame Nova, Fire Wall), Hunter (shortbow with draw; Volley, Bear Trap). Unclassed contestant: folding chair + Sponsored Grenade. Generic: Grenade, Remote Charge, Remote Viewing, Hydration Break. |
+| Classes | Fighter (longsword; Cleave, Dramatic Entrance, War Cry), Pyromancer (fire bolt; Fireball, Flame Nova, Fire Wall), Hunter (shortbow with draw; Volley, Bear Trap). Unclassed contestant: folding chair only (the grenade was its kit until the M3 playtest). Each class equips its own starting weapon. Generic: Grenade, Remote Charge, Remote Viewing, Hydration Break. |
 | Casting Call | `OrgDefinition.casting_call_floor` (Velocorp: 2). On arrival each human gets a non-closable class picker (one at a time); bots take their preferred class. Saved with the run. |
-| Level-up offers | Banked picks; L / L3 opens a `CardPicker` with 3 cards (Human: 4): new skill, skill rank, attribute points (+2), or a perk (`Perks`). Pauses in single player; locks only that player's input in co-op. |
+| Level-up offers | Banked picks; L / L3 opens a `CardPicker` with 3 cards (Human: 4): new skill, skill rank, attribute points (+2), or a perk (`Perks`). Slows time to 15% in single player (paused before the M3 playtest); locks only that player's input in co-op. |
 | Items and loot | 16 bases, 16 affixes, rarities Common–Legendary (0–5 affixes), 7 equipment slots, a 12-slot bag, smart loot (40% weighting toward your class), class weapon affinity (+10% damage). Drops from enemies, elites, bosses, chests and crates. System AI names and flavour text. |
-| Character page | Pause menu → Character (I / K): attributes, derived stats, skills with ranks, perks, equipment (click to take off), bag (wear / sell anywhere). "Next contestant" cycles players. |
+| Inventory and Character pages | Pause menu → Inventory (I / K): equipment, bag grid, item details with a vs-worn comparison, wear / take off / sell (50% away from the Concierge). Character: attributes, derived stats, skills with ranks, perks, a gear summary. "Next contestant" cycles players. |
 | Validators | Races, classes, skills (per-delivery params, breakpoint ranks), items and affixes (known stats), org `casting_call_floor`. |
 | BalanceSim | Pure-logic DPS/EHP estimate per class kit vs. each enemy and depth; `dev.gd -- balance N`. |
-| Tooling | `--race`, `--class=a,b,c`, `--items=N`, `--open=character|level_up` (menu screenshots; screenshots now work while paused). |
+| Tooling | `--race`, `--class=a,b,c`, `--items=N`, `--ranks=N`, `--perf=N`, `--title`, `--open=inventory|character|shop|shop_gear|shop_sell|level_up` (menu screenshots; screenshots now work while paused). |
 
 Decisions and deviations:
 - **Species on the title screen, class at the Casting Call**: all three classes are offered (no rolled offer yet).
-- **The level-up picker pauses in single player** rather than slowing time: it reads better with cards full of numbers. Picks still bank, so it's never forced.
+- **The level-up picker slows time** (15%) in single player since the M3 playtest; it paused before. Picks still bank, so it's never forced.
 - **Weapons are stat sticks** (implicit mods + affixes + affinity); the class decides the basic attack. Weapon upgrade tiers wait for M8.
-- **Selling works anywhere** from the Character page (the System AI takes a cut); a vendor-only rule can come with M5 stores.
+- **Selling works anywhere** from the Inventory page at 50% (the System AI takes a cut); the Concierge pays full value. A vendor-only rule can come with M5 stores.
 - **Bug fixed**: `gold_find` was never applied to gold pickups; it is now, so Goblins and Charisma actually pay.
 
 M3 exit-review playtest questions:
@@ -435,6 +435,26 @@ M3 exit-review playtest questions:
 3. Item drop rate: too many, too few? Is the bag size (12) right?
 4. Class feel and balance: does any class feel weak or boring?
 5. Gamepad layout (X attack, RB/Y/LB/RT skills, A dodge, LT sneak, L3 level-up): comfortable?
+
+### First M3 playtest (2026-12-03, Pyromancer only)
+
+| Feedback | Response | Status |
+|---|---|---|
+| Don't start with both melee and the grenade: melee only, grenade findable | The unclassed contestant starts with an empty skill bar and a **folding chair**. The grenade is a generic skill: it comes from level-up cards or a shop **license**. `ClassDefinition.starting_skill` can now be empty. | ✅ |
+| Different classes should have different starting weapons | New `ClassDefinition.starting_weapon`. The Casting Call equips a basic copy (Fighter: Rusty Longsword, Hunter: Hobby Bow, Pyromancer: Mop Staff) and the old weapon goes to the bag. The validator checks the weapon is in the class's families. The folding chair is a kit-only base (`ItemBaseDefinition.drops = false`). | ✅ |
+| Weapons should look different and have different attack patterns and animations | Interim: the drawn weapon follows the equipped item (chair, hammer, sword, staff, bow) with a per-weapon swing arc. Real sprites, per-family attack patterns and animations are scheduled for **M6** (see scope notes). | ⏳ M6 |
+| Start screen is confusing; plan to make it beautiful | Rebuilt: a mouse-friendly menu (Continue, New Season with a confirm before it replaces a save, Species picker, Quit), an info panel explaining the highlighted entry, and an animated "ON AIR" studio backdrop. Key art, logo and music are planned for **M6**. | ✅ (art M6) |
+| Auto-doors are good; think about manual doors later | Added to the backlog: manual (interact) doors with lock/bar/peek states, for stealth and campaign series (M8). | 📋 M8 |
+| How to change loadout isn't obvious; equipment and inventory UI must be functional | New **Inventory** page (I / K; first in the pause menu): an equipment column, a 4×3 bag grid (a **+** marks likely upgrades), and a detail box with stats, a green/red **vs worn** comparison and Wear / Take off / Sell buttons. Double-click wears or takes off. Works with keyboard and gamepad. The Character page now only summarises gear. | ✅ |
+| Pause screen and HUD overlap | A dark backdrop covers the game while paused; HUD panels, toasts and the minimap hide behind the pause menu and the shop. | ✅ |
+| Pyromancer took a big FPS hit | Profiled: wall-silhouette occlusion checks ran every physics frame for every actor (~200 ms/s) and the fog texture re-uploaded every frame. Occlusion now rechecks every 3rd frame, only for moved and visible actors; fog fades at 30 Hz; gold drops as up to 4 stacks instead of one node per coin. Depth 3, Pyromancer rank 5: ~55 → ~85 FPS uncapped. `--perf=N` prints frame stats. | ✅ |
+| Concierge should buy as well as sell; more to buy (weapons, armour) | The shop is now three tabs: **Services** (potions, patch-up, extension, insurance plus skill **licenses** for generic skills), **Gear** (6 rolled items per floor, 2 of them weapons, every other one Uncommon+, with a vs-worn comparison) and **Sell** (the inventory panel; the Concierge pays full value, remote selling from the pause menu pays 50%). Mouse, keyboard and gamepad. | ✅ |
+| Too easy; too much gold, not enough to buy; XP too fast; class progression too strong | Velocorp loot ×1.5 → ×1.15 and XP ×1.25 → ×1.0; enemy HP ×1.1 → ×1.25, damage ×1.0 → ×1.2, per-depth scaling +15%/+8% → +20%/+10%. Level curve 22 × 1.45ⁿ → 30 × 1.5ⁿ; +8 → +6 HP and +4% → +3% damage per level. Class growth trimmed (e.g. Pyromancer INT 0.9 → 0.7/level). Chests 14–22 → 10–16 coins. Gear costs 4× its sell value. Bench bot: levels 4–8 → 3–6 over the season; gold earned −35%; it now needs potions on floors 3–5. | ✅ (more tuning after playtest) |
+| Mana never drains; the cooldown is the limit | Base regen 2.0 → 1.5/s, Pyromancer +0.5 → +0.25, INT +0.1 → +0.08/s per point. Costs up: fireball 12 → 15 (cooldown 1.2 → 1.0 s), flame nova 25 → 30, fire wall 28 → 32, cleave 10 → 12, volley 12 → 14. Fire bolt stays free. | ✅ |
+| Remote Viewing casts on release of R; also allow left click | Every aimed skill (Remote Viewing, grenade, fire wall, bear trap, Remote Charge) now fires on release **or** on the attack button while aiming. The click doesn't also swing the weapon. | ✅ |
+| Clicking Sell jumps to the top of the Character page | Pages that rebuild in place keep their scroll position. | ✅ |
+| Slow time for level-up | The level-up picker now runs the game at 15% speed in single player (your character holds still) instead of pausing. The Casting Call still pauses. | ✅ |
+| 12 bag slots are fine | Kept. | ✅ |
 
 ---
 
@@ -452,6 +472,9 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 | **Leader auras** for group mobs | M4 | Pack leader (elite) buffs nearby members; kill the leader to break the buff (and trigger fear) |
 | **Ghoul generator** enemy: mobs that die near it rise as ghouls; type depends on how they died | M4 (first one), M8 (variants) | Death cause (fire/blunt/poison...) picks the ghoul type: burnt ghouls, shamblers, bloated poison ghouls |
 | **Multi-series structure**: some show-runners run roguelike seasons (permadeath, fast builds), others run classical-RPG campaigns; the central storyline is gated by items/unlocks earned in other series (e.g. an item only sold by an Owl-people show-runner's vendor) | Design spike before M5; first gate in M5; more series in M8 | See design §3 "Series and the central thread". The biggest structural change: it reshapes the hub, saves and org data |
+| **Manual doors** (interact to open/close; lock, bar, peek) alongside the Green Room auto-doors | M8 (with stealth) | From the M3 playtest. Doors as sight and noise blockers you control; campaign series can lock them with keys |
+| **Weapon looks and attack patterns** per family (chair slams, sword arcs, staff jabs, bow draws) | M6 (art), M8 (breadth) | From the M3 playtest. M3 has a drawn placeholder per weapon and per-weapon swing arcs |
+| **Beautiful title screen**: key art, animated logo, a show "cold open", music sting | M6 | From the M3 playtest. The M3 title is a clear menu with a drawn backdrop |
 | **Crafting** | M8+ (full RPG mode) | Fits the classical-RPG series and Hungering Deep Media; materials from salvage; not in roguelike seasons at first |
 
 ## M1–M10 scope notes
@@ -533,6 +556,10 @@ Done. See the detailed plan above. Original scope:
 ### M6 — Vertical Slice
 - Act 1 complete and polished: 3 floors, 1 special floor, an act boss.
 - Final art direction locked: one biome tileset, the player character, 6 enemies.
+- **Weapons look and attack differently** (M3 playtest): a sprite per weapon base, and per-family attack
+  patterns and animations (chair overhead slam, sword arc combo, hammer wind-up, staff jab, bow draw).
+- **Title screen**: painted key art, an animated logo, a short "cold open" from the show, a music sting and
+  menu SFX. The M3 menu layout stays (Continue / New Season / Species / Quit; add Settings).
 - Audio pass (SFX, 2 music tracks, announcer VO placeholder or TTS).
 - External playtest with 5+ people. **Go/no-go gate before content breadth.**
 
@@ -555,6 +582,7 @@ Done. See the detailed plan above. Original scope:
   - backstab/ambush bonuses
   - "the audience hates stealth" hype rules
   - half and destructible cover
+  - manual (interact) doors with lock, bar and peek states (M3 playtest), alongside the Green Room auto-doors
   - Can move earlier if a stealth class lands in M3.
 
 ### M9 — Online Co-op

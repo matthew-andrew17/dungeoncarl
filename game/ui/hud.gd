@@ -14,6 +14,8 @@ var _center_label: Label
 var _sub_label: Label
 var _toasts: VBoxContainer
 var _pause_menu: PauseMenu
+## Dims the game behind the pause menu; the panels, toasts, banner and minimap hide meanwhile.
+var _backdrop: ColorRect
 var target_frame: TargetFrame
 var _cleared := false
 var _floor_title := ""
@@ -25,6 +27,7 @@ var _boss_bar: Control
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("hud")
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -47,6 +50,12 @@ func _ready() -> void:
 	_toasts.offset_bottom = -6
 	_toasts.custom_minimum_size = Vector2(300, 0)
 	_root.add_child(_toasts)
+	_backdrop = ColorRect.new()
+	_backdrop.color = Color(0.02, 0.015, 0.035, 0.85)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_backdrop.visible = false
+	_root.add_child(_backdrop)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pause_menu = PauseMenu.new()
 	_pause_menu.roster = roster
 	_pause_menu.visible = false
@@ -90,7 +99,8 @@ func _ready() -> void:
 		var pc := p as PlayerCharacter
 		if pc == null or pc.input.source == PlayerInput.Source.BOT or result == "full":
 			return
-		var where := "Equipped." if result == "equipped" else "In your bag (pause > Character to wear it)."
+		var where := "Equipped." if result == "equipped" else "In your bag. %s: Inventory, to compare and wear it." % \
+			Keybinds.short_label(&"character")
 		show_toast("%s: %s" % [item.rarity_name().to_upper(), item.name], where, item.color()))
 
 
@@ -105,7 +115,9 @@ func open_level_up(player: PlayerCharacter) -> void:
 		return out
 	var subtitle := "P%d, pick one. %d banked. I curated these personally, which should worry you." % [
 		player.player_index + 1, player.build.picks]
-	add_child(CardPicker.new().setup(player, "LEVEL UP", subtitle, cards.call(), player.choose_offer, true, cards))
+	var picker := CardPicker.new().setup(player, "LEVEL UP", subtitle, cards.call(), player.choose_offer, true, cards)
+	picker.slow_time = true
+	add_child(picker)
 
 
 func show_toast(title: String, body: String, color: Color) -> void:
@@ -141,6 +153,7 @@ func _process(_delta: float) -> void:
 	var modal := get_tree().get_first_node_in_group("modal_prompt") != null
 	_pause_menu.visible = get_tree().paused and not modal
 	target_frame.visible = not get_tree().paused
+	_set_hud_hidden(_pause_menu.visible or get_tree().get_first_node_in_group("fullscreen_menu") != null)
 	if get_tree().paused:
 		_set_center("", "")
 	elif _cleared:
@@ -149,6 +162,19 @@ func _process(_delta: float) -> void:
 		_set_center("DECEASED", _respawn_hint())
 	else:
 		_set_center("", "")
+
+
+func _set_hud_hidden(hidden: bool) -> void:
+	if _backdrop.visible == hidden:
+		return
+	_backdrop.visible = hidden
+	for node: CanvasItem in [_toasts, _wave_label, _boss_bar, _center_label, _sub_label]:
+		node.visible = not hidden
+	for panel: PlayerPanel in _panels.values():
+		panel.visible = not hidden
+	var minimap := get_tree().get_first_node_in_group("minimap") as CanvasLayer
+	if minimap:
+		minimap.visible = not hidden
 
 
 func _respawn_hint() -> String:
@@ -177,6 +203,12 @@ func _draw_boss_bar() -> void:
 	_boss_bar.draw_rect(Rect2(0, 12, w * ratio, 8), Color(0.85, 0.15, 0.15) if boss.phase == 1 else Color(1.0, 0.4, 0.1))
 	_boss_bar.draw_line(Vector2(w * Boss.PHASE_TWO_AT, 12), Vector2(w * Boss.PHASE_TWO_AT, 20), Color(1, 1, 1, 0.6), 1.0)
 	_boss_bar.draw_rect(Rect2(0, 12, w, 8), Color(0, 0, 0), false, 1.0)
+
+
+## Pauses onto a pause-menu page (dev screenshots; the I key uses the same path).
+func open_pause_page(id: String) -> void:
+	_pause_menu.open_page(id)
+	get_tree().paused = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -215,6 +247,7 @@ func _add_panel(player: Node2D) -> void:
 		return
 	var panel := PlayerPanel.new()
 	panel.player = pc
+	panel.visible = not _backdrop.visible
 	_root.add_child(panel)
 	_panels[pc] = panel
 	_layout_panels()

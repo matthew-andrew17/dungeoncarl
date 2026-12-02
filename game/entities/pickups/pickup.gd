@@ -17,6 +17,9 @@ const PICKUP_DELAY := 0.35
 const LIFETIME := 30.0
 const XP_LIFETIME := 90.0
 const GRAVITY := 300.0
+## Gold drops split into at most this many stacks (one node per coin was a frame-time sink).
+const GOLD_MAX_STACKS := 4
+const GOLD_PER_STACK := 4
 
 var kind: StringName = GOLD
 var amount: int = 1
@@ -35,6 +38,16 @@ func setup(p_kind: StringName, p_amount: int, p_position: Vector2, rng: RandomNu
 	_velocity = Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(25.0, 50.0)
 	_vz = rng.randf_range(60.0, 90.0)
 	return self
+
+
+## Spawns `total` gold as a few stacks (deferred, safe from physics callbacks).
+static func spawn_gold(world: Node, total: int, pos: Vector2, rng: RandomNumberGenerator) -> void:
+	if total <= 0 or world == null:
+		return
+	var stacks := clampi(ceili(total / float(GOLD_PER_STACK)), 1, GOLD_MAX_STACKS)
+	for i in stacks:
+		var share := total / stacks + (1 if i < total % stacks else 0)
+		world.add_child.call_deferred(Pickup.new().setup(GOLD, share, pos, rng))
 
 
 func setup_item(p_item: Item, p_position: Vector2, rng: RandomNumberGenerator) -> Pickup:
@@ -108,8 +121,7 @@ func _draw() -> void:
 	if kind == ITEM:
 		_draw_item(center)
 	elif kind == GOLD:
-		draw_circle(center, 2.5, Color("f2c94c"))
-		draw_circle(center + Vector2(-0.8, -0.8), 0.8, Color("fff3b0"))
+		_draw_gold(center)
 	elif kind == XP:
 		var s := 2.0 + minf(2.0, amount * 0.4)
 		var gem := PackedVector2Array([center + Vector2(0, -s), center + Vector2(s * 0.7, 0), center + Vector2(0, s), center + Vector2(-s * 0.7, 0)])
@@ -119,6 +131,17 @@ func _draw() -> void:
 		draw_circle(center, 3.5, Color(0.9, 0.15, 0.2))
 		draw_rect(Rect2(center + Vector2(-0.5, -2.0), Vector2(1, 4)), Color.WHITE)
 		draw_rect(Rect2(center + Vector2(-2.0, -0.5), Vector2(4, 1)), Color.WHITE)
+
+
+## One coin, or a small pile that grows with the stack.
+func _draw_gold(center: Vector2) -> void:
+	var coins := clampi(ceili(amount / 2.0), 1, 4)
+	const OFFSETS: Array[Vector2] = [Vector2.ZERO, Vector2(-2.5, 1.0), Vector2(2.5, 1.0), Vector2(0, -2.0)]
+	for i in coins:
+		var c := center + OFFSETS[i]
+		draw_circle(c, 2.5, Color("f2c94c"))
+		draw_arc(c, 2.5, 0.0, TAU, 8, Color("b8892a"), 0.5)
+		draw_circle(c + Vector2(-0.8, -0.8), 0.8, Color("fff3b0"))
 
 
 ## A rarity-coloured loot bag; Rare and better get a light beam so they're spotted across a room.

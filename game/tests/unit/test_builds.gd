@@ -79,14 +79,18 @@ func test_skill_params_apply_breakpoints_in_order() -> void:
 func test_class_pick_swaps_the_kit_and_keeps_ranks() -> void:
 	var build := CharacterBuild.create(&"human")
 	assert_eq(build.basic_attack(), &"folding_chair")
-	assert_eq(build.slots[0], &"grenade")
+	assert_eq(build.slots, [&"", &"", &"", &""] as Array[StringName], "melee only: the grenade must be found")
+	assert_eq(build.equipped(&"weapon").base, &"folding_chair", "the chair is a real item")
 	build.rank_up(&"folding_chair")
 	assert_true(build.set_class(&"fighter"))
 	assert_false(build.set_class(&"contestant"), "the unclassed kit can't be picked")
 	assert_eq(build.basic_attack(), &"longsword")
 	assert_false(build.knows(&"folding_chair"), "the chair is retired")
 	assert_eq(build.rank(&"longsword"), 2, "basic attack ranks carry over")
-	assert_eq(build.slots.slice(0, 2), [&"grenade", &"cleave"])
+	assert_eq(build.slots[0], &"cleave")
+	assert_eq(build.equipped(&"weapon").base, &"rusty_longsword", "the class weapon is worn")
+	assert_eq(build.bag.size(), 1, "the chair goes into the bag")
+	assert_true(build.learnable_skills().has(&"grenade"), "the grenade is a findable generic skill")
 	assert_true(build.learnable_skills().has(&"war_cry"))
 	assert_false(build.learnable_skills().has(&"fireball"), "other classes' skills aren't offered")
 
@@ -138,6 +142,7 @@ func test_level_up_offers_are_varied_and_apply() -> void:
 func test_full_slots_stop_new_skill_cards() -> void:
 	var build := CharacterBuild.create()
 	build.set_class(&"fighter")
+	build.learn(&"grenade")
 	build.learn(&"war_cry")
 	build.learn(&"dramatic_entrance")
 	assert_eq(build.free_slot(), -1)
@@ -185,6 +190,29 @@ func test_items_equip_swap_and_sell() -> void:
 	assert_eq(build.sell_from_bag(0), one.sell_value())
 	assert_true(build.bag.is_empty())
 	assert_true(bases.size() > 0)
+
+
+func test_item_comparison_lists_stat_changes() -> void:
+	var worn := Item.new()
+	worn.mods = PackedStringArray(["armor +4", "damage +5%"])
+	var offered := Item.new()
+	offered.mods = PackedStringArray(["armor +9", "agility +2", "damage +5%"])
+	var lines := PackedStringArray()
+	for m in offered.compare_to(worn):
+		lines.append(ModifierText.describe(m))
+	assert_eq(lines, PackedStringArray(["+5 armor", "+2 Agility"]), "equal stats drop out")
+	lines.clear()
+	for m in worn.compare_to(offered):
+		lines.append(ModifierText.describe(m))
+	assert_eq(lines, PackedStringArray(["-5 armor", "-2 Agility"]), "losses show too")
+	assert_eq(offered.compare_to(null).size(), 3, "versus an empty slot: everything is a gain")
+
+
+func test_kit_only_bases_never_drop() -> void:
+	var bases: Array = GameContent.item_bases().values()
+	var rng := _rng(5)
+	for i in 300:
+		assert_true(LootRoller.pick_base(rng, 9, bases, [&"blunt"]).drops, "rolled a kit-only base")
 
 
 func test_loot_rolls_named_items_with_rarity_affixes() -> void:

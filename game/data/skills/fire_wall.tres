@@ -6,11 +6,11 @@
 script = ExtResource("1_def")
 id = &"fire_wall"
 display_name = "Fire Wall"
-description = "Hold to aim, release to raise a line of fire across your aim. Burns whatever walks through. Fire marshals hate this one weird trick."
+description = "Hold to aim, release (or left-click) to raise a line of fire across your aim. Burns whatever walks through. Fire marshals hate this one weird trick."
 tags = PackedStringArray("spell", "fire", "zone")
 delivery = &"zone"
 scaling = &"intellect"
-mana_cost = 28.0
+mana_cost = 32.0
 cooldown = 10.0
 noise = 60.0
 damage = 7.0

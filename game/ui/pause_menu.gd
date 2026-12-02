@@ -1,8 +1,9 @@
 class_name PauseMenu
 extends PanelContainer
 ## The pause screen (owned by the HUD; shown while the tree is paused and no modal is open).
-## Sidebar: Resume, Character (stats, skills, equipment and bag: wear / take off / sell), Controls (rebindable keys), Bestiary, Notebook, Settings, New Season, Quit to
-## Title, Exit Game. Works with mouse, keyboard (arrows / Enter) and gamepad (D-pad / A).
+## Sidebar: Resume, Inventory (equipment and bag: compare, wear, take off, sell at the remote
+## buyback rate), Character (stats and skills), Controls (rebindable keys), Bestiary, Notebook,
+## Settings, New Season, Quit to Title, Exit Game. Works with mouse, keyboard (arrows / Enter) and gamepad (D-pad / A).
 ## Destructive entries ask for a second press. Rebinding: click a slot, press the new key or mouse
 ## button (Esc cancels, Backspace clears the slot).
 
@@ -11,6 +12,8 @@ const PAGE_HEIGHT := 262.0
 const CONFIRM_TIME := 3.0
 const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
+## Selling from the pause menu pays this share; the Green Room Concierge pays in full.
+const REMOTE_SELL_RATE := 0.5
 ## Fixed (not rebindable) keys: [action, keyboard, gamepad].
 const FIXED_CONTROLS := [
 	["Aim", "Mouse", "Right stick"],
@@ -81,6 +84,7 @@ func _ready() -> void:
 	row.add_child(side)
 	_sections = [
 		{"id": "resume", "label": "Resume"},
+		{"id": "inventory", "label": "Inventory", "page": true},
 		{"id": "character", "label": "Character", "page": true},
 		{"id": "controls", "label": "Controls", "page": true},
 		{"id": "bestiary", "label": "Bestiary", "page": true},
@@ -210,18 +214,25 @@ func _refresh_info() -> void:
 
 
 func _show_page(id: String) -> void:
+	# Rebuilding the page you're on (after a click) keeps your place; a new page starts at the top.
+	var keep_scroll := _scroll.scroll_vertical if id == _page else 0
 	_page = id
 	_cancel_capture()
 	_refresh_labels()
 	for child in _page_box.get_children():
 		child.free()
-	_scroll.scroll_vertical = 0
 	match id:
+		"inventory": _build_inventory_page()
 		"character": _build_character_page()
 		"controls": _build_controls_page()
 		"bestiary": _build_bestiary_page()
 		"notebook": _build_notebook_page()
 		"settings": _build_settings_page()
+	_restore_scroll.call_deferred(keep_scroll)
+
+
+func _restore_scroll(value: int) -> void:
+	_scroll.scroll_vertical = value
 
 
 # --- Controls (rebinding) ---
@@ -330,9 +341,40 @@ func _build_settings_page() -> void:
 
 # --- Character (build, equipment, bag) ---
 
-## Opens straight onto the Character page (the "character" key).
+## Opens straight onto the Inventory page (the "character" key).
 func open_character() -> void:
-	_page = "character"
+	open_page("inventory")
+
+
+## Selects a page for the next time the menu shows (it rebuilds when the game pauses).
+func open_page(id: String) -> void:
+	_page = id
+
+
+func _build_inventory_page() -> void:
+	var pc := _character_player()
+	if pc == null:
+		_page_box.add_child(_text("No contestants. Bleak.", 9, DIM))
+		return
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	var title := _text("", 10, GOLD)
+	var refresh_title := func() -> void:
+		title.text = "P%d  %s %s  -  $%d" % [pc.player_index + 1, pc.build.race_def().display_name,
+			pc.build.class_def().display_name, pc.gold]
+	refresh_title.call()
+	head.add_child(title)
+	if PlayerRegistry.count() > 1:
+		var next := _button("Next contestant >", 8)
+		next.pressed.connect(func() -> void:
+			_char_index += 1
+			_show_page("inventory"))
+		head.add_child(next)
+	_page_box.add_child(head)
+	var panel := InventoryPanel.new().setup(pc, REMOTE_SELL_RATE)
+	panel.changed.connect(refresh_title)
+	panel.status.connect(func(text: String) -> void: _status.text = text)
+	_page_box.add_child(panel)
 
 
 func _character_player() -> PlayerCharacter:
@@ -397,55 +439,15 @@ func _build_character_page() -> void:
 			perk_names.append("%s x%d" % [Perks.find(id).get("name", String(id)), b.perk_count(id)])
 		_page_box.add_child(_wrapped("Perks: " + ", ".join(perk_names), 8, Color(1.0, 0.8, 0.6)))
 
-	_page_box.add_child(_text("EQUIPPED  (click to take off)", 9, GOLD))
+	var worn := PackedStringArray()
 	for slot: StringName in Item.SLOTS:
 		var item := b.equipped(slot)
-		if item == null:
-			_page_box.add_child(_text("%s: -" % Item.SLOT_LABELS[slot], 8, DIM))
-			continue
-		var take_off := _button("%s: %s  (%s)" % [Item.SLOT_LABELS[slot], item.name, item.rarity_name()], 8)
-		take_off.add_theme_color_override("font_color", item.color())
-		take_off.tooltip_text = "\n".join(item.describe_lines())
-		take_off.pressed.connect(func() -> void:
-			if b.unequip(slot):
-				pc.refresh_build()
-			else:
-				_status.text = "Bag full. Sell something; I take a cut."
-			_show_page("character"))
-		_page_box.add_child(take_off)
-		_page_box.add_child(_wrapped("      " + ", ".join(item.describe_lines()), 7, Color(0.8, 0.8, 0.85)))
-
-	_page_box.add_child(_text("BAG  %d/%d  (selling pays the System AI's buyback rate, anywhere)" % [b.bag.size(), CharacterBuild.BAG_SIZE], 9, GOLD))
-	if b.bag.is_empty():
-		_page_box.add_child(_text("Empty. Like your promises.", 8, DIM))
-	for i in b.bag.size():
-		var item: Item = b.bag[i]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		var wear := _button("Wear", 8)
-		wear.pressed.connect(func() -> void:
-			b.equip_from_bag(i)
-			pc.refresh_build()
-			_show_page("character"))
-		row.add_child(wear)
-		var sell := _button("Sell $%d" % item.sell_value(), 8)
-		sell.pressed.connect(func() -> void:
-			var paid := b.sell_from_bag(i)
-			pc.gold += paid
-			_status.text = "Sold for $%d. A steal. For me." % paid
-			_show_page("character"))
-		row.add_child(sell)
-		var label := _text("%s %s  (%s, %s)" % ["+" if item.score() > _score_of(b.equipped(item.slot)) else " ", item.name,
-			item.rarity_name(), Item.SLOT_LABELS[item.slot]], 8, item.color())
-		label.tooltip_text = "\n".join(item.describe_lines())
-		row.add_child(label)
-		_page_box.add_child(row)
-		_page_box.add_child(_wrapped("      " + ", ".join(item.describe_lines()), 7, Color(0.8, 0.8, 0.85)))
-
-
-func _score_of(item: Item) -> float:
-	return item.score() if item else -1.0
-
+		if item:
+			worn.append(item.name)
+	_page_box.add_child(_text("GEAR", 9, GOLD))
+	_page_box.add_child(_wrapped("Wearing: %s.  Bag %d/%d. Compare, wear and sell on the Inventory page (%s)." % [
+		", ".join(worn) if not worn.is_empty() else "nothing", b.bag.size(), CharacterBuild.BAG_SIZE,
+		Keybinds.short_label(&"character")], 8, Color(0.85, 0.85, 0.9)))
 
 func _casting_floor() -> int:
 	var director := get_tree().get_first_node_in_group("run_director") as RunDirector

@@ -192,9 +192,9 @@ is shared across classes so hybrid builds work).
 - **Offers are banked, not forced:** a level-up queues a pick instead of pausing the game. Open the
   picker when it's safe (time slows in single player; no slowdown in co-op), or spend banked picks in
   a Green Room. This keeps co-op from constantly pausing.
-  - *As built (M3):* the picker (L / L3) **pauses** in single player instead of slowing time (slow-time
-    made reading three cards mid-fight stressful, which goes against the relaxed pillar). In co-op it
-    doesn't pause; only that player's input is locked. Three cards (Humans see four): new skill, skill
+  - *As built (M3):* the picker (L / L3) **slows time to 15%** in single player (it paused until the M3
+    playtest asked for slow time); your contestant holds still while you read. In co-op it doesn't slow
+    anything; only that player's input is locked. Three cards (Humans see four): new skill, skill
     rank, +2 main attribute, +2 other attribute, or a perk. Each card says what it does in the System AI's voice.
 - **Co-op:** XP from a kill goes to every living player nearby, in full. There's no splitting, so
   playing together never feels like a penalty.
@@ -238,7 +238,12 @@ seven slots (weapon, head, body, hands, feet, ring, amulet), 16 bases and 16 pre
 come from affixes ("Nimble Steel-Toed Boots of Precision"). **Weapons are stat sticks:** the class decides
 the basic attack, and a weapon of a suited family adds +10% damage. Smart loot: 40% of drops pick a base from the party's weapon families. Items drop from enemies (6%), bosses (2, Rare+), chests (1–2) and
 crates (4%), and are never lost to a timer. A full 12-slot bag leaves them on the floor; bag items can be
-worn or sold (anywhere, at the System AI's buyback rate) from the pause menu's Character page.
+compared (green/red against what you wear), worn or sold on the pause menu's **Inventory** page (anywhere at
+50%, the System AI's buyback rate; the Green Room Concierge pays full value). Contestants start with melee
+only: an unclassed contestant swings a folding chair (a kit-only base that never drops) and each class equips
+its own starting weapon at the Casting Call (Fighter: longsword, Hunter: bow, Pyromancer: staff). Generic
+skills such as the grenade come from level-up cards or Concierge **licenses**. The Concierge also stocks six
+rolled items per floor (two weapons) at 4× their sell value.
 
 ---
 
@@ -497,6 +502,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-02 | M2 playtest response: Green Room doors (enemy barrier, block sight both ways; enemies search where they lost you, then give up); hidden vaults behind destructible cracked walls; minimap only shows enemies you've seen; rebindable keyboard/mouse controls (`user://keybinds.cfg`); an organised pause menu with Exit Game. Mana and an attribute (stat) system are scheduled for M3 alongside abilities |
 | 2026-12-02 | Idea backlog added to the ROADMAP: levels raise stats, skill and weapon ranks with behaviour breakpoints, Remote Viewing, a remote-control explosive (M3); leader auras, fear/morale and the ghoul generator (M4); a **multi-series structure** where roguelike and classical-RPG series gate a central thread (design spike at the start of M5); crafting (M8+, campaign series) |
 | 2026-12-03 | M3 builds: species on the title screen, class at the Casting Call (org field, Velocorp floor 2). Five attributes on `StatBlock` (Might/Agility/Intellect/Vitality/Charisma) fed by race, class growth, level-up cards, perks and items. Mana as a reusable `ResourcePool` (refills each floor, on level-up and on respawn). Skills are data (`SkillDefinition`: delivery + params + rank breakpoints), 4 slots plus a class basic attack; weapons are stat sticks. The level-up picker pauses in single player. Pad layout: RB/Y/LB/RT skills, Back/R3 potions, L3 level-up |
+| 2026-12-03 | M3 playtest response: melee-only start (chair; grenade via level-up or license) and per-class starting weapons; Inventory page with compare; three-tab Concierge (services + licenses, rolled gear, selling; remote selling pays 50%); level-up picker slows time instead of pausing; aimed skills also fire on Attack; a clear title menu; perf pass (occlusion, fog, gold stacks). Rebalance: less gold and XP, tougher enemies, slower levels, trimmed class growth, mana as a real limit |
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.

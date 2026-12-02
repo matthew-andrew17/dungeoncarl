@@ -33,7 +33,9 @@ var bag: Array[Item] = []
 static func create(p_race: StringName = GameContent.DEFAULT_RACE) -> CharacterBuild:
 	var build := CharacterBuild.new()
 	build.race = p_race if GameContent.races().has(p_race) else GameContent.DEFAULT_RACE
-	build._grant_kit(GameContent.get_class_def(GameContent.UNCLASSED))
+	var kit := GameContent.get_class_def(GameContent.UNCLASSED)
+	build._grant_kit(kit)
+	build._grant_weapon(kit)
 	return build
 
 
@@ -65,8 +67,8 @@ func free_slot() -> int:
 	return slots.find(&"")
 
 
-## Picks a class at the Casting Call: swaps the basic attack and teaches the starting skill.
-## Ranks already earned on the old basic attack carry over.
+## Picks a class at the Casting Call: swaps the basic attack, teaches the starting skill and hands
+## over the class weapon. Ranks already earned on the old basic attack carry over.
 func set_class(id: StringName) -> bool:
 	var def := GameContent.classes().get(id) as ClassDefinition
 	if def == null or not def.selectable:
@@ -76,18 +78,36 @@ func set_class(id: StringName) -> bool:
 	skills.erase(old_basic)
 	klass = id
 	_grant_kit(def)
+	_grant_weapon(def)
 	skills[def.basic_attack] = maxi(rank(def.basic_attack), carried)
 	return true
 
 
 func _grant_kit(def: ClassDefinition) -> void:
 	skills[def.basic_attack] = maxi(1, rank(def.basic_attack))
+	if def.starting_skill == &"" or GameContent.skill(def.starting_skill) == null:
+		return
 	if not knows(def.starting_skill):
 		skills[def.starting_skill] = 1
 	if not slots.has(def.starting_skill):
 		var free := free_slot()
 		if free >= 0:
 			slots[free] = def.starting_skill
+
+
+## Wears a plain copy of the class weapon; the old weapon goes into the bag. With a full bag the
+## class weapon is skipped (nothing the contestant owns is ever destroyed).
+func _grant_weapon(def: ClassDefinition) -> void:
+	var base := GameContent.item_bases().get(def.starting_weapon) as ItemBaseDefinition
+	if base == null:
+		return
+	var weapon := LootRoller.make_basic(base)
+	var old := equipped(&"weapon")
+	if old == null:
+		equipment[&"weapon"] = weapon
+	elif bag.size() < BAG_SIZE:
+		equipment[&"weapon"] = weapon
+		bag.append(old)
 
 
 ## Skills the offers may teach: the class pool plus generic skills, not already known.

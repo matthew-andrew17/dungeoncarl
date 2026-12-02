@@ -10,7 +10,9 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 **Status:** M3: builds. Pick a **species** on the title screen (Human, Hill Dwarf, Goblin) and a **class** at the
 floor-2 **Casting Call** (Fighter, Pyromancer, Hunter). Five attributes, mana, 16 data-driven skills with ranks and
 behaviour breakpoints (incl. Remote Viewing and a Remote Charge), banked level-up cards, and loot: items with rarity
-and affixes, 7 equipment slots and a bag, worn or sold from the pause menu's Character page. All of it runs on the M2
+and affixes, 7 equipment slots and a 12-slot bag, compared, worn or sold on the pause menu's Inventory page, plus a
+three-tab Green Room Concierge (services and skill licenses, rolled gear, selling). Everyone starts with melee only:
+the contestant swings a folding chair, and each class brings its own weapon. All of it runs on the M2
 loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
 shop, save point), Sponsor Bailouts, a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
 
@@ -37,18 +39,18 @@ press the new key or mouse button); they're saved to `user://keybinds.cfg`. Game
 | Aim | Mouse | Right stick (else move direction) |
 | Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
 | Basic attack: set by your class (folding-chair or longsword combo, fire bolts; the Hunter's bow: hold to draw, release to fire; range and damage grow with the draw). Hold to keep attacking | Left mouse / J | X |
-| Skill 1-4 (shown in your panel with key, mana and cooldown). Aimed skills (grenade, fireball, fire wall, bear trap, Remote Viewing...): hold to aim with a preview, release to cast. Remote Charge: press to place, press again to detonate. Unclassed contestants start with the Sponsored Grenade in slot 1 | Right mouse or Q / R / G / V | RB / Y / LB / RT |
-| Level up: open the card picker when the panel shows **UP!** (banked picks keep; pauses in single player) | L | L3 |
-| Character sheet: attributes, stats, skills, equipment, bag (wear / take off / sell) | I / K | (pause menu) |
+| Skill 1-4 (shown in your panel with key, mana and cooldown). Aimed skills (grenade, fireball, fire wall, bear trap, Remote Viewing...): hold to aim with a preview, then release or press Attack to cast. Remote Charge: press to place, press again to detonate. Unclassed contestants start with no skills (the grenade comes from level-ups or a shop license) | Right mouse or Q / R / G / V | RB / Y / LB / RT |
+| Level up: open the card picker when the panel shows **UP!** (banked picks keep; time slows to 15% in single player) | L | L3 |
+| Inventory: equipment, bag, item details with a vs-worn comparison; wear / take off / sell (50% away from the Concierge). Double-click wears | I / K | (pause menu) |
 | Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage; you can aim and throw grenades while sneaking) | Ctrl / C (hold) | Left trigger (hold) |
 | Dodge roll (i-frames) | Space / Shift | A |
 | Drink a health / mana potion (bought in the Green Room) | F / T | Back / R3 |
 | Use a Sponsor Bailout when dead (respawn at the floor start or the last Green Room) | Attack | Attack |
 | Join as another player (local co-op) | — | START |
-| Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal | E / Enter | B |
+| Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal (tabs: Services, Gear, Sell; mouse, or Q/E tabs, W/S pick, Enter buy, Esc leave) | E / Enter | B (LB/RB tabs) |
 | Map: corner radar / full map | Tab / M | — |
-| Pause menu: Resume, Character, Controls (rebinding), Bestiary, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
-| Title screen: species | Q / E or arrows | LB / RB or D-pad |
+| Pause menu: Resume, Inventory, Character, Controls (rebinding), Bestiary, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
+| Title screen: Continue, New Season (asks before replacing a save), Species, Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, LB / RB |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
@@ -75,7 +77,9 @@ Game options (after `--`): `--seed=N` (run seed; skips the title screen), `--dep
 `--bot`, `--lazy-bot` (the bot ignores telegraphs), `--players=N`, `--debug`, `--genview`,
 `--fog=hybrid|los|radius|off`, `--vision=PX`, `--smoke-test`, `--floors=N`, `--race=human|hill_dwarf|goblin`,
 `--class=fighter,pyromancer,hunter` (contestant i gets class i from the start), `--items=N` (start with N random items),
-`--screenshot=PATH --screenshot-frames=N` (works while paused) and `--open=character|level_up` (opens that UI before the shot).
+`--ranks=N` (learn the whole class skill pool at rank N), `--perf=N` (print frame stats every second, quit after N s),
+`--title` (go to the title screen), `--screenshot=PATH --screenshot-frames=N` (works while paused) and
+`--open=inventory|character|shop|shop_gear|shop_sell|level_up` (opens that UI before the shot).
 Automated runs (bots, smoke tests, screenshots) never write the run save or the bestiary/notebook file.
 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).
@@ -94,7 +98,7 @@ game/
               orgs (show-runners), progression (level curves)
   world/      layout/tiles/map, generation (pure-logic floor generator + scene builder), fog of war, camera,
               run director (season rules), main scene
-  ui/         title screen (species), HUD, player panels, card picker (level-up, Casting Call), pause menu (character sheet), shop, run summary, minimap, debug overlay, generation debug tools
+  ui/         title screen (species), HUD, player panels, card picker (level-up, Casting Call), pause menu (inventory, character sheet), inventory panel, shop (tabs), run summary, minimap, debug overlay, generation debug tools
   tools/      dev.gd (checked test/smoke/CI entry point), checked_run.gd, dump_floor.gd
   tests/      headless test runner + unit tests
 ```

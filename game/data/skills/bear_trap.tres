@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"bear_trap"
 display_name = "Bear Trap"
-description = "Hold to aim, release to set a trap. The first enemy to step in takes damage and is held in place. No bears were harmed. No bears were available."
+description = "Hold to aim, release (or left-click) to set a trap. The first enemy to step in takes damage and is held in place. No bears were harmed. No bears were available."
 tags = PackedStringArray("trap", "silent")
 delivery = &"trap"
 scaling = &"agility"

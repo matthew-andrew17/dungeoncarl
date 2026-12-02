@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"remote_charge"
 display_name = "Remote Charge"
-description = "Hold to aim, release to place a charge quietly. Press again to detonate. The only noise is the one that matters."
+description = "Hold to aim, release (or left-click) to place a charge quietly. Press again to detonate. The only noise is the one that matters."
 tags = PackedStringArray("explosive", "silent")
 delivery = &"remote_charge"
 scaling = &"might"

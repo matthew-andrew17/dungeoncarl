@@ -12,6 +12,11 @@ enum Phase { WINDUP, ACTIVE, RECOVERY }
 const COLORS: Array[Color] = [Color("3fc1c9"), Color("f5a623"), Color("c77dff"), Color("7ed957")]
 const CHARACTER: CharacterDefinition = preload("res://data/characters/contestant.tres")
 const ATTACK_BUFFER := 0.2
+## Item base or family -> held-weapon drawing (see weapon_look).
+const WEAPON_LOOKS := {&"folding_chair": "chair", &"claw_hammer": "hammer", &"rusty_longsword": "sword",
+	&"mop_staff": "staff", &"hobby_bow": "bow", &"sword": "sword", &"blunt": "hammer", &"staff": "staff", &"bow": "bow"}
+## Half-arc (radians) each weapon sweeps through a melee swing: heavy things swing wide.
+const SWING_ARCS := {"chair": 1.4, "hammer": 1.5, "sword": 1.1, "staff": 0.7, "bow": 0.5}
 const COMBO_WINDOW := 0.3
 const CHAIN_FROM_RECOVERY := 0.4
 const ATTACK_MOVE_FACTOR := 0.25
@@ -80,6 +85,8 @@ var _attack_chains: bool = false
 var _attack_speed: float = 1.0
 var _combo_window: float = 0.0
 var _attack_buffer: float = 0.0
+## Set when the attack button fired an aimed skill: no basic attack until that button is released.
+var _attack_spent := false
 var _swing_dir: Vector2 = Vector2.RIGHT
 var _state_time: float = 0.0
 var _dodge_dir: Vector2 = Vector2.RIGHT
@@ -375,7 +382,9 @@ func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	safe = state != State.DEAD and GreenRoom.is_safe(get_tree(), global_position)
 	health.shielded = safe
-	if input.attack_pressed and not safe:
+	if not input.attack_held:
+		_attack_spent = false
+	if input.attack_pressed and not safe and state != State.AIM:
 		_attack_buffer = ATTACK_BUFFER
 	if state != State.DEAD:
 		if input.potion_pressed:
@@ -445,7 +454,7 @@ func _process_free() -> Vector2:
 		for i in PlayerInput.SKILL_SLOTS:
 			if input.skill_pressed[i] and _try_skill(i):
 				return Vector2.ZERO
-		if _attack_buffer > 0.0 or input.attack_held:
+		if _attack_buffer > 0.0 or (input.attack_held and not _attack_spent):
 			if _try_basic_attack():
 				return Vector2.ZERO
 	_set_state(State.MOVE if input.move.length() > 0.1 else State.IDLE)
@@ -637,7 +646,11 @@ func _process_aim() -> Vector2:
 	if safe or def == null:
 		_set_state(State.IDLE)
 		return Vector2.ZERO
-	if not input.skill_held[_aim_slot]:
+	# Fires on releasing the skill key, or on the attack button while still holding it.
+	if not input.skill_held[_aim_slot] or input.attack_pressed:
+		if input.attack_pressed:
+			_attack_spent = true
+			_attack_buffer = 0.0
 		var target := aim_target()
 		if not can_cast(def):
 			_set_state(State.IDLE)
@@ -851,8 +864,20 @@ func _draw() -> void:
 		draw_string(font, Vector2(-6, -26), "P%d" % (player_index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
 
 
+## What the contestant visibly holds: the worn weapon's base (or family), else the basic attack's
+## own prop. Placeholder shapes until the art milestone gives each weapon sprites and animations.
+func weapon_look() -> String:
+	var item := build.equipped(&"weapon") if build else null
+	if item:
+		if WEAPON_LOOKS.has(item.base):
+			return WEAPON_LOOKS[item.base]
+		if WEAPON_LOOKS.has(item.family):
+			return WEAPON_LOOKS[item.family]
+	return str(basic_params().get("weapon", "chair"))
+
+
 func _draw_weapon(height: float) -> void:
-	var weapon := str(basic_params().get("weapon", "chair"))
+	var weapon := weapon_look()
 	var angle := facing.angle()
 	if state == State.ATTACK:
 		var swing := -1.0 if _combo_index % 2 == 1 else 1.0
@@ -861,7 +886,7 @@ func _draw_weapon(height: float) -> void:
 			Phase.WINDUP: t = -1.0
 			Phase.ACTIVE: t = lerpf(-1.0, 1.0, _phase_time / float(_combo[_combo_index].active))
 			Phase.RECOVERY: t = 1.0
-		angle = _swing_dir.angle() + t * 1.1 * swing
+		angle = _swing_dir.angle() + t * float(SWING_ARCS.get(weapon, 1.1)) * swing
 	draw_set_transform(Vector2(0, -11 * height), angle)
 	match weapon:
 		"sword":
@@ -883,6 +908,11 @@ func _draw_weapon(height: float) -> void:
 			draw_line(nock, bottom, Color(1, 1, 1, 0.8), 1.0)
 			if state == State.DRAW:
 				draw_line(nock, Vector2(14, 0), Color("d7ccc8"), 1.0)
+		"hammer":
+			draw_line(Vector2(2, 0), Vector2(13, 0), Color("8d6e63"), 2.0)
+			draw_rect(Rect2(12, -4, 4, 8), Color("9e9e9e"))
+			draw_rect(Rect2(12, -4, 4, 8), Color("616161"), false, 1.0)
+			draw_line(Vector2(12, 4), Vector2(10, 6), Color("616161"), 1.0)
 		_:
 			# The folding chair: the unclassed contestant's gimmick weapon.
 			draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))

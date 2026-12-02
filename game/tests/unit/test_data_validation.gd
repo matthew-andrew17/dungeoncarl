@@ -94,7 +94,7 @@ func test_all_build_content_is_valid() -> void:
 	assert_true(GameContent.selectable_classes().size() >= 3, "found selectable classes")
 	assert_true(GameContent.classes().has(GameContent.UNCLASSED), "the unclassed kit exists")
 	for c: ClassDefinition in GameContent.classes().values():
-		assert_eq(c.validate(skills), PackedStringArray(), String(c.id))
+		assert_eq(c.validate(skills, GameContent.item_bases()), PackedStringArray(), String(c.id))
 	assert_true(GameContent.item_bases().size() >= 12, "found item bases")
 	for b: ItemBaseDefinition in GameContent.item_bases().values():
 		assert_eq(b.validate(), PackedStringArray(), String(b.id))
@@ -125,9 +125,10 @@ func test_build_validators_report_problems() -> void:
 	klass.basic_attack = &"invisible_box"
 	klass.starting_skill = &"folding_chair"
 	klass.skill_pool = [&"grenade"]
-	text = " | ".join(klass.validate(GameContent.skills()))
+	klass.starting_weapon = &"hard_hat"
+	text = " | ".join(klass.validate(GameContent.skills(), GameContent.item_bases()))
 	for expected: String in ["basic_attack 'invisible_box'", "can't be a basic attack", "must be a class skill", "total growth",
-			"weapon_families"]:
+			"weapon_families", "starting_weapon 'hard_hat' is not a weapon"]:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 	var race := RaceDefinition.new()
 	race.id = &"demigod"

@@ -10,9 +10,9 @@ const CURVE: LevelCurve = preload("res://data/progression/contestant_curve.tres"
 const UPTIME := 0.6
 
 
-## Rough player level on arrival at a depth (the season smoke run lands level 6-8 at floor 4).
+## Rough player level on arrival at a depth (the bench bot arrives at levels 1, 3, 4, 5, 5).
 static func expected_level(depth: int) -> int:
-	return 1 + 2 * maxi(0, depth - 1)
+	return [1, 1, 3, 4, 5, 5][clampi(depth, 0, 5)] + maxi(0, depth - 5)
 
 
 static func stats_for(class_id: StringName, level: int, race_id: StringName = GameContent.DEFAULT_RACE) -> Dictionary:

@@ -1,65 +1,221 @@
 class_name TitleScreen
 extends Control
-## Season select: start a new Velocorp season or continue the saved one. Built in code.
-## Keyboard: Enter new season, C continue, Q/E (or arrows) species, Esc quit. Gamepad: A new, Y continue,
-## LB/RB or D-pad species. The species applies to new contestants (RunState.chosen_race).
+## Title and season select, built in code. A menu on the left (Continue, New Season, Species, Quit),
+## an info panel on the right that explains whatever is highlighted, and a drawn "on air" backdrop.
+## Mouse: hover and click (right-click the species to go back). Keyboard: W/S or arrows move, Enter /
+## Space press, A/D or Q/E or left/right change species, C continues, Esc quits. Gamepad: D-pad,
+## A press, LB/RB species, Y continue. The species applies to new contestants (RunState.chosen_race).
+## Final art (painted key art, logo, music sting) is planned in ROADMAP "Title screen".
 
 const GAME_SCENE := "res://world/main.tscn"
 const ORG: OrgDefinition = preload("res://data/orgs/velocorp.tres")
+const GOLD := Color(1.0, 0.85, 0.3)
+const DIM := Color(0.6, 0.6, 0.68)
 const SYSTEM_LINES := [
 	"Welcome, contestant. Your consent was implied by your continued existence.",
 	"Please remain calm. Calm contestants are easier to process.",
 	"Reminder: the dungeon is not responsible for you. Nobody is.",
+	"Your participation is mandatory. Your enjoyment is optional and untracked.",
 ]
+const MENU_X := 36.0
+const INFO_X := 300.0
+const INFO_WIDTH := 304.0
 
 var _saved: RunState
+var _buttons: Array[Button] = []
+var _new_button: Button
+var _race_button: Button
+var _info_title: Label
+var _info_body: Label
 var _status: Label
-var _race_label: Label
-var _race_text: Label
+var _confirm_new := false
+var _time := 0.0
+var _shot_path := ""
+var _shot_frames := 0
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_saved = RunState.load_from() if RunState.has_save() else null
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.04, 0.08)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(box)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--screenshot="):
+			_shot_path = arg.trim_prefix("--screenshot=")
 
-	box.add_child(_label("DUNGEON CRAWLER", 30, Color(1.0, 0.85, 0.3)))
-	box.add_child(_label("(working title)", 9, Color(0.6, 0.6, 0.65)))
-	box.add_child(_label(SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 9, Color(0.85, 0.9, 1.0)))
-	box.add_child(_spacer(10))
-	box.add_child(_label("THIS SEASON: %s  -  %d floors" % [ORG.display_name.to_upper(), ORG.season_floors], 10, Color.WHITE))
-	var pitch := _label("\"%s\"" % ORG.tagline, 8, Color(1.0, 0.55, 0.85))
-	pitch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pitch.custom_minimum_size = Vector2(420, 0)
-	box.add_child(pitch)
-	box.add_child(_spacer(10))
-	_race_label = _label("", 10, Color(0.75, 0.9, 1.0))
-	box.add_child(_race_label)
-	_race_text = _label("", 8, Color(0.7, 0.75, 0.8))
-	_race_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_race_text.custom_minimum_size = Vector2(440, 0)
-	box.add_child(_race_text)
-	_show_race()
-	box.add_child(_spacer(6))
-	box.add_child(_label("[Enter / A]  New season" + ("  (replaces your saved run)" if _saved else ""), 10, Color(1.0, 0.95, 0.7)))
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 0)
+	head.position = Vector2(MENU_X, 34)
+	add_child(head)
+	head.add_child(_label("DUNGEON", 30, GOLD))
+	head.add_child(_label("CRAWLER", 30, Color(1.0, 0.55, 0.25)))
+	head.add_child(_label("(working title)", 8, DIM))
+
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 3)
+	menu.position = Vector2(MENU_X, 150)
+	menu.custom_minimum_size.x = 220
+	add_child(menu)
 	if _saved:
-		var p := _saved.player(0)
-		var level := Experience.new(PlayerCharacter.LEVEL_CURVE, int(p.xp)).level
-		var where := "Green Room" if _saved.checkpoint.spawn == "green_room" else "floor start"
-		box.add_child(_label("[C / Y]  Continue: floor %d/%d (%s), level %d, $%d, %s played" % [_saved.depth, _saved.season_floors,
-			where, level, int(p.gold), StrikeClock.format(_saved.elapsed)], 10, Color(0.6, 1.0, 0.7)))
-	box.add_child(_label("[Esc]  Quit", 10, Color(0.7, 0.7, 0.75)))
+		_add_button(menu, "Continue", Color(0.6, 1.0, 0.7), _continue, _info_continue)
+	_new_button = _add_button(menu, "New Season", Color(1.0, 0.95, 0.7), _new_season, _info_new)
+	_race_button = _add_button(menu, "", Color(0.75, 0.9, 1.0), _cycle_race.bind(1), _info_race)
+	_race_button.gui_input.connect(_on_race_input)
+	_add_button(menu, "Quit", Color(0.75, 0.75, 0.8), get_tree().quit, _info_quit)
 	_status = _label("", 8, Color(1.0, 0.6, 0.4))
-	box.add_child(_status)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = 220
+	menu.add_child(_status)
 
+	var info := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.03, 0.08, 0.88)
+	style.border_color = Color(0.45, 0.4, 0.6)
+	style.set_border_width_all(1)
+	style.set_content_margin_all(10)
+	info.add_theme_stylebox_override("panel", style)
+	info.position = Vector2(INFO_X, 96)
+	info.custom_minimum_size = Vector2(INFO_WIDTH, 200)
+	add_child(info)
+	var info_box := VBoxContainer.new()
+	info_box.add_theme_constant_override("separation", 6)
+	info.add_child(info_box)
+	_info_title = _label("", 12, GOLD)
+	info_box.add_child(_info_title)
+	_info_body = _label("", 8, Color(0.85, 0.87, 0.95))
+	_info_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info_body.custom_minimum_size.x = INFO_WIDTH - 20
+	info_box.add_child(_info_body)
+
+	var line := _label(SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, Color(0.75, 0.85, 1.0))
+	line.position = Vector2(MENU_X, 330)
+	add_child(line)
+	var hint := _label("Mouse, or W/S + Enter.  A/D: species.  Esc: quit.  Pad: D-pad, A, LB/RB.", 7, DIM)
+	hint.position = Vector2(MENU_X, 344)
+	add_child(hint)
+
+	_refresh_race()
+	_buttons[0].grab_focus()
+
+
+func _add_button(parent: Control, text: String, color: Color, on_press: Callable, on_focus: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(220, 22)
+	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_color_override("font_color", color.darkened(0.25))
+	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, color)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0, 0, 0, 0)
+	normal.content_margin_left = 12
+	var lit := StyleBoxFlat.new()
+	lit.bg_color = Color(color, 0.12)
+	lit.border_color = color
+	lit.border_width_left = 3
+	lit.content_margin_left = 12
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", lit)
+	b.add_theme_stylebox_override("focus", lit)
+	b.add_theme_stylebox_override("pressed", lit)
+	b.pressed.connect(on_press)
+	b.focus_entered.connect(on_focus)
+	b.mouse_entered.connect(b.grab_focus)
+	b.focus_exited.connect(func() -> void:
+		if b == _new_button and _confirm_new:
+			_confirm_new = false
+			_new_button.text = "New Season")
+	parent.add_child(b)
+	_buttons.append(b)
+	return b
+
+
+# --- Actions ---
+
+func _new_season() -> void:
+	if _saved and not _confirm_new:
+		_confirm_new = true
+		_new_button.text = "New Season: sure?"
+		_status.text = "Press again to replace your saved season. It will not be missed. By me."
+		return
+	RunState.delete_save()
+	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, ORG)
+	ProgressTracker.start_run()
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func _continue() -> void:
+	if _saved == null:
+		_status.text = "No saved season. You'd remember. Probably."
+		return
+	RunState.current = _saved
+	ProgressTracker.run_book = AchievementBook.from_dict(_saved.achievements)
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func _cycle_race(step: int) -> void:
+	var races := GameContent.race_list()
+	var i := 0
+	for j in races.size():
+		if (races[j] as RaceDefinition).id == RunState.chosen_race:
+			i = j
+	RunState.chosen_race = (races[posmod(i + step, races.size())] as RaceDefinition).id
+	_refresh_race()
+	_race_button.grab_focus()
+	_info_race()
+
+
+func _refresh_race() -> void:
+	var race := GameContent.race(RunState.chosen_race)
+	if race == null:
+		race = GameContent.race(GameContent.DEFAULT_RACE)
+		RunState.chosen_race = race.id
+	_race_button.text = "Species:  < %s >" % race.display_name
+
+
+func _on_race_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+		_cycle_race(-1)
+		accept_event()
+
+
+# --- Info panel ---
+
+func _show_info(title: String, body: String) -> void:
+	_info_title.text = title
+	_info_body.text = body
+
+
+func _info_continue() -> void:
+	var p := _saved.player(0)
+	var level := Experience.new(PlayerCharacter.LEVEL_CURVE, int(p.xp)).level
+	var where := "the Green Room" if _saved.checkpoint.spawn == "green_room" else "the start of the floor"
+	_show_info("CONTINUE", "Floor %d of %d, at %s.\nLevel %d, $%d, %s on the clock.\n\nYour season is exactly where you left it. %s" % [
+		_saved.depth, _saved.season_floors, where, level, int(p.gold), StrikeClock.format(_saved.elapsed),
+		"Unlike your dignity."])
+
+
+func _info_new() -> void:
+	var body := "THIS SEASON: %s, %d floors.\n\"%s\"\n\nYou start with a folding chair and nothing else. Class comes at the Casting Call after floor 1; skills come from level-ups and the Green Room concierge." % [
+		ORG.display_name, ORG.season_floors, ORG.tagline]
+	if _saved:
+		body += "\n\nStarting over replaces your saved season."
+	_show_info("NEW SEASON", body)
+
+
+func _info_race() -> void:
+	var race := GameContent.race(RunState.chosen_race)
+	if race == null:
+		return
+	_show_info("SPECIES: %s" % race.display_name.to_upper(), "%s\n\n%s\n\nMIG %d  AGI %d  INT %d  VIT %d  CHA %d\n\nClick or D: next.  Right-click or A: previous. Applies to new seasons." % [
+		race.description, race.passive_text, race.might, race.agility, race.intellect, race.vitality, race.charisma])
+
+
+func _info_quit() -> void:
+	_show_info("QUIT", "Leave the dungeon. The dungeon will not leave you. Progress saves at every floor start and Green Room visit.")
+
+
+# --- Input ---
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
@@ -67,61 +223,87 @@ func _unhandled_input(event: InputEvent) -> void:
 	var action := ""
 	if key and key.pressed and not key.echo:
 		match key.keycode:
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: action = "new"
 			KEY_C: action = "continue"
 			KEY_Q, KEY_LEFT, KEY_A: action = "race-"
 			KEY_E, KEY_RIGHT, KEY_D: action = "race+"
+			KEY_W: action = "up"
+			KEY_S: action = "down"
 			KEY_ESCAPE: action = "quit"
 	elif pad and pad.pressed:
 		match pad.button_index:
-			JOY_BUTTON_A, JOY_BUTTON_START: action = "new"
 			JOY_BUTTON_Y: action = "continue"
-			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_LEFT: action = "race-"
-			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT: action = "race+"
+			JOY_BUTTON_LEFT_SHOULDER: action = "race-"
+			JOY_BUTTON_RIGHT_SHOULDER: action = "race+"
+	if action == "":
+		return
+	get_viewport().set_input_as_handled()
+	var focus := get_viewport().gui_get_focus_owner()
 	match action:
 		"race-", "race+":
-			var races := GameContent.race_list()
-			var i := 0
-			for j in races.size():
-				if (races[j] as RaceDefinition).id == RunState.chosen_race:
-					i = j
-			RunState.chosen_race = (races[posmod(i + (1 if action == "race+" else -1), races.size())] as RaceDefinition).id
-			_show_race()
-		"new":
-			RunState.delete_save()
-			RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, ORG)
-			ProgressTracker.start_run()
-			get_tree().change_scene_to_file(GAME_SCENE)
+			_cycle_race(1 if action == "race+" else -1)
+		"up", "down":
+			var i := _buttons.find(focus)
+			_buttons[wrapi(i + (1 if action == "down" else -1), 0, _buttons.size())].grab_focus()
 		"continue":
-			if _saved == null:
-				_status.text = "No saved season. You'd remember. Probably."
-				return
-			RunState.current = _saved
-			ProgressTracker.run_book = AchievementBook.from_dict(_saved.achievements)
-			get_tree().change_scene_to_file(GAME_SCENE)
+			_continue()
 		"quit":
 			get_tree().quit()
 
 
-func _show_race() -> void:
-	var race := GameContent.race(RunState.chosen_race)
-	if race == null:
-		race = GameContent.race(GameContent.DEFAULT_RACE)
-		RunState.chosen_race = race.id
-	_race_label.text = "[Q/E]  Species:  <  %s  >" % race.display_name.to_upper()
-	_race_text.text = "%s\n%s  (Class comes later, at the Casting Call.)" % [race.description, race.passive_text]
+# --- Backdrop ---
+
+func _process(delta: float) -> void:
+	_time += delta
+	queue_redraw()
+	if _shot_path != "":
+		_shot_frames += 1
+		if _shot_frames == 60:
+			get_viewport().get_texture().get_image().save_png(_shot_path)
+			print("[title] screenshot saved: %s" % _shot_path)
+			get_tree().quit(0)
+
+
+## Dark studio gradient, a scrolling isometric floor, flickering torches, scanlines and an ON AIR badge.
+func _draw() -> void:
+	var size_px := get_viewport_rect().size
+	var bands := 24
+	for i in bands:
+		var t := float(i) / bands
+		draw_rect(Rect2(0, size_px.y * t, size_px.x, size_px.y / bands + 1),
+			Color(0.05, 0.035, 0.09).lerp(Color(0.13, 0.05, 0.08), t * t))
+	var horizon := 170.0
+	var tile := Vector2(48, 24)
+	var scroll := fmod(_time * 6.0, tile.y)
+	for row in 10:
+		var y := horizon + row * tile.y * 0.5 + scroll * 0.5
+		var alpha := clampf((y - horizon) / 190.0, 0.0, 1.0) * 0.35
+		var offset := tile.x * 0.5 if row % 2 else 0.0
+		var x := -tile.x + offset
+		while x < size_px.x + tile.x:
+			var c := Vector2(x, y)
+			var diamond := PackedVector2Array([c + Vector2(0, -tile.y * 0.5), c + Vector2(tile.x * 0.5, 0),
+				c + Vector2(0, tile.y * 0.5), c + Vector2(-tile.x * 0.5, 0), c + Vector2(0, -tile.y * 0.5)])
+			draw_polyline(diamond, Color(0.55, 0.4, 0.7, alpha), 1.0)
+			x += tile.x
+	for torch: Vector2 in [Vector2(270, 120), Vector2(620, 70), Vector2(20, 290)]:
+		var flicker := 0.8 + 0.2 * sin(_time * 9.0 + torch.x) * sin(_time * 5.3 + torch.y)
+		for r in [42.0, 26.0, 12.0]:
+			draw_circle(torch, r * flicker, Color(1.0, 0.55, 0.2, 0.05 + 0.03 * (42.0 - r) / 15.0))
+		draw_circle(torch, 2.5, Color(1.0, 0.85, 0.5, flicker))
+	for y in range(0, int(size_px.y), 3):
+		draw_line(Vector2(0, y), Vector2(size_px.x, y), Color(0, 0, 0, 0.12), 1.0)
+	var on := fmod(_time, 1.4) < 1.0
+	var badge := Rect2(size_px.x - 84, 12, 72, 16)
+	draw_rect(badge, Color(0.35, 0.02, 0.04, 0.9))
+	draw_rect(badge, Color(1.0, 0.25, 0.25, 0.9), false, 1.0)
+	draw_circle(badge.position + Vector2(10, 8), 3.5, Color(1.0, 0.2, 0.2) if on else Color(0.4, 0.1, 0.1))
+	var font := get_theme_default_font()
+	draw_string(font, badge.position + Vector2(19, 12), "ON AIR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 0.9, 0.9))
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
-
-
-func _spacer(height: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, height)
-	return c

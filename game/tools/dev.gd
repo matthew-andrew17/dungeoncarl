@@ -28,8 +28,8 @@ const SMOKE_SUITES := {
 	"coop": [["--smoke-test", "--seed=11", "--players=2"], 300.0, "\\[smoke\\] result=descended"],
 	"arena": [["--smoke-test", "--seed=42", "--arena"], 300.0, "\\[smoke\\] result=cleared"],
 	# The whole Velocorp mini-season with the boss. Also checks the XP target: the bot ends floor 4
-	# (i.e. reaches floor 5) at level 6-8 (ROADMAP M2).
-	"season": [["--smoke-test", "--seed=5", "--floors=99"], 900.0, "\\[smoke\\] result=victory .*levels=\\d+,\\d+,\\d+,[6-8],\\d+"],
+	# (i.e. reaches floor 5) at level 4-6 (M3 feedback rebalance; was 6-8).
+	"season": [["--smoke-test", "--seed=5", "--floors=99"], 900.0, "\\[smoke\\] result=victory .*levels=\\d+,\\d+,\\d+,[4-6],\\d+"],
 	# Three bots with one class each (skills, mana, items and level-up offers all exercised).
 	"classes": [["--smoke-test", "--seed=21", "--players=3", "--floors=2", "--class=fighter,pyromancer,hunter"], 600.0,
 		"\\[smoke\\] result=descended .*floors=2 .*casts=[1-9]\\d* .*classes=fighter,pyromancer,hunter"],
@@ -111,7 +111,7 @@ func _smoke(names: PackedStringArray) -> bool:
 
 
 func _bench(seasons: int) -> bool:
-	var re := RegEx.create_from_string("\\[bench\\] depth=(\\d+) time=([\\d.]+)s damage_taken=(\\d+) kills=(\\d+) level=(\\d+)")
+	var re := RegEx.create_from_string("\\[bench\\] depth=(\\d+) time=([\\d.]+)s damage_taken=(\\d+) kills=(\\d+) level=(\\d+) potions_used=\\d+ gold_earned=(\\d+)")
 	var totals := {}
 	var wins := 0
 	for i in seasons:
@@ -124,15 +124,16 @@ func _bench(seasons: int) -> bool:
 		wins += 1 if ok else 0
 		for m in re.search_all(check.output):
 			var depth := int(m.get_string(1))
-			var t: Array = totals.get(depth, [0, 0.0, 0.0, 0.0])
-			totals[depth] = [t[0] + 1, t[1] + float(m.get_string(2)), t[2] + float(m.get_string(3)), t[3] + float(m.get_string(5))]
+			var t: Array = totals.get(depth, [0, 0.0, 0.0, 0.0, 0.0])
+			totals[depth] = [t[0] + 1, t[1] + float(m.get_string(2)), t[2] + float(m.get_string(3)), t[3] + float(m.get_string(5)),
+				t[4] + float(m.get_string(6))]
 	print("[bench] %d/%d seasons won" % [wins, seasons])
-	print("[bench] depth | runs | avg time | avg damage taken | avg level at exit")
+	print("[bench] depth | runs | avg time | avg damage taken | avg level at exit | avg gold earned so far")
 	var depths := totals.keys()
 	depths.sort()
 	for depth: int in depths:
 		var t: Array = totals[depth]
-		print("[bench] %5d | %4d | %7.1fs | %16.1f | %5.1f" % [depth, t[0], t[1] / t[0], t[2] / t[0], t[3] / t[0]])
+		print("[bench] %5d | %4d | %7.1fs | %16.1f | %17.1f | %6.0f" % [depth, t[0], t[1] / t[0], t[2] / t[0], t[3] / t[0], t[4] / t[0]])
 	return true
 
 

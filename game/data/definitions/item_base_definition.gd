@@ -13,6 +13,8 @@ extends Resource
 @export var implicits: PackedStringArray = []
 ## Doesn't drop above shallower depths than this.
 @export var min_depth: int = 1
+## False for kit-only bases (class starting weapons nobody should find twice).
+@export var drops: bool = true
 @export var color: Color = Color.WHITE
 
 

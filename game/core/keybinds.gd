@@ -13,7 +13,7 @@ const ACTIONS := [
 	[&"move_left", "Move left", ["key:%d" % KEY_A, "key:%d" % KEY_LEFT]],
 	[&"move_right", "Move right", ["key:%d" % KEY_D, "key:%d" % KEY_RIGHT]],
 	[&"attack", "Basic attack (hold; bows: hold to draw)", ["mouse:%d" % MOUSE_BUTTON_LEFT, "key:%d" % KEY_J]],
-	[&"skill_1", "Skill 1 (aimed skills: hold, release)", ["mouse:%d" % MOUSE_BUTTON_RIGHT, "key:%d" % KEY_Q]],
+	[&"skill_1", "Skill 1 (aimed skills: hold, then release or attack)", ["mouse:%d" % MOUSE_BUTTON_RIGHT, "key:%d" % KEY_Q]],
 	[&"skill_2", "Skill 2", ["key:%d" % KEY_R, ""]],
 	[&"skill_3", "Skill 3", ["key:%d" % KEY_G, ""]],
 	[&"skill_4", "Skill 4", ["key:%d" % KEY_V, ""]],

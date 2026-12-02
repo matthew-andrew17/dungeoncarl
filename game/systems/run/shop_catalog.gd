@@ -1,6 +1,7 @@
 class_name ShopCatalog
 extends RefCounted
-## Green Room shop stock (M2: consumables and services only; items and loot arrive in M3).
+## Green Room shop stock: services and consumables (ITEMS), skill licenses for the generic skills,
+## and a few rolled pieces of gear per floor (roll_stock). Selling pays Item.sell_value in full.
 ## Pure data plus price maths. Names and descriptions are the System AI's (it stocks the shop).
 
 ## max: the most a contestant can hold (0 = no limit / instant service).
@@ -20,6 +21,14 @@ const POTION_HEAL := 0.5
 ## Share of max mana a Mana Potion restores.
 const MANA_POTION_RESTORE := 0.6
 const EXTENSION_SECONDS := 60.0
+## Gear costs this many times what the Concierge pays for it.
+const GEAR_MARKUP := 4.0
+const GEAR_STOCK := 6
+## The first few stock slots are weapons (leaning to the party's families); the rest is anything.
+const GEAR_WEAPONS := 2
+## Skill license price: base + per_depth * (depth - 1).
+const LICENSE_BASE := 45
+const LICENSE_PER_DEPTH := 10
 
 
 static func find(id: String) -> Dictionary:
@@ -31,6 +40,28 @@ static func find(id: String) -> Dictionary:
 
 static func price(item: Dictionary, depth: int, mult: float = 1.0) -> int:
 	return maxi(1, roundi((int(item.base) + int(item.per_depth) * maxi(0, depth - 1)) * mult))
+
+
+static func gear_price(item: Item, mult: float = 1.0) -> int:
+	return maxi(1, roundi(item.sell_value() * GEAR_MARKUP * mult))
+
+
+static func license_price(depth: int, mult: float = 1.0) -> int:
+	return maxi(1, roundi((LICENSE_BASE + LICENSE_PER_DEPTH * maxi(0, depth - 1)) * mult))
+
+
+## The floor's gear: GEAR_STOCK items, every other one Uncommon or better, the first GEAR_WEAPONS
+## of them weapons.
+static func roll_stock(rng: RandomNumberGenerator, depth: int, bases: Array, affixes: Array, families: Array) -> Array[Item]:
+	var weapons := bases.filter(func(b: ItemBaseDefinition) -> bool: return b.slot == &"weapon")
+	var out: Array[Item] = []
+	for i in GEAR_STOCK:
+		var pool := weapons if i < GEAR_WEAPONS else bases
+		var item := LootRoller.roll(rng, depth, pool, affixes, families, 0.0,
+			Item.Rarity.UNCOMMON if i % 2 == 0 else Item.Rarity.COMMON)
+		if item:
+			out.append(item)
+	return out
 
 
 static func validate() -> PackedStringArray:

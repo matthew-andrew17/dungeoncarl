@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"grenade"
 display_name = "Sponsored Grenade"
-description = "Hold to aim (the range grows while held), release to throw. Silent until it isn't. The sponsor asks that you shout their name. Nobody does."
+description = "Hold to aim (the range grows while held), release (or left-click) to throw. Silent until it isn't. The sponsor asks that you shout their name. Nobody does."
 tags = PackedStringArray("thrown", "explosive")
 delivery = &"lob"
 scaling = &"might"

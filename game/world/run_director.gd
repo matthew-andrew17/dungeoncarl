@@ -5,7 +5,7 @@ extends Node
 ## run stats and the per-floor benchmark log, and the end of the run (victory or everyone out of
 ## Sponsor Bailouts). The scene (main.gd) builds the floor; this node only applies rules to it.
 
-const ACHIEVEMENT_XP := 4
+const ACHIEVEMENT_XP := 3
 ## Finding a hidden room is worth a little XP on top of the loot.
 const SECRET_XP := 10
 const RUN_OVER_DELAY := 2.0
@@ -48,6 +48,9 @@ var _floor_kills := 0
 var _last_hit_by := {}
 var _casting_done := false
 var _casting_opened := false
+## This floor's gear stock (rolled on first visit; bought items leave the shelf).
+var _stock: Array[Item] = []
+var _stock_rolled := false
 ## Seconds into a floor before the Casting Call opens (let the floor title land first).
 const CASTING_DELAY := 0.8
 
@@ -250,8 +253,8 @@ func _on_stairs_used(used_depth: int) -> void:
 	var entry := {"depth": used_depth, "time": snappedf(_floor_time, 0.1), "damage_taken": _floor_damage,
 		"kills": _floor_kills, "level": max_level()}
 	run.floor_log.append(entry)
-	print("[bench] depth=%d time=%.1fs damage_taken=%d kills=%d level=%d potions_used=%d" % [used_depth, _floor_time,
-		_floor_damage, _floor_kills, entry.level, int(run.stats.potions_used)])
+	print("[bench] depth=%d time=%.1fs damage_taken=%d kills=%d level=%d potions_used=%d gold_earned=%d" % [used_depth,
+		_floor_time, _floor_damage, _floor_kills, entry.level, int(run.stats.potions_used), int(run.stats.get("gold", 0))])
 	write_players()
 	if run.is_final_floor():
 		end_run(true)
@@ -303,13 +306,80 @@ static func green_spawn_point(p_map: ArenaMap, p_plan: FloorPlan, index: int) ->
 func open_shop(player: PlayerCharacter) -> void:
 	if ended or get_tree().get_first_node_in_group("modal_prompt") != null:
 		return
-	game.add_child(ShopMenu.new().setup(player, buy, price))
+	game.add_child(ShopMenu.new().setup(player, self))
+
+
+## The floor's gear, rolled from the run seed so a reload restocks the same shelf.
+func shop_stock() -> Array[Item]:
+	if not _stock_rolled:
+		_stock_rolled = true
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([run.run_seed if run else 0, plan.depth, "shop"])
+		var families: Array = []
+		for p in PlayerRegistry.get_players():
+			for f in (p as PlayerCharacter).build.class_def().weapon_families:
+				if not families.has(f):
+					families.append(f)
+		_stock = ShopCatalog.roll_stock(rng, plan.depth, GameContent.item_bases().values(),
+			GameContent.affixes().values(), families)
+	return _stock
+
+
+func _price_mult(player: PlayerCharacter) -> float:
+	return org.shop_price_mult * (Attributes.price_multiplier(player.stats) if player else 1.0)
+
+
+func gear_price(item: Item, player: PlayerCharacter = null) -> int:
+	return ShopCatalog.gear_price(item, _price_mult(player))
+
+
+func license_price(player: PlayerCharacter = null) -> int:
+	return ShopCatalog.license_price(plan.depth, _price_mult(player))
+
+
+## Generic skills the contestant could license here (not yet known).
+func licenses_for(player: PlayerCharacter) -> Array[SkillDefinition]:
+	var out: Array[SkillDefinition] = []
+	for id in GameContent.generic_skills():
+		if not player.build.knows(id):
+			out.append(GameContent.skill(id))
+	return out
+
+
+func buy_gear(player: PlayerCharacter, item: Item) -> String:
+	if not shop_stock().has(item):
+		return "Sold out. Someone with more money got there first."
+	var cost := gear_price(item, player)
+	if player.gold < cost:
+		return "Insufficient funds. Have you considered being richer?"
+	var result := player.take_item(item)
+	if result == "full":
+		return "Your bag is full. Sell something first; I'll even pay you. Some."
+	player.gold -= cost
+	_stock.erase(item)
+	run.add_stat("items_bought")
+	return ""
+
+
+func buy_license(player: PlayerCharacter, skill: StringName) -> String:
+	if player.build.knows(skill):
+		return "You already hold that license. I don't do refunds or duplicates."
+	if player.build.free_slot() < 0:
+		return "No free skill slot. Your brain is at capacity, which explains a lot."
+	var cost := license_price(player)
+	if player.gold < cost:
+		return "Insufficient funds. Have you considered being richer?"
+	if not player.build.learn(skill):
+		return "License denied. The paperwork says no."
+	player.gold -= cost
+	player.refresh_build()
+	run.add_stat("items_bought")
+	return ""
 
 
 ## Charisma (and Goblin haggling) shave the price for the buyer.
 func price(item: Dictionary, player: PlayerCharacter = null) -> int:
-	var mult := org.shop_price_mult * (Attributes.price_multiplier(player.stats) if player else 1.0)
-	return ShopCatalog.price(item, plan.depth, mult)
+	return ShopCatalog.price(item, plan.depth, _price_mult(player))
 
 
 ## Returns "" on success, else the reason (in the System AI's voice).

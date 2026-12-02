@@ -7,6 +7,8 @@ const HITSTOP_TIME_SCALE := 0.05
 
 ## Base time scale restored after hit-stop.
 var base_time_scale := 1.0
+## Extra slow motion on top of base_time_scale (level-up picker); 1.0 = off.
+var slow_motion := 1.0
 var reduce_shake := false
 var hitstop_enabled := true
 var _hitstop_until_msec := 0
@@ -19,7 +21,7 @@ func _ready() -> void:
 func hitstop(duration: float) -> void:
 	if duration <= 0.0 or not hitstop_enabled:
 		return
-	Engine.time_scale = base_time_scale * HITSTOP_TIME_SCALE
+	Engine.time_scale = _scale() * HITSTOP_TIME_SCALE
 	_hitstop_until_msec = maxi(_hitstop_until_msec, Time.get_ticks_msec() + int(duration * 1000.0))
 
 
@@ -31,9 +33,20 @@ func shake(strength: float, duration: float = 0.15) -> void:
 	shake_requested.emit(strength, duration)
 
 
+## Slows the game to `factor` (1.0 ends it). Hit-stop stacks on top.
+func set_slow_motion(factor: float) -> void:
+	slow_motion = clampf(factor, 0.01, 1.0)
+	if _hitstop_until_msec == 0:
+		Engine.time_scale = _scale()
+
+
 func reset() -> void:
 	_hitstop_until_msec = 0
-	Engine.time_scale = base_time_scale
+	Engine.time_scale = _scale()
+
+
+func _scale() -> float:
+	return base_time_scale * slow_motion
 
 
 func _process(_delta: float) -> void:

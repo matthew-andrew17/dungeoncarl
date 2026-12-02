@@ -1,0 +1,343 @@
+class_name InventoryPanel
+extends VBoxContainer
+## Equipment and bag for one contestant: the worn slots on the left, the bag as a 4x3 grid on the
+## right, and a detail box below with the selected item's stats, what wearing it would change, and
+## the actions (Wear / Take off / Sell). Used by the pause menu's Inventory page and the Green Room
+## shop's Sell tab. Hover previews an item; click (or keyboard / gamepad focus) selects it;
+## double-click wears or takes off. Rebuilding only redraws this panel, so the page never scrolls.
+
+const SLOT_WIDTH := 150.0
+const CELL := Vector2(62, 30)
+const BAG_COLUMNS := 4
+const DETAIL_HEIGHT := 92.0
+const GOLD := Color(1.0, 0.85, 0.3)
+const DIM := Color(0.55, 0.55, 0.6)
+const GAIN := Color(0.5, 1.0, 0.55)
+const LOSS := Color(1.0, 0.45, 0.4)
+
+## Fired after anything changes (gold, gear); the owner refreshes its own labels.
+signal changed
+## A line for the owner's status bar ("Sold for $12...").
+signal status(text: String)
+
+var player: PlayerCharacter
+## Share of an item's value paid when selling here (the Concierge pays in full; the pause menu's
+## remote buyback takes a cut).
+var sell_rate := 1.0
+var allow_equip := true
+## {"kind": "bag"/"equip", "key": bag index or slot}; empty when nothing is selected.
+var _selected := {}
+var _preview := {}
+var _detail: VBoxContainer
+var _selected_button: Button
+
+
+func setup(p_player: PlayerCharacter, p_sell_rate: float = 1.0, p_allow_equip: bool = true) -> InventoryPanel:
+	player = p_player
+	sell_rate = p_sell_rate
+	allow_equip = p_allow_equip
+	return self
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 4)
+	rebuild()
+
+
+func rebuild() -> void:
+	var owner_now := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var had_focus := owner_now != null and is_ancestor_of(owner_now)
+	_selected_button = null
+	for child in get_children():
+		child.free()
+	if not is_instance_valid(player):
+		return
+	_validate_selection()
+	var b := player.build
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
+
+	var gear := VBoxContainer.new()
+	gear.add_theme_constant_override("separation", 1)
+	gear.custom_minimum_size.x = SLOT_WIDTH
+	row.add_child(gear)
+	gear.add_child(_text("EQUIPPED", 9, GOLD))
+	for slot: StringName in Item.SLOTS:
+		var item := b.equipped(slot)
+		var label := "%s: %s" % [Item.SLOT_LABELS[slot], item.name if item else "-"]
+		var button := _slot_button(label, item.color() if item else DIM, Vector2(SLOT_WIDTH, 13))
+		_wire(button, {"kind": "equip", "key": slot})
+		gear.add_child(button)
+
+	var bag_box := VBoxContainer.new()
+	bag_box.add_theme_constant_override("separation", 1)
+	row.add_child(bag_box)
+	bag_box.add_child(_text("BAG  %d/%d" % [b.bag.size(), CharacterBuild.BAG_SIZE], 9, GOLD))
+	var grid := GridContainer.new()
+	grid.columns = BAG_COLUMNS
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	bag_box.add_child(grid)
+	for i in CharacterBuild.BAG_SIZE:
+		if i >= b.bag.size():
+			var empty := _slot_button("", DIM, CELL)
+			empty.disabled = true
+			empty.focus_mode = Control.FOCUS_NONE
+			grid.add_child(empty)
+			continue
+		var item: Item = b.bag[i]
+		var mark := "+ " if _is_upgrade(item) else ""
+		var cell := _slot_button("%s%s\n%s" % [mark, _short(item.name), Item.SLOT_LABELS[item.slot]], item.color(), CELL)
+		cell.add_theme_font_size_override("font_size", 7)
+		cell.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_wire(cell, {"kind": "bag", "key": i})
+		grid.add_child(cell)
+	bag_box.add_child(_text("+ = better than what you wear (by rarity and depth)", 7, DIM))
+
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.07, 0.11, 0.95)
+	style.border_color = Color(0.3, 0.27, 0.4)
+	style.set_border_width_all(1)
+	style.set_content_margin_all(4)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.custom_minimum_size = Vector2(0, DETAIL_HEIGHT)
+	add_child(panel)
+	_detail = VBoxContainer.new()
+	_detail.add_theme_constant_override("separation", 1)
+	panel.add_child(_detail)
+	_show_detail()
+	if had_focus and _selected_button:
+		_selected_button.grab_focus.call_deferred()
+
+
+## Focus for keyboard / gamepad users arriving at the panel.
+func focus_first() -> void:
+	var target := _selected_button
+	if target == null:
+		for b in find_children("*", "Button", true, false):
+			if (b as Button).focus_mode != Control.FOCUS_NONE:
+				target = b
+				break
+	if target:
+		target.grab_focus()
+
+
+func selected_item() -> Item:
+	return _item_for(_selected)
+
+
+func _item_for(sel: Dictionary) -> Item:
+	if sel.is_empty() or not is_instance_valid(player):
+		return null
+	var b := player.build
+	if sel.kind == "equip":
+		return b.equipped(sel.key)
+	var i := int(sel.key)
+	return b.bag[i] if i >= 0 and i < b.bag.size() else null
+
+
+func _validate_selection() -> void:
+	if _item_for(_selected) == null:
+		_selected = {}
+	if _item_for(_preview) == null:
+		_preview = {}
+
+
+func _wire(button: Button, sel: Dictionary) -> void:
+	if sel == _selected:
+		_selected_button = button
+	button.pressed.connect(func() -> void:
+		_selected = sel
+		_show_detail())
+	button.focus_entered.connect(func() -> void:
+		_selected = sel
+		_show_detail())
+	button.mouse_entered.connect(func() -> void:
+		_preview = sel
+		_show_detail())
+	button.mouse_exited.connect(func() -> void:
+		if _preview == sel:
+			_preview = {}
+			_show_detail())
+	button.gui_input.connect(func(event: InputEvent) -> void:
+		var mouse := event as InputEventMouseButton
+		if mouse and mouse.double_click and mouse.button_index == MOUSE_BUTTON_LEFT:
+			_selected = sel
+			if sel.kind == "bag":
+				_wear()
+			else:
+				_take_off())
+
+
+func _show_detail() -> void:
+	if _detail == null:
+		return
+	for child in _detail.get_children():
+		child.free()
+	var sel := _preview if not _preview.is_empty() else _selected
+	var item := _item_for(sel)
+	if item == null:
+		_detail.add_child(_wrapped("Pick an item to inspect it. Double-click wears or takes off. " +
+			"New finds wear themselves if the slot is empty.", 8, DIM))
+		return
+	var b := player.build
+	_detail.add_child(_text(item.name, 9, item.color()))
+	var worn := b.equipped(item.slot)
+	var header := "%s %s  -  item level %d" % [item.rarity_name(), Item.SLOT_LABELS[item.slot], item.item_level]
+	if sel.kind == "equip":
+		header += "  -  worn"
+	if item.slot == &"weapon" and b.class_def().weapon_families.has(item.family):
+		header += "  -  class weapon (+10% damage)"
+	_detail.add_child(_text(header, 7, Color(0.75, 0.75, 0.85)))
+	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
+	if sel.kind == "bag":
+		_detail.add_child(compare_row(item, worn))
+	_detail.add_child(_actions(sel, item))
+
+
+## "vs Hard Hat: +5 armor -2 Agility", gains green and losses red (also used by the shop).
+static func compare_row(item: Item, worn: Item) -> Control:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_child(_text("vs %s:" % (worn.name if worn else "empty slot"), 7, DIM))
+	var diff := item.compare_to(worn)
+	if diff.is_empty():
+		row.add_child(_text("no change", 7, DIM))
+	for m in diff:
+		row.add_child(_text(ModifierText.describe(m), 7, GAIN if m.value > 0.0 else LOSS))
+	return row
+
+
+func _actions(sel: Dictionary, item: Item) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	if sel.kind == "bag":
+		if allow_equip:
+			var wear := _action_button("Wear")
+			wear.pressed.connect(_wear)
+			row.add_child(wear)
+		var sell := _action_button("Sell $%d" % sale_price(item))
+		sell.pressed.connect(_sell)
+		row.add_child(sell)
+	elif allow_equip:
+		var off := _action_button("Take off")
+		off.pressed.connect(_take_off)
+		row.add_child(off)
+	if sell_rate < 1.0 and sel.kind == "bag":
+		row.add_child(_text("Remote buyback: %d%%. The Concierge pays full price." % roundi(sell_rate * 100.0), 7, DIM))
+	return row
+
+
+func sale_price(item: Item) -> int:
+	return maxi(1, roundi(item.sell_value() * sell_rate))
+
+
+func _wear() -> void:
+	if _selected.get("kind") != "bag" or not allow_equip:
+		return
+	var i := int(_selected.key)
+	var item := _item_for(_selected)
+	if item and player.build.equip_from_bag(i):
+		player.refresh_build()
+		_selected = {"kind": "equip", "key": item.slot}
+		status.emit("Wearing %s." % item.name)
+		_after_change()
+
+
+func _take_off() -> void:
+	if _selected.get("kind") != "equip" or not allow_equip:
+		return
+	var item := _item_for(_selected)
+	if item == null:
+		return
+	if player.build.unequip(_selected.key):
+		player.refresh_build()
+		_selected = {"kind": "bag", "key": player.build.bag.size() - 1}
+		status.emit("Took off %s." % item.name)
+	else:
+		status.emit("Bag full. Sell something; I take a cut.")
+	_after_change()
+
+
+func _sell() -> void:
+	if _selected.get("kind") != "bag":
+		return
+	var item := _item_for(_selected)
+	if item == null:
+		return
+	var price := sale_price(item)
+	player.build.sell_from_bag(int(_selected.key))
+	player.gold += price
+	status.emit("Sold %s for $%d. A steal. For me." % [item.name, price])
+	_after_change()
+
+
+func _after_change() -> void:
+	_preview = {}
+	# Deferred: the pressed button is being freed by the rebuild.
+	rebuild.call_deferred()
+	changed.emit()
+
+
+func _is_upgrade(item: Item) -> bool:
+	var worn := player.build.equipped(item.slot)
+	return worn == null or item.score() > worn.score()
+
+
+func _short(text: String) -> String:
+	return text if text.length() <= 12 else text.substr(0, 11) + "."
+
+
+static func _slot_button(label: String, color: Color, min_size: Vector2) -> Button:
+	var b := Button.new()
+	b.text = label
+	b.clip_text = true
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = min_size
+	b.add_theme_font_size_override("font_size", 8)
+	b.add_theme_color_override("font_color", color)
+	b.add_theme_color_override("font_hover_color", color.lightened(0.3))
+	b.add_theme_color_override("font_focus_color", color.lightened(0.3))
+	b.add_theme_color_override("font_disabled_color", DIM)
+	b.focus_mode = Control.FOCUS_ALL
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.12, 0.1, 0.16, 0.9)
+	normal.border_color = Color(color, 0.45)
+	normal.set_border_width_all(1)
+	normal.set_content_margin_all(2)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.25, 0.2, 0.32, 0.95)
+	var focus := hover.duplicate() as StyleBoxFlat
+	focus.border_color = GOLD
+	var empty := normal.duplicate() as StyleBoxFlat
+	empty.bg_color = Color(0.07, 0.06, 0.09, 0.8)
+	empty.border_color = Color(0.2, 0.2, 0.25)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", focus)
+	b.add_theme_stylebox_override("focus", focus)
+	b.add_theme_stylebox_override("disabled", empty)
+	return b
+
+
+static func _action_button(label: String) -> Button:
+	var b := _slot_button(label, Color.WHITE, Vector2(60, 13))
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return b
+
+
+static func _text(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _wrapped(text: String, font_size: int, color: Color) -> Label:
+	var label := _text(text, font_size, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = SLOT_WIDTH + 8 + CELL.x * BAG_COLUMNS + 9
+	return label

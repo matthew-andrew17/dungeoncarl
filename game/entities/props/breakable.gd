@@ -64,9 +64,8 @@ func _process(delta: float) -> void:
 func _on_broken() -> void:
 	map.set_cell_blocked(cell, false)
 	var rng := Rng.stream(&"loot")
-	var coins := rng.randi_range(14, 22) if kind == CHEST else (rng.randi_range(1, 3) if rng.randf() < 0.5 else 0)
-	for i in LootDropper.scaled_gold(coins):
-		world.add_child.call_deferred(Pickup.new().setup(Pickup.GOLD, 1, global_position, rng))
+	var coins := rng.randi_range(10, 16) if kind == CHEST else (rng.randi_range(1, 3) if rng.randf() < 0.5 else 0)
+	Pickup.spawn_gold(world, LootDropper.scaled_gold(coins), global_position, rng)
 	if kind == CHEST:
 		LootDropper.drop_items(world, global_position, rng, rng.randi_range(1, 2))
 	elif rng.randf() < CRATE_ITEM_CHANCE:

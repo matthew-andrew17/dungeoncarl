@@ -1,32 +1,39 @@
 class_name ShopMenu
 extends CanvasLayer
-## Green Room shop: a modal list of ShopCatalog items for one contestant. Pauses the game (co-op
-## shopping without a pause comes with M7). Keyboard: W/S or arrows to pick, E/Enter/Space to buy,
-## Esc/Tab to leave. Gamepad: D-pad, A buys, B leaves.
+## Green Room shop for one contestant, in three tabs: Services (consumables, services and skill
+## licenses; one click buys), Gear (this floor's rolled stock; pick, compare with what you wear,
+## then Buy) and Sell (the inventory panel; the Concierge pays full value). Pauses the game (co-op
+## shopping without a pause comes with M7). Mouse throughout; keyboard: Q/E tabs, W/S or arrows to
+## pick, Enter / Space to press, Esc / Tab to leave. Gamepad: LB/RB tabs, D-pad, A, B.
 
-const WIDTH := 330.0
+const WIDTH := 440.0
+const BODY_HEIGHT := 196.0
+const GOLD := Color(1.0, 0.85, 0.3)
+const DIM := Color(0.55, 0.55, 0.6)
+const ACCENT := Color(0.5, 1.0, 0.65)
+const TABS := ["services", "gear", "sell"]
+const TAB_LABELS := {"services": "Services", "gear": "Gear", "sell": "Sell"}
 const GREETINGS := [
 	"Welcome to the Green Room. Buy something or leave; loitering is billed by the minute.",
 	"Concierge online. Prices are final. So, statistically, are you.",
 	"Ah, a customer. My condolences on your finances.",
+	"I also buy. At a price I find fair. You will not.",
 ]
 
-## Returns "" on success or the reason a purchase failed (set by the run director).
-var buy: Callable
-## Price for an item at the current depth (set by the run director).
-var price_of: Callable
 var player: PlayerCharacter
-var _index := 0
-var _rows: Array[Label] = []
-var _detail: Label
+var director: RunDirector
+var _tab := "services"
+var _tab_buttons := {}
+var _body: VBoxContainer
+var _detail: VBoxContainer
 var _status: Label
 var _gold: Label
+var _gear_pick: Item
 
 
-func setup(p_player: PlayerCharacter, p_buy: Callable, p_price_of: Callable) -> ShopMenu:
+func setup(p_player: PlayerCharacter, p_director: RunDirector) -> ShopMenu:
 	player = p_player
-	buy = p_buy
-	price_of = p_price_of
+	director = p_director
 	return self
 
 
@@ -34,10 +41,15 @@ func _ready() -> void:
 	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_prompt")
+	add_to_group("fullscreen_menu")
 	get_tree().paused = true
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.0, 0.03, 0.01, 0.8)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.08, 0.05, 0.93)
+	style.bg_color = Color(0.03, 0.08, 0.05, 0.97)
 	style.border_color = Color(0.4, 1.0, 0.6)
 	style.set_border_width_all(1)
 	style.set_content_margin_all(8)
@@ -45,43 +57,152 @@ func _ready() -> void:
 	add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
+	box.custom_minimum_size.x = WIDTH
 	panel.add_child(box)
-	box.add_child(_label("GREEN ROOM CONCIERGE", 14, Color(0.5, 1.0, 0.65), HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(_label("GREEN ROOM CONCIERGE", 14, ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
 	box.add_child(_wrapped(GREETINGS[Rng.stream(&"announcer").randi() % GREETINGS.size()], 8, Color(0.8, 0.9, 0.85)))
-	_gold = _label("", 9, Color("f2c94c"))
+	_gold = _label("", 9, GOLD)
 	box.add_child(_gold)
-	for item in ShopCatalog.ITEMS:
-		var row := _label("", 9, Color.WHITE)
-		box.add_child(row)
-		_rows.append(row)
-	_detail = _wrapped("", 8, Color(0.85, 0.85, 0.9))
-	_detail.custom_minimum_size.y = 24
-	box.add_child(_detail)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 3)
+	box.add_child(tabs)
+	for id: String in TABS:
+		var b := _button(TAB_LABELS[id], Color.WHITE, Vector2(70, 14))
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.pressed.connect(_show_tab.bind(id))
+		tabs.add_child(b)
+		_tab_buttons[id] = b
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override("separation", 2)
+	_body.custom_minimum_size.y = BODY_HEIGHT
+	box.add_child(_body)
 	_status = _wrapped("", 8, Color(1.0, 0.75, 0.4))
 	box.add_child(_status)
-	box.add_child(_label("W/S: pick   E/Enter: buy   Esc: leave   (pad: D-pad, A, B)", 7, Color(0.6, 0.65, 0.6), HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(_label("Click, or Q/E: tabs   W/S: pick   Enter: buy   Esc: leave   (pad: LB/RB, D-pad, A, B)", 7,
+		Color(0.6, 0.65, 0.6), HORIZONTAL_ALIGNMENT_CENTER))
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_refresh()
+	_show_tab("services")
 
 
-func _refresh() -> void:
+func show_tab(id: String) -> void:
+	_show_tab(id)
+
+
+func _show_tab(id: String) -> void:
+	_tab = id
+	for t: String in _tab_buttons:
+		(_tab_buttons[t] as Button).add_theme_color_override("font_color", GOLD if t == id else Color.WHITE)
+	for child in _body.get_children():
+		child.free()
+	_detail = null
+	match id:
+		"services": _build_services()
+		"gear": _build_gear()
+		"sell": _build_sell()
+	_refresh_gold()
+	_focus_first.call_deferred()
+
+
+func _refresh_gold() -> void:
 	if not is_instance_valid(player):
 		return
-	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d" % [player.gold, player.potions,
+	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d   Bag: %d/%d" % [player.gold, player.potions,
 		int(ShopCatalog.find("potion").max), player.mana_potions, int(ShopCatalog.find("mana_potion").max),
-		maxi(0, player.bailouts)]
-	for i in _rows.size():
-		var item: Dictionary = ShopCatalog.ITEMS[i]
-		var price: int = price_of.call(item, player)
-		var selected := i == _index
-		_rows[i].text = "%s %s  -  $%d" % [">" if selected else " ", item.name, price]
-		var affordable := player.gold >= price
-		_rows[i].add_theme_color_override("font_color", (Color(1.0, 0.95, 0.6) if affordable else Color(0.9, 0.5, 0.45)) if selected
-			else (Color.WHITE if affordable else Color(0.55, 0.5, 0.5)))
-	_detail.text = String(ShopCatalog.ITEMS[_index].text)
+		maxi(0, player.bailouts), player.build.bag.size(), CharacterBuild.BAG_SIZE]
 
+
+# --- Services and licenses ---
+
+func _build_services() -> void:
+	for item in ShopCatalog.ITEMS:
+		var price := director.price(item, player)
+		var b := _row("%s" % item.name, price, Color.WHITE)
+		b.pressed.connect(func() -> void:
+			var error := director.buy(player, String(item.id))
+			_status.text = error if error != "" else "Purchased: %s. No refunds." % item.name
+			_rebuild_keep_focus(b))
+		_hover_text(b, String(item.text))
+		_body.add_child(b)
+	var licenses := director.licenses_for(player)
+	if not licenses.is_empty():
+		_body.add_child(_label("SKILL LICENSES  (learn a skill into a free slot)", 8, GOLD))
+	for skill in licenses:
+		var b := _row("License: %s" % skill.display_name, director.license_price(player), skill.color)
+		b.pressed.connect(func() -> void:
+			var error := director.buy_license(player, skill.id)
+			_status.text = error if error != "" else "Licensed: %s. It's in your skill bar. Try not to hurt yourself." % skill.display_name
+			_rebuild_keep_focus(b))
+		_hover_text(b, "%s  %s" % [skill.description, skill.summary(1)])
+		_body.add_child(b)
+	_detail = VBoxContainer.new()
+	_detail.custom_minimum_size.y = 26
+	_body.add_child(_detail)
+	_set_detail_text("Hover or pick something to read the small print. One click buys.")
+
+
+# --- Gear ---
+
+func _build_gear() -> void:
+	var stock := director.shop_stock()
+	if stock.is_empty():
+		_body.add_child(_label("Sold out. You bought the lot. I'm almost impressed.", 8, DIM))
+	if _gear_pick and not stock.has(_gear_pick):
+		_gear_pick = null
+	for item in stock:
+		var b := _row("%s  (%s %s)" % [item.name, item.rarity_name(), Item.SLOT_LABELS[item.slot]],
+			director.gear_price(item, player), item.color())
+		b.pressed.connect(func() -> void:
+			_gear_pick = item
+			_show_gear_detail())
+		b.focus_entered.connect(func() -> void:
+			_gear_pick = item
+			_show_gear_detail())
+		_body.add_child(b)
+	_detail = VBoxContainer.new()
+	_detail.add_theme_constant_override("separation", 1)
+	_body.add_child(_detail)
+	_show_gear_detail()
+
+
+func _show_gear_detail() -> void:
+	if _detail == null:
+		return
+	for child in _detail.get_children():
+		child.free()
+	var item := _gear_pick
+	if item == null:
+		_detail.add_child(_wrapped("Pick an item to compare it with what you wear. Restocked every floor; " +
+			"everything is final sale.", 8, DIM))
+		return
+	_detail.add_child(_label(item.name, 9, item.color()))
+	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
+	_detail.add_child(InventoryPanel.compare_row(item, player.build.equipped(item.slot)))
+	var price := director.gear_price(item, player)
+	var buy := _button("Buy $%d" % price, GOLD if player.gold >= price else Color(0.9, 0.5, 0.45), Vector2(70, 14))
+	buy.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	buy.pressed.connect(func() -> void:
+		var error := director.buy_gear(player, item)
+		_status.text = error if error != "" else "Sold: %s. It's yours now. So is the smell." % item.name
+		if error == "":
+			_gear_pick = null
+			_show_tab.call_deferred("gear")
+		else:
+			_refresh_gold())
+	_detail.add_child(buy)
+
+
+# --- Sell ---
+
+func _build_sell() -> void:
+	var panel := InventoryPanel.new().setup(player, 1.0, true)
+	panel.changed.connect(_refresh_gold)
+	panel.status.connect(func(text: String) -> void: _status.text = text)
+	_body.add_child(panel)
+
+
+# --- Input and widgets ---
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
@@ -89,37 +210,79 @@ func _unhandled_input(event: InputEvent) -> void:
 	var action := ""
 	if key and key.pressed and not key.echo:
 		match key.keycode:
-			KEY_W, KEY_UP: action = "up"
-			KEY_S, KEY_DOWN: action = "down"
-			KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: action = "buy"
+			KEY_Q: action = "prev_tab"
+			KEY_E: action = "next_tab"
+			KEY_W: action = "up"
+			KEY_S: action = "down"
 			KEY_ESCAPE, KEY_TAB: action = "close"
 	elif pad and pad.pressed:
 		match pad.button_index:
-			JOY_BUTTON_DPAD_UP: action = "up"
-			JOY_BUTTON_DPAD_DOWN: action = "down"
-			JOY_BUTTON_A: action = "buy"
+			JOY_BUTTON_LEFT_SHOULDER: action = "prev_tab"
+			JOY_BUTTON_RIGHT_SHOULDER: action = "next_tab"
 			JOY_BUTTON_B, JOY_BUTTON_START: action = "close"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
+	var focus := get_viewport().gui_get_focus_owner()
 	match action:
+		"prev_tab", "next_tab":
+			var i := TABS.find(_tab) + (1 if action == "next_tab" else -1)
+			_show_tab(TABS[wrapi(i, 0, TABS.size())])
 		"up":
-			_index = wrapi(_index - 1, 0, _rows.size())
+			if focus and focus.find_prev_valid_focus():
+				focus.find_prev_valid_focus().grab_focus()
 		"down":
-			_index = wrapi(_index + 1, 0, _rows.size())
-		"buy":
-			var item: Dictionary = ShopCatalog.ITEMS[_index]
-			var error: String = buy.call(player, String(item.id))
-			_status.text = error if error != "" else "Purchased: %s. No refunds." % item.name
+			if focus and focus.find_next_valid_focus():
+				focus.find_next_valid_focus().grab_focus()
 		"close":
 			close()
-			return
-	_refresh()
 
 
 func close() -> void:
+	PlayerInput.block_mouse_until_release()
 	get_tree().paused = false
 	queue_free()
+
+
+func _focus_first() -> void:
+	for b in _body.find_children("*", "Button", true, false):
+		var button := b as Button
+		if button.focus_mode != Control.FOCUS_NONE and not button.disabled:
+			button.grab_focus()
+			return
+
+
+## Rebuilds the tab after a purchase, keeping focus on the same row for keyboard users.
+func _rebuild_keep_focus(pressed: Button) -> void:
+	var index := pressed.get_index()
+	_refresh_gold()
+	(func() -> void:
+		_show_tab(_tab)
+		if index < _body.get_child_count() and _body.get_child(index) is Button:
+			(_body.get_child(index) as Button).grab_focus()).call_deferred()
+
+
+func _row(text: String, price: int, color: Color) -> Button:
+	return _button("%s  -  $%d" % [text, price], color if player.gold >= price else color.darkened(0.45), Vector2(WIDTH, 13))
+
+
+func _hover_text(b: Button, text: String) -> void:
+	b.mouse_entered.connect(_set_detail_text.bind(text))
+	b.focus_entered.connect(_set_detail_text.bind(text))
+
+
+func _set_detail_text(text: String) -> void:
+	if _detail == null:
+		return
+	for child in _detail.get_children():
+		child.free()
+	_detail.add_child(_wrapped(text, 8, Color(0.85, 0.85, 0.9)))
+
+
+func _button(text: String, color: Color, min_size: Vector2) -> Button:
+	var b := InventoryPanel._slot_button(text, color, min_size)
+	b.add_theme_font_size_override("font_size", 9)
+	return b
 
 
 func _label(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:

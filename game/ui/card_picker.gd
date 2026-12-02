@@ -1,13 +1,15 @@
 class_name CardPicker
 extends CanvasLayer
 ## A row of cards to pick one from: level-up offers and the Casting Call's classes. Single player:
-## the game pauses while it's open. Co-op: the game keeps running and only the picking contestant's
-## gameplay buttons are locked (PlayerInput.menu_lock).
+## the game pauses while it's open, or with `slow_time` (level-ups) runs at SLOW_TIME_SCALE so the
+## fight stays visible. Co-op: the game keeps running. The picking contestant's gameplay buttons are
+## always locked (PlayerInput.menu_lock).
 ## Keyboard: 1-4 or A/D/arrows + E/Enter/Space; mouse: click a card; gamepad: D-pad + A.
 ## Esc/B closes when `closable` (level-up picks stay banked).
 
 const CARD_SIZE := Vector2(118, 132)
 const GOLD := Color(1.0, 0.85, 0.3)
+const SLOW_TIME_SCALE := 0.15
 
 var player: PlayerCharacter
 var title: String = ""
@@ -19,8 +21,11 @@ var on_choose: Callable
 ## Called after a successful pick; returns the next cards ([] closes the picker).
 var next_cards: Callable
 var closable: bool = true
+## Single player: slow the game down instead of pausing it.
+var slow_time: bool = false
 var _index := 0
 var _paused_tree := false
+var _slowed := false
 var _row: HBoxContainer
 var _title_label: Label
 var _sub_label: Label
@@ -45,8 +50,12 @@ func _ready() -> void:
 	add_to_group("modal_prompt")
 	add_to_group("card_pickers")
 	if PlayerRegistry.count() <= 1:
-		_paused_tree = true
-		get_tree().paused = true
+		if slow_time:
+			_slowed = true
+			GameFeel.set_slow_motion(SLOW_TIME_SCALE)
+		else:
+			_paused_tree = true
+			get_tree().paused = true
 	if is_instance_valid(player) and player.input:
 		player.input.menu_lock = true
 
@@ -187,10 +196,17 @@ func _choose(index: int) -> void:
 func close() -> void:
 	if _paused_tree:
 		get_tree().paused = false
-	if is_instance_valid(player) and player.input:
-		player.input.menu_lock = false
 	PlayerInput.block_mouse_until_release()
 	queue_free()
+
+
+## Also runs when a floor change or quit frees the picker without close().
+func _exit_tree() -> void:
+	if _slowed:
+		_slowed = false
+		GameFeel.set_slow_motion(1.0)
+	if is_instance_valid(player) and player.input:
+		player.input.menu_lock = false
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:

@@ -17,6 +17,8 @@ const VISION_RADIUS_STEP := 40.0
 const NEAR_VISION_RATIO := 0.35
 const UPDATE_INTERVAL := 0.1
 const FADE_SPEED := 5.0
+## Cell fades step (and re-upload the fog texture) at this rate rather than every frame.
+const FADE_INTERVAL := 1.0 / 30.0
 const ENEMY_FADE_SPEED := 8.0
 const EXPLORED_ALPHA := 0.6
 const UNSEEN_ALPHA := 1.0
@@ -93,6 +95,7 @@ var _image: Image
 var _texture: ImageTexture
 var _timer := 0.0
 var _dirty := true
+var _fade_acc := 0.0
 var _bounds := Rect2()
 var _wall_image: Image
 var _wall_texture: ImageTexture
@@ -274,7 +277,11 @@ func _alpha_snap() -> void:
 func _fade_cells(delta: float) -> void:
 	if not _dirty:
 		return
-	var step := FADE_SPEED * delta
+	_fade_acc += delta
+	if _fade_acc < FADE_INTERVAL:
+		return
+	var step := FADE_SPEED * _fade_acc
+	_fade_acc = 0.0
 	var done: Array[int] = []
 	for i: int in _fading:
 		var goal := _target_alpha(i)

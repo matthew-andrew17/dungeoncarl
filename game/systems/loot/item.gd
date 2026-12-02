@@ -51,6 +51,26 @@ func describe_lines() -> PackedStringArray:
 	return out
 
 
+## What changes if this item replaces `other` (null = an empty slot): one Modifier per stat and kind
+## whose total differs, gains and losses alike, in this item's mod order then the other's.
+func compare_to(other: Item) -> Array[Modifier]:
+	var totals := {}
+	var order: Array[String] = []
+	for pair: Array in [[modifiers(&""), 1.0], [other.modifiers(&"") if other else ([] as Array[Modifier]), -1.0]]:
+		for m: Modifier in pair[0]:
+			var key := "%s|%d" % [m.stat, m.kind]
+			if not totals.has(key):
+				totals[key] = Modifier.new(m.stat, m.kind, 0.0)
+				order.append(key)
+			(totals[key] as Modifier).value += m.value * float(pair[1])
+	var out: Array[Modifier] = []
+	for key in order:
+		var m: Modifier = totals[key]
+		if not is_zero_approx(m.value):
+			out.append(m)
+	return out
+
+
 func to_dict() -> Dictionary:
 	return {"base": String(base), "slot": String(slot), "family": String(family), "rarity": rarity,
 		"name": name, "mods": Array(mods), "level": item_level}

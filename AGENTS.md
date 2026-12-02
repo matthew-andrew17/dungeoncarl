@@ -39,11 +39,11 @@ Playing / screenshots (windowed, not headless):
 ```
 godot --path game                                                   # play (P1 = keyboard+mouse or pad)
 godot --path game -- --bot --seed=42 --screenshot=out.png --screenshot-frames=600
-godot --path game -- --seed=7 --class=fighter --items=12 --open=character --screenshot=out.png --screenshot-frames=120
+godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --screenshot=out.png --screenshot-frames=120
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --race=ID --class=A,B,C --items=N --open=character|level_up`. Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --race=ID --class=A,B,C --items=N --ranks=N --perf=N --title --open=inventory|character|shop|shop_gear|shop_sell|level_up`. Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
@@ -69,8 +69,9 @@ game/
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena)
   ui/         title screen (own scene; species picker), HUD (strike timer, boss bar, level-up picker hook),
-              CardPicker (level-up cards, Casting Call), PauseMenu (sidebar, Character sheet, key rebinding, pages,
-              settings, exit), ShopMenu, RunSummary
+              CardPicker (level-up cards, Casting Call), PauseMenu (sidebar, Inventory, Character sheet, key
+              rebinding, pages, settings, exit), InventoryPanel (equipment + bag + compare; also the shop's Sell tab),
+              ShopMenu (Services / Gear / Sell tabs), RunSummary
               (death/victory), TargetFrame, WorldPrompt (on-top world text), minimap, debug overlay, generation debug tools
   tools/      dev.gd (entry point), checked_run.gd, dump_floor.gd
   tests/      run_tests.gd (runner) + unit/test_*.gd
@@ -120,7 +121,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New item base / affix | `data/items/bases/<id>.tres` (slot, family, implicit mods, min depth) or `data/items/affixes/<id>.tres` (prefix/suffix, slots, tiers of `ModifierText`). The System AI writes the names. Stats must be ones `ModifierText.is_known_stat` knows. |
 | New perk | A row in `Perks.ALL` (System AI text). |
 | New stat | A constant on `StatBlock`, a base in `CharacterDefinition.to_stats`, a label in `ModifierText.LABELS`, and the code that **reads** it (a stat nobody reads does nothing; `gold_find` was silently ignored until M3 shipped). |
-| New shop item | A row in `ShopCatalog.ITEMS` (System AI text) and a `match` branch in `RunDirector.buy`. |
+| New shop item | A row in `ShopCatalog.ITEMS` (System AI text) and a `match` branch in `RunDirector.buy`. Gear stock (`ShopCatalog.roll_stock`, seeded per floor) and skill licenses (generic skills) need no code. |
 | Tuning XP / difficulty | `data/progression/contestant_curve.tres`, the org's ramp fields, enemy `xp_value`. Check with the `season` smoke suite (asserts the level band) and `dev.gd -- bench`. |
 | New run-state field | Add it to `RunState` (`to_dict`/`from_dict`, keep old saves loading or bump `VERSION`) and to `test_run_loop.gd`. |
 | New class_name script | Run `dev.gd -- setup` afterwards or other scripts won't resolve it. |
@@ -148,9 +149,13 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 - **Visual probes:** a windowed `-s` SceneTree script that `change_scene_to_file("res://world/main.tscn")` works for
   screenshots, but must stay **untyped** (no class names that touch autoloads) and load classes at runtime with
   `load()`. Pass `--players=0` so the run counts as automated and never writes the player's save or notes.
-- **Build changes need `refresh_build()`:** after changing a `CharacterBuild` (class, offer, equip, sell), call`n  `PlayerCharacter.refresh_build()`; it re-derives stats (keeping the health/mana ratio) and emits `build_changed`.
-- **Card pickers** (`CardPicker`) pause the tree only with one player; in co-op they lock that player's input
+- **Build changes need `refresh_build()`:** after changing a `CharacterBuild` (class, offer, equip, sell), call
+  `PlayerCharacter.refresh_build()`; it re-derives stats (keeping the health/mana ratio) and emits `build_changed`.
+- **Card pickers** (`CardPicker`) pause the tree only with one player (the level-up picker sets `slow_time` and
+  runs the game at 15% through `GameFeel.set_slow_motion` instead); they always lock that player's input
   (`PlayerInput.menu_lock`). Queue them; the Casting Call opens one player at a time.
+- **Time scale goes through `GameFeel`:** `base_time_scale` × `slow_motion`, with hit-stop on top. Don't set
+  `Engine.time_scale` directly or hit-stop will undo it.
 - The `season` smoke suite is the slowest (~3 min) and depends on bot skill; if a balance change breaks it,
   check `dev.gd -- bench` before loosening the assertion.
 

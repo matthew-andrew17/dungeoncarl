@@ -7,6 +7,7 @@ extends Node2D
 
 ## Above the Y-sorted world (z 0) and below the fog overlay (z 5).
 const Z := 4
+const RECHECK_FRAMES := 3
 
 var actor: Actor
 var color: Color = Color.WHITE
@@ -14,6 +15,8 @@ var height: float = 16.0
 var half_width: float = 6.0
 var occluded := false
 var _map: ArenaMap
+var _checked_at := Vector2.INF
+var _stagger := 0
 
 
 func setup(p_actor: Actor, p_color: Color, p_height: float, p_half_width: float) -> OcclusionSilhouette:
@@ -29,11 +32,20 @@ func _ready() -> void:
 	z_as_relative = false
 	z_index = Z
 	_map = get_tree().get_first_node_in_group("arena_map") as ArenaMap
+	_stagger = get_instance_id() % RECHECK_FRAMES
 
 
 func _physics_process(_delta: float) -> void:
 	var was := occluded
-	occluded = _compute_occluded()
+	# The wall test samples many cells, so it only reruns when the actor moved, staggered across
+	# frames; an actor hidden by fog (modulate.a 0) has no outline to show.
+	if actor == null or actor.modulate.a <= 0.01:
+		occluded = false
+		_checked_at = Vector2.INF
+	elif (Engine.get_physics_frames() + _stagger) % RECHECK_FRAMES == 0 \
+			and actor.global_position.distance_squared_to(_checked_at) > 0.25:
+		_checked_at = actor.global_position
+		occluded = _compute_occluded()
 	if occluded or was:
 		queue_redraw()
 

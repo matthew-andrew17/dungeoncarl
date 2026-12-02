@@ -14,6 +14,7 @@ extends Node2D
 ##   --race=ID         species for new contestants (human, hill_dwarf, goblin; default: the title-screen pick)
 ##   --class=A,B,..    give contestant i class i (cycling) from the start instead of at the Casting Call
 ##   --items=N         each new contestant starts with N random items (inventory testing)
+##   --ranks=N         each new contestant learns its class's whole skill pool, every skill at rank N
 ##   --debug           start with the F3 debug overlay and hitboxes on
 ##   --genview         start with the F6 generation visualizer on
 ##   --fog=MODE        fog of war: hybrid (default on floors: line of sight + a short see-around-corners
@@ -23,8 +24,10 @@ extends Node2D
 ##                     or on winning the season; exit 1 if the run is lost. Arena: exit 0 when every
 ##                     wave is cleared. Exit 1 on timeout.
 ##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit (works while paused)
-##   --open=WHAT       with --screenshot: 30 frames before the shot open "character" (pause menu page)
-##                     or "level_up" (grants XP, opens the picker)
+##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
+##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory" or "character"
+##                     (pause menu pages), "shop" / "shop_gear" / "shop_sell" (the Concierge, +$400) or "level_up" (grants XP, opens the picker)
+##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
 const SMOKE_TIMEOUT := 1800.0
@@ -56,12 +59,16 @@ var _shot_frames := 0
 ## Skill casts this scene (smoke-test output).
 var _casts := 0
 var _leaving := false
+var _perf := {"t": 0.0, "frames": 0, "worst": 0.0, "total": 0.0}
 
 
 func _ready() -> void:
 	_parse_args()
 	GameFeel.reset()
 	EventBus.skill_cast.connect(func(_p: Node, _id: StringName) -> void: _casts += 1)
+	if _options.has("title"):
+		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
+		return
 	if _options.has("screenshot"):
 		get_tree().process_frame.connect(_on_frame)
 	if not _is_arena() and RunState.current == null and not _is_automated() \
@@ -228,6 +235,13 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 			input.bot.preferred_class = want
 		if not player.build.has_class() and player.build.set_class(want):
 			player.refresh_build()
+	if _options.has("ranks"):
+		var b := player.build
+		for s in b.class_def().skill_pool:
+			b.learn(s)
+		for s: StringName in b.skills.keys():
+			b.skills[s] = clampi(int(_options.ranks), 1, GameContent.skill(s).max_rank)
+		player.refresh_build()
 	if _options.has("items"):
 		var rng := Rng.stream(&"debug_items")
 		for _i in int(_options["items"]):
@@ -299,6 +313,31 @@ func quit_to_title() -> void:
 	get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
 
 
+func _process(delta: float) -> void:
+	if _options.has("perf"):
+		_tick_perf(delta)
+
+
+## --perf=N: every second, log FPS, frame time and node counts; quit after N seconds.
+func _tick_perf(delta: float) -> void:
+	_perf.t += delta
+	_perf.frames += 1
+	_perf.worst = maxf(_perf.worst, delta)
+	if _perf.t < 1.0:
+		return
+	_perf.total += _perf.t
+	print("[perf] t=%.0f fps=%.0f worst_ms=%.1f process_ms=%.1f physics_ms=%.1f nodes=%d enemies=%d effects=%d world=%d draw_calls=%d" % [_perf.total,
+		_perf.frames / _perf.t, _perf.worst * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		get_tree().get_nodes_in_group("enemies").size(), effects_root.get_child_count() if effects_root else 0,
+		world.get_child_count() if world else 0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	_perf.t = 0.0
+	_perf.frames = 0
+	_perf.worst = 0.0
+	if _perf.total >= float(_options.perf):
+		get_tree().quit(0)
+
+
 func _physics_process(delta: float) -> void:
 	_stats.elapsed += delta
 	var total: float = run.elapsed if run else _stats.elapsed
@@ -313,11 +352,17 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"character":
-				var key := InputEventKey.new()
-				key.keycode = KEY_I
-				key.pressed = true
-				Input.parse_input_event(key)
+			"inventory", "character":
+				var hud := get_tree().get_first_node_in_group("hud") as Hud
+				if hud:
+					hud.open_pause_page(str(_options.open))
+			"shop", "shop_gear", "shop_sell":
+				if pc and director:
+					pc.gold += 400
+					director.open_shop(pc)
+					var shop := get_tree().get_first_node_in_group("fullscreen_menu") as ShopMenu
+					if shop and str(_options.open) != "shop":
+						shop.show_tab.call_deferred(str(_options.open).trim_prefix("shop_"))
 			"level_up":
 				if pc:
 					while pc.build.picks == 0:

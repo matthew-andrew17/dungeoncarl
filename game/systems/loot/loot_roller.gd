@@ -31,7 +31,7 @@ static func roll_rarity(rng: RandomNumberGenerator, depth: int, bonus: float = 0
 
 
 static func pick_base(rng: RandomNumberGenerator, depth: int, bases: Array, families: Array) -> ItemBaseDefinition:
-	var open: Array = bases.filter(func(b: ItemBaseDefinition) -> bool: return b.min_depth <= depth)
+	var open: Array = bases.filter(func(b: ItemBaseDefinition) -> bool: return b.drops and b.min_depth <= depth)
 	if open.is_empty():
 		return null
 	if not families.is_empty() and rng.randf() < SMART_LOOT:
@@ -39,6 +39,19 @@ static func pick_base(rng: RandomNumberGenerator, depth: int, bases: Array, fami
 		if not favoured.is_empty():
 			return favoured[rng.randi_range(0, favoured.size() - 1)]
 	return open[rng.randi_range(0, open.size() - 1)]
+
+
+## A plain Common copy of a base (no affixes): class starting weapons and shop basics.
+static func make_basic(base: ItemBaseDefinition, depth: int = 1) -> Item:
+	var item := Item.new()
+	item.base = base.id
+	item.slot = base.slot
+	item.family = base.family
+	item.item_level = maxi(1, depth)
+	item.rarity = Item.Rarity.COMMON
+	item.mods = base.implicits.duplicate()
+	item.name = base.display_name
+	return item
 
 
 static func roll(rng: RandomNumberGenerator, depth: int, bases: Array, affixes: Array, families: Array = [],

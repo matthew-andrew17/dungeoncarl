@@ -15,7 +15,10 @@ extends Resource
 
 @export_group("Kit")
 @export var basic_attack: StringName = &""
+## Slotted on taking the class; may be empty (the unclassed contestant starts with just a chair).
 @export var starting_skill: StringName = &""
+## Item base worn on taking the class (a plain Common copy), so every class looks and hits different.
+@export var starting_weapon: StringName = &""
 ## Class skills the level-up offers can teach (generic skills are open to everyone).
 @export var skill_pool: Array[StringName] = []
 ## Item families this class prefers: smart loot leans toward them and weapons of these families
@@ -63,7 +66,8 @@ func main_attribute() -> StringName:
 	return best
 
 
-func validate(skills: Dictionary) -> PackedStringArray:
+## item_bases (id -> ItemBaseDefinition) also checks starting_weapon when given.
+func validate(skills: Dictionary, item_bases: Dictionary = {}) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var who := String(id) if id != &"" else resource_path
 	if id == &"" or display_name.strip_edges() == "" or description.strip_edges() == "" or role_text.strip_edges() == "":
@@ -74,9 +78,9 @@ func validate(skills: Dictionary) -> PackedStringArray:
 	elif not basic.basic:
 		errors.append("%s: basic_attack '%s' is not marked basic" % [who, basic_attack])
 	var start := skills.get(starting_skill) as SkillDefinition
-	if start == null:
+	if starting_skill != &"" and start == null:
 		errors.append("%s: starting_skill '%s' is not a known skill" % [who, starting_skill])
-	elif start.basic:
+	elif start and start.basic:
 		errors.append("%s: starting_skill '%s' can't be a basic attack" % [who, starting_skill])
 	for s in skill_pool:
 		var def := skills.get(s) as SkillDefinition
@@ -95,4 +99,10 @@ func validate(skills: Dictionary) -> PackedStringArray:
 		errors.append("%s: bad modifier '%s'" % [who, bad])
 	if selectable and weapon_families.is_empty():
 		errors.append("%s: selectable classes need weapon_families (smart loot)" % who)
+	if not item_bases.is_empty():
+		var weapon := item_bases.get(starting_weapon) as ItemBaseDefinition
+		if weapon == null or weapon.slot != &"weapon":
+			errors.append("%s: starting_weapon '%s' is not a weapon item base" % [who, starting_weapon])
+		elif not weapon_families.has(weapon.family):
+			errors.append("%s: starting_weapon '%s' isn't one of the class's weapon_families" % [who, starting_weapon])
 	return errors

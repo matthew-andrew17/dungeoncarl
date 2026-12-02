@@ -33,8 +33,7 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 	var rng := Rng.stream(&"loot")
 	var def := enemy.definition
 	var pos := enemy.global_position
-	for i in scaled_gold(rng.randi_range(def.gold_min, def.gold_max)):
-		world.add_child.call_deferred(Pickup.new().setup(Pickup.GOLD, 1, pos, rng))
+	Pickup.spawn_gold(world, scaled_gold(rng.randi_range(def.gold_min, def.gold_max)), pos, rng)
 	if rng.randf() < def.health_orb_chance:
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.HEALTH, HEALTH_ORB_AMOUNT, pos, rng))
 	var xp := roundi(def.xp_value * xp_mult)
