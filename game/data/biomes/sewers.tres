@@ -1,0 +1,155 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/biome_definition.gd" id="1_biome"]
+[ext_resource type="Script" path="res://data/definitions/room_prefab.gd" id="2_room"]
+[ext_resource type="Resource" path="res://data/enemies/unpaid_intern.tres" id="3_grunt"]
+[ext_resource type="Resource" path="res://data/enemies/sewer_spitter.tres" id="4_spitter"]
+
+[sub_resource type="Resource" id="start_drop_zone"]
+script = ExtResource("2_room")
+id = &"drop_zone"
+display_name = "Contestant Drop Zone"
+tags = PackedStringArray("start")
+rows = PackedStringArray(".........", ".........", "..O...O..", ".........", "....P....", ".........", "..O...O..", ".........", ".........")
+
+[sub_resource type="Resource" id="start_orientation"]
+script = ExtResource("2_room")
+id = &"orientation_booth"
+display_name = "Mandatory Orientation Booth"
+tags = PackedStringArray("start")
+rows = PackedStringArray("........", ".b....b.", "........", "...P....", "........", "........", ".b....b.", "........")
+
+[sub_resource type="Resource" id="stairs_next_episode"]
+script = ExtResource("2_room")
+id = &"next_episode"
+display_name = "Stairwell Hatch (Down)"
+tags = PackedStringArray("stairs")
+rows = PackedStringArray("...........", ".e.......e.", "...~...~...", "...~...~...", ".....S.....", "...~...~...", "...~...~...", "...........", "...........")
+
+[sub_resource type="Resource" id="stairs_service_elevator"]
+script = ExtResource("2_room")
+id = &"service_elevator"
+display_name = "Service Elevator (Staff Only)"
+tags = PackedStringArray("stairs")
+rows = PackedStringArray(".........", ".#######.", ".#.....#.", ".#..S..#.", ".#.....#.", ".##...##.", ".........", "..e...e..", ".........")
+
+[sub_resource type="Resource" id="vault_lockbox"]
+script = ExtResource("2_room")
+id = &"sponsor_lockbox"
+display_name = "Unattended Lockbox"
+tags = PackedStringArray("vault")
+rows = PackedStringArray(".........", ".~~~~~~~.", ".~.....~.", ".~.b.b.~.", ".~..c..~.", ".~.....~.", ".~~~t~~~.", "....e....", ".........")
+
+[sub_resource type="Resource" id="vault_plunger"]
+script = ExtResource("2_room")
+id = &"golden_plunger_shrine"
+display_name = "Shrine of the Golden Plunger"
+tags = PackedStringArray("vault")
+rows = PackedStringArray("........", ".O....O.", "...c....", "..t..t..", "....e...", ".O....O.", "........")
+
+[sub_resource type="Resource" id="combat_pipe_junction"]
+script = ExtResource("2_room")
+id = &"pipe_junction"
+display_name = "Pipe Junction"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("............", ".e..........", "...##..##...", "...#....#...", "............", "............", "...#....#...", "...##..##.e.", "............", "............")
+
+[sub_resource type="Resource" id="combat_sludge_channel"]
+script = ExtResource("2_room")
+id = &"sludge_channel"
+display_name = "Sludge Channel"
+tags = PackedStringArray("combat")
+rows = PackedStringArray(".............", "..e.......b..", ".............", ".~~~.~~~~~.~.", ".~~~.~~~~~.~.", ".............", "..b......e...", ".............", ".............")
+
+[sub_resource type="Resource" id="combat_grotto"]
+script = ExtResource("2_room")
+id = &"mushroom_grotto"
+display_name = "Suspicious Mushroom Grotto"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("...........", ".O...O...O.", "...........", "...O...O...", ".e.........", ".O...O...O.", ".........e.", "...O...O...", "...........", ".O...O...O.", "...........")
+
+[sub_resource type="Resource" id="combat_rat_office"]
+script = ExtResource("2_room")
+id = &"rat_king_office"
+display_name = "Middle Management (Rat King's Office)"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("..........", ".bb....bb.", "..........", "...#..#...", ".e.#..#...", "...#..#.e.", ".b......b.", "..........")
+
+[sub_resource type="Resource" id="combat_liability"]
+script = ExtResource("2_room")
+id = &"liability_hallway"
+display_name = "Liability Waiver Hallway"
+tags = PackedStringArray("combat")
+rows = PackedStringArray(".............", ".e...t...t...", ".............", "..t...t...t..", ".............", "...t...t...e.", ".............")
+min_depth = 2
+
+[sub_resource type="Resource" id="combat_cistern"]
+script = ExtResource("2_room")
+id = &"grand_cistern"
+display_name = "The Grand Cistern"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("................", ".e............e.", "..O..........O..", "................", ".....~~~~~~.....", "....~~~~~~~~....", "....~~~~~~~~....", ".....~~~~~~.....", "................", "..O..........O..", ".b............b.", "................")
+
+[sub_resource type="Resource" id="combat_breakroom"]
+script = ExtResource("2_room")
+id = &"breakroom"
+display_name = "Unpaid Intern Breakroom"
+tags = PackedStringArray("combat")
+rows = PackedStringArray(".........", ".b.b.b...", ".........", "....e....", ".........", "..O...O..", ".........", ".t.....b.", ".........")
+
+[sub_resource type="Resource" id="combat_overflow"]
+script = ExtResource("2_room")
+id = &"overflow_basin"
+display_name = "Overflow Basin"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("..........", ".~~....~~.", ".~~.e..~~.", "..........", "....O.....", "..........", ".~~..e.~~.", ".~~....~~.", "..........")
+
+[resource]
+script = ExtResource("1_biome")
+id = &"sewers"
+display_name = "The Sewers"
+prefabs = Array[ExtResource("2_room")]([SubResource("start_drop_zone"), SubResource("start_orientation"), SubResource("stairs_next_episode"), SubResource("stairs_service_elevator"), SubResource("vault_lockbox"), SubResource("vault_plunger"), SubResource("combat_pipe_junction"), SubResource("combat_sludge_channel"), SubResource("combat_grotto"), SubResource("combat_rat_office"), SubResource("combat_liability"), SubResource("combat_cistern"), SubResource("combat_breakroom"), SubResource("combat_overflow")])
+enemies = {
+&"grunt": ExtResource("3_grunt"),
+&"spitter": ExtResource("4_spitter")
+}
+packs = Array[Dictionary]([{
+"enemies": {
+&"grunt": 3
+},
+"min_depth": 1,
+"weight": 3.0
+}, {
+"enemies": {
+&"grunt": 2,
+&"spitter": 1
+},
+"min_depth": 1,
+"weight": 3.0
+}, {
+"enemies": {
+&"grunt": 4
+},
+"min_depth": 1,
+"weight": 2.0
+}, {
+"enemies": {
+&"spitter": 2
+},
+"min_depth": 2,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 3,
+&"spitter": 2
+},
+"min_depth": 2,
+"weight": 1.5
+}, {
+"enemies": {
+&"grunt": 5,
+&"spitter": 1
+},
+"min_depth": 3,
+"weight": 1.0
+}])

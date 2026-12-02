@@ -6,8 +6,8 @@
 
 An isometric pixel-art **action roguelike RPG**, played as a contestant on an interstellar
 reality game show that takes place in a dungeon. Real-time hack-and-slash combat (like *Heroes of
-Hammerwatch*), short and readable floors, piles of loot, and a satirical announcer
-mocking your every move. Each run is one **season** of the show, and the **production company**
+Hammerwatch*), short and readable floors, piles of loot, and a sarcastic **System AI** that runs
+the dungeon and insults you for every move. Each run is one **season** of the show, and the **production company**
 running that season changes how the run plays.
 
 The goal is fun and build expression, not punishing difficulty. Every run should feel like
@@ -16,7 +16,7 @@ progress.
 ### Pillars
 1. **Juicy action combat**: responsive 8-direction movement, dodge, a few active skills, big hits.
 2. **Builds and loot**: race × class × loot affixes × patron let you make strange, powerful combos.
-3. **Satire everywhere**: snarky achievements, sponsor messages, joke items with real effects.
+3. **Satire everywhere**: a snarky System AI writing achievements and joke items with real effects, and show-runners chasing ratings and sponsors.
 4. **Gentle curve with a long tail**: easy to start, steady power growth, optional hard content.
 5. **Retire into the world**: strong characters become NPCs who permanently expand the hub.
 
@@ -192,9 +192,31 @@ powers as your **favor** grows. Patrons are the main mid-run build-defining choi
   but never drops below it, so careful or casual play is not punished, just less rewarded.
 - **Achievements:** a big data-driven list of snarky achievements, triggered by gameplay events
   ("Achievement: Floor Is Lava, Actually — you died to the clearly marked lava"). Each grants a loot box tier.
-- **Announcer:** an event-driven commentary system (bark lines keyed on events + cooldowns) delivers
-  most of the humor.
+- **System AI barks:** an event-driven commentary system (bark lines keyed on events + cooldowns) delivers
+  most of the humor. See **Voices** below for who says what.
 - **Ad breaks / sponsor messages:** occasional short in-world "commercials" between floors, skippable.
+  These belong to the show-runners, not the System AI.
+
+### Voices
+Two distinct authors produce the game's text. Every line, name and description belongs to exactly one of them.
+
+| | **The System AI** | **The show-runners** (the season's org) |
+|---|---|---|
+| Who | The dungeon's administrator. It builds and populates the world and enforces the rules. | The production company making the TV show out of it. |
+| Cares about | Running the game: rules, floors, loot, compliance, paperwork | The show *as a show*: hype, ratings, sponsors, drama, the edit |
+| Writes | Item names and descriptions, achievements, room/floor/monster names, signage, tutorials, rule announcements, death and respawn notices, most barks | Ad breaks, sponsor messages, production notes and network mandates, hype and ratings call-outs, the "CANCELLED" stamp on the death screen, finale hype |
+| Tone | Sarcastic, insulting, bureaucratic, petty. It is constant across orgs, and it is the main comedic voice. | Varies by org (Sparkle Network is saccharine-cruel; Apex Syndicate is openly bloodthirsty). Tuned by spice level. |
+| On the show | Can *refer* to viewers or ratings to make a point ("I'm told the viewers loved that"), but is indifferent to them | Obsessed with them |
+
+Rules of thumb:
+- If it exists in the world (an item, a room, a trap, a sign, an achievement), the System AI wrote it.
+- If it's about how the show is going, the show-runners said it.
+- Show-runner components arrive with the show systems (M4 onwards: hype meter, sponsors, ad breaks, org
+  mandates). Until then all in-game text is the System AI's.
+- Bark lines become data tagged with `speaker` (`system`, `showrunner:<org>`, later `patron:<id>`).
+  Spice levels apply per speaker, so orgs retune their own voice without touching the System AI's.
+- The two can play off each other. A show-runner demands drama; the System AI files the request under
+  "noted" and ignores it.
 
 ### Tone
 **No holds barred.** The satire targets reality TV, late-stage capitalism, corporate sponsorship,
@@ -203,8 +225,8 @@ influencer culture, bureaucracy, and the player. Dark humor, gore gags, and crud
 
 - **"Broadcast Standards" setting:** an in-world content filter that bleeps profanity and pixelates
   gore with a smug network logo. It's a joke and an accessibility option at the same time.
-- Announcer lines are data, tagged with a spice level, so tone can be tuned per org (Sparkle Network
-  is saccharine-cruel; Apex Syndicate is openly bloodthirsty).
+- Bark lines are data, tagged with speaker and spice level. Show-runner lines are tuned per org; the System
+  AI's voice stays the same in every season (see Voices).
 
 ---
 
@@ -234,6 +256,8 @@ Handcrafted or heavily scripted **special floors** that can show up at fixed poi
 6. **Decorate:** autotiling, props, lighting.
 7. **Validate:** reachability check; regenerate with a new sub-seed if it fails.
 
+**As built in M1:** BSP partition, then a room graph (minimum spanning tree plus loop edges). Start and stairs sit at the two ends of the graph's longest path, and a dead end becomes the vault. Rooms are handcrafted ASCII prefabs (`data/biomes/*.tres`, randomly rotated and mirrored) or procedural rectangles. They are joined by 2-wide corridors that only carve void; prefab outer rings are always floor, so every corridor connects. Encounters are budget-driven pack templates. Validation treats crates as walls. 1,000 seeds pass on the first attempt. See ROADMAP M1.
+
 ### Vision, cover & stealth
 **Cover (in from M0):**
 - Walls and pillars block projectiles, blasts, and melee for everyone. Players and enemies can both hide behind them.
@@ -247,18 +271,20 @@ Handcrafted or heavily scripted **special floors** that can show up at fixed poi
 
 **Fog of war (in from M0):**
 - A per-cell vision grid with explored memory, shared by all players. Unseen areas are black, explored areas are dimmed, and enemies outside current vision are hidden.
-- Default mode is a **vision radius** with no strict line of sight. The radius must always exceed the longest enemy attack reach, so nothing hits you from the dark.
-- A **line-of-sight mode** already exists behind a flag (F4 / `--fog=los`). We'll decide whether to adopt it once procgen rooms exist (M1).
+- **Line of sight within a vision radius is the default on generated floors** (decided in M1; shadowcasting keeps it cheap). Rooms reveal as you enter them, and you can't see enemies that can't see you. A **radius-only mode** (no walls) remains as an admin option (F4 / `--fog=radius`) and is the arena default. The radius must always exceed the longest enemy attack reach, so nothing hits you from the dark.
+- A minimap built from the same grid shows explored cells, visible enemies, and the stairs once seen.
 - The vision radius (default 280 px) is an admin/tuning setting, not a player option yet. Orgs or biomes may change it later (e.g. Gravemark darkness).
 - **Occlusion silhouettes:** an actor hidden behind a tall wall block is drawn as an outline above the wall, and a hidden enemy telegraph shows its danger zone. Nobody can vanish behind scenery.
+
+**Enemy perception v1 (in from M1):** idle packs notice a player only within their aggro radius *and* with line of sight. Noise events (chair swings, grenades, smashed props) wake packs that can see the noise, or that are very close to it. A pack wakes together, and a "!" shows when it does. This is the seed of the stealth system below.
 
 **Stealth (later):** builds on the same `VisionGrid` primitive, used for *enemy* perception.
 - **Perception:** each enemy has sight range, a vision cone, and line of sight through opaque cells. The current radius aggro is replaced by a per-enemy Perception component.
 - **Awareness:** each enemy moves through Unaware → Suspicious → Alerted → Hunting, with a visible indicator ("?" / "!"). It decays when the player breaks line of sight.
-- **Noise:** actions emit noise events with a radius on the EventBus: attacks, explosions, sprinting, smashing loot boxes, the announcer shouting your name.
+- **Noise:** actions emit noise events with a radius on the EventBus: attacks, explosions, sprinting, smashing loot boxes, the System AI helpfully announcing your location.
 - **Light:** each tile has a light level (torches, darkness biomes, Gravemark's darkness rule). It scales how far enemies can see you and how far you can see.
 - **Payoffs:** a Stealth stat, sneak/rogue classes, ambush and backstab bonuses against Unaware enemies, and pack splitting.
-- **Satire:** the audience hates stealth. Hype drains while you sneak unless a sponsor pays for "tactical content". Bureau of Spectacle runs fine you for "dead air". A backstab finisher earns a huge hype spike ("UNSEEN! UNSPONSORED! UNSTOPPABLE!").
+- **Satire:** the audience hates stealth. Hype drains while you sneak unless a sponsor pays for "tactical content". Bureau of Spectacle runs fine you for "dead air". A backstab finisher earns a huge hype spike ("UNSEEN! UNSPONSORED! UNSTOPPABLE!"), shouted by the show-runners; the System AI just logs it as "efficient".
 - **Co-op:** each player is a separate noise and visibility source, and enemies track awareness per player.
 
 ---
@@ -405,6 +431,8 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-01 | Engine pinned to Godot 4.7.2 (GL Compatibility renderer); repo stays GPL-3.0, so DCSS lore/data can be adapted with credit |
 | 2026-12-01 | M0 playtest: core loop approved. Art is placeholder until M6 as planned. Walls/pillars are cover for projectiles, blasts, and melee (both sides). Fog of war uses a vision radius with explored memory; line of sight is kept as an option for stealth later |
 | 2026-12-01 | XP/levels pulled forward: XP v0 (orbs, curve, stat growth, XP bar) lands in M2 so the floor-to-floor difficulty curve can be tuned early; level-up offers (banked picks) follow in M3 |
+| 2026-12-01 | M1: line-of-sight fog is the default on generated floors (radius stays an admin option); room prefabs are ASCII data in biome `.tres` files rather than scenes; the stairs need a deliberate Interact press |
+| 2026-12-01 | Two voices: the System AI (sarcastic administrator of the game) writes all world text, item descriptions, achievements and most barks; the show-runners (per org) only speak about the show itself, via show-system components from M4 |
 ### Still open
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.
 - Exact tile/sprite resolution. Proposed: 32×16 iso tiles, ~32 px tall characters, 640×360 base resolution.

@@ -1,0 +1,131 @@
+class_name FloorPlan
+extends RefCounted
+## Output of the FloorGenerator: pure data, no scene access. The scene builder turns it into nodes.
+
+var biome_id: StringName
+var depth: int = 1
+var floor_seed: int = 0
+## Generation attempts used (1 = first try passed validation).
+var attempts: int = 1
+var width: int = 0
+var height: int = 0
+## ArenaLayout rows (terrain plus a single 'P' at the start cell).
+var rows: PackedStringArray = []
+## [{rect: Rect2i, role: String, prefab: StringName, center: Vector2i}]
+var rooms: Array[Dictionary] = []
+## Room index pairs (x = a, y = b) joined by a corridor.
+var edges: Array[Vector2i] = []
+## Room indices from start to stairs through the room graph.
+var critical_path: PackedInt32Array = []
+var start_cell: Vector2i
+var stairs_cell: Vector2i
+## [{id: int, room: int, anchor: Vector2i, enemies: [{kind: StringName, cell: Vector2i}]}]
+var packs: Array[Dictionary] = []
+## [{kind: StringName, cell: Vector2i}] with kind in crate / chest / trap.
+var props: Array[Dictionary] = []
+var budget: int = 0
+var budget_spent: int = 0
+
+
+func layout() -> ArenaLayout:
+	return ArenaLayout.new(rows)
+
+
+func enemy_count() -> int:
+	var n := 0
+	for pack in packs:
+		n += (pack.enemies as Array).size()
+	return n
+
+
+func props_of(kind: StringName) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for p in props:
+		if p.kind == kind:
+			out.append(p.cell)
+	return out
+
+
+func room_at(cell: Vector2i) -> int:
+	for i in rooms.size():
+		if (rooms[i].rect as Rect2i).has_point(cell):
+			return i
+	return -1
+
+
+## Stable text form used by determinism tests and the dump tool.
+func fingerprint() -> String:
+	var parts := PackedStringArray()
+	parts.append("\n".join(rows))
+	parts.append(str(start_cell) + str(stairs_cell))
+	for pack in packs:
+		parts.append(str(pack.anchor) + str(pack.enemies))
+	for p in props:
+		parts.append("%s%s" % [p.kind, p.cell])
+	return "|".join(parts)
+
+
+## ASCII picture of the plan with markers overlaid (debug dumps).
+func to_ascii() -> String:
+	var grid: Array[String] = []
+	for row in rows:
+		grid.append(row)
+	var put := func(cell: Vector2i, ch: String) -> void:
+		var line := grid[cell.y]
+		grid[cell.y] = line.substr(0, cell.x) + ch + line.substr(cell.x + 1)
+	for p in props:
+		put.call(p.cell, {&"crate": "b", &"chest": "c", &"trap": "t"}.get(p.kind, "?"))
+	for pack in packs:
+		for e: Dictionary in pack.enemies:
+			put.call(e.cell, "s" if e.kind == &"spitter" else "g")
+	put.call(stairs_cell, "S")
+	put.call(start_cell, "P")
+	return "\n".join(grid)
+
+
+## Problems with the plan; empty means it is playable. Crates count as blocking (bots and A* path
+## around them), so they must never seal off part of the floor.
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	var lay := layout()
+	errors.append_array(lay.validate())
+	if not errors.is_empty():
+		return errors
+	var blocked := {}
+	for c in props_of(&"crate") + props_of(&"chest"):
+		blocked[c] = true
+	var reach := _reachable(lay, start_cell, blocked)
+	if not reach.has(stairs_cell):
+		errors.append("stairs %s unreachable from start %s" % [stairs_cell, start_cell])
+	for cell in lay.walkable_cells():
+		if not blocked.has(cell) and not reach.has(cell):
+			errors.append("cell %s sealed off by props" % cell)
+			break
+	var occupied := {}
+	for pack in packs:
+		for e: Dictionary in pack.enemies:
+			if not reach.has(e.cell):
+				errors.append("enemy %s at %s unreachable" % [e.kind, e.cell])
+			occupied[e.cell] = true
+	for p in props:
+		if not lay.is_walkable(p.cell):
+			errors.append("prop %s on non-floor %s" % [p.kind, p.cell])
+		if occupied.has(p.cell) or p.cell == start_cell or p.cell == stairs_cell:
+			errors.append("prop %s overlaps something at %s" % [p.kind, p.cell])
+		occupied[p.cell] = true
+	if rooms.size() < 4:
+		errors.append("only %d rooms" % rooms.size())
+	return errors
+
+
+static func _reachable(lay: ArenaLayout, start: Vector2i, blocked: Dictionary) -> Dictionary:
+	var seen := {start: true}
+	var frontier: Array[Vector2i] = [start]
+	while not frontier.is_empty():
+		var c: Vector2i = frontier.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var n := c + d
+			if lay.is_walkable(n) and not blocked.has(n) and not seen.has(n):
+				seen[n] = true
+				frontier.append(n)
+	return seen

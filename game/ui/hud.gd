@@ -15,10 +15,15 @@ const CONTROLS := [
 	["Respawn when dead", "Attack", "Attack"],
 	["Join as new player", "-", "START"],
 	["Pause / Restart", "Esc / R", "-"],
+	["Map (big / small)", "Tab", "-"],
+	["Take the stairs (on the hatch)", "E / Enter", "B"],
 	["Debug overlay", "F3", "-"],
 	["Add bot player", "F2", "-"],
 	["Cycle fog mode", "F4", "-"],
 	["Fog radius +/-", "PgUp / PgDn", "-"],
+	["New floor (Shift: same seed)", "F5", "-"],
+	["Generation view / Type seed", "F6 / F7", "-"],
+	["Skip to next floor", "F8", "-"],
 ]
 
 var _root: Control
@@ -29,6 +34,7 @@ var _sub_label: Label
 var _toasts: VBoxContainer
 var _pause_panel: PanelContainer
 var _cleared := false
+var _floor_title := ""
 
 
 func _ready() -> void:
@@ -67,6 +73,8 @@ func _ready() -> void:
 		if i < total:
 			_wave_label.text = "WAVE %d/%d CLEARED" % [i, total])
 	EventBus.arena_cleared.connect(_on_arena_cleared)
+	EventBus.floor_started.connect(func(depth: int, biome_name: String, _seed: int) -> void:
+		_floor_title = "%s - FLOOR %d" % [biome_name.to_upper(), depth])
 	EventBus.achievement_unlocked.connect(func(title: String, desc: String) -> void:
 		show_toast("ACHIEVEMENT: %s" % title, desc, Color(1.0, 0.85, 0.3)))
 	EventBus.announcer_line.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0)))
@@ -90,13 +98,15 @@ func show_toast(title: String, body: String, color: Color) -> void:
 
 
 func _process(_delta: float) -> void:
-	_pause_panel.visible = get_tree().paused
+	if _floor_title != "":
+		_wave_label.text = "%s   ENEMIES %d" % [_floor_title, get_tree().get_nodes_in_group("enemies").size()]
+	_pause_panel.visible = get_tree().paused and get_tree().get_first_node_in_group("modal_prompt") == null
 	if get_tree().paused:
 		_set_center("", "")
 	elif _cleared:
-		_set_center("SEASON RENEWED!", "R: restart the pilot")
+		_set_center("TRIAL COMPLETE", "R: restart. Or don't. I'm not your mother.")
 	elif PlayerRegistry.count() > 0 and PlayerRegistry.get_alive_players().is_empty():
-		_set_center("CANCELLED", "Press Attack to respawn")
+		_set_center("DECEASED", "Press Attack to respawn. Try harder this time.")
 	else:
 		_set_center("", "")
 

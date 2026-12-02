@@ -28,6 +28,8 @@ func _ready() -> void:
 	add_child(hitbox)
 	hitbox.setup(_faction, radius)
 	hitbox.activate(_spec)
+	if _spec and is_instance_valid(_spec.source) and _spec.source is PlayerCharacter:
+		EventBus.noise_emitted.emit(global_position, PlayerCharacter.GRENADE_NOISE, _spec.source)
 
 
 func _physics_process(delta: float) -> void:

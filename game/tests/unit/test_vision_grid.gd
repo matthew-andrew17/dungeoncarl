@@ -55,3 +55,21 @@ func test_off_mode_sees_everything() -> void:
 	grid.mode = VisionGrid.Mode.OFF
 	assert_true(grid.is_visible(Vector2i(4, 0)))
 	assert_true(grid.is_explored(Vector2i(4, 0)))
+
+
+func test_bounded_scan_matches_full_scan() -> void:
+	var rows := ["..........", "...#......", "......#...", "..........", "....##...."]
+	var full := _make_grid(rows)
+	var bounded := _make_grid(rows)
+	for g: VisionGrid in [full, bounded]:
+		g.mode = VisionGrid.Mode.LINE_OF_SIGHT
+	var cells: Array[Vector2i] = [Vector2i(4, 2)]
+	var pos := PackedVector2Array([Vector2(4, 2)])
+	full.update(pos, cells, 3.0)
+	bounded.update(pos, cells, 3.0, 3)
+	assert_eq(bounded.states, full.states)
+	cells = [Vector2i(8, 1)]
+	pos = PackedVector2Array([Vector2(8, 1)])
+	full.update(pos, cells, 3.0)
+	bounded.update(pos, cells, 3.0, 3)
+	assert_eq(bounded.states, full.states, "after moving, old cells are demoted the same way")

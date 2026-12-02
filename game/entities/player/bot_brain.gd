@@ -11,6 +11,7 @@ var _path := PackedVector2Array()
 var _path_index := 0
 var _repath := 0.0
 var _respawn_toggle := false
+var _interact_toggle := false
 ## When false the bot ignores telegraphs (used to probe how punishing enemies are).
 var avoids_danger := true
 
@@ -35,8 +36,15 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 
 	var enemy := _nearest_enemy(player)
 	if enemy == null:
-		var home := player.spawn_position - player.global_position
-		out.move = home.normalized() if home.length() > 24.0 else Vector2.ZERO
+		var stairs := player.get_tree().get_first_node_in_group("stairs") as Stairs
+		var goal := stairs.global_position if stairs else player.spawn_position
+		if stairs and stairs.is_on_hatch(player.global_position):
+			_interact_toggle = not _interact_toggle
+			out.interact = _interact_toggle
+		if player.global_position.distance_to(goal) > (4.0 if stairs else 24.0):
+			out.move = _move_toward(player, goal, delta)
+		else:
+			out.move = Vector2.ZERO
 		return
 
 	var to_enemy := enemy.global_position - player.global_position
@@ -107,4 +115,10 @@ func _find_danger(player: PlayerCharacter) -> Dictionary:
 		var p := node as LobbedProjectile
 		if p and p.faction == Faction.ENEMY and player.global_position.distance_to(p.target) <= p.radius + DANGER_MARGIN:
 			return {"position": p.target, "urgent": p.progress() > 0.6}
+	for node in tree.get_nodes_in_group("hazards"):
+		var h := node as SpikeTrap
+		if h and h.is_telegraphing():
+			var zone := h.danger_zone()
+			if player.global_position.distance_to(zone.position) <= float(zone.radius) + DANGER_MARGIN:
+				return {"position": zone.position, "urgent": h.telegraph_progress() > 0.4}
 	return {}

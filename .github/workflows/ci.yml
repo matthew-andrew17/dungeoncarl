@@ -10,7 +10,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -33,14 +33,24 @@ jobs:
         working-directory: game
         run: ~/godot/godot --headless --import
 
+      # Every run below goes through tools/dev.gd, which fails on any SCRIPT ERROR / ERROR line,
+      # a timeout (a parse error otherwise makes Godot hang), a bad exit code or missing output.
       - name: Unit tests
         working-directory: game
-        run: ~/godot/godot --headless -s res://tests/run_tests.gd
+        run: ~/godot/godot --headless -s res://tools/dev.gd -- test
 
-      - name: Smoke test (bot clears the arena, single player)
+      - name: Smoke test (bot clears a generated floor and takes the stairs)
         working-directory: game
-        run: ~/godot/godot --headless --fixed-fps 60 --disable-vsync -- --smoke-test --seed=42
+        run: ~/godot/godot --headless -s res://tools/dev.gd -- smoke floor
+
+      - name: Smoke test (three floors in a row)
+        working-directory: game
+        run: ~/godot/godot --headless -s res://tools/dev.gd -- smoke floors3
 
       - name: Smoke test (co-op, 2 bots)
         working-directory: game
-        run: ~/godot/godot --headless --fixed-fps 60 --disable-vsync -- --smoke-test --seed=7 --players=2
+        run: ~/godot/godot --headless -s res://tools/dev.gd -- smoke coop
+
+      - name: Smoke test (M0 wave arena)
+        working-directory: game
+        run: ~/godot/godot --headless -s res://tools/dev.gd -- smoke arena

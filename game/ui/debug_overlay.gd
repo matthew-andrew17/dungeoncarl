@@ -3,6 +3,7 @@ extends CanvasLayer
 ## F3 overlay: FPS, seed, wave, enemy count, per-player state. Hitboxes are drawn by the boxes.
 
 var spawner: WaveSpawner
+var plan: FloorPlan
 var _label: Label
 
 
@@ -23,9 +24,17 @@ func _process(_delta: float) -> void:
 	if not _label.visible:
 		return
 	var lines := PackedStringArray()
-	lines.append("FPS %d   seed %d   time_scale %.2f" % [Engine.get_frames_per_second(), Rng.get_seed(), Engine.time_scale])
+	lines.append("FPS %d   rng %d   time_scale %.2f" % [Engine.get_frames_per_second(), Rng.get_seed(), Engine.time_scale])
 	if spawner:
 		lines.append("wave %d/%d   enemies %d" % [spawner.wave_index + 1, spawner.total_waves(), get_tree().get_nodes_in_group("enemies").size()])
+	if plan:
+		var aware := 0
+		for node in get_tree().get_nodes_in_group("enemies"):
+			if (node as EnemyBase).is_aware():
+				aware += 1
+		lines.append("floor %s d%d seed %d  %dx%d  rooms %d  enemies %d (%d aware)  budget %d/%d  gen attempts %d" % [
+			plan.biome_id, plan.depth, plan.floor_seed, plan.width, plan.height, plan.rooms.size(),
+			get_tree().get_nodes_in_group("enemies").size(), aware, plan.budget_spent, plan.budget, plan.attempts])
 	for p in PlayerRegistry.get_players():
 		var pc := p as PlayerCharacter
 		if pc:
@@ -35,5 +44,7 @@ func _process(_delta: float) -> void:
 	var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
 	if fog:
 		lines.append("fog %s   vision %d px   (F4 mode, PgUp/PgDn radius)" % [VisionGrid.Mode.keys()[fog.grid.mode], int(fog.vision_radius)])
-	lines.append("F3 overlay   F2 add bot player   gamepad START joins   Esc pause   R restart")
+	lines.append("F3 overlay   F2 add bot player   gamepad START joins   Esc pause (all controls)   R restart")
+	if plan:
+		lines.append("F5 new seed (Shift: same seed)   F6 generation view   F7 type seed   F8 next floor   Tab map")
 	_label.text = "\n".join(lines)

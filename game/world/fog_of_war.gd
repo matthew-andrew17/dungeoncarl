@@ -84,6 +84,9 @@ var map: ArenaMap
 var grid: VisionGrid
 var vision_radius: float = DEFAULT_VISION_RADIUS
 var _alpha := PackedFloat32Array()
+var _bytes := PackedByteArray()
+## Cell indices still fading toward their target alpha.
+var _fading := {}
 var _image: Image
 var _texture: ImageTexture
 var _timer := 0.0
@@ -200,7 +203,11 @@ func _refresh_grid() -> void:
 		var node := p as Node2D
 		positions.append(node.global_position)
 		cells.append(map.world_to_cell(node.global_position))
-	if grid.update(positions, cells, vision_radius):
+	# A screen-space circle of radius r spans at most r / tile_height cells along either iso axis.
+	var reach := int(ceil(vision_radius / ArenaTiles.TILE_SIZE.y)) + 1
+	if grid.update(positions, cells, vision_radius, reach):
+		for i in grid.last_changed:
+			_fading[i] = true
 		_dirty = true
 
 
@@ -216,28 +223,37 @@ func _target_alpha(i: int) -> float:
 func _alpha_snap() -> void:
 	for i in _alpha.size():
 		_alpha[i] = _target_alpha(i)
+	_fading.clear()
 	_write_texture()
 
 
 func _fade_cells(delta: float) -> void:
 	if not _dirty:
 		return
-	var still_moving := false
 	var step := FADE_SPEED * delta
-	for i in _alpha.size():
+	var done: Array[int] = []
+	for i: int in _fading:
 		var goal := _target_alpha(i)
-		if _alpha[i] != goal:
-			_alpha[i] = move_toward(_alpha[i], goal, step)
-			still_moving = still_moving or _alpha[i] != goal
-	_write_texture()
-	_dirty = still_moving
+		_alpha[i] = move_toward(_alpha[i], goal, step)
+		_bytes[i] = int(_alpha[i] * 255.0)
+		if _alpha[i] == goal:
+			done.append(i)
+	for i in done:
+		_fading.erase(i)
+	_upload()
+	_dirty = not _fading.is_empty()
 
 
 func _write_texture() -> void:
-	var w := grid.width
+	if _bytes.size() != _alpha.size():
+		_bytes.resize(_alpha.size())
 	for i in _alpha.size():
-		var a := _alpha[i]
-		_image.set_pixel(i % w, i / w, Color(a, a, a))
+		_bytes[i] = int(_alpha[i] * 255.0)
+	_upload()
+
+
+func _upload() -> void:
+	_image.set_data(grid.width, grid.height, false, Image.FORMAT_L8, _bytes)
 	_texture.update(_image)
 
 

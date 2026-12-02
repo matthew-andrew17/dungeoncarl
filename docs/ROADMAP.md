@@ -29,8 +29,8 @@ What changed after reviewing the first draft, and why:
 
 | # | Milestone | Goal | Exit criteria (playable result) |
 |---|---|---|---|
-| M0 | Combat Prototype | Combat feels good; core architecture skeletons exist | 3–5 min arena fight vs. 2 enemy types feels responsive and readable (see M0 plan) |
-| M1 | One Floor | Procedural floor generation | Seeded Sewers floor: rooms, corridors, prefabs, enemies, drops, stairs; same seed gives the same floor |
+| M0 | Combat Prototype ✅ | Combat feels good; core architecture skeletons exist | 3–5 min arena fight vs. 2 enemy types feels responsive and readable (see M0 plan) |
+| M1 | One Floor ✅ | Procedural floor generation | Seeded Sewers floor: rooms, corridors, prefabs, enemies, drops, stairs; same seed gives the same floor (see M1 plan) |
 | M2 | Run Loop | Floors chain into a run | 5-floor mini-season with strike timer, **XP and levels (v0)**, Green Room shop, death/victory screens, suspend/resume |
 | M3 | Builds | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
 | M4 | The Show | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
@@ -143,7 +143,7 @@ game/
     definitions/                 # CharacterDefinition, EnemyDefinition (Resource scripts)
     characters/contestant.tres   # base stats as a Resource
     enemies/unpaid_intern.tres  enemies/sewer_spitter.tres
-  world/test_arena.tscn          # the only scene file; everything else is built in code for M0
+  world/test_arena.tscn          # the only scene file; everything else is built in code for M0 (renamed world/main.tscn in M1)
   world/arena_layout.gd  arena_tiles.gd  arena_map.gd  wave_spawner.gd  game_camera.gd
   ui/hud.gd  ui/player_panel.gd  ui/debug_overlay.gd
   tests/run_tests.gd  tests/unit/
@@ -219,20 +219,86 @@ Estimates are in focused working days. Tasks with no dependency between them can
 
 ---
 
+## M1 — One Floor (detailed plan)
+
+### Status (2026-12-01): implemented; awaiting human playtest
+A seeded **Sewers** floor is the new default scene. The M0 wave arena stays behind `--arena`.
+- **Generation:** pure logic and fast, about 35 ms per floor.
+  - Unit tests run 1,000 seeds: every floor is valid on the first attempt, with no regenerations needed.
+  - Same seed plus depth gives a byte-identical floor.
+- **Bot smoke tests:**
+  - The bot clears every enemy on a floor, then takes the stairs. Single player, 2- and 4-player co-op and the lazy bot all pass, at depths 1–6.
+  - A run through 3 chained floors (stairs → next depth) passes with no errors.
+  - A bot clears a depth-1 floor (~24 enemies) in ~60–85 s of game time. Humans exploring will take several minutes, which fits the 4–6 min floor target, but this needs checking in the playtest.
+- **Performance (headless, CPU):**
+  - About 5.8 ms per frame on a depth-1 floor with one bot.
+  - About 9.8 ms per frame in the worst case tested: depth 6, 76×76 cells, 44 enemies, 4 bots.
+  - Two fixes got it there:
+    - Line-of-sight fog now uses shadowcasting (0.8 ms per update instead of 5 ms).
+    - Fog and minimap only update cells that changed.
+- 40 unit tests pass, including data validators for every file in `data/` and the generator's error paths (retry from a new sub-seed, giving up with a report, floor-plan checks).
+- All test and smoke runs go through `tools/dev.gd` (also used by CI). A run fails on any `SCRIPT ERROR` / `ERROR` line, a timeout (a parse error used to make headless Godot hang), a bad exit code, or missing expected output.
+- Onboarding for AI developers is in `AGENTS.md`.
+
+### What was built
+| Area | Result |
+|---|---|
+| Generator pipeline | `FloorGenerator` (pure logic) runs these steps: plan size and budget by depth → BSP partition → room graph (minimum spanning tree plus ~25% extra loop edges) → roles (start and stairs at the two ends of the graph's longest path; a dead end becomes the vault) → rooms (prefab or procedural) → 2-wide L-shaped corridors → wall wrap → props → encounters → validate. If validation fails, it retries from a derived sub-seed. Output is a `FloorPlan`. |
+| Prefabs | 14 handcrafted Sewers rooms authored as ASCII in `data/biomes/sewers.tres`: 2 start, 2 stairs, 2 vaults, 8 combat. They are randomly transposed and mirrored. Each use on a floor quarters that prefab's weight, so floors don't repeat rooms. Procedural rooms (pillars, sludge pools, crates) fill the gaps. |
+| Validation | Every walkable cell must be reachable from the start, and the stairs must be reachable even with crates treated as walls. No enemy may be unreachable, no prop may sit on a non-floor cell or overlap another, and a floor needs at least 4 rooms. The data validators in `RoomPrefab.validate()` and `BiomeDefinition.validate()` are unit tested. |
+| Encounters | The budget is `26 + 6 × (depth − 1)` points (intern 1, spitter 2). Weighted pack templates are gated by depth. Packs go to the stairs room first, then the vault, then shuffled combat rooms; big rooms can hold two. No pack spawns within 9 cells of the start. |
+| Props | **Crates** have a 50% chance of dropping coins. **Loot chests** sit in vaults and burst into coins plus a health orb. Both block movement and A* but are not cover, and only players can break them. The **Liability Waiver Plate** spike trap has a readable telegraph and hits players *and* enemies; bots avoid it. **Stairs** (a stairwell hatch): stand on it and press Interact, with the whole party nearby. |
+| Perception v1 | Idle packs notice a player only within aggro radius *and* with a clear line of sight (walls block, pits don't). Noise events on the EventBus wake packs: chair swing 110 px, grenade 220 px, breaking props 120 px. Noise needs line of sight, unless it is within 48 px. The whole pack wakes together, and damage always wakes. A "!" pops above an enemy when it notices you. |
+| Cover-aware AI | A Spitter without line of sight samples rings around its target and walks to the nearest spot with a clear shot. It used to walk straight at you. |
+| Fog of war | Line of sight is now the default on floors (decision below); radius stays the default in the arena. Explored memory lasts for the floor. |
+| Minimap | Built from the same `VisionGrid`, as an exact isometric projection at 1/8 world scale. The corner radar follows the party; Tab shows the full map. It marks players, active (aware) enemies as red dots even through fog, idle enemies only while visible, and the stairs once seen. |
+| Debug tools | **F5** new seed (Shift+F5 rebuilds the same seed), **F6** generation visualizer (rooms by role, graph, critical path, packs), **F7** type a seed, **F8** skip to the next floor. `--seed`, `--depth`, `--genview` and `--floors=N` work from the command line. `tools/dump_floor.gd` prints floors as ASCII (`--stats=N` for bulk statistics). |
+| Walls | "Front" walls (open floor behind, none in front) are drawn low on any layout, so procgen rooms keep their camera-facing walls short. Free-standing walls and pillars stay tall. |
+
+### Task breakdown (as executed)
+| ID | Task | Status |
+|---|---|---|
+| M1-01 | `RoomPrefab` / `BiomeDefinition` data and validators | ✅ |
+| M1-02 | `FloorGenerator` + `FloorPlan` (pure logic, single seeded RNG, retry on failed validation) | ✅ |
+| M1-03 | Sewers biome: 14 prefabs, enemy table, pack templates, budget | ✅ |
+| M1-04 | Generator tests: determinism, 1,000 seeds, budget scaling, calm start, prefab transforms/validator | ✅ |
+| M1-05 | Scene builder (`FloorBuilder`), `EnemyFactory` (behaviour from data), main scene with floor/arena modes | ✅ |
+| M1-06 | Stairs, crates, sponsor chests, spike trap | ✅ |
+| M1-07 | Perception v1 + noise events + pack alerts + "!" marker | ✅ |
+| M1-08 | Cover-aware Spitter repositioning | ✅ |
+| M1-09 | Minimap; line-of-sight fog decision; fog performance (shadowcasting, incremental fades) | ✅ |
+| M1-10 | Debug tools (regenerate, seed entry, visualizer, dump tool), HUD floor label, announcer lines, bot floor-clearing | ✅ |
+| M1-11 | Human playtest of a few floors and tuning | ⏳ next |
+
+### Decisions
+- **Line-of-sight fog on floors.** Radius fog revealed neighbouring rooms through walls. That spoiled exploration and was inconsistent with perception v1, where enemies can't see you through walls but you could see them. With shadowcasting it is cheap. Radius mode remains as an admin option (F4, `--fog=radius`) and is still used in the arena.
+- **Prefabs as ASCII data in `.tres`, not scenes.** They are fast to author and diff, the validator checks them, and the generator stays pure. Scene-based set pieces (scripted events, bosses) can come later, when they need nodes.
+- **Corridors only replace void, and prefab outer rings must be floor.** Together these guarantee that a corridor touching a room connects to it, without carving into handcrafted interiors.
+- **Deliberate stairs.** Descending needs Interact on the hatch. In early tests, standing on the hatch for a second was enough, which ended floors in the middle of a fight.
+
+### Deviations and deferrals
+- **Explored memory is not saved yet.** There is no save system until M2 (run save/resume); memory lasts for the floor.
+- **Floor transitions reload the scene** and carry only the seed, depth, gold and stats. The real run state (players joined mid-run, achievements, inventory) arrives with M2's run loop.
+- **Decorate step** is minimal: floor variation, procedural pillars and pools. Props, lighting and autotiling belong to the M6 art pass.
+
+### M1 exit review (questions for the playtest)
+1. Does a depth-1 floor take 4–6 minutes for a human? Tune `base_size`, `budget_base` and `safe_radius`.
+2. Line-of-sight vs. radius fog in real play: does line of sight feel good, or too claustrophobic in corridors?
+3. Is perception readable? Do packs wake when expected, and is the "!" noticeable?
+4. Are traps fair and visible enough at 640×360?
+5. Do the low front walls and the silhouettes keep the action readable in tight rooms?
+
+---
+
 ## M1–M10 scope notes
 
 ### M1 — One Floor
-- Generator pipeline (design §7) as pure-logic steps plus a scene builder: plan → room graph → prefabs → connect → populate → decorate → validate.
-- One biome (**Sewers**) with 8–12 handcrafted room prefabs, including start, stairs, and one vault.
-- Encounter budget by depth; enemy packs; breakables and traps (1–2 types).
-- Fog of war: carry explored memory per floor (in the save), add a minimap built from the same `VisionGrid`, and decide radius vs. line-of-sight vision in procgen rooms.
-- Enemy perception v1: packs aggro only with line of sight or noise (no aggro through walls into other rooms). Add a noise event on the EventBus for attacks/explosions.
-- Cover-aware AI basics: ranged enemies reposition for a clear shot.
-- Debug tools: seed input, regenerate key, a generation visualizer.
-- Tests: the same seed produces an identical layout; 1,000 random seeds all pass the reachability check.
+Done. See the detailed plan above.
 
 ### M2 — Run Loop
 - Floor transitions, a 5-floor mini-season, strike timer with warnings, and a Green Room shop (consumables only).
+  M1 already chains floors through the stairs, so this replaces its scene-reload carry with a proper
+  run state that also saves explored fog memory.
 - **XP and levels v0** (design §4 "Experience & levels"). Pulled forward from M3 so player power
   grows across floors while the difficulty curve is first tuned:
   - Enemies drop XP orbs (reusing the pickup/magnet system); bonus XP for floor clear and boss.
@@ -242,7 +308,7 @@ Estimates are in focused working days. Tasks with no dependency between them can
   - Co-op rule: every living player nearby gets full XP from a kill.
   - Tests: the curve is monotonic; a bot reaches the target level band (about level 6–8) by floor 5.
 - `OrgDefinition` data with one org (Velocorp) driving multipliers (including XP).
-- Death screen (with "CANCELLED" satire) and victory screen with run stats.
+- Death screen and victory screen with run stats. The System AI writes the notices; the "CANCELLED" stamp is the first small show-runner element (design §6 "Voices").
 - **Run save/resume** at stairs and Green Rooms.
 - One floor boss with 2 phases.
 
@@ -251,11 +317,12 @@ Estimates are in focused working days. Tasks with no dependency between them can
 - Ability = trigger + targeting + effects framework, with 12–15 skills built from it.
 - Level-up offers (3 choices) on top of the M2 XP system. Picks are banked: no forced pause; a picker
   with slow-time in single player, and spending in Green Rooms. Race/class stat growth per level.
-- Items, rarity, affixes, equipment slots, inventory UI, smart-loot weighting.
+- Items, rarity, affixes, equipment slots, inventory UI, smart-loot weighting. All item names and descriptions are written in the System AI's voice.
 - Content **data validators** (missing references, out-of-range values) and a first **balance simulator** (DPS/EHP vs. depth curves).
 
 ### M4 — The Show
-- Hype meter with decay to a floor, ~30 achievements, announcer bark system (event + cooldown + spice tag).
+- Hype meter with decay to a floor, ~30 achievements, and a bark system as data (event + cooldown + `speaker` + spice tag).
+- **Voices** (design §6): the System AI's barks move into data, and the first **show-runner channel** arrives. That covers production notes, hype and ratings call-outs and sponsor messages, voiced per org and visually distinct from System AI text.
 - Loot boxes (5 tiers) with opening animation.
 - A second org (Gravemark: darkness rule script, using per-tile light levels that shrink vision radius for players and enemies).
 - 2 patrons with likes/dislikes and favor powers.

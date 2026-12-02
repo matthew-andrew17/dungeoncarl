@@ -7,9 +7,15 @@ const PREFERRED_MIN := 80.0
 const PREFERRED_MAX := 140.0
 const GLOB_FLIGHT := 0.75
 const GLOB_RADIUS := 20.0
+## Cover-aware repositioning: candidate firing spots on rings around the target.
+const FIRING_RINGS: Array[float] = [100.0, 130.0, 75.0]
+const FIRING_SAMPLES := 12
+const FIRING_RETHINK := 0.6
 
 var _strafe_sign := 1.0
 var _strafe_timer := 0.0
+var _firing_spot := Vector2.INF
+var _firing_timer := 0.0
 
 
 func _chase(delta: float) -> Vector2:
@@ -20,7 +26,15 @@ func _chase(delta: float) -> Vector2:
 	if has_los and dist <= definition.attack_range and _attack_cooldown <= 0.0:
 		_set_ai(AI.TELEGRAPH)
 		return Vector2.ZERO
-	if not has_los or dist > PREFERRED_MAX:
+	if not has_los:
+		_firing_timer -= delta
+		if _firing_timer <= 0.0:
+			_firing_timer = FIRING_RETHINK
+			_firing_spot = _find_firing_spot()
+		var goal := _firing_spot if _firing_spot != Vector2.INF else target.global_position
+		return _steer_to(goal, delta)
+	_firing_timer = 0.0
+	if dist > PREFERRED_MAX:
 		return _steer_to(target.global_position, delta)
 	var speed := stats.get_value(StatBlock.MOVE_SPEED)
 	if dist < PREFERRED_MIN:
@@ -31,6 +45,26 @@ func _chase(delta: float) -> Vector2:
 		_strafe_sign = -_strafe_sign
 		_strafe_timer = rng.randf_range(1.0, 2.0)
 	return facing.orthogonal() * speed * 0.6 * _strafe_sign
+
+
+## Nearest walkable spot (to us) with a clear shot at the target, or INF if none was found.
+func _find_firing_spot() -> Vector2:
+	var best := Vector2.INF
+	var best_d := INF
+	var base_angle := (global_position - target.global_position).angle()
+	for ring in FIRING_RINGS:
+		for i in FIRING_SAMPLES:
+			var angle := base_angle + TAU * float(i) / FIRING_SAMPLES
+			var spot: Vector2 = target.global_position + Vector2.from_angle(angle) * ring
+			var d := global_position.distance_squared_to(spot)
+			if d >= best_d or not map.layout.is_walkable(map.world_to_cell(spot)):
+				continue
+			if map.has_line_of_sight(spot, target.global_position, 0.0, Layers.WORLD):
+				best = spot
+				best_d = d
+		if best != Vector2.INF:
+			return best
+	return best
 
 
 func _begin_attack() -> void:

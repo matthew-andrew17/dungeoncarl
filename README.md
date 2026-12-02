@@ -5,8 +5,11 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 
 - Design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 - Roadmap and milestone plans: [docs/ROADMAP.md](docs/ROADMAP.md)
+- AI developers: [AGENTS.md](AGENTS.md)
 
-**Status:** M0 combat prototype: one test arena, one contestant, two enemy types, 5 waves.
+**Status:** M1: procedurally generated Sewers floors (rooms, corridors, handcrafted prefabs, enemy packs,
+crates, traps, a vault chest, stairs to the next floor), fog of war and a minimap. The M0 wave arena is still
+available with `--arena`.
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from
@@ -29,34 +32,44 @@ godot --path game
 | Dodge roll (i-frames) | Space / Shift | A / LB |
 | Respawn when dead | Attack | Attack |
 | Join as another player (local co-op) | — | START |
+| Take the stairs (stand on the "Next Episode" hatch, whole party nearby) | E / Enter | B |
+| Map: corner radar / full map | Tab | — |
 | Pause (shows this controls list) / restart | Esc / R | — |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
 | Add a bot player (co-op test) | F2 | — |
+| New floor with a random seed (Shift: rebuild the same seed) | F5 | — |
+| Generation visualizer (rooms, graph, critical path, packs) | F6 | — |
+| Type a seed / skip to the next floor | F7 / F8 | — |
 
 ## Tests
+Everything runs through one error-checked entry point (fails on any script/engine error, timeout, bad
+exit code or missing expected output). From `game/`:
 ```powershell
-cd game
-godot --headless --import                       # first time only (builds the class cache)
-godot --headless -s res://tests/run_tests.gd    # unit tests
-godot --headless --fixed-fps 60 --disable-vsync -- --smoke-test --seed=42             # bot clears the arena
-godot --headless --fixed-fps 60 --disable-vsync -- --smoke-test --seed=7 --players=2  # co-op smoke test
+godot --headless -s res://tools/dev.gd -- setup     # first time, and after adding class_name scripts
+godot --headless -s res://tools/dev.gd -- test      # unit tests
+godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena
+godot --headless -s res://tools/dev.gd -- ci        # everything CI runs
+godot --headless -s res://tools/dev.gd -- run --smoke-test --seed=7 --players=4   # any checked game run
+godot --headless -s res://tools/dev.gd -- dump --seed=42 --depth=1                # print a floor as ASCII
+godot --headless -s res://tools/dev.gd -- help
 ```
-Other arena options (after `--`): `--seed=N`, `--bot`, `--lazy-bot` (the bot ignores telegraphs),
-`--players=N`, `--debug`, `--fog=radius|los|off`, `--vision=PX`, `--screenshot=PATH --screenshot-frames=N`.
+Game options (after `--`): `--seed=N` (run seed), `--depth=N`, `--arena`, `--bot`, `--lazy-bot` (the bot
+ignores telegraphs), `--players=N`, `--debug`, `--genview`, `--fog=los|radius|off`, `--vision=PX`,
+`--smoke-test`, `--floors=N`, `--screenshot=PATH --screenshot-frames=N`.
 
-CI (GitHub Actions) runs the same commands on every push.
-
+CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).
 ## Project layout
 ```
 game/
   core/       autoloads (EventBus, PlayerRegistry, Rng, GameFeel, DebugFlags) + shared constants
   systems/    stats, combat, loot, audience, vision (pure logic where possible)
-  entities/   player (input → intents → character), enemies, projectiles, pickups, effects
-  data/       content Resources (.tres): characters, enemies
-  world/      arena layout/tiles/map, fog of war, wave spawner, camera, main scene
-  ui/         HUD, player panels, debug overlay
+  entities/   player (input → intents → character), enemies, props (crates, traps, stairs), projectiles, pickups, effects
+  data/       content Resources (.tres): characters, enemies, biomes (room prefabs, packs, budgets)
+  world/      layout/tiles/map, generation (pure-logic floor generator + scene builder), fog of war, camera, main scene
+  ui/         HUD, player panels, minimap, debug overlay, generation debug tools
+  tools/      dev.gd (checked test/smoke/CI entry point), checked_run.gd, dump_floor.gd
   tests/      headless test runner + unit tests
 ```
 

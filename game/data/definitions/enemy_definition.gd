@@ -4,6 +4,12 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## Which AI script drives this enemy ("grunt" melee lunger, "spitter" ranged lobber). See EnemyFactory.
+@export var behavior: StringName = &"grunt"
+
+## Behaviours EnemyFactory can build. Kept here (not in the factory) so pure-logic validators and
+## tests can check data without loading scene scripts.
+const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter"]
 @export var color: Color = Color.WHITE
 @export var body_radius: float = 6.0
 
@@ -27,6 +33,10 @@ extends Resource
 @export var gold_max: int = 2
 @export_range(0.0, 1.0) var health_orb_chance: float = 0.1
 
+@export_group("Encounters")
+## Points this enemy costs from a floor's encounter budget.
+@export var budget_cost: int = 1
+
 
 func to_stats() -> Dictionary:
 	return {
@@ -34,3 +44,28 @@ func to_stats() -> Dictionary:
 		StatBlock.MOVE_SPEED: move_speed,
 		StatBlock.ARMOR: armor,
 	}
+
+
+## Returns a list of data problems; empty means valid. Encodes the design rules: every attack is
+## telegraphed (so it can be dodged on reaction) and an enemy can always notice what it can hit.
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	var who := String(id) if id != &"" else resource_path
+	if id == &"":
+		errors.append("%s: missing id" % who)
+	if not KNOWN_BEHAVIORS.has(behavior):
+		errors.append("%s: unknown behavior '%s' (known: %s)" % [who, behavior, KNOWN_BEHAVIORS])
+	for field: String in ["max_health", "move_speed", "body_radius", "attack_range", "attack_time", "recover_time"]:
+		if float(get(field)) <= 0.0:
+			errors.append("%s: %s must be > 0" % [who, field])
+	if telegraph_time < 0.25:
+		errors.append("%s: telegraph_time %.2fs is too short to react to (min 0.25s)" % [who, telegraph_time])
+	if damage < 0.0 or armor < 0.0 or attack_cooldown < 0.0:
+		errors.append("%s: damage, armor and attack_cooldown can't be negative" % who)
+	if aggro_radius < attack_range:
+		errors.append("%s: aggro_radius %.0f is below attack_range %.0f" % [who, aggro_radius, attack_range])
+	if gold_min < 0 or gold_min > gold_max:
+		errors.append("%s: gold range %d..%d is invalid" % [who, gold_min, gold_max])
+	if budget_cost < 1:
+		errors.append("%s: budget_cost must be at least 1" % who)
+	return errors

@@ -7,11 +7,18 @@ enum AI { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, DEAD }
 
 const DEATH_TIME := 0.35
 const REPATH_INTERVAL := 0.4
+## Perception v1: idle enemies notice players within aggro_radius only with a clear line of sight
+## (walls block, pits don't). Noise wakes them through a wall only when very close.
+const NOISE_THROUGH_WALLS := 48.0
+const EYE_HEIGHT := Vector2(0, -8)
 
 var definition: EnemyDefinition
 var world: Node2D
 var map: ArenaMap
+## Wave enemies always hunt; floor packs wait until they perceive a player.
 var always_aggro: bool = false
+## Members of the same pack wake up together.
+var pack_id: int = -1
 var ai: AI = AI.IDLE
 var target: Node2D = null
 var attack_hitbox: Hitbox
@@ -37,7 +44,7 @@ func _ready() -> void:
 	body_radius = definition.body_radius
 	_setup_actor(definition.to_stats(), Faction.ENEMY, body_radius + 2.0, Vector2(0, -body_radius))
 	collision_layer = Layers.ENEMIES
-	collision_mask = Layers.WORLD | Layers.PITS | Layers.ENEMIES
+	collision_mask = Layers.WORLD | Layers.PITS | Layers.ENEMIES | Layers.PROPS
 	attack_hitbox = Hitbox.new()
 	attack_hitbox.name = "AttackHitbox"
 	add_child(attack_hitbox)
@@ -48,6 +55,44 @@ func _ready() -> void:
 	if fog and not fog.is_world_position_visible(global_position):
 		fog_visibility = 0.0
 	modulate.a = fog_visibility
+	EventBus.noise_emitted.connect(_on_noise)
+
+
+func is_aware() -> bool:
+	return target != null
+
+
+## Wakes this enemy (and its pack) and points it at the nearest player.
+func alert(propagate: bool = true) -> void:
+	if target != null or not is_alive():
+		return
+	target = PlayerRegistry.get_nearest(global_position)
+	if target == null:
+		return
+	add_child(AlertMark.new())
+	EventBus.enemy_alerted.emit(self, target)
+	if propagate and pack_id >= 0:
+		for node in get_tree().get_nodes_in_group("enemies"):
+			var mate := node as EnemyBase
+			if mate and mate != self and mate.pack_id == pack_id:
+				mate.alert(false)
+
+
+func can_see(point: Vector2) -> bool:
+	return map == null or map.has_line_of_sight(global_position + EYE_HEIGHT, point + EYE_HEIGHT, 0.0, Layers.WORLD)
+
+
+func _on_noise(position_: Vector2, radius: float, source: Node) -> void:
+	if target != null or not is_alive() or not (source is PlayerCharacter):
+		return
+	var d := global_position.distance_to(position_)
+	if d <= radius and (d <= NOISE_THROUGH_WALLS or can_see(position_)):
+		alert()
+
+
+func _on_damaged(result: DamageResult) -> void:
+	super(result)
+	alert()
 
 
 func is_telegraphing() -> bool:
@@ -112,9 +157,11 @@ func _acquire_target() -> void:
 	if nearest == null:
 		target = null
 		return
-	var in_range := global_position.distance_to(nearest.global_position) <= definition.aggro_radius
-	if always_aggro or in_range or target != null:
+	if always_aggro or target != null:
 		target = nearest
+		return
+	if global_position.distance_to(nearest.global_position) <= definition.aggro_radius and can_see(nearest.global_position):
+		alert()
 
 
 func _set_ai(new_state: AI) -> void:

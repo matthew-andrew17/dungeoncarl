@@ -105,6 +105,12 @@ func is_point_behind_wall(world_point: Vector2, sort_y: float) -> bool:
 	return false
 
 
+## Marks a floor cell as blocked for pathfinding (e.g. a crate stands on it) or frees it again.
+func set_cell_blocked(cell: Vector2i, blocked: bool) -> void:
+	if layout.in_bounds(cell) and layout.is_walkable(cell):
+		layout.astar.set_point_solid(cell, blocked)
+
+
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for cell in layout.find_cell_path(world_to_cell(from), world_to_cell(to)):

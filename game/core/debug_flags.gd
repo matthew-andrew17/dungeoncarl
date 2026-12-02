@@ -5,6 +5,8 @@ signal changed
 
 var show_overlay := false
 var show_hitboxes := false
+## F6: draw the floor generator's rooms, graph, critical path and packs over the world.
+var show_generation := false
 
 
 func _ready() -> void:

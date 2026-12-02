@@ -21,10 +21,12 @@ func _initialize() -> void:
 				continue
 			var instance: TestCase = script.new()
 			instance.current_test = "%s::%s" % [file.get_basename(), method_name]
+			var t0 := Time.get_ticks_msec()
 			instance.call(method_name)
+			var ms := Time.get_ticks_msec() - t0
 			total += 1
 			if instance.failures.is_empty():
-				print("  PASS %s" % instance.current_test)
+				print("  PASS %s (%d ms)" % [instance.current_test, ms])
 			else:
 				for f in instance.failures:
 					print("  FAIL %s" % f)

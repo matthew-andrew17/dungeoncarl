@@ -66,13 +66,7 @@ func _start_wave(index: int) -> void:
 
 func _spawn_enemy(kind: StringName, pos: Vector2) -> void:
 	_pending -= 1
-	var enemy: EnemyBase
-	match kind:
-		&"spitter":
-			enemy = Spitter.new()
-		_:
-			enemy = Grunt.new()
-	enemy.setup(enemy_defs[kind], world, map, pos)
+	var enemy := EnemyFactory.create(enemy_defs[kind], world, map, pos)
 	enemy.always_aggro = true
 	world.add_child(enemy)
 	enemy.health.died.connect(_on_enemy_died)

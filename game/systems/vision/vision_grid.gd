@@ -8,14 +8,21 @@ extends RefCounted
 
 enum Mode { OFF, RADIUS, LINE_OF_SIGHT }
 enum { UNSEEN = 0, EXPLORED = 1, VISIBLE = 2 }
+## Shadowcasting octant transforms [xx, xy, yx, yy].
+const OCTANTS := [[1, 0, 0, 1], [0, 1, 1, 0], [0, -1, 1, 0], [-1, 0, 0, 1],
+	[-1, 0, 0, -1], [0, -1, -1, 0], [0, 1, -1, 0], [1, 0, 0, -1]]
 
 var width: int
 var height: int
 var mode: Mode = Mode.RADIUS
 ## Per-cell state: UNSEEN, EXPLORED (seen before) or VISIBLE (seen right now).
 var states: PackedByteArray
+## Cell indices whose state changed in the last update (lets the fog fade only those).
+var last_changed := PackedInt32Array()
 var _centers: PackedVector2Array
 var _opaque: PackedByteArray
+## Indices that were VISIBLE after the last update (so they can be demoted cheaply).
+var _visible := PackedInt32Array()
 
 
 ## centers[y * width + x] is the world position of each cell; opaque cells block sight in LINE_OF_SIGHT mode.
@@ -53,29 +60,81 @@ func is_opaque(cell: Vector2i) -> bool:
 
 
 ## Recomputes visibility for a set of viewers. viewer_cells[i] must be the cell containing
-## viewer_positions[i]. Returns true if any cell changed state.
-func update(viewer_positions: PackedVector2Array, viewer_cells: Array[Vector2i], radius: float) -> bool:
-	var changed := false
-	var radius_sq := radius * radius
-	for y in height:
-		for x in width:
-			var i := y * width + x
-			var old := states[i]
-			var now := EXPLORED if old != UNSEEN else UNSEEN
-			if mode == Mode.OFF:
-				now = VISIBLE
-			else:
-				for v in viewer_positions.size():
-					if _centers[i].distance_squared_to(viewer_positions[v]) > radius_sq:
-						continue
-					if mode == Mode.LINE_OF_SIGHT and not has_sight(viewer_cells[v], Vector2i(x, y)):
-						continue
-					now = VISIBLE
-					break
-			if now != old:
-				states[i] = now
-				changed = true
-	return changed
+## viewer_positions[i]. max_cells (> 0) bounds the scan to that many cells around each viewer,
+## which keeps big floors cheap; 0 scans the whole grid. Returns true if any cell changed state
+## (the changed indices are in last_changed).
+## Line of sight uses recursive shadowcasting: each lit cell is visited once per octant, instead of
+## tracing a line to every cell. Opaque cells are visible themselves and shadow what lies behind.
+func update(viewer_positions: PackedVector2Array, viewer_cells: Array[Vector2i], radius: float, max_cells: int = 0) -> bool:
+	var now_visible := {}
+	if mode == Mode.OFF:
+		for i in states.size():
+			now_visible[i] = true
+	else:
+		var radius_sq := radius * radius
+		var reach := max_cells if max_cells > 0 else maxi(width, height)
+		for v in viewer_positions.size():
+			var vc := viewer_cells[v]
+			var vp := viewer_positions[v]
+			if mode == Mode.LINE_OF_SIGHT:
+				if in_bounds(vc):
+					now_visible[index(vc)] = true
+				for oct in 8:
+					_cast(now_visible, vc, vp, radius_sq, reach, 1, 1.0, 0.0, OCTANTS[oct])
+				continue
+			for y in range(maxi(0, vc.y - reach), mini(height - 1, vc.y + reach) + 1):
+				for x in range(maxi(0, vc.x - reach), mini(width - 1, vc.x + reach) + 1):
+					var i := y * width + x
+					if _centers[i].distance_squared_to(vp) <= radius_sq:
+						now_visible[i] = true
+	last_changed = PackedInt32Array()
+	for i in _visible:
+		if not now_visible.has(i):
+			states[i] = EXPLORED
+			last_changed.append(i)
+	for i: int in now_visible:
+		if states[i] != VISIBLE:
+			states[i] = VISIBLE
+			last_changed.append(i)
+	_visible = PackedInt32Array(now_visible.keys())
+	return not last_changed.is_empty()
+
+
+## One octant of recursive shadowcasting. Slopes run from start (1.0) down to end (0.0);
+## o = [xx, xy, yx, yy] maps octant-local (dx, dy) to grid offsets.
+func _cast(out: Dictionary, vc: Vector2i, vp: Vector2, radius_sq: float, reach: int, row: int,
+		start: float, end: float, o: Array) -> void:
+	if start < end:
+		return
+	var next_start := start
+	for i in range(row, reach + 1):
+		var blocked := false
+		var dy := -i
+		for dx in range(-i, 1):
+			var l_slope := (dx - 0.5) / (dy + 0.5)
+			var r_slope := (dx + 0.5) / (dy - 0.5)
+			if start < r_slope:
+				continue
+			if end > l_slope:
+				break
+			var cell := Vector2i(vc.x + dx * o[0] + dy * o[1], vc.y + dx * o[2] + dy * o[3])
+			var opaque := is_opaque(cell)
+			if in_bounds(cell):
+				var idx := index(cell)
+				if _centers[idx].distance_squared_to(vp) <= radius_sq:
+					out[idx] = true
+			if blocked:
+				if opaque:
+					next_start = r_slope
+				else:
+					blocked = false
+					start = next_start
+			elif opaque and i < reach:
+				blocked = true
+				_cast(out, vc, vp, radius_sq, reach, i + 1, start, l_slope, o)
+				next_start = r_slope
+		if blocked:
+			break
 
 
 ## Grid line of sight (Bresenham). Opaque cells block whatever lies behind them but are visible themselves.

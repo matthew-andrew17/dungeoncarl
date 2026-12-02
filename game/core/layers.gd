@@ -10,3 +10,5 @@ const PICKUPS := 1 << 5
 const PROJECTILES := 1 << 6
 ## Pits block walking but not projectiles or line of sight.
 const PITS := 1 << 7
+## Breakable props (crates, chests): block movement but are not cover, so they can be hit.
+const PROPS := 1 << 8

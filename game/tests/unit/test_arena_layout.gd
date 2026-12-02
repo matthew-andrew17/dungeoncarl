@@ -44,8 +44,17 @@ func test_path_from_inside_wall_snaps_to_nearest_floor() -> void:
 	assert_true(layout.is_walkable(path[0]))
 
 
-func test_front_edges_are_bottom_rows_and_columns() -> void:
-	var layout := ArenaLayout.new(PackedStringArray(["###", "#P#", "###"]))
-	assert_true(layout.is_front_edge(Vector2i(2, 0)))
-	assert_true(layout.is_front_edge(Vector2i(0, 2)))
-	assert_false(layout.is_front_edge(Vector2i(0, 0)))
+func test_front_edges_are_walls_with_floor_behind_and_none_in_front() -> void:
+	var layout := ArenaLayout.new(PackedStringArray([
+		"######",
+		"#P...#",
+		"#.##.#",
+		"#....#",
+		"######",
+	]))
+	assert_true(layout.is_front_edge(Vector2i(5, 2)), "right border wall")
+	assert_true(layout.is_front_edge(Vector2i(2, 4)), "bottom border wall")
+	assert_true(layout.is_front_edge(Vector2i(5, 4)), "front corner")
+	assert_false(layout.is_front_edge(Vector2i(2, 0)), "back wall stays tall")
+	assert_false(layout.is_front_edge(Vector2i(0, 2)), "left wall stays tall")
+	assert_false(layout.is_front_edge(Vector2i(2, 2)), "free-standing wall stays tall")

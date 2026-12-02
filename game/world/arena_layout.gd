@@ -62,9 +62,18 @@ func is_pit(cell: Vector2i) -> bool:
 	return cell_char(cell) == PIT
 
 
-## Walls on the camera-facing edges are drawn low so they don't hide the action.
+## Camera-facing walls are drawn low so they don't hide the action: a '#' with open floor behind it
+## (towards the top of the screen) and none in front of it. Pillars and free-standing walls stay tall.
 func is_front_edge(cell: Vector2i) -> bool:
-	return cell.x == width - 1 or cell.y == height - 1
+	if cell_char(cell) != WALL:
+		return false
+	var behind := _is_open(cell + Vector2i(-1, 0)) or _is_open(cell + Vector2i(0, -1)) or _is_open(cell + Vector2i(-1, -1))
+	var ahead := _is_open(cell + Vector2i(1, 0)) or _is_open(cell + Vector2i(0, 1)) or _is_open(cell + Vector2i(1, 1))
+	return behind and not ahead
+
+
+func _is_open(cell: Vector2i) -> bool:
+	return is_walkable(cell) or is_pit(cell)
 
 
 func walkable_cells() -> Array[Vector2i]:

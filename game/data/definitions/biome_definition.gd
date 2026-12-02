@@ -1,0 +1,98 @@
+class_name BiomeDefinition
+extends Resource
+## Everything the floor generator needs to know about one biome: rooms, encounters, size, props.
+## Pure data; numbers here are what designers tune (see GAME_DESIGN §7 and §9).
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+@export var prefabs: Array[RoomPrefab] = []
+
+@export_group("Layout")
+## Floor size in cells at depth 1, and growth per extra depth.
+@export var base_size: Vector2i = Vector2i(56, 56)
+@export var size_per_depth: Vector2i = Vector2i(4, 4)
+## BSP leaves are split until no side is longer than this.
+@export var max_leaf: int = 22
+@export var min_leaf: int = 11
+## Chance that a plain combat room uses a handcrafted prefab instead of a procedural room.
+@export_range(0.0, 1.0) var prefab_chance: float = 0.7
+## Extra corridors beyond the spanning tree, as a fraction of rooms (loops make floors less linear).
+@export_range(0.0, 1.0) var loop_fraction: float = 0.25
+
+@export_group("Encounters")
+## Enemy kind -> EnemyDefinition (its budget_cost is what packs spend).
+@export var enemies: Dictionary = {}
+## Pack templates: {"enemies": {id: count}, "weight": float, "min_depth": int}.
+@export var packs: Array[Dictionary] = []
+@export var budget_base: int = 26
+@export var budget_per_depth: int = 6
+## No pack anchor closer than this to the player start (cells), so the floor opens calmly.
+@export var safe_radius: int = 9
+
+@export_group("Props")
+@export_range(0.0, 1.0) var crate_marker_chance: float = 0.75
+@export_range(0.0, 1.0) var trap_marker_chance: float = 0.8
+## Random traps per procedural room = depth * this (rounded down, at most 2).
+@export var traps_per_depth: float = 0.5
+
+
+func floor_size(depth: int) -> Vector2i:
+	return base_size + size_per_depth * maxi(0, depth - 1)
+
+
+func budget(depth: int) -> int:
+	return budget_base + budget_per_depth * maxi(0, depth - 1)
+
+
+func pack_cost(pack: Dictionary) -> int:
+	var cost := 0
+	var members: Dictionary = pack.get("enemies", {})
+	for kind: StringName in members:
+		cost += enemy_cost(kind) * int(members[kind])
+	return cost
+
+
+func enemy_cost(kind: StringName) -> int:
+	var def := enemies.get(kind) as EnemyDefinition
+	return def.budget_cost if def else 0
+
+
+func prefabs_with_tag(tag: String, depth: int) -> Array[RoomPrefab]:
+	var out: Array[RoomPrefab] = []
+	for p in prefabs:
+		if p.has_tag(tag) and p.min_depth <= depth:
+			out.append(p)
+	return out
+
+
+## Returns a list of data problems; empty means valid.
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	for tag: String in ["start", "stairs", "vault", "combat"]:
+		if prefabs_with_tag(tag, 1).is_empty():
+			errors.append("%s: no '%s' prefab available at depth 1" % [id, tag])
+	for p in prefabs:
+		errors.append_array(p.validate())
+		var s := p.size()
+		if s.x > max_leaf - 2 or s.y > max_leaf - 2:
+			errors.append("%s: prefab %s (%dx%d) can never fit a leaf (max %d)" % [id, p.id, s.x, s.y, max_leaf - 2])
+	if packs.is_empty():
+		errors.append("%s: no packs" % id)
+	if enemies.is_empty():
+		errors.append("%s: no enemies" % id)
+	for kind: StringName in enemies:
+		var def := enemies[kind] as EnemyDefinition
+		if def == null:
+			errors.append("%s: enemy '%s' is not an EnemyDefinition" % [id, kind])
+		else:
+			errors.append_array(def.validate())
+	for pack in packs:
+		var members: Dictionary = pack.get("enemies", {})
+		for kind: StringName in members:
+			if not enemies.has(kind):
+				errors.append("%s: pack uses unknown enemy '%s'" % [id, kind])
+		if pack_cost(pack) <= 0:
+			errors.append("%s: pack %s has no cost" % [id, pack])
+	if min_leaf * 2 > max_leaf + 1:
+		errors.append("%s: min_leaf too large for max_leaf" % id)
+	return errors

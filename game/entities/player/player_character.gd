@@ -34,6 +34,9 @@ const GRENADE_MAX_RANGE := 130.0
 const HIT_GRACE := 0.5
 const RESPAWN_DELAY := 1.0
 const RESPAWN_GRACE := 1.5
+## Noise radii (px) for perception: a chair swing is loud, a grenade is louder.
+const MELEE_NOISE := 110.0
+const GRENADE_NOISE := 220.0
 
 signal state_changed(state: State)
 
@@ -189,6 +192,7 @@ func _process_attack(delta: float) -> Vector2:
 				_phase = Phase.ACTIVE
 				_phase_time = 0.0
 				_activate_melee(step)
+				EventBus.noise_emitted.emit(global_position, MELEE_NOISE, self)
 		Phase.ACTIVE:
 			if _phase_time >= step.active:
 				melee_hitbox.deactivate()

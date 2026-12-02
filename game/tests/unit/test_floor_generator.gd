@@ -1,0 +1,185 @@
+extends TestCase
+
+const SEWERS := "res://data/biomes/sewers.tres"
+
+
+func _sewers() -> BiomeDefinition:
+	return load(SEWERS)
+
+
+func test_sewers_biome_data_is_valid() -> void:
+	assert_eq(_sewers().validate(), PackedStringArray(), "sewers data problems")
+
+
+func test_same_seed_gives_identical_floor() -> void:
+	var a := FloorGenerator.new(_sewers()).generate(2, 1234)
+	var b := FloorGenerator.new(_sewers()).generate(2, 1234)
+	assert_eq(a.fingerprint(), b.fingerprint())
+
+
+func test_different_seeds_and_depths_differ() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	var base := gen.generate(1, 1).fingerprint()
+	assert_true(base != gen.generate(1, 2).fingerprint(), "seed changes the floor")
+	assert_true(base != gen.generate(2, 1).fingerprint(), "depth changes the floor")
+
+
+## The M1 exit criterion: every seed yields a playable floor (reachability, props, roles).
+func test_thousand_seeds_are_playable() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	var failures := PackedStringArray()
+	for s in 1000:
+		var plan := gen.generate(1 + s % 3, s)
+		# generate() already validated the plan; reuse its result instead of validating twice.
+		var errors := gen.last_errors.duplicate()
+		var start_room := plan.room_at(plan.start_cell)
+		var stairs_room := plan.room_at(plan.stairs_cell)
+		if start_room < 0 or plan.rooms[start_room].role != "start":
+			errors.append("start cell not in the start room")
+		if stairs_room < 0 or plan.rooms[stairs_room].role != "stairs":
+			errors.append("stairs cell not in the stairs room")
+		if plan.critical_path.is_empty() or plan.critical_path[0] != start_room \
+				or plan.critical_path[plan.critical_path.size() - 1] != stairs_room:
+			errors.append("critical path doesn't run start -> stairs")
+		if plan.enemy_count() == 0:
+			errors.append("no enemies")
+		if not errors.is_empty():
+			failures.append("seed %d: %s" % [s, errors])
+			if failures.size() >= 5:
+				break
+	assert_eq(failures, PackedStringArray())
+
+
+func test_encounter_budget_is_respected_and_grows_with_depth() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	var shallow := 0
+	var deep := 0
+	for s in 20:
+		var a := gen.generate(1, s)
+		var b := gen.generate(5, s)
+		assert_true(a.budget_spent <= a.budget and b.budget_spent <= b.budget, "seed %d overspent" % s)
+		shallow += a.enemy_count()
+		deep += b.enemy_count()
+	assert_true(deep > shallow * 1.4, "depth 5 (%d) should field far more enemies than depth 1 (%d)" % [deep, shallow])
+
+
+func test_floor_opens_calmly_near_the_start() -> void:
+	var biome := _sewers()
+	var gen := FloorGenerator.new(biome)
+	for s in 50:
+		var plan := gen.generate(1, s)
+		for pack in plan.packs:
+			var d := Vector2(pack.anchor).distance_to(Vector2(plan.start_cell))
+			assert_true(d >= biome.safe_radius, "seed %d: pack anchor %.1f cells from start" % [s, d])
+		for cell in plan.props_of(&"trap"):
+			assert_true(Vector2(cell).distance_to(Vector2(plan.start_cell)) >= 4.0, "seed %d: trap next to start" % s)
+
+
+## A biome whose only combat room hides its floor behind a crate: any floor that uses it fails
+## validation ("sealed off by props"). The room's size decides how often it fits a BSP leaf.
+func _sealed_room_biome(rows: PackedStringArray, keep_sewers_combat: bool) -> BiomeDefinition:
+	var sewers := _sewers()
+	var biome: BiomeDefinition = sewers.duplicate()
+	var sealed := RoomPrefab.new()
+	sealed.id = &"sealed_closet"
+	sealed.tags = PackedStringArray(["combat"])
+	sealed.rows = rows
+	sealed.weight = 50.0
+	var prefabs: Array[RoomPrefab] = [sealed]
+	for p in sewers.prefabs:
+		if not p.has_tag("combat") or keep_sewers_combat:
+			prefabs.append(p)
+	biome.prefabs = prefabs
+	biome.prefab_chance = 1.0
+	biome.crate_marker_chance = 1.0
+	return biome
+
+
+func test_generator_gives_up_and_reports_errors_when_every_attempt_fails() -> void:
+	var biome := _sealed_room_biome(PackedStringArray([
+		".......",
+		".#####.",
+		".#...#.",
+		".##b##.",
+		".......",
+	]), false)
+	var gen := FloorGenerator.new(biome)
+	var plan := gen.generate(1, 3)
+	assert_eq(plan.attempts, FloorGenerator.MAX_ATTEMPTS, "all attempts used")
+	assert_false(gen.last_errors.is_empty(), "errors are reported")
+	assert_true(" ".join(gen.last_errors).contains("sealed off by props"), str(gen.last_errors))
+
+
+func test_generator_retries_with_a_new_subseed_until_valid() -> void:
+	# The sealed room only fits the biggest leaves, so some attempts fail and a later one succeeds.
+	var wide := "." + "#".repeat(16) + "."
+	var hall := ".#" + ".".repeat(14) + "#."
+	var gate := ".#######b########."
+	var open := ".".repeat(18)
+	var biome := _sealed_room_biome(PackedStringArray([open, wide, hall, hall, gate, open]), true)
+	var gen := FloorGenerator.new(biome)
+	var retried := -1
+	for s in 60:
+		var plan := gen.generate(1, s)
+		if plan.attempts > 1 and gen.last_errors.is_empty():
+			retried = s
+			assert_eq(plan.validate(), PackedStringArray(), "the accepted retry is valid")
+			var again := FloorGenerator.new(biome).generate(1, s)
+			assert_eq(again.fingerprint(), plan.fingerprint(), "retries are deterministic too")
+			assert_eq(again.attempts, plan.attempts)
+			break
+	assert_true(retried >= 0, "some seed needed a retry and then passed")
+
+
+func test_plan_validator_reports_problems() -> void:
+	var plan := FloorPlan.new()
+	plan.rows = PackedStringArray([
+		"#########",
+		"#P..#...#",
+		"#...#...#",
+		"#.......#",
+		"#########",
+	])
+	plan.start_cell = Vector2i(1, 1)
+	plan.stairs_cell = Vector2i(6, 1)
+	plan.rooms = [{"rect": Rect2i(1, 1, 7, 3), "role": "start", "prefab": &"test", "center": Vector2i(4, 2)}]
+	plan.props = [
+		{"kind": &"crate", "cell": Vector2i(4, 3)},
+		{"kind": &"trap", "cell": Vector2i(0, 0)},
+		{"kind": &"crate", "cell": Vector2i(2, 2)},
+	]
+	plan.packs = [{"id": 0, "room": 0, "anchor": Vector2i(6, 2), "enemies": [
+		{"kind": &"grunt", "cell": Vector2i(6, 2)},
+		{"kind": &"grunt", "cell": Vector2i(2, 2)},
+	]}]
+	var text := " | ".join(plan.validate())
+	for expected: String in ["stairs (6, 1) unreachable", "sealed off by props", "enemy grunt at (6, 2) unreachable",
+			"prop trap on non-floor", "overlaps something at (2, 2)", "only 1 rooms"]:
+		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
+
+
+func test_prefab_transforms() -> void:
+	var p := RoomPrefab.new()
+	p.rows = PackedStringArray(["ab", "cd", "ef"])
+	assert_eq(p.transformed_rows(false, true, false), PackedStringArray(["ba", "dc", "fe"]))
+	assert_eq(p.transformed_rows(false, false, true), PackedStringArray(["ef", "cd", "ab"]))
+	assert_eq(p.transformed_rows(true, false, false), PackedStringArray(["ace", "bdf"]))
+
+
+func test_prefab_validator_catches_authoring_mistakes() -> void:
+	var p := RoomPrefab.new()
+	p.id = &"broken"
+	p.tags = PackedStringArray(["combat"])
+	p.rows = PackedStringArray([
+		"~....",
+		".###.",
+		".#.#.",
+		".###.",
+		"...P.",
+	])
+	var errors := p.validate()
+	assert_true(errors.size() >= 2, str(errors))
+	assert_true(" ".join(errors).contains("outer ring"), "pit on the ring is reported")
+	assert_true(" ".join(errors).contains("'P'"), "start marker outside a start room is reported")
+	p.rows = PackedStringArray([".....", ".###.", ".#.#.", ".###.", "....."])
+	assert_true(" ".join(p.validate()).contains("not fully connected"), "enclosed floor is reported")
