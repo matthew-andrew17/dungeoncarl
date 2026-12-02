@@ -50,6 +50,22 @@ func test_line_of_sight_mode_hides_cells_behind_walls() -> void:
 	assert_true(grid.is_visible(Vector2i(4, 0)), "cells around the wall stay visible")
 
 
+func test_hybrid_mode_sees_behind_walls_only_up_close() -> void:
+	var grid := _make_grid([
+		"..........",
+		"..........",
+		"..#.......",
+		"..........",
+		"..........",
+	])
+	grid.mode = VisionGrid.Mode.HYBRID
+	grid.near_radius = 3.5
+	_see_from(grid, Vector2i(0, 2), 20.0)
+	assert_true(grid.is_visible(Vector2i(3, 2)), "behind the wall but within the near radius")
+	assert_false(grid.is_visible(Vector2i(9, 2)), "further behind the wall stays hidden")
+	assert_true(grid.is_visible(Vector2i(5, 4)), "far cells in line of sight are visible")
+
+
 func test_off_mode_sees_everything() -> void:
 	var grid := _make_grid(["..#.."])
 	grid.mode = VisionGrid.Mode.OFF

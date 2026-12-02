@@ -53,7 +53,8 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 	if to_enemy.length() <= ATTACK_RANGE:
 		out.attack = true
 		return
-	if player.skill_cooldown <= 0.0 and to_enemy.length() <= PlayerCharacter.GRENADE_MAX_RANGE \
+	if player.skill_cooldown <= 0.0 and player.state != PlayerCharacter.State.AIM \
+			and to_enemy.length() <= PlayerCharacter.GRENADE_MAX_RANGE \
 			and (enemy is Spitter or _count_enemies_near(enemy.global_position, 40.0) >= 3) \
 			and _has_clear_shot(player, enemy.global_position):
 		out.skill = true

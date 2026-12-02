@@ -8,7 +8,9 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 		return null
 	var spec := hitbox.spec
 	var armor := hurtbox.stats.get_value(StatBlock.ARMOR) if hurtbox.stats else 0.0
-	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf())
+	var target := hurtbox.get_parent()
+	var ambush: bool = target.has_method("is_aware") and not target.is_aware()
+	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf(), ambush)
 	var direction := hurtbox.global_position - hitbox.knockback_origin()
 	if direction.length_squared() < 0.01:
 		direction = Vector2.RIGHT
@@ -17,7 +19,6 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 	if not health.apply_damage(result):
 		return null
 
-	var target := hurtbox.get_parent()
 	if target.has_method("apply_knockback"):
 		target.apply_knockback(result.knockback)
 	var source: Node = spec.source if is_instance_valid(spec.source) else null

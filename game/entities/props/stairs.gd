@@ -13,6 +13,7 @@ var used := false
 var _someone_on := false
 var _t := 0.0
 var _last_nag := -100.0
+var _prompt: WorldPrompt
 
 
 func setup(p_position: Vector2, p_depth: int) -> Stairs:
@@ -23,6 +24,9 @@ func setup(p_position: Vector2, p_depth: int) -> Stairs:
 
 func _ready() -> void:
 	add_to_group("stairs")
+	_prompt = WorldPrompt.new()
+	_prompt.position = Vector2(0, -14)
+	add_child(_prompt)
 
 
 func _physics_process(delta: float) -> void:
@@ -69,7 +73,5 @@ func _draw() -> void:
 		draw_line(Vector2(-half, y), Vector2(half, y), Color("6b5d52"), 1.0)
 	var pulse := 0.6 + 0.4 * sin(_t * 4.0)
 	draw_polyline(outer + PackedVector2Array([outer[0]]), Color(0.3, 1.0, 0.6, pulse), 1.0)
-	var font := ThemeDB.fallback_font
-	var text := "[E / B] DESCEND" if _someone_on else "STAIRS (DOWN, OBVIOUSLY)"
-	draw_string(font, Vector2(-text.length() * 2.0, -14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7,
-		Color(0.3, 1.0, 0.6, 1.0 if _someone_on else pulse))
+	_prompt.text = "[E / B] DESCEND" if _someone_on else "STAIRS (DOWN, OBVIOUSLY)"
+	_prompt.color = Color(0.3, 1.0, 0.6, 1.0 if _someone_on else pulse)

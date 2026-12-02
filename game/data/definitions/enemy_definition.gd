@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## Bestiary / target-frame blurb, written in the System AI's voice.
+@export_multiline var description: String = ""
 ## Which AI script drives this enemy ("grunt" melee lunger, "spitter" ranged lobber). See EnemyFactory.
 @export var behavior: StringName = &"grunt"
 
@@ -53,6 +55,8 @@ func validate() -> PackedStringArray:
 	var who := String(id) if id != &"" else resource_path
 	if id == &"":
 		errors.append("%s: missing id" % who)
+	if display_name.strip_edges() == "" or description.strip_edges() == "":
+		errors.append("%s: display_name and description are required (bestiary)" % who)
 	if not KNOWN_BEHAVIORS.has(behavior):
 		errors.append("%s: unknown behavior '%s' (known: %s)" % [who, behavior, KNOWN_BEHAVIORS])
 	for field: String in ["max_health", "move_speed", "body_radius", "attack_range", "attack_time", "recover_time"]:

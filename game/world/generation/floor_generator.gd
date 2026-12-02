@@ -290,7 +290,7 @@ func _procedural_room(avail: Vector2i, role: String) -> PackedStringArray:
 		"stairs": grid[center.y][center.x] = "S".unicode_at(0)
 		"vault": grid[center.y][center.x] = "c".unicode_at(0)
 	if role == "combat":
-		for n in _rng.randi_range(0, 2):
+		for n in _rng.randi_range(0, 1):
 			var c := Vector2i(_rng.randi_range(1, w - 2), _rng.randi_range(1, h - 2))
 			if grid[c.y][c.x] == FLOOR:
 				grid[c.y][c.x] = "b".unicode_at(0)

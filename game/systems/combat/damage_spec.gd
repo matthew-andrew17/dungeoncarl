@@ -9,6 +9,8 @@ var crit_multiplier: float = 1.5
 var knockback: float = 0.0
 var hitstop: float = 0.0
 var shake: float = 0.0
+## Damage multiplier against targets that haven't noticed anyone yet (sneak attacks); 1 = none.
+var ambush_multiplier: float = 1.0
 ## Attacker credited for the hit (may be freed later; check with is_instance_valid).
 var source: Node = null
 

@@ -6,6 +6,7 @@
 script = ExtResource("1_def")
 id = &"unpaid_intern"
 display_name = "Unpaid Intern"
+description = "Volunteered for 'exposure' and 'experience'. Receives neither. Lunges after a clearly telegraphed wind-up, because nobody trained them. Comes in groups; the onboarding was a group activity."
 color = Color(0.55, 0.72, 0.32, 1)
 body_radius = 6.0
 max_health = 30.0

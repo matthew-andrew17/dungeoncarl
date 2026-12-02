@@ -11,6 +11,11 @@ const REPATH_INTERVAL := 0.4
 ## (walls block, pits don't). Noise wakes them through a wall only when very close.
 const NOISE_THROUGH_WALLS := 48.0
 const EYE_HEIGHT := Vector2(0, -8)
+## Idle enemies amble around their spawn point instead of standing still.
+const WANDER_RADIUS := 44.0
+const WANDER_SPEED_FACTOR := 0.35
+const WANDER_PAUSE := Vector2(1.0, 3.5)
+const WANDER_GIVE_UP := 4.0
 
 var definition: EnemyDefinition
 var world: Node2D
@@ -30,6 +35,11 @@ var _attack_cooldown: float = 0.0
 var _path := PackedVector2Array()
 var _path_index: int = 0
 var _repath_timer: float = 0.0
+var _home := Vector2.ZERO
+var _wander_goal := Vector2.INF
+var _wander_wait: float = 0.0
+var _wander_time: float = 0.0
+var _seen_reported := false
 
 
 func setup(p_definition: EnemyDefinition, p_world: Node2D, p_map: ArenaMap, p_position: Vector2) -> void:
@@ -50,6 +60,9 @@ func _ready() -> void:
 	add_child(attack_hitbox)
 	attack_hitbox.setup(Faction.ENEMY, 9.0)
 	attack_hitbox.origin_node = self
+	_home = position
+	_wander_wait = Rng.stream(&"ai").randf_range(0.0, WANDER_PAUSE.y)
+	add_child(EnemyStatus.new())
 	add_child(OcclusionSilhouette.new().setup(self, Color(1.0, 0.45, 0.35), 16.0, body_radius + 1.0))
 	var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
 	if fog and not fog.is_world_position_visible(global_position):
@@ -121,6 +134,9 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	_attack_cooldown -= delta
 	modulate.a = fog_visibility
+	if not _seen_reported and fog_visibility >= 0.99:
+		_seen_reported = true
+		EventBus.enemy_seen.emit(self)
 	_tick_flash(delta)
 	_acquire_target()
 
@@ -129,6 +145,8 @@ func _physics_process(delta: float) -> void:
 		AI.IDLE:
 			if target:
 				_set_ai(AI.CHASE)
+			else:
+				desired = _wander(delta)
 		AI.CHASE:
 			if target == null:
 				_set_ai(AI.IDLE)
@@ -160,8 +178,45 @@ func _acquire_target() -> void:
 	if always_aggro or target != null:
 		target = nearest
 		return
-	if global_position.distance_to(nearest.global_position) <= definition.aggro_radius and can_see(nearest.global_position):
+	var notice := definition.aggro_radius
+	var pc := nearest as PlayerCharacter
+	if pc and pc.is_sneaking():
+		notice *= PlayerCharacter.SNEAK_DETECTION_FACTOR
+	if global_position.distance_to(nearest.global_position) <= notice and can_see(nearest.global_position):
 		alert()
+
+
+## Idle ambling: walk to a random nearby point around home, pause, repeat. Only straight, clear moves.
+func _wander(delta: float) -> Vector2:
+	if always_aggro or map == null:
+		return Vector2.ZERO
+	if _wander_wait > 0.0:
+		_wander_wait -= delta
+		return Vector2.ZERO
+	_wander_time += delta
+	if _wander_goal == Vector2.INF:
+		_wander_goal = _pick_wander_goal()
+		_wander_time = 0.0
+		if _wander_goal == Vector2.INF:
+			_wander_wait = WANDER_PAUSE.x
+			return Vector2.ZERO
+	var to_goal := _wander_goal - global_position
+	if to_goal.length() < 4.0 or _wander_time > WANDER_GIVE_UP:
+		_wander_goal = Vector2.INF
+		_wander_wait = Rng.stream(&"ai").randf_range(WANDER_PAUSE.x, WANDER_PAUSE.y)
+		return Vector2.ZERO
+	facing = to_goal.normalized()
+	return facing * stats.get_value(StatBlock.MOVE_SPEED) * WANDER_SPEED_FACTOR
+
+
+func _pick_wander_goal() -> Vector2:
+	var rng := Rng.stream(&"ai")
+	for i in 6:
+		var p := _home + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(12.0, WANDER_RADIUS)
+		if map.layout.is_walkable(map.world_to_cell(p)) \
+				and map.has_line_of_sight(global_position, p, body_radius, Layers.WORLD | Layers.PITS | Layers.PROPS):
+			return p
+	return Vector2.INF
 
 
 func _set_ai(new_state: AI) -> void:

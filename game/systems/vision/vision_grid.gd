@@ -6,7 +6,9 @@ extends RefCounted
 ## Distances are measured between cell centres in world space (the caller supplies them), so the
 ## vision radius can match on-screen attack ranges regardless of the isometric projection.
 
-enum Mode { OFF, RADIUS, LINE_OF_SIGHT }
+## HYBRID: line of sight out to the vision radius, plus everything within near_radius regardless of
+## walls (peripheral awareness, so corridors and corners feel less claustrophobic).
+enum Mode { OFF, RADIUS, LINE_OF_SIGHT, HYBRID }
 enum { UNSEEN = 0, EXPLORED = 1, VISIBLE = 2 }
 ## Shadowcasting octant transforms [xx, xy, yx, yy].
 const OCTANTS := [[1, 0, 0, 1], [0, 1, 1, 0], [0, -1, 1, 0], [-1, 0, 0, 1],
@@ -15,6 +17,8 @@ const OCTANTS := [[1, 0, 0, 1], [0, 1, 1, 0], [0, -1, 1, 0], [-1, 0, 0, 1],
 var width: int
 var height: int
 var mode: Mode = Mode.RADIUS
+## World-space radius seen through walls in HYBRID mode.
+var near_radius: float = 0.0
 ## Per-cell state: UNSEEN, EXPLORED (seen before) or VISIBLE (seen right now).
 var states: PackedByteArray
 ## Cell indices whose state changed in the last update (lets the fog fade only those).
@@ -76,17 +80,15 @@ func update(viewer_positions: PackedVector2Array, viewer_cells: Array[Vector2i],
 		for v in viewer_positions.size():
 			var vc := viewer_cells[v]
 			var vp := viewer_positions[v]
-			if mode == Mode.LINE_OF_SIGHT:
+			if mode == Mode.LINE_OF_SIGHT or mode == Mode.HYBRID:
 				if in_bounds(vc):
 					now_visible[index(vc)] = true
 				for oct in 8:
 					_cast(now_visible, vc, vp, radius_sq, reach, 1, 1.0, 0.0, OCTANTS[oct])
+				if mode == Mode.HYBRID and near_radius > 0.0:
+					_scan_radius(now_visible, vc, vp, minf(near_radius, radius), reach)
 				continue
-			for y in range(maxi(0, vc.y - reach), mini(height - 1, vc.y + reach) + 1):
-				for x in range(maxi(0, vc.x - reach), mini(width - 1, vc.x + reach) + 1):
-					var i := y * width + x
-					if _centers[i].distance_squared_to(vp) <= radius_sq:
-						now_visible[i] = true
+			_scan_radius(now_visible, vc, vp, radius, reach)
 	last_changed = PackedInt32Array()
 	for i in _visible:
 		if not now_visible.has(i):
@@ -98,6 +100,15 @@ func update(viewer_positions: PackedVector2Array, viewer_cells: Array[Vector2i],
 			last_changed.append(i)
 	_visible = PackedInt32Array(now_visible.keys())
 	return not last_changed.is_empty()
+
+
+func _scan_radius(out: Dictionary, vc: Vector2i, vp: Vector2, r: float, reach: int) -> void:
+	var r_sq := r * r
+	for y in range(maxi(0, vc.y - reach), mini(height - 1, vc.y + reach) + 1):
+		for x in range(maxi(0, vc.x - reach), mini(width - 1, vc.x + reach) + 1):
+			var i := y * width + x
+			if _centers[i].distance_squared_to(vp) <= r_sq:
+				out[i] = true
 
 
 ## One octant of recursive shadowcasting. Slopes run from start (1.0) down to end (0.0);

@@ -47,12 +47,14 @@ game/
               GameFeel, DebugFlags; constants (Layers, Faction, Tuning)
   data/       content as Resources (.tres): enemies, characters, biomes (room prefabs as ASCII, packs, budgets)
   systems/    pure-ish logic: stats (StatBlock/Modifier), combat (DamageSpec → Combat.apply_hit), vision (VisionGrid),
-              loot, audience (System AI barks + achievements)
+              loot, audience (System AI barks), progress (AchievementBook, Achievements data, FieldNotes
+              bestiary/notebook saved to user://, ProgressTracker wiring events to them)
   entities/   player (PlayerInput → intents → PlayerCharacter; BotBrain produces the same intents), enemies
               (EnemyBase state machine + Grunt/Spitter, EnemyFactory), props, projectiles, pickups, effects
   world/      main.gd (the only scene; builds everything in code), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena)
-  ui/         HUD, minimap, debug overlay, generation debug tools
+  ui/         HUD (pause pages: controls/bestiary/notebook), TargetFrame, WorldPrompt (on-top world text),
+              minimap, debug overlay, generation debug tools
   tools/      dev.gd (entry point), checked_run.gd, dump_floor.gd
   tests/      run_tests.gd (runner) + unit/test_*.gd
 ```
@@ -88,7 +90,10 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New room prefab | Add a `RoomPrefab` sub-resource to `data/biomes/<biome>.tres`: ASCII legend in `room_prefab.gd`, outer ring must be floor, exactly one role tag. Run `dev.gd -- test` (validator + 1,000-seed test) and `dev.gd -- dump`. |
 | New biome | New `BiomeDefinition` `.tres`; the data test picks it up automatically. |
 | New gameplay event | Signal on `core/event_bus.gd`; emit from gameplay, listen in UI/audience. |
-| New System AI line/achievement | `systems/audience/announcer.gd` (moves to data in M4). Keep the voice. |
+| New System AI bark | `systems/audience/announcer.gd` (moves to data in M4). Keep the voice. |
+| New achievement | A row in `systems/progress/achievements.gd` (`RUN` tiers, `CAREER` tiers or `ONE_OFFS`); new counters go in `Achievements.validate` and get counted in `ProgressTracker`. Unit tests validate the tables. |
+| New interaction prompt / world label | Child `WorldPrompt` (draws above walls and fog, hidden outside vision), not `draw_string` on a floor node. |
+| New notebook entry | `FieldNotes.NOTEBOOK` + a `_discover(id)` call in `ProgressTracker`. Enemies need `display_name` + `description` (validator enforces). Automated runs (bots, smoke, screenshots) never write the player's notes file. |
 | New unit test | `tests/unit/test_<area>.gd`, `extends TestCase`, methods `test_*`; pure logic only (see rule 4). |
 | New class_name script | Run `dev.gd -- setup` afterwards or other scripts won't resolve it. |
 

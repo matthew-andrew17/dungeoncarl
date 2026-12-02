@@ -30,7 +30,7 @@ extends Resource
 @export var safe_radius: int = 9
 
 @export_group("Props")
-@export_range(0.0, 1.0) var crate_marker_chance: float = 0.75
+@export_range(0.0, 1.0) var crate_marker_chance: float = 0.4
 @export_range(0.0, 1.0) var trap_marker_chance: float = 0.8
 ## Random traps per procedural room = depth * this (rounded down, at most 2).
 @export var traps_per_depth: float = 0.5

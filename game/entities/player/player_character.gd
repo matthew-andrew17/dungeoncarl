@@ -3,7 +3,7 @@ extends Actor
 ## A contestant. Consumes intents from its PlayerInput and never reads devices directly.
 ## Hurt is an overlay (flash + i-frames), not a state, so there is no stun-lock.
 
-enum State { IDLE, MOVE, ATTACK, SKILL, DODGE, DEAD }
+enum State { IDLE, MOVE, ATTACK, SKILL, DODGE, DEAD, AIM }
 enum Phase { WINDUP, ACTIVE, RECOVERY }
 
 const COLORS: Array[Color] = [Color("3fc1c9"), Color("f5a623"), Color("c77dff"), Color("7ed957")]
@@ -31,6 +31,15 @@ const GRENADE_RADIUS := 36.0
 const GRENADE_DAMAGE := 25.0
 const GRENADE_MIN_RANGE := 30.0
 const GRENADE_MAX_RANGE := 130.0
+## Holding the skill button aims (with a landing preview) and charges the range up to this; release throws.
+const GRENADE_CHARGED_RANGE := 210.0
+const GRENADE_CHARGE_TIME := 0.8
+const AIM_MOVE_FACTOR := 0.45
+## Sneaking: slower, and enemies only notice you at a fraction of their usual distance.
+const SNEAK_SPEED_FACTOR := 0.45
+const SNEAK_DETECTION_FACTOR := 0.4
+## Melee damage multiplier against enemies that haven't noticed anyone yet.
+const AMBUSH_MULTIPLIER := 2.5
 const HIT_GRACE := 0.5
 const RESPAWN_DELAY := 1.0
 const RESPAWN_GRACE := 1.5
@@ -51,6 +60,7 @@ var gold: int = 0
 var skill_cooldown: float = 0.0
 var dodge_cooldown: float = 0.0
 var melee_hitbox: Hitbox
+var _aim_guide: Node2D
 
 var _phase: Phase = Phase.WINDUP
 var _phase_time: float = 0.0
@@ -89,6 +99,11 @@ func _ready() -> void:
 	melee_hitbox.setup(Faction.PLAYER, 15.0)
 	melee_hitbox.origin_node = self
 	add_child(OcclusionSilhouette.new().setup(self, color, 23.0, 6.0))
+	_aim_guide = Node2D.new()
+	_aim_guide.name = "AimGuide"
+	_aim_guide.z_index = 6
+	_aim_guide.draw.connect(_draw_aim_guide)
+	add_child(_aim_guide)
 
 	PlayerRegistry.register(self)
 	EventBus.player_spawned.emit(self)
@@ -104,6 +119,27 @@ func can_dodge() -> bool:
 
 func is_attack_active() -> bool:
 	return state == State.ATTACK and _phase == Phase.ACTIVE
+
+
+func is_sneaking() -> bool:
+	return (state == State.IDLE or state == State.MOVE) and input != null and input.sneak_held
+
+
+## Current grenade reach: grows while the skill button is held.
+func grenade_range() -> float:
+	var t := clampf(_state_time / GRENADE_CHARGE_TIME, 0.0, 1.0) if state == State.AIM else 0.0
+	return lerpf(GRENADE_MAX_RANGE, GRENADE_CHARGED_RANGE, t)
+
+
+func grenade_target() -> Vector2:
+	var reach := grenade_range()
+	var distance := reach
+	if input.aim_is_pointer:
+		distance = clampf(input.aim_distance, GRENADE_MIN_RANGE, reach)
+	else:
+		var t := inverse_lerp(GRENADE_MAX_RANGE, GRENADE_CHARGED_RANGE, reach)
+		distance = lerpf(PlayerInput.STICK_AIM_DISTANCE, GRENADE_CHARGED_RANGE, t)
+	return global_position + facing * distance
 
 
 func collect_pickup(kind: StringName, amount: int) -> void:
@@ -133,6 +169,8 @@ func _physics_process(delta: float) -> void:
 			move_velocity = input.move * _speed() * 0.5
 			if _state_time >= SKILL_CAST_TIME:
 				_set_state(State.IDLE)
+		State.AIM:
+			move_velocity = _process_aim()
 		State.DODGE:
 			move_velocity = _process_dodge()
 
@@ -140,6 +178,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_visibility()
 	queue_redraw()
+	_aim_guide.queue_redraw()
 
 
 func _tick_timers(delta: float) -> void:
@@ -164,10 +203,21 @@ func _process_free() -> Vector2:
 		_start_attack((_combo_index + 1) % COMBO.size() if _combo_window > 0.0 else 0)
 		return Vector2.ZERO
 	if input.skill_pressed and skill_cooldown <= 0.0:
-		_start_skill()
+		_set_state(State.AIM)
 		return Vector2.ZERO
 	_set_state(State.MOVE if input.move.length() > 0.1 else State.IDLE)
-	return input.move * _speed()
+	return input.move * _speed() * (SNEAK_SPEED_FACTOR if input.sneak_held else 1.0)
+
+
+func _process_aim() -> Vector2:
+	if input.aim.length() > 0.1:
+		facing = input.aim
+	if _try_dodge():
+		return Vector2.ZERO
+	if not input.skill_held:
+		_start_skill()
+		return Vector2.ZERO
+	return input.move * _speed() * AIM_MOVE_FACTOR
 
 
 func _start_attack(index: int) -> void:
@@ -192,10 +242,11 @@ func _process_attack(delta: float) -> Vector2:
 				_phase = Phase.ACTIVE
 				_phase_time = 0.0
 				_activate_melee(step)
-				EventBus.noise_emitted.emit(global_position, MELEE_NOISE, self)
 		Phase.ACTIVE:
 			if _phase_time >= step.active:
 				melee_hitbox.deactivate()
+				# Noise after the swing lands, so an ambush hits before the pack hears it.
+				EventBus.noise_emitted.emit(global_position, MELEE_NOISE, self)
 				_phase = Phase.RECOVERY
 				_phase_time = 0.0
 			else:
@@ -220,6 +271,7 @@ func _activate_melee(step: Dictionary) -> void:
 	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
 	spec.hitstop = step.hitstop
 	spec.shake = step.shake
+	spec.ambush_multiplier = AMBUSH_MULTIPLIER
 	spec.source = self
 	melee_hitbox.position = _swing_dir * float(step.reach) + Vector2(0, -6)
 	melee_hitbox.set_radius(step.radius)
@@ -255,13 +307,13 @@ func _start_skill() -> void:
 	skill_cooldown = SKILL_COOLDOWN
 	_set_state(State.SKILL)
 	var spec := DamageSpec.new(GRENADE_DAMAGE * stats.get_value(StatBlock.DAMAGE), 160.0)
+	spec.damage_type = &"blast"
 	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
 	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
 	spec.hitstop = 0.06
 	spec.shake = 3.0
 	spec.source = self
-	var distance := clampf(input.aim_distance, GRENADE_MIN_RANGE, GRENADE_MAX_RANGE)
-	var target := global_position + facing * distance
+	var target := grenade_target()
 	var grenade := LobbedProjectile.new().setup(Faction.PLAYER, global_position + Vector2(0, -1), target,
 		GRENADE_FLIGHT, GRENADE_RADIUS, spec, Color(1.0, 0.55, 0.15))
 	world.add_child(grenade)
@@ -318,7 +370,12 @@ func _draw() -> void:
 		return
 
 	var skin := _body_color(Color("e8c39e"))
-	var bob := sin(_state_time * 18.0) if state == State.MOVE else 0.0
+	var crouch := 0.75 if is_sneaking() else 1.0
+	if crouch < 1.0:
+		body = body.darkened(0.25)
+		skin = skin.darkened(0.25)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, crouch))
+	var bob := sin(_state_time * (9.0 if crouch < 1.0 else 18.0)) if state == State.MOVE else 0.0
 	draw_rect(Rect2(-4, -6, 3, 6), body.darkened(0.45))
 	draw_rect(Rect2(1, -6 + absf(bob) * 0.5, 3, 6 - absf(bob) * 0.5), body.darkened(0.45))
 	draw_rect(Rect2(-5, -16, 10, 11), body)
@@ -336,7 +393,7 @@ func _draw() -> void:
 			Phase.ACTIVE: t = lerpf(-1.0, 1.0, _phase_time / float(COMBO[_combo_index].active))
 			Phase.RECOVERY: t = 1.0
 		angle = _swing_dir.angle() + t * 1.1 * swing
-	draw_set_transform(Vector2(0, -11), angle)
+	draw_set_transform(Vector2(0, -11 * crouch), angle)
 	draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))
 	draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
 	draw_set_transform(Vector2.ZERO)
@@ -350,3 +407,26 @@ func _draw() -> void:
 	if PlayerRegistry.count() > 1:
 		var font := ThemeDB.fallback_font
 		draw_string(font, Vector2(-6, -26), "P%d" % (player_index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
+
+
+## Grenade aiming preview: current reach, flight line and blast area at the landing point.
+func _draw_aim_guide() -> void:
+	if state != State.AIM:
+		return
+	var reach := grenade_range()
+	var target := grenade_target() - global_position
+	var charged := reach >= GRENADE_CHARGED_RANGE - 0.5
+	var col := Color(1.0, 0.55, 0.15)
+	_aim_guide.draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, Color(1, 1, 1, 0.35 if charged else 0.18), 1.0)
+	var start := Vector2(0, -10)
+	var segments := 10
+	for i in segments:
+		if i % 2 == 1:
+			continue
+		var a := float(i) / segments
+		var b := float(i + 1) / segments
+		var arc_a := start.lerp(target, a) + Vector2(0, -sin(a * PI) * 24.0)
+		var arc_b := start.lerp(target, b) + Vector2(0, -sin(b * PI) * 24.0)
+		_aim_guide.draw_line(arc_a, arc_b, Color(col, 0.8), 1.0)
+	_aim_guide.draw_circle(target, GRENADE_RADIUS, Color(col, 0.15))
+	_aim_guide.draw_arc(target, GRENADE_RADIUS, 0.0, TAU, 32, Color(col, 0.9), 1.0)

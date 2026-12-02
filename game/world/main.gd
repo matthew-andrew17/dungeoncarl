@@ -11,7 +11,8 @@ extends Node2D
 ##   --lazy-bot        bots ignore telegraphs (difficulty probe)
 ##   --debug           start with the F3 debug overlay and hitboxes on
 ##   --genview         start with the F6 generation visualizer on
-##   --fog=MODE        fog of war: los (default on floors), radius (default in the arena), off. F4 cycles.
+##   --fog=MODE        fog of war: hybrid (default on floors: line of sight + a short see-around-corners
+##                     radius), los, radius (default in the arena), off. F4 cycles.
 ##   --vision=PX       fog vision radius in pixels (default 280). PageUp/PageDown adjust in game.
 ##   --smoke-test      bots play. Floors: exit 0 after taking the stairs --floors=N times (default 1).
 ##                     Arena: exit 0 when every wave is cleared. Exit 1 on timeout.
@@ -58,6 +59,14 @@ func _ready() -> void:
 	depth = int(carry.get("depth", _options.get("depth", 1)))
 	if carry.has("stats"):
 		_stats = carry.stats
+	else:
+		ProgressTracker.start_run()
+	if FieldNotes.active == null:
+		# Automated runs (bots, smoke tests, screenshots) never touch the player's saved notes.
+		var automated := _options.has("bot") or _options.has("lazy-bot") or _options.has("smoke-test") \
+			or _options.has("players") or _options.has("screenshot")
+		FieldNotes.active = FieldNotes.new() if automated else FieldNotes.load_from()
+		FieldNotes.active.persist = not automated
 	Rng.seed_run(hash("%d:%d" % [run_seed, depth]))
 
 	map = ArenaMap.new()
@@ -86,7 +95,16 @@ func _ready() -> void:
 	loot.world = world
 	add_child(loot)
 	add_child(Announcer.new())
-	add_child(Hud.new())
+	add_child(ProgressTracker.new())
+	var hud := Hud.new()
+	var roster: Array[EnemyDefinition] = [GRUNT, SPITTER]
+	if not _is_arena():
+		roster.clear()
+		for def: EnemyDefinition in BIOME.enemies.values():
+			if not roster.has(def):
+				roster.append(def)
+	hud.roster = roster
+	add_child(hud)
 
 	var bots := int(_options.get("players", 0))
 	if _options.has("bot") or _options.has("lazy-bot") or _options.has("smoke-test"):
@@ -251,12 +269,14 @@ func _is_arena() -> bool:
 
 
 func _fog_mode() -> VisionGrid.Mode:
-	match String(_options.get("fog", "radius" if _is_arena() else "los")):
+	match String(_options.get("fog", "radius" if _is_arena() else "hybrid")):
 		"off":
 			return VisionGrid.Mode.OFF
 		"radius":
 			return VisionGrid.Mode.RADIUS
-	return VisionGrid.Mode.LINE_OF_SIGHT
+		"los":
+			return VisionGrid.Mode.LINE_OF_SIGHT
+	return VisionGrid.Mode.HYBRID
 
 
 func _parse_args() -> void:

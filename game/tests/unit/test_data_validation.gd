@@ -38,7 +38,7 @@ func test_enemy_validator_reports_problems() -> void:
 	def.move_speed = 0.0
 	var text := " | ".join(def.validate())
 	for expected: String in ["missing id", "unknown behavior", "too short to react", "gold range",
-			"aggro_radius", "budget_cost", "move_speed must be > 0"]:
+			"aggro_radius", "budget_cost", "move_speed must be > 0", "description are required"]:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 
 

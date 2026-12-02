@@ -5,7 +5,7 @@ extends Node2D
 ## Unseen cells are black, explored cells are dimmed, and enemies outside current vision are hidden.
 ## Wall blocks are shaded with their own cell's fog value, not the cells their tall art overlaps.
 ##
-## Admin settings: F4 cycles modes (radius -> line of sight -> off); PageUp/PageDown change the
+## Admin settings: F4 cycles modes (radius -> hybrid -> line of sight -> off); PageUp/PageDown change the
 ## vision radius; "--fog=MODE" and "--vision=PX" set them from the command line.
 
 const DEFAULT_VISION_RADIUS := 280.0
@@ -13,6 +13,8 @@ const DEFAULT_VISION_RADIUS := 280.0
 const MIN_VISION_RADIUS := 160.0
 const MAX_VISION_RADIUS := 640.0
 const VISION_RADIUS_STEP := 40.0
+## HYBRID mode sees through walls within this fraction of the vision radius.
+const NEAR_VISION_RATIO := 0.35
 const UPDATE_INTERVAL := 0.1
 const FADE_SPEED := 5.0
 const ENEMY_FADE_SPEED := 8.0
@@ -113,6 +115,7 @@ func build(p_map: ArenaMap, mode: VisionGrid.Mode = VisionGrid.Mode.RADIUS, radi
 			walls.set_pixel(x, y, Color(h / WALL_HEIGHT_SCALE, 0, 0))
 	grid = VisionGrid.new(layout.width, layout.height, centers, opaque)
 	grid.mode = mode
+	grid.near_radius = vision_radius * NEAR_VISION_RATIO
 	_alpha.resize(layout.width * layout.height)
 	_alpha.fill(UNSEEN_ALPHA)
 
@@ -156,6 +159,8 @@ func set_mode(mode: VisionGrid.Mode) -> void:
 func cycle_mode() -> void:
 	match grid.mode:
 		VisionGrid.Mode.RADIUS:
+			set_mode(VisionGrid.Mode.HYBRID)
+		VisionGrid.Mode.HYBRID:
 			set_mode(VisionGrid.Mode.LINE_OF_SIGHT)
 		VisionGrid.Mode.LINE_OF_SIGHT:
 			set_mode(VisionGrid.Mode.OFF)
@@ -166,6 +171,7 @@ func cycle_mode() -> void:
 
 func set_vision_radius(radius: float) -> void:
 	vision_radius = clampf(radius, MIN_VISION_RADIUS, MAX_VISION_RADIUS)
+	grid.near_radius = vision_radius * NEAR_VISION_RATIO
 	_refresh_grid()
 	EventBus.announcer_line.emit("[admin] Vision radius: %d px" % int(vision_radius))
 

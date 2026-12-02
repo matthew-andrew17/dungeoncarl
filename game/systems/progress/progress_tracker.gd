@@ -1,0 +1,117 @@
+class_name ProgressTracker
+extends Node
+## Turns gameplay events into progress: run achievements (one book per run, carried across floors),
+## career achievements, bestiary and notebook entries (FieldNotes, persisted). The System AI awards
+## everything; Announcer only does barks.
+
+const STREAK_WINDOW := 1.5
+
+## Survives floor reloads; main calls start_run() when a new run begins.
+static var run_book := AchievementBook.new()
+
+var notes: FieldNotes
+var _kill_times: Array[float] = []
+var _time := 0.0
+var _damage_taken_this_wave := false
+
+
+static func start_run() -> void:
+	run_book = AchievementBook.new()
+
+
+func _ready() -> void:
+	notes = FieldNotes.active
+	if notes == null:
+		notes = FieldNotes.new()
+		notes.persist = false
+	EventBus.entity_died.connect(_on_entity_died)
+	EventBus.damage_dealt.connect(_on_damage_dealt)
+	EventBus.player_died.connect(func(_p: Node) -> void: _count(&"deaths"))
+	EventBus.player_dodged.connect(func(_p: Node) -> void: _count(&"dodges"))
+	EventBus.pickup_collected.connect(func(_p: Node, kind: StringName, amount: int) -> void:
+		if kind == Pickup.GOLD:
+			_count(&"gold", amount))
+	EventBus.prop_broken.connect(_on_prop_broken)
+	EventBus.trap_triggered.connect(func(_t: Node) -> void:
+		_count(&"traps")
+		_discover("liability_plate"))
+	EventBus.stairs_used.connect(func(_d: int) -> void:
+		_count(&"floors")
+		_discover("stairwell"))
+	EventBus.enemy_seen.connect(_on_enemy_seen)
+	EventBus.wave_started.connect(func(_i: int, _t: int) -> void: _damage_taken_this_wave = false)
+	EventBus.wave_cleared.connect(func(i: int, _t: int) -> void:
+		if not _damage_taken_this_wave and i > 1:
+			_one_off("untouchable"))
+	EventBus.arena_cleared.connect(func() -> void: _one_off("trial_complete"))
+
+
+func _exit_tree() -> void:
+	notes.save()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+
+
+func _on_entity_died(entity: Node, killer: Node) -> void:
+	var enemy := entity as EnemyBase
+	if enemy == null or not (killer is PlayerCharacter):
+		return
+	notes.record_kill(enemy.definition.id, enemy.definition.display_name)
+	_count(&"kills")
+	_kill_times.append(_time)
+	_kill_times = _kill_times.filter(func(t: float) -> bool: return _time - t <= STREAK_WINDOW)
+	if _kill_times.size() >= 3:
+		_one_off("combo_meal")
+
+
+func _on_damage_dealt(target: Node, result: DamageResult, source: Node) -> void:
+	if target is PlayerCharacter:
+		_damage_taken_this_wave = true
+		return
+	if not (source is PlayerCharacter) or not (target is EnemyBase):
+		return
+	if result.is_ambush:
+		_count(&"ambushes")
+		_discover("ambush")
+	if result.killed and result.is_crit:
+		_one_off("overkill")
+	if result.killed and result.damage_type == &"blast":
+		_count(&"grenade_kills")
+
+
+func _on_prop_broken(kind: StringName, _position: Vector2) -> void:
+	if kind == Breakable.CHEST:
+		_count(&"chests")
+		_discover("lockbox")
+	else:
+		_count(&"crates")
+		_discover("crate")
+
+
+func _on_enemy_seen(node: Node) -> void:
+	var enemy := node as EnemyBase
+	if enemy == null:
+		return
+	if notes.record_seen(enemy.definition.id, enemy.definition.display_name):
+		EventBus.announcer_line.emit("New bestiary entry: %s. It's in your notes (Esc), assuming you read." % enemy.definition.display_name)
+		_count(&"species")
+
+
+func _count(counter: StringName, amount: int = 1) -> void:
+	for def in run_book.add(counter, amount, Achievements.RUN):
+		EventBus.achievement_unlocked.emit(String(def.title), String(def.text))
+	for def in notes.career.add(counter, amount, Achievements.CAREER):
+		EventBus.achievement_unlocked.emit("%s (career)" % def.title, String(def.text))
+
+
+func _one_off(id: String) -> void:
+	if run_book.unlock(StringName(id)):
+		var entry: Array = Achievements.ONE_OFFS[id]
+		EventBus.achievement_unlocked.emit(String(entry[0]), String(entry[1]))
+
+
+func _discover(id: String) -> void:
+	if notes.record_discovery(id) and FieldNotes.NOTEBOOK.has(id):
+		EventBus.announcer_line.emit("Notebook updated: %s." % FieldNotes.NOTEBOOK[id][0])

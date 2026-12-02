@@ -221,7 +221,7 @@ Estimates are in focused working days. Tasks with no dependency between them can
 
 ## M1 — One Floor (detailed plan)
 
-### Status (2026-12-01): implemented; awaiting human playtest
+### Status (2026-12-01): implemented; first human playtest done and acted on
 A seeded **Sewers** floor is the new default scene. The M0 wave arena stays behind `--arena`.
 - **Generation:** pure logic and fast, about 35 ms per floor.
   - Unit tests run 1,000 seeds: every floor is valid on the first attempt, with no regenerations needed.
@@ -268,10 +268,10 @@ A seeded **Sewers** floor is the new default scene. The M0 wave arena stays behi
 | M1-08 | Cover-aware Spitter repositioning | ✅ |
 | M1-09 | Minimap; line-of-sight fog decision; fog performance (shadowcasting, incremental fades) | ✅ |
 | M1-10 | Debug tools (regenerate, seed entry, visualizer, dump tool), HUD floor label, announcer lines, bot floor-clearing | ✅ |
-| M1-11 | Human playtest of a few floors and tuning | ⏳ next |
+| M1-11 | Human playtest of a few floors and tuning | ✅ first pass (see below) |
 
 ### Decisions
-- **Line-of-sight fog on floors.** Radius fog revealed neighbouring rooms through walls. That spoiled exploration and was inconsistent with perception v1, where enemies can't see you through walls but you could see them. With shadowcasting it is cheap. Radius mode remains as an admin option (F4, `--fog=radius`) and is still used in the arena.
+- **Line-of-sight fog on floors.** Radius fog revealed neighbouring rooms through walls. That spoiled exploration and was inconsistent with perception v1, where enemies can't see you through walls but you could see them. With shadowcasting it is cheap. Radius mode remains as an admin option (F4, `--fog=radius`) and is still used in the arena. *Revised after the playtest:* the default is now **hybrid** (line of sight plus a short see-around-corners radius), because pure line of sight felt claustrophobic in corridors.
 - **Prefabs as ASCII data in `.tres`, not scenes.** They are fast to author and diff, the validator checks them, and the generator stays pure. Scene-based set pieces (scripted events, bosses) can come later, when they need nodes.
 - **Corridors only replace void, and prefab outer rings must be floor.** Together these guarantee that a corridor touching a room connects to it, without carving into handcrafted interiors.
 - **Deliberate stairs.** Descending needs Interact on the hatch. In early tests, standing on the hatch for a second was enough, which ended floors in the middle of a fight.
@@ -287,6 +287,24 @@ A seeded **Sewers** floor is the new default scene. The M0 wave arena stays behi
 3. Is perception readable? Do packs wake when expected, and is the "!" noticeable?
 4. Are traps fair and visible enough at 640×360?
 5. Do the low front walls and the silhouettes keep the action readable in tight rooms?
+
+### First M1 playtest (2026-12-01)
+Answers: (1) yes, about right; (2) line of sight is a bit claustrophobic, so try something in between; (3) yes;
+(4) yes; (5) yes. It also felt "maybe a little easy" (fine for now; a difficulty pass comes later).
+
+| Feedback | Response | Status |
+|---|---|---|
+| Fog a bit claustrophobic | New **hybrid** fog, now the floor default: line of sight to the vision radius, plus see-through-walls within 35% of it (peripheral awareness around corners). F4 cycles radius → hybrid → los → off. | ✅ |
+| Map scrolling choppy | The project rendered at 640×360 and upscaled (`viewport` stretch), so the smoothed camera moved in 2-screen-pixel steps. Switched to `canvas_items` stretch: same 640×360 layout, motion and text at screen resolution. | ✅ |
+| Hold right button to see the range, fire on release | Grenade is now hold-to-aim: landing preview and range ring, range grows from 130 to 210 px over 0.8 s, movement slowed while aiming, dodge cancels. The same charge/preview pattern is the template for bows and other charged weapons in M3. | ✅ |
+| Walk/creep so you can get a surprise attack | **Sneak** (hold Ctrl / C / LT): 45% speed, a crouched pose, and enemies notice you at 40% of their range. Melee against an enemy that hasn't noticed anyone deals **2.5× ambush** damage. Swing noise now goes out after the hit lands. | ✅ |
+| "Down, obviously" should draw on top, as should all action prompts | `WorldPrompt`: outlined text above actors, walls and fog, hidden while its anchor is outside vision. Stairs use it; future prompts should too. | ✅ |
+| Mobs should wander, not sleep | Idle enemies amble around their spawn point (44 px, slow, with pauses), only along clear straight lines. | ✅ |
+| Too many boxes | Crate marker chance 75% → 40%, and procedural rooms get 0–1 crates. A gold sink arrives with M2's Green Room shop. | ✅ (gold sink in M2) |
+| Health bars and enemy names | Floating health bar once an enemy is hurt; name over the focused enemy; a **target frame** (hovered or last-hit enemy) with name, HP and HUNTING/UNAWARE (ambush) state. | ✅ |
+| Bestiary and notebook | Pause screen pages: **Bestiary** (seen/killed counts, a System AI description, HP/damage/notice range) and **Notebook** (hazards and props discovered, run and career achievements). Saved in `user://field_notes.json` across runs; automated runs never write it. Becomes part of the M5 profile save. | ✅ v0 |
+| More cumulative achievements | Data-driven tiers (`Achievements.RUN` / `CAREER`): 19 run tiers (kills, crates, chests, gold, deaths, floors, ambushes, grenade kills, traps, dodges) plus 8 persistent career tiers. Run achievements now carry across floors instead of resetting each floor. | ✅ |
+| A little easy | Placeholder. Difficulty-ramp testing is part of M2 (strike timer, boss, XP v0 tuning) and the M3 balance simulator. | ⏳ M2/M3 |
 
 ---
 
@@ -311,6 +329,7 @@ Done. See the detailed plan above.
 - Death screen and victory screen with run stats. The System AI writes the notices; the "CANCELLED" stamp is the first small show-runner element (design §6 "Voices").
 - **Run save/resume** at stairs and Green Rooms.
 - One floor boss with 2 phases.
+- **First difficulty-ramp pass** (playtest: M1 felt a little easy): per-depth enemy stat scaling, pack composition by depth, budget curve, and a bot benchmark (damage taken per floor) that should rise gently across floors.
 
 ### M3 — Builds
 - Casting Call UI; races/classes as data; 3 of each to start (Human/Hill Dwarf/Goblin × Fighter/Pyromancer/Hunter).
@@ -321,14 +340,14 @@ Done. See the detailed plan above.
 - Content **data validators** (missing references, out-of-range values) and a first **balance simulator** (DPS/EHP vs. depth curves).
 
 ### M4 — The Show
-- Hype meter with decay to a floor, ~30 achievements, and a bark system as data (event + cooldown + `speaker` + spice tag).
+- Hype meter with decay to a floor, achievements expanded to ~50 (M1 already has ~30 data-driven run/career tiers in `systems/progress`), and a bark system as data (event + cooldown + `speaker` + spice tag).
 - **Voices** (design §6): the System AI's barks move into data, and the first **show-runner channel** arrives. That covers production notes, hype and ratings call-outs and sponsor messages, voiced per org and visually distinct from System AI text.
 - Loot boxes (5 tiers) with opening animation.
 - A second org (Gravemark: darkness rule script, using per-tile light levels that shrink vision radius for players and enemies).
 - 2 patrons with likes/dislikes and favor powers.
 
 ### M5 — Meta
-- Profile save, separate from run save, with versioned migration.
+- Profile save, separate from run save, with versioned migration. Absorbs M1's `FieldNotes` (bestiary, notebook, career achievements; `user://field_notes.json`).
 - Residuals and Fame, and an unlock tree.
 - **The Lot** hub scene; retirement flow that turns a character into an NPC (name, look, signature item).
 - 2 facilities (Training Guild, Merch Store) with tiered upgrades.

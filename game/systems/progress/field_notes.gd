@@ -1,0 +1,106 @@
+class_name FieldNotes
+extends RefCounted
+## The contestant's persistent notes across runs: the bestiary (species seen and killed), the
+## notebook (hazards and props discovered) and career achievements. Saved as JSON under user://.
+## Pure apart from file IO, so it is unit tested with a temporary path.
+
+const DEFAULT_PATH := "user://field_notes.json"
+const VERSION := 1
+## Notebook entries, unlocked by discovering the thing. System AI voice.
+const NOTEBOOK := {
+	"crate": ["Supply Crate", "Breakable. Mostly air, occasionally gold. Placed by me, to watch you hit boxes."],
+	"lockbox": ["Unattended Lockbox", "Found in vaults. Always loot. Never ask who it belonged to; they're busy being dead."],
+	"liability_plate": ["Liability Waiver Plate", "Spike trap. Telegraphs, then stabs anyone on it, including the locals. Step off it. That's the whole puzzle."],
+	"stairwell": ["Stairwell Hatch", "Leads down. Everyone alive must be present and someone must press the button. Teamwork. Ugh."],
+	"ambush": ["Field Note: Ambushes", "Sneak (Ctrl / C / LT) to halve your footprint. Enemies that haven't noticed anyone take 2.5x melee damage."],
+}
+
+## The notes for this session (main sets it up; null when nothing is tracking).
+static var active: FieldNotes = null
+
+var path := DEFAULT_PATH
+## False for bots and smoke tests: track in memory but never write the file.
+var persist := true
+## species id -> {"name", "seen", "kills"}
+var bestiary: Dictionary = {}
+## notebook id -> times discovered
+var discoveries: Dictionary = {}
+var career := AchievementBook.new()
+
+
+## Returns true the first time this species is ever seen.
+func record_seen(id: StringName, display_name: String) -> bool:
+	var key := String(id)
+	var first := not bestiary.has(key)
+	var entry: Dictionary = bestiary.get(key, {"name": display_name, "seen": 0, "kills": 0})
+	entry.seen = int(entry.seen) + 1
+	entry.name = display_name
+	bestiary[key] = entry
+	return first
+
+
+func record_kill(id: StringName, display_name: String) -> void:
+	var key := String(id)
+	if not bestiary.has(key):
+		record_seen(id, display_name)
+	bestiary[key].kills = int(bestiary[key].kills) + 1
+
+
+func has_seen(id: StringName) -> bool:
+	return bestiary.has(String(id))
+
+
+func kills_of(id: StringName) -> int:
+	return int(bestiary.get(String(id), {}).get("kills", 0))
+
+
+func species_count() -> int:
+	return bestiary.size()
+
+
+## Returns true the first time this notebook entry is discovered.
+func record_discovery(id: String) -> bool:
+	var first := not discoveries.has(id)
+	discoveries[id] = int(discoveries.get(id, 0)) + 1
+	return first
+
+
+func to_dict() -> Dictionary:
+	return {"version": VERSION, "bestiary": bestiary, "discoveries": discoveries, "career": career.to_dict()}
+
+
+static func from_dict(data: Dictionary) -> FieldNotes:
+	var notes := FieldNotes.new()
+	var raw_bestiary: Dictionary = data.get("bestiary", {})
+	for key: Variant in raw_bestiary:
+		var e: Dictionary = raw_bestiary[key]
+		notes.bestiary[str(key)] = {"name": str(e.get("name", key)), "seen": int(e.get("seen", 0)), "kills": int(e.get("kills", 0))}
+	var raw_disc: Dictionary = data.get("discoveries", {})
+	for key: Variant in raw_disc:
+		notes.discoveries[str(key)] = int(raw_disc[key])
+	notes.career = AchievementBook.from_dict(data.get("career", {}))
+	return notes
+
+
+## Loads notes from p_path, or returns fresh notes if the file is missing or unreadable.
+static func load_from(p_path: String = DEFAULT_PATH) -> FieldNotes:
+	var notes := FieldNotes.new()
+	if FileAccess.file_exists(p_path):
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(p_path)) == OK and json.data is Dictionary:
+			notes = from_dict(json.data)
+		else:
+			push_warning("FieldNotes: %s is unreadable; starting fresh" % p_path)
+	notes.path = p_path
+	return notes
+
+
+func save() -> bool:
+	if not persist:
+		return false
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_warning("FieldNotes: can't write %s" % path)
+		return false
+	file.store_string(JSON.stringify(to_dict(), "\t"))
+	return true

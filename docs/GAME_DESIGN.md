@@ -271,12 +271,14 @@ Handcrafted or heavily scripted **special floors** that can show up at fixed poi
 
 **Fog of war (in from M0):**
 - A per-cell vision grid with explored memory, shared by all players. Unseen areas are black, explored areas are dimmed, and enemies outside current vision are hidden.
-- **Line of sight within a vision radius is the default on generated floors** (decided in M1; shadowcasting keeps it cheap). Rooms reveal as you enter them, and you can't see enemies that can't see you. A **radius-only mode** (no walls) remains as an admin option (F4 / `--fog=radius`) and is the arena default. The radius must always exceed the longest enemy attack reach, so nothing hits you from the dark.
+- **Hybrid fog is the default on generated floors**: line of sight within the vision radius (shadowcasting keeps it cheap), plus a short radius (35% of it) seen through walls, as peripheral awareness around corners. Pure line of sight (`--fog=los`) felt claustrophobic in corridors in the first M1 playtest. Rooms reveal as you enter them. A **radius-only mode** (no walls) remains as an admin option (F4 / `--fog=radius`) and is the arena default. The radius must always exceed the longest enemy attack reach, so nothing hits you from the dark.
 - A minimap built from the same grid shows explored cells, visible enemies, and the stairs once seen.
 - The vision radius (default 280 px) is an admin/tuning setting, not a player option yet. Orgs or biomes may change it later (e.g. Gravemark darkness).
 - **Occlusion silhouettes:** an actor hidden behind a tall wall block is drawn as an outline above the wall, and a hidden enemy telegraph shows its danger zone. Nobody can vanish behind scenery.
 
 **Enemy perception v1 (in from M1):** idle packs notice a player only within their aggro radius *and* with line of sight. Noise events (chair swings, grenades, smashed props) wake packs that can see the noise, or that are very close to it. A pack wakes together, and a "!" shows when it does. This is the seed of the stealth system below.
+
+**Sneak & ambush v0 (in from M1 playtest):** holding Sneak moves at 45% speed and shrinks every enemy's notice range to 40%. Melee hits on an enemy that hasn't noticed anyone deal 2.5× **ambush** damage (shown as UNAWARE in the target frame). Swing noise is emitted after the hit lands, so a lone ambush works but the rest of the pack still hears the fight. Idle enemies wander around their spawn point, so sneaking has moving targets. These are tuning numbers for the later Stealth stat and rogue classes.
 
 **Stealth (later):** builds on the same `VisionGrid` primitive, used for *enemy* perception.
 - **Perception:** each enemy has sight range, a vision cone, and line of sight through opaque cells. The current radius aggro is replaced by a per-enemy Perception component.
@@ -432,6 +434,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-01 | M0 playtest: core loop approved. Art is placeholder until M6 as planned. Walls/pillars are cover for projectiles, blasts, and melee (both sides). Fog of war uses a vision radius with explored memory; line of sight is kept as an option for stealth later |
 | 2026-12-01 | XP/levels pulled forward: XP v0 (orbs, curve, stat growth, XP bar) lands in M2 so the floor-to-floor difficulty curve can be tuned early; level-up offers (banked picks) follow in M3 |
 | 2026-12-01 | M1: line-of-sight fog is the default on generated floors (radius stays an admin option); room prefabs are ASCII data in biome `.tres` files rather than scenes; the stairs need a deliberate Interact press |
+| 2026-12-01 | M1 playtest response: hybrid fog default; `canvas_items` stretch for smooth scrolling (still a 640×360 layout); grenade becomes hold-to-aim with a landing preview (the template for charged weapons); sneak plus ambush bonus; idle wandering; enemy health bars, names and a target frame; persistent Field Notes (bestiary, notebook, career achievements); data-driven tiered achievements that carry across floors |
 | 2026-12-01 | Two voices: the System AI (sarcastic administrator of the game) writes all world text, item descriptions, achievements and most barks; the show-runners (per org) only speak about the show itself, via show-system components from M4 |
 ### Still open
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.

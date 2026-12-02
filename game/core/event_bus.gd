@@ -18,6 +18,8 @@ signal announcer_line(text: String)
 ## A sound enemies can hear: idle packs within radius (and in line of sight) wake up.
 signal noise_emitted(position: Vector2, radius: float, source: Node)
 signal enemy_alerted(enemy: Node, target: Node)
+## An enemy became fully visible to the players for the first time (bestiary).
+signal enemy_seen(enemy: Node)
 signal floor_started(depth: int, biome_name: String, floor_seed: int)
 signal stairs_used(depth: int)
 signal prop_broken(kind: StringName, position: Vector2)

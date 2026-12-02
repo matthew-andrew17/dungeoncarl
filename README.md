@@ -27,16 +27,18 @@ godot --path game
 |---|---|---|
 | Move | WASD / arrows | Left stick / D-pad |
 | Aim | Mouse | Right stick (else move direction) |
+| Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
 | Attack (3-hit folding-chair combo; hold to keep swinging) | Left mouse / J | X / Right trigger |
-| Skill: Sponsor Grenade (aimed at cursor) | Right mouse / K / Q | Y / RB |
+| Sponsor Grenade: hold to aim (landing preview; range grows while held, movement slows), release to throw | Right mouse / K / Q | Y / RB |
+| Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage) | Ctrl / C (hold) | Left trigger (hold) |
 | Dodge roll (i-frames) | Space / Shift | A / LB |
 | Respawn when dead | Attack | Attack |
 | Join as another player (local co-op) | — | START |
 | Take the stairs (stand on the "Next Episode" hatch, whole party nearby) | E / Enter | B |
 | Map: corner radar / full map | Tab | — |
-| Pause (shows this controls list) / restart | Esc / R | — |
+| Pause (pages: controls, bestiary, notebook; 1/2/3 or ←/→) / restart | Esc / R | — |
 | Debug overlay + hitboxes | F3 | — |
-| Cycle fog of war (radius → line of sight → off) | F4 | — |
+| Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
 | Add a bot player (co-op test) | F2 | — |
 | New floor with a random seed (Shift: rebuild the same seed) | F5 | — |
@@ -56,7 +58,7 @@ godot --headless -s res://tools/dev.gd -- dump --seed=42 --depth=1              
 godot --headless -s res://tools/dev.gd -- help
 ```
 Game options (after `--`): `--seed=N` (run seed), `--depth=N`, `--arena`, `--bot`, `--lazy-bot` (the bot
-ignores telegraphs), `--players=N`, `--debug`, `--genview`, `--fog=los|radius|off`, `--vision=PX`,
+ignores telegraphs), `--players=N`, `--debug`, `--genview`, `--fog=hybrid|los|radius|off`, `--vision=PX`,
 `--smoke-test`, `--floors=N`, `--screenshot=PATH --screenshot-frames=N`.
 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).

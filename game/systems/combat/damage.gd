@@ -12,12 +12,16 @@ static func mitigate(amount: float, armor: float) -> float:
 
 
 ## crit_roll is a uniform value in [0, 1) supplied by the caller so this stays deterministic.
-static func resolve(spec: DamageSpec, armor: float, crit_roll: float) -> DamageResult:
+## ambush: the target hasn't noticed anyone, so spec.ambush_multiplier applies.
+static func resolve(spec: DamageSpec, armor: float, crit_roll: float, ambush: bool = false) -> DamageResult:
 	var result := DamageResult.new()
 	result.damage_type = spec.damage_type
 	if spec.amount <= 0.0:
 		return result
 	result.is_crit = crit_roll < spec.crit_chance
+	result.is_ambush = ambush and spec.ambush_multiplier > 1.0
 	var raw := spec.amount * (spec.crit_multiplier if result.is_crit else 1.0)
+	if result.is_ambush:
+		raw *= spec.ambush_multiplier
 	result.amount = maxi(1, roundi(mitigate(raw, armor)))
 	return result
