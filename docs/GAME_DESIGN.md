@@ -144,7 +144,7 @@ Derived: HP, Mana/Stamina, Armor, Evasion, Crit, Move Speed, Cooldown Reduction,
 *As built (M3)* (`systems/stats/attributes.gd`; baseline 10, only points above or below it count):
 - Every skill names a **scaling attribute** and gains +4% damage per point (Might for swords, chairs and
   grenades; Agility for bows; Intellect for fire and Remote Viewing).
-- **Agility:** +0.5% crit and +2% attack speed per point. **Intellect:** +5 max mana and +0.1 mana/s.
+- **Agility:** +0.5% crit and +2% attack speed per point. **Intellect:** +5 max mana and +0.08 mana/s.
   **Vitality:** +6 max HP. **Charisma:** 2% off shop prices (capped at 30% with other discounts) and +3%
   gold find.
 - Sources, in order: race spread, class bonus, class growth per level, trained points (level-up cards
@@ -186,6 +186,10 @@ is shared across classes so hybrid builds work).
 - **Curve:** fast early (a level about every minute on floors 1–2), slowing later. Target is about
   level 25–30 at the season finale. Orgs scale XP so short seasons reach a similar level (Velocorp:
   higher XP per kill; Gravemark: +XP as listed in §3).
+  - *As built (M3, after the first playtest):* `contestant_curve.tres` needs 30 XP for level 2 and ×1.5
+    per level; each level gives +6 max HP, +3% damage and a 25% heal. In the 5-floor Velocorp mini-season
+    (XP ×1.0) the bench bot leaves floors 1–5 at levels 3, 4, 5, 5–6, 6. The pre-playtest curve (22 × 1.45ⁿ,
+    XP ×1.25) reached level 8 and made the Pyromancer trivially strong.
 - **Each level grants** small automatic stat growth (from race/class data; flat before the Casting
   Call) **plus a level-up offer** (see Skills). Unclassed contestants get generic offers (stat perks,
   folding-chair upgrades).
@@ -388,6 +392,10 @@ starting-loadout options, and an achievement codex.
 Target: approachable and relaxed, with optional depth.
 
 - **Velocorp (starter org)** is short, loot-heavy, and forgiving.
+- **Relaxed, not trivial** (M3 playtest): the player should still drink potions, run low on mana in
+  long fights and have something worth saving gold for. As built, Velocorp has enemy HP ×1.25 and damage
+  ×1.2, +20% HP / +10% damage per floor, loot ×1.15, and gear in the shop at 4× its sell value. Check
+  changes with `dev.gd -- bench` (levels, damage taken, potions, gold per floor) before and after.
 - **Early floors are generous:** a long timer, telegraphed enemy attacks, and frequent healing.
 - **Power outpaces enemies slightly** on the main path. Scaling is tuned so a player of average skill
   reaches Act 2 on the first runs and finishes a season within a few hours of play.

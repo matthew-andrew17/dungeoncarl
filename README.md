@@ -15,6 +15,7 @@ three-tab Green Room Concierge (services and skill licenses, rolled gear, sellin
 the contestant swings a folding chair, and each class brings its own weapon. All of it runs on the M2
 loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
 shop, save point), Sponsor Bailouts, a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
+The first M3 playtest has been worked in (see the ROADMAP); next up is M4, the show.
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from

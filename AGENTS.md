@@ -13,7 +13,9 @@ first; it is the shortest path to being productive and not breaking things.
 
 **Current state:** M0 (combat), M1 (procedural floors), M2 (run loop: XP, Velocorp mini-season, Green Room shop,
 strike timer, boss, save/resume) and M3 (builds: species, Casting Call classes, attributes, mana, data-driven skills
-with ranks, level-up cards, items with affixes, inventory) are done. Next up is M4 (the show).
+with ranks, level-up cards, items with affixes, inventory) are done, including the first M3 playtest pass (melee-only
+start, class weapons, Inventory page, three-tab Concierge, slow-time level-up, title menu, rebalance; see the
+"First M3 playtest" table in the ROADMAP). Next up is M4 (the show), after the refreshed M3 playtest questions.
 
 ## 2. Commands
 Godot 4.7.2 standard build (not .NET). On this dev machine it lives at

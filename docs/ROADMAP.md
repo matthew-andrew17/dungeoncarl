@@ -331,8 +331,8 @@ the saved one). Floors 1–4 end at the stairs; floor 5's stairs are the finale 
 |---|---|
 | Run state | `RunState` (pure, `systems/run/`): seed, org, depth, stats, per-player records (gold, XP, potions, bailouts, health, input device), the run's achievement book, the per-floor benchmark log and a **checkpoint** for the current floor. `RunState.current` survives scene reloads and replaces M1's `_carry`. JSON save in `user://run_save.json`, versioned; corrupt or foreign saves are ignored with a warning. |
 | Suspend/resume | Autosaves at every **stairs** transition (resume at the floor start) and the **first Green Room visit** on a floor (resume in the Green Room, with explored fog, killed enemies, broken props, the strike timer and `cleared` remembered). Title screen: **New season** or **Continue** (shows floor, level, gold, play time). Esc → **Quit to Title** keeps the save (Exit Game too). Death and victory delete it. |
-| XP and levels v0 | `LevelCurve` data (`data/progression/contestant_curve.tres`: 22 XP to level 2, ×1.45 per level) plus the pure `Experience` component. Enemies drop **XP gems** (split into chunks, a bigger magnet radius and a 90 s lifetime). There's bonus XP for clearing a floor (`(10 + 4 × depth) × xp_mult`) and +4 per achievement. Each level gives +8 max HP and +4% damage (flat `StatBlock` modifiers), plus a 25% heal. HUD: level and XP bar in each player panel, a level-up flash, floating "LEVEL N" and a System AI bark. Co-op: an XP pickup goes in full to every living player within 400 px. |
-| Org | `OrgDefinition` data: season length, bailouts, floor size, budget, loot, XP, prices, strike timer and the **difficulty ramp**. **Velocorp** (`data/orgs/velocorp.tres`): 5 floors, floors ×0.9, mobs ×0.9 but enemy HP ×1.1, loot ×1.5, XP ×1.25, timer ×0.85. Its show-runner lines sign the death/victory screens. |
+| XP and levels v0 | `LevelCurve` data (`data/progression/contestant_curve.tres`: 22 XP to level 2, ×1.45 per level) plus the pure `Experience` component. Enemies drop **XP gems** (split into chunks, a bigger magnet radius and a 90 s lifetime). There's bonus XP for clearing a floor (`(10 + 4 × depth) × xp_mult`) and +4 per achievement (retuned after the M3 playtest: see "First M3 playtest"). Each level gives +8 max HP and +4% damage (flat `StatBlock` modifiers), plus a 25% heal. HUD: level and XP bar in each player panel, a level-up flash, floating "LEVEL N" and a System AI bark. Co-op: an XP pickup goes in full to every living player within 400 px. |
+| Org | `OrgDefinition` data: season length, bailouts, floor size, budget, loot, XP, prices, strike timer and the **difficulty ramp**. **Velocorp** (`data/orgs/velocorp.tres`): 5 floors, floors ×0.9, mobs ×0.9 but enemy HP ×1.1, loot ×1.5, XP ×1.25, timer ×0.85 (retuned after the M3 playtest). Its show-runner lines sign the death/victory screens. |
 | Strike timer | `StrikeClock` (pure): `(480 + 30 × (depth − 1)) × timer_mult` s, so ~6:48 on floor 1 for Velocorp. Warnings at 2:00, 1:00, 0:30 and 0:10. At zero: **overtime**, with telegraphed falling lighting rigs dropping near each contestant, faster over time (players only, scaled by the damage ramp). A Contractual Extension (shop) ends it. |
 | Green Room | Every floor gets one: a procedural room roughly halfway along the floor, preferably off the critical path, with no packs, traps or crates. Inside, "union rules" apply: contestants can't attack and can't be hurt. **Doors** on every entrance keep enemies out and block sight; a pack that saw you go in waits at the door for a while (playtest follow-up). A green-tinted floor, a sign and the **concierge terminal**. |
 | Shop | `ShopCatalog` (consumables only, System AI text) in a pausing `ShopMenu`: Sponsored Health Potion (carry 3, drink with F / Back, heals 50%), Full-Service Patch-Up (full heal), Contractual Extension (+60 s) and Bailout Insurance (+1 revive, max 2). Prices are `base + per_depth × (depth − 1)`, times the org's price multiplier. |
@@ -429,12 +429,14 @@ Decisions and deviations:
 - **Selling works anywhere** from the Inventory page at 50% (the System AI takes a cut); the Concierge pays full value. A vendor-only rule can come with M5 stores.
 - **Bug fixed**: `gold_find` was never applied to gold pickups; it is now, so Goblins and Charisma actually pay.
 
-M3 exit-review playtest questions:
-1. Is floor 2 the right moment for the Casting Call, or should it come sooner/later?
-2. Picker pause vs. slow-time: does pausing for level-up cards feel OK?
-3. Item drop rate: too many, too few? Is the bag size (12) right?
-4. Class feel and balance: does any class feel weak or boring?
-5. Gamepad layout (X attack, RB/Y/LB/RT skills, A dodge, LT sneak, L3 level-up): comfortable?
+M3 exit-review playtest questions (refreshed after the first playtest):
+1. Difficulty and economy after the rebalance: still too easy, or now too grindy? Is there enough worth buying?
+2. Does mana now run out in long fights, and is that fun or annoying?
+3. Does the 15% slow time on level-up feel good, or should it pause after all?
+4. Are the Inventory page and the three-tab Concierge clear to use (mouse and gamepad)?
+5. Is the new title screen clear? (Its art comes in M6.)
+6. Fighter and Hunter: does either feel weak or boring next to the Pyromancer? Is floor 2 right for the Casting Call?
+7. Gamepad layout (X attack, RB/Y/LB/RT skills, A dodge, LT sneak, L3 level-up): comfortable?
 
 ### First M3 playtest (2026-12-03, Pyromancer only)
 
@@ -455,6 +457,23 @@ M3 exit-review playtest questions:
 | Clicking Sell jumps to the top of the Character page | Pages that rebuild in place keep their scroll position. | ✅ |
 | Slow time for level-up | The level-up picker now runs the game at 15% speed in single player (your character holds still) instead of pausing. The Casting Call still pauses. | ✅ |
 | 12 bag slots are fine | Kept. | ✅ |
+
+Bench after the pass (`dev.gd -- bench 3`, Fighter bot, 3/3 seasons won):
+
+| Floor | Avg time | Avg damage taken | Level at exit (before → after) | Gold earned so far (before → after) |
+|---|---|---|---|---|
+| 1 | 75 s | 47 | 4 → 3.0 | — → 30 |
+| 2 | 67 s | 36 | 5 → 4.0 | — → 66 |
+| 3 | 80 s | 66 | 6 → 5.0 | — → 113 |
+| 4 | 109 s | 56 | 7 → 5.3 | — → 162 |
+| 5 | 143 s | 183 | 8 → 6.0 | ~363 → 243 |
+
+The bot rushes floors, so a human earns more gold and XP than this. `ci` (95 unit tests, six smoke suites) passes.
+
+Known leftovers (small, tracked here rather than in a milestone):
+- Shop gear stock re-rolls when a Green Room save is reloaded (a minor reroll exploit; fix with the M5 profile save).
+- Only the Pyromancer has been playtested since the rebalance; Fighter and Hunter tuning waits on the next playtest.
+- Manual doors (M8) and weapon art and attack patterns (M6) are scheduled, not built.
 
 ---
 
