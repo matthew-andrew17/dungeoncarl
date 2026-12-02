@@ -44,6 +44,8 @@ window/stretch/scale_mode="integer"
 2d_physics/layer_7="Projectiles"
 2d_physics/layer_8="Pits"
 2d_physics/layer_9="Props"
+2d_physics/layer_10="Doors"
+2d_physics/layer_11="Sight"
 
 [physics]
 

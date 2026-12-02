@@ -1,8 +1,9 @@
 class_name GreenRoom
 extends Node2D
 ## The floor's safe room (GAME_DESIGN §2): union rules mean no violence. Contestants inside can't
-## attack or be hurt, and enemies give up the chase at the door. Holds the shop terminal, and the
-## first visit each floor autosaves the run. Lives on the floor-decal layer, under actors.
+## attack or be hurt. Its doors (Door) keep enemies out and block sight; a pack that saw you go in
+## waits at the door for a while, but can't tell which door you leave by. Holds the shop terminal,
+## and the first visit each floor autosaves the run. Lives on the floor-decal layer, under actors.
 
 const TINT := Color(0.25, 0.85, 0.45, 0.13)
 const EDGE := Color(0.35, 1.0, 0.55, 0.45)

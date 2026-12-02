@@ -130,8 +130,10 @@ func is_attack_active() -> bool:
 	return state == State.ATTACK and _phase == Phase.ACTIVE
 
 
+## Aiming and throwing a grenade stay stealthy; only the explosion makes noise.
 func is_sneaking() -> bool:
-	return (state == State.IDLE or state == State.MOVE) and input != null and input.sneak_held
+	var quiet_state := state == State.IDLE or state == State.MOVE or state == State.AIM or state == State.SKILL
+	return quiet_state and input != null and input.sneak_held
 
 
 ## Current grenade reach: grows while the skill button is held.
@@ -294,7 +296,7 @@ func _process_aim() -> Vector2:
 	if not input.skill_held:
 		_start_skill()
 		return Vector2.ZERO
-	return input.move * _speed() * AIM_MOVE_FACTOR
+	return input.move * _speed() * (minf(AIM_MOVE_FACTOR, SNEAK_SPEED_FACTOR) if input.sneak_held else AIM_MOVE_FACTOR)
 
 
 func _start_attack(index: int) -> void:
@@ -381,6 +383,8 @@ func _process_dodge() -> Vector2:
 
 
 func _start_skill() -> void:
+	# Read the charged target before the state change resets the charge timer.
+	var target := grenade_target()
 	skill_cooldown = SKILL_COOLDOWN
 	_set_state(State.SKILL)
 	var spec := DamageSpec.new(GRENADE_DAMAGE * stats.get_value(StatBlock.DAMAGE), 160.0)
@@ -390,7 +394,6 @@ func _start_skill() -> void:
 	spec.hitstop = 0.06
 	spec.shake = 3.0
 	spec.source = self
-	var target := grenade_target()
 	var grenade := LobbedProjectile.new().setup(Faction.PLAYER, global_position + Vector2(0, -1), target,
 		GRENADE_FLIGHT, GRENADE_RADIUS, spec, Color(1.0, 0.55, 0.15))
 	world.add_child(grenade)
@@ -496,7 +499,8 @@ func _draw_aim_guide() -> void:
 	if state != State.AIM:
 		return
 	var reach := grenade_range()
-	var target := grenade_target() - global_position
+	var throw_from := global_position + Vector2(0, -1)
+	var target := LobbedProjectile.impact_point(get_world_2d().direct_space_state, throw_from, grenade_target()) - global_position
 	var charged := reach >= GRENADE_CHARGED_RANGE - 0.5
 	var col := Color(1.0, 0.55, 0.15)
 	_aim_guide.draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, Color(1, 1, 1, 0.35 if charged else 0.18), 1.0)

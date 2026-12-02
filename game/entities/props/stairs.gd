@@ -5,7 +5,7 @@ extends Node2D
 ## end a floor by accident. On the season's final floor it's the finale exit, sealed while the boss
 ## lives. Lives on the floor-decal layer, under actors.
 
-const RADIUS := 16.0
+const RADIUS := 26.0
 const GATHER_RADIUS := 140.0
 const NAG_COOLDOWN := 3.0
 
@@ -92,7 +92,7 @@ func _draw() -> void:
 	if locked:
 		_prompt.text = "SEALED: DEFEAT THE MANAGEMENT"
 	elif final:
-		_prompt.text = "[E / B] FINALE EXIT" if _someone_on else "EXIT (SEASON FINALE)"
+		_prompt.text = "[%s / B] FINALE EXIT" % Keybinds.short_label(&"interact") if _someone_on else "EXIT (SEASON FINALE)"
 	else:
-		_prompt.text = "[E / B] DESCEND" if _someone_on else "STAIRS (DOWN, OBVIOUSLY)"
+		_prompt.text = "[%s / B] DESCEND" % Keybinds.short_label(&"interact") if _someone_on else "STAIRS (DOWN, OBVIOUSLY)"
 	_prompt.color = Color(col, 1.0 if _someone_on else pulse)

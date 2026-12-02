@@ -14,6 +14,11 @@ const NO_CELL := Vector2i(-1, -1)
 const VOID := 32
 const FLOOR := 46
 const WALL := 35
+const DOOR := 43
+const SECRET := 37
+## Corridor mouths up to this wide get a door (or a secret wall); corridors are two cells wide.
+const DOOR_MAX_WIDTH := 3
+const HIDDEN_ROOM_CRATES := 2
 
 var biome: BiomeDefinition
 ## Optional season org: scales floor size and encounter budget.
@@ -81,6 +86,8 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 	for e in _plan.edges:
 		_carve_corridor(_plan.rooms[e.x].center, _plan.rooms[e.y].center)
 	_wrap_walls()
+	_add_green_room_doors()
+	_hide_vault(adjacency)
 	_place_props(depth)
 	_place_boss()
 	_populate(depth)
@@ -407,6 +414,62 @@ func _touches_open(cell: Vector2i) -> bool:
 	return false
 
 
+# --- Doors and secrets ---
+
+## Floor runs in the ring of cells just outside a room's rect: the room's openings (corridor mouths).
+func _openings(rect: Rect2i) -> Array[Array]:
+	var sides: Array[Array] = [[], [], [], []]
+	for x in range(rect.position.x, rect.end.x):
+		sides[0].append(Vector2i(x, rect.position.y - 1))
+		sides[1].append(Vector2i(x, rect.end.y))
+	for y in range(rect.position.y, rect.end.y):
+		sides[2].append(Vector2i(rect.position.x - 1, y))
+		sides[3].append(Vector2i(rect.end.x, y))
+	var runs: Array[Array] = []
+	for side in sides:
+		var run: Array[Vector2i] = []
+		for c: Vector2i in side:
+			if _cell_at(c) == FLOOR:
+				run.append(c)
+			elif not run.is_empty():
+				runs.append(run)
+				run = []
+		if not run.is_empty():
+			runs.append(run)
+	return runs
+
+
+## The Green Room gets a door in every corridor mouth (doors block sight, and enemies can't pass
+## them). A corridor that merely grazes the room along a side is walled off on that side instead.
+func _add_green_room_doors() -> void:
+	if _plan.green_room < 0:
+		return
+	for run in _openings(_plan.rooms[_plan.green_room].rect):
+		var is_door := run.size() <= DOOR_MAX_WIDTH
+		for c: Vector2i in run:
+			_set_cell(c, DOOR if is_door else WALL)
+		if is_door:
+			_plan.doors.append(run.duplicate())
+
+
+## Sometimes the vault is a hidden room: when it's a dead end with a single corridor mouth, that
+## mouth becomes a cracked (destructible) wall. Hidden vaults get no guards and extra crates.
+func _hide_vault(adjacency: Array[PackedInt32Array]) -> void:
+	if _rng.randf() >= biome.secret_room_chance:
+		return
+	for i in _plan.rooms.size():
+		if _plan.rooms[i].role != "vault" or adjacency[i].size() != 1:
+			continue
+		var runs := _openings(_plan.rooms[i].rect)
+		if runs.size() != 1 or runs[0].size() > DOOR_MAX_WIDTH:
+			return
+		for c: Vector2i in runs[0]:
+			_set_cell(c, SECRET)
+		_plan.secrets.append(runs[0].duplicate())
+		_plan.rooms[i].hidden = true
+		return
+
+
 # --- Props and encounters ---
 
 func _place_props(depth: int) -> void:
@@ -421,6 +484,11 @@ func _place_props(depth: int) -> void:
 			if _rng.randf() < biome.trap_marker_chance:
 				_add_prop(&"trap", c)
 		var room: Dictionary = _plan.rooms[i]
+		if room.get("hidden", false):
+			for n in HIDDEN_ROOM_CRATES:
+				var c := _random_room_cell(i, false)
+				if c != NO_CELL:
+					_add_prop(&"crate", c)
 		if room.prefab == &"procedural" and room.role == "combat":
 			for n in mini(2, int(depth * biome.traps_per_depth)):
 				var c := _random_room_cell(i, true)
@@ -473,7 +541,8 @@ func _populate(depth: int) -> void:
 				if not boss_floor:
 					order.append(i)
 			"vault":
-				order.append(i)
+				if not _plan.rooms[i].get("hidden", false):
+					order.append(i)
 			"combat":
 				others.append(i)
 	for i in range(others.size() - 1, 0, -1):

@@ -40,13 +40,14 @@ godot --path game -- --bot --seed=42 --screenshot=out.png --screenshot-frames=60
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
 --genview --fog=los|radius|off --vision=PX --smoke-test --floors=N`. Without `--seed`/`--depth` or an automation
-flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause screen (Esc).
+flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
 ```
 game/
   core/       autoloads: EventBus (all gameplay events), PlayerRegistry (no global player!), Rng (named seeded streams),
-              GameFeel, DebugFlags; constants (Layers, Faction, Tuning)
+              GameFeel, DebugFlags; constants (Layers, Faction, Tuning); Keybinds (rebindable keyboard/mouse,
+              user://keybinds.cfg)
   data/       content as Resources (.tres): enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
               orgs (show-runner season rules: multipliers + difficulty ramp), progression (level curves)
   systems/    pure-ish logic: stats (StatBlock/Modifier), combat (DamageSpec → Combat.apply_hit), vision (VisionGrid),
@@ -55,11 +56,12 @@ game/
               run (RunState: the season + JSON save; StrikeClock; ShopCatalog)
   entities/   player (PlayerInput → intents → PlayerCharacter; BotBrain produces the same intents), enemies
               (EnemyBase state machine + Grunt/Spitter/Boss, EnemyFactory), props (incl. GreenRoom safe zone,
-              ShopTerminal, FallingRig overtime hazard), projectiles, pickups (gold/health/XP), effects
+              ShopTerminal, Door (Green Room doors), SecretWall (cracked walls), FallingRig overtime hazard), projectiles, pickups (gold/health/XP), effects
   world/      main.gd (the game scene; builds everything in code), RunDirector (season rules on a floor: timer,
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena)
-  ui/         title screen (own scene), HUD (pause pages, strike timer, boss bar), ShopMenu, RunSummary
+  ui/         title screen (own scene), HUD (strike timer, boss bar), PauseMenu (sidebar, key rebinding, pages,
+              settings, exit), ShopMenu, RunSummary
               (death/victory), TargetFrame, WorldPrompt (on-top world text), minimap, debug overlay, generation debug tools
   tools/      dev.gd (entry point), checked_run.gd, dump_floor.gd
   tests/      run_tests.gd (runner) + unit/test_*.gd
@@ -107,6 +109,8 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | Tuning XP / difficulty | `data/progression/contestant_curve.tres`, the org's ramp fields, enemy `xp_value`. Check with the `season` smoke suite (asserts the level band) and `dev.gd -- bench`. |
 | New run-state field | Add it to `RunState` (`to_dict`/`from_dict`, keep old saves loading or bump `VERSION`) and to `test_run_loop.gd`. |
 | New class_name script | Run `dev.gd -- setup` afterwards or other scripts won't resolve it. |
+| New player action | Add it to `Keybinds.ACTIONS` (label + two default bindings), read it in `PlayerInput._read_kbm` / `_read_pad` as an intent, and add its gamepad label to `PauseMenu.PAD`. Prompts should use `Keybinds.short_label(action)`, never a hard-coded key. |
+| New terrain char | `ArenaLayout` legend (`+` door: walkable, listed in `door_cells`; `%` cracked wall: a wall until `open_cell`, but `is_passable` for reachability). Keep `FloorPlan.validate`, `ArenaMap.build`, the minimap colour and `FogOfWar` opacity in sync. |
 
 ## 6. Pitfalls we have hit
 - **A parse error in the main scene makes headless Godot hang** instead of exiting. `dev.gd` kills it and
@@ -122,7 +126,13 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 - **Typed-array lambdas crash on freed objects:** `array.filter(func(e: EnemyBase) ...)` errors once an element
   has been freed. Loop with `is_instance_valid` instead.
 - **Modals pause the tree** (shop, run summary, seed prompt) and join the `modal_prompt` group; HUD input and
-  the pause panel ignore keys while one is open. Anything that must run during a modal needs `PROCESS_MODE_ALWAYS`.
+  the pause menu ignore keys while one is open. Anything that must run during a modal needs `PROCESS_MODE_ALWAYS`.
+- **Physics layers:** `DOORS` is solid for enemies only (players don't mask it); `SIGHT` blocks enemy sight
+  (`EnemyBase.SIGHT_MASK`) and is set on a door only while it's closed. Enemy pathing uses
+  `map.find_path(from, to, false)`, which treats door cells as solid for that query.
+- **Visual probes:** a windowed `-s` SceneTree script that `change_scene_to_file("res://world/main.tscn")` works for
+  screenshots, but must stay **untyped** (no class names that touch autoloads) and load classes at runtime with
+  `load()`. Pass `--players=0` so the run counts as automated and never writes the player's save or notes.
 - The `season` smoke suite is the slowest (~3 min) and depends on bot skill; if a balance change breaks it,
   check `dev.gd -- bench` before loosening the assertion.
 

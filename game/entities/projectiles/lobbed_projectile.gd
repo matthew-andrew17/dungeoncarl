@@ -41,20 +41,29 @@ func _clip_to_cover() -> void:
 	var full := target - start
 	if full.length() < 0.01:
 		return
-	var query := PhysicsRayQueryParameters2D.create(start, target, Layers.WORLD)
-	var hit := get_world_2d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
+	var impact := LobbedProjectile.impact_point(get_world_2d().direct_space_state, start, target)
+	if impact == target:
 		return
-	var dir := full.normalized()
-	var impact: Vector2 = hit.position - dir * WALL_STANDOFF
-	if (impact - start).dot(dir) < 0.0:
-		impact = start
 	# Keep the same travel speed and arc shape for the shortened flight.
 	var fraction := clampf((impact - start).length() / full.length(), 0.15, 1.0)
 	flight_time *= fraction
 	arc_height *= fraction
 	target = impact
 	blocked = true
+
+
+## Where a lob from start toward target really lands: short of the first wall in the way.
+## Shared with the grenade aim preview so the preview never promises more than the throw delivers.
+static func impact_point(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2) -> Vector2:
+	var full := to - from
+	if full.length() < 0.01:
+		return to
+	var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, Layers.WORLD))
+	if hit.is_empty():
+		return to
+	var dir := full.normalized()
+	var impact: Vector2 = hit.position - dir * WALL_STANDOFF
+	return from if (impact - from).dot(dir) < 0.0 else impact
 
 
 func progress() -> float:

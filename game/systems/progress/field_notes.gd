@@ -15,6 +15,7 @@ const NOTEBOOK := {
 	"ambush": ["Field Note: Ambushes", "Sneak (Ctrl / C / LT) to halve your footprint. Enemies that haven't noticed anyone take 2.5x melee damage."],
 	"green_room": ["Green Room", "Union-mandated safe room: no violence, a concierge who resents you, and a save point. The strike timer does not care that you're on break."],
 	"overtime": ["Overtime", "When the strike timer hits zero the crew strikes the set around you. Lighting rigs fall where you stand. Keep moving, or buy a Contractual Extension."],
+	"cracked_wall": ["Cracked Walls", "Some walls have hairline cracks. Hit them enough and they stop being walls. Behind them: rooms I hid, loot I resent giving you, and no guards, because the guards couldn't find them either."],
 }
 
 ## The notes for this session (main sets it up; null when nothing is tracking).

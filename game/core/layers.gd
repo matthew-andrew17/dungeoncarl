@@ -12,3 +12,7 @@ const PROJECTILES := 1 << 6
 const PITS := 1 << 7
 ## Breakable props (crates, chests): block movement but are not cover, so they can be hit.
 const PROPS := 1 << 8
+## Green Room doors: a solid barrier for enemies only (players walk through).
+const DOORS := 1 << 9
+## Blocks enemy sight but not movement (a closed door).
+const SIGHT := 1 << 10

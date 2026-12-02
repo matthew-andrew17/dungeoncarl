@@ -236,3 +236,60 @@ func test_prefab_validator_catches_authoring_mistakes() -> void:
 	assert_true(" ".join(errors).contains("'P'"), "start marker outside a start room is reported")
 	p.rows = PackedStringArray([".....", ".###.", ".#.#.", ".###.", "....."])
 	assert_true(" ".join(p.validate()).contains("not fully connected"), "enclosed floor is reported")
+
+
+## Every way into the Green Room is a door: with door cells treated as walls (as enemies see them),
+## the terminal can't be reached from the start, and each door sits right outside the room.
+func test_green_room_is_sealed_by_doors() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	for s in 200:
+		var plan := gen.generate(1 + s % 5, s)
+		if plan.green_room < 0:
+			continue
+		assert_true(plan.doors.size() >= 1, "seed %d: green room has a door" % s)
+		var rect: Rect2i = plan.rooms[plan.green_room].rect
+		var lay := plan.layout()
+		var blocked := {}
+		for door: Array in plan.doors:
+			assert_true(door.size() <= FloorGenerator.DOOR_MAX_WIDTH, "seed %d: door too wide" % s)
+			for c: Vector2i in door:
+				assert_true(lay.is_door(c), "seed %d: %s is a door cell" % [s, c])
+				assert_false(rect.has_point(c), "seed %d: door %s outside the room" % [s, c])
+				assert_true(rect.grow(1).has_point(c), "seed %d: door %s on the room's edge" % [s, c])
+				blocked[c] = true
+		var reach := FloorPlan._reachable(lay, plan.start_cell, blocked)
+		assert_false(reach.has(plan.terminal_cell), "seed %d: green room reachable without a door" % s)
+
+
+## Hidden vaults: behind '%' cracked walls only (unreachable until smashed), unguarded, and common.
+func test_hidden_rooms_sit_behind_cracked_walls() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	var hidden := 0
+	for s in 200:
+		var plan := gen.generate(1 + s % 5, s)
+		assert_eq(gen.last_errors, PackedStringArray(), "seed %d" % s)
+		for i in plan.rooms.size():
+			if not plan.rooms[i].get("hidden", false):
+				continue
+			hidden += 1
+			assert_eq(plan.rooms[i].role, "vault", "seed %d: only vaults are hidden" % s)
+			assert_eq(plan.secrets.size(), 1, "seed %d: one cracked wall" % s)
+			var lay := plan.layout()
+			for c: Vector2i in plan.secrets[0]:
+				assert_true(lay.is_secret(c) and lay.is_wall(c), "seed %d: %s is a cracked wall" % [s, c])
+			var center: Vector2i = plan.rooms[i].center
+			var walk := lay.reachable_from(plan.start_cell)
+			var cell := lay.nearest_walkable(center)
+			assert_true(walk.has(cell), "seed %d: reachable once smashed" % s)
+			var strict := FloorPlan._reachable(lay, plan.start_cell, _cells_of(plan.secrets[0]))
+			assert_false(strict.has(cell), "seed %d: hidden room reachable without smashing" % s)
+			for pack in plan.packs:
+				assert_true(int(pack.room) != i, "seed %d: hidden room is unguarded" % s)
+	assert_true(hidden >= 40, "hidden rooms should be common (got %d in 200 floors)" % hidden)
+
+
+func _cells_of(cells: Array) -> Dictionary:
+	var out := {}
+	for c: Vector2i in cells:
+		out[c] = true
+	return out

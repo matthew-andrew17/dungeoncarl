@@ -45,6 +45,9 @@ func _ready() -> void:
 			_one_off("untouchable"))
 	EventBus.arena_cleared.connect(func() -> void: _one_off("trial_complete"))
 	EventBus.green_room_entered.connect(func(_p: Node) -> void: _discover("green_room"))
+	EventBus.secret_found.connect(func(_k: String, _p: Vector2) -> void:
+		_count(&"secrets")
+		_discover("cracked_wall"))
 	EventBus.strike_warning.connect(func(seconds: int) -> void:
 		if seconds == 0:
 			_discover("overtime"))

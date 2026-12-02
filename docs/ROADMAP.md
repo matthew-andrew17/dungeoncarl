@@ -310,7 +310,7 @@ Answers: (1) yes, about right; (2) line of sight is a bit claustrophobic, so try
 
 ## M2 — Run Loop (detailed plan)
 
-### Status (2026-12-01): implemented; awaiting the first human playtest
+### Status (2026-12-02): implemented; first human playtest done and acted on
 A run is now a **season**: the title screen starts a 5-floor **Velocorp Productions** mini-season (or continues
 the saved one). Floors 1–4 end at the stairs; floor 5's stairs are the finale exit, sealed until its boss dies.
 - **Bot season:** the `season` smoke suite plays the whole season with one bot and must win (seed 5: about
@@ -330,11 +330,11 @@ the saved one). Floors 1–4 end at the stairs; floor 5's stairs are the finale 
 | Area | Result |
 |---|---|
 | Run state | `RunState` (pure, `systems/run/`): seed, org, depth, stats, per-player records (gold, XP, potions, bailouts, health, input device), the run's achievement book, the per-floor benchmark log and a **checkpoint** for the current floor. `RunState.current` survives scene reloads and replaces M1's `_carry`. JSON save in `user://run_save.json`, versioned; corrupt or foreign saves are ignored with a warning. |
-| Suspend/resume | Autosaves at every **stairs** transition (resume at the floor start) and the **first Green Room visit** on a floor (resume in the Green Room, with explored fog, killed enemies, broken props, the strike timer and `cleared` remembered). Title screen: **New season** or **Continue** (shows floor, level, gold, play time). Esc → T quits to the title; the save stays. Death and victory delete it. |
+| Suspend/resume | Autosaves at every **stairs** transition (resume at the floor start) and the **first Green Room visit** on a floor (resume in the Green Room, with explored fog, killed enemies, broken props, the strike timer and `cleared` remembered). Title screen: **New season** or **Continue** (shows floor, level, gold, play time). Esc → **Quit to Title** keeps the save (Exit Game too). Death and victory delete it. |
 | XP and levels v0 | `LevelCurve` data (`data/progression/contestant_curve.tres`: 22 XP to level 2, ×1.45 per level) plus the pure `Experience` component. Enemies drop **XP gems** (split into chunks, a bigger magnet radius and a 90 s lifetime). There's bonus XP for clearing a floor (`(10 + 4 × depth) × xp_mult`) and +4 per achievement. Each level gives +8 max HP and +4% damage (flat `StatBlock` modifiers), plus a 25% heal. HUD: level and XP bar in each player panel, a level-up flash, floating "LEVEL N" and a System AI bark. Co-op: an XP pickup goes in full to every living player within 400 px. |
 | Org | `OrgDefinition` data: season length, bailouts, floor size, budget, loot, XP, prices, strike timer and the **difficulty ramp**. **Velocorp** (`data/orgs/velocorp.tres`): 5 floors, floors ×0.9, mobs ×0.9 but enemy HP ×1.1, loot ×1.5, XP ×1.25, timer ×0.85. Its show-runner lines sign the death/victory screens. |
 | Strike timer | `StrikeClock` (pure): `(480 + 30 × (depth − 1)) × timer_mult` s, so ~6:48 on floor 1 for Velocorp. Warnings at 2:00, 1:00, 0:30 and 0:10. At zero: **overtime**, with telegraphed falling lighting rigs dropping near each contestant, faster over time (players only, scaled by the damage ramp). A Contractual Extension (shop) ends it. |
-| Green Room | Every floor gets one: a procedural room roughly halfway along the floor, preferably off the critical path, with no packs, traps or crates. Inside, "union rules" apply: contestants can't attack and can't be hurt, and enemies drop the chase and walk home. A green-tinted floor, a sign and the **concierge terminal**. |
+| Green Room | Every floor gets one: a procedural room roughly halfway along the floor, preferably off the critical path, with no packs, traps or crates. Inside, "union rules" apply: contestants can't attack and can't be hurt. **Doors** on every entrance keep enemies out and block sight; a pack that saw you go in waits at the door for a while (playtest follow-up). A green-tinted floor, a sign and the **concierge terminal**. |
 | Shop | `ShopCatalog` (consumables only, System AI text) in a pausing `ShopMenu`: Sponsored Health Potion (carry 3, drink with F / Back, heals 50%), Full-Service Patch-Up (full heal), Contractual Extension (+60 s) and Bailout Insurance (+1 revive, max 2). Prices are `base + per_depth × (depth − 1)`, times the org's price multiplier. |
 | Death and Sponsor Bailouts | One **Sponsor Bailout** per contestant per run (design §9 safety net). Dying with one left: press Attack to respawn at the floor start or the last Green Room. With none left, a co-op contestant stays down until the next floor (back at 50% HP); when nobody can respawn, the run ends. |
 | Death / victory screens | `RunSummary`: a System AI notice ("NOTICE OF CONTESTANT TERMINATION": who killed you, on which floor, after how long; or "NOTICE OF UNEXPECTED SURVIVAL") with run stats, plus the show-runners' **CANCELLED** / **RENEWED** stamp and the org's line, the first show-runner component. Enter: new season; Esc: title. |
@@ -354,7 +354,7 @@ the saved one). Floors 1–4 end at the stairs; floor 5's stairs are the finale 
 | M2-07 | Save/resume: checkpoints at stairs and Green Room, fog memory, title screen with Continue | ✅ |
 | M2-08 | Boss: two phases, summons, volley, boss bar, sealed exit | ✅ |
 | M2-09 | Difficulty ramp: per-depth scaling, Shift Supervisor, depth-gated packs, `season` smoke suite (level band), `bench` command | ✅ |
-| M2-10 | Human playtest of a full season | ⏳ next |
+| M2-10 | Human playtest of a full season | ✅ (2026-12-02, see below) |
 
 ### Decisions
 - **Resume at the checkpoint, not always the floor start.** The design said "resume at the start of the current floor". A Green Room save instead resumes *in* the Green Room with the floor's kills and explored map remembered, so quitting never farms respawned enemies and never loses map knowledge. Bailout respawns also move to the last Green Room.
@@ -379,7 +379,41 @@ the saved one). Floors 1–4 end at the stairs; floor 5's stairs are the finale 
 5. Does one Sponsor Bailout feel right for the default org?
 6. Do save and Continue behave as expected (Esc → T, then Continue)?
 
+### First M2 playtest (2026-12-02)
+Answers: a run "looking good", and the save point is fine. The rest (season length, levelling, prices, boss,
+bailouts) are tweaks for later. Notes and responses:
+
+| Feedback | Response | Status |
+|---|---|---|
+| Mobs become unaware when you enter the safe room; they shouldn't get in, but should still see you | Enemies that lose their target to a Green Room no longer forget it. They go to where they last saw you (usually the door), wait there with a bobbing **"?"**, keep watching while they can still see you, and give up 6 s after losing sight. While searching they notice people from 1.5× further away. They can never enter. | ✅ |
+| Doors for safe rooms that block view for player and mobs; mobs know where you went in, not where you come out | Every corridor mouth of the Green Room gets a **door** (`+` cells, `Door` node). Contestants walk through it (it sinks open while one is near, then closes). Enemies can't pass (physics layer `DOORS`, and their A* treats door cells as solid). A closed door blocks sight both ways: the fog's `VisionGrid` and enemy sight (layer `SIGHT`). Corridors that only graze the room are walled off. | ✅ |
+| Grenade should only make noise when it explodes | The explosion was already the only noise. What really happened is that aiming or throwing silently cancelled **sneak**, so enemies noticed you at full range. Aiming and throwing now keep sneak (with sneak-speed movement). | ✅ |
+| Grenade doesn't fly as far as the charge preview shows | Bug: the throw switched state (which resets the charge timer) *before* reading the target, so every throw used the uncharged range. Fixed. The preview also now clips at walls exactly like the real throw (`LobbedProjectile.impact_point`). | ✅ |
+| Larger hitbox on the stairs | Hatch radius 16 → 26 px. | ✅ |
+| Hidden rooms and destructible walls | 75% of floors whose vault is a dead end hide it behind a **cracked wall** (`%` cells, `SecretWall`): hairline cracks, 30 HP, smashed by melee or grenade. A hidden vault has no guards and 2 extra crates. Finding one gives +10 XP, a System AI bark, a notebook entry and new achievements (`secrets` counter: Wall Whisperer, Urban Explorer, career Load-Bearing Suspicion). Smashed walls persist in the run checkpoint. | ✅ |
+| Mobs visible on the minimap before they are discovered | The minimap only shows enemies you've actually seen: hunting ones you've seen before stay as red dots in the fog; everything else only while visible. | ✅ |
+| Minimap movement clunky; maybe upsample | Rewritten: real pixel diamonds at 1/4 world scale (8×4 per cell, previously 4×1 runs at 1/8), drawn at half size, so it's sharper. It follows the party continuously instead of jumping a cell at a time, and repaints only cells whose fog state changed. | ✅ |
+| Needs a key-mapping interface | `Keybinds` (`core/keybinds.gd`): two keyboard/mouse slots per action, saved to `user://keybinds.cfg`. Rebinding an input removes it from any other action. Esc and the F-key admin tools are reserved. Rebind from the pause menu's **Controls** page (click a slot, press a key or mouse button; Esc cancels, Backspace clears; there's also Reset to defaults). World prompts show the current binding. Gamepad buttons are still fixed. | ✅ (gamepad rebinding later) |
+| Pause menu needs work and organisation; need to be able to exit | New `PauseMenu`: a header with floor, level and play time, plus a sidebar (Resume, Controls, Bestiary, Notebook, Settings, New Season, Quit to Title, **Exit Game**). Works with mouse, keyboard and gamepad. Destructive entries need a second press. **Settings** holds the admin fog mode and vision radius. The old R/T shortcuts are gone. | ✅ |
+| Will need a mana system for spells and a stat system for progression and levelling | Planned into M3 (see below): a **resource** framework (mana first) and **attributes** (STR/DEX/INT-style) that classes, races, items and level-ups feed. | 📋 M3 |
+
 ---
+
+## Idea backlog (2026-12-02)
+
+Ideas raised after the M2 playtest. Each one is folded into a milestone's scope notes below; this table is the index.
+
+| Idea | Where it lands | Notes |
+|---|---|---|
+| Higher levels give higher stats, which raise damage (e.g. STR → physical hit damage) | M3 | Part of the attribute system: attribute → derived-stat formulas, level growth per race/class |
+| Skills and weapons can be levelled/upgraded, improving damage **and changing behaviour** | M3 (framework), M8 (breadth) | Ability ranks with behaviour breakpoints (e.g. rank 3 grenade splits into clusters); weapon upgrade tiers |
+| **Remote viewing** spell: silent, grants vision from the cast point, allows targeting from there | M3 (one of the first 12–15 skills) | Needs a second vision source in fog/`VisionGrid` and targeting through it; a stealth tool |
+| **Remote-control explosive**: quiet, player-triggered detonation | M3 | A variant of the grenade: place, then detonate on a second press; noise only on detonation |
+| **Fear** for large mobs | M4 (morale v0), M8 (tuning) | Pack morale: heavy losses or a big hit make mobs flee for a while; bosses and elites resist |
+| **Leader auras** for group mobs | M4 | Pack leader (elite) buffs nearby members; kill the leader to break the buff (and trigger fear) |
+| **Ghoul generator** enemy: mobs that die near it rise as ghouls; type depends on how they died | M4 (first one), M8 (variants) | Death cause (fire/blunt/poison...) picks the ghoul type: burnt ghouls, shamblers, bloated poison ghouls |
+| **Multi-series structure**: some show-runners run roguelike seasons (permadeath, fast builds), others run classical-RPG campaigns; the central storyline is gated by items/unlocks earned in other series (e.g. an item only sold by an Owl-people show-runner's vendor) | Design spike before M5; first gate in M5; more series in M8 | See design §3 "Series and the central thread". The biggest structural change: it reshapes the hub, saves and org data |
+| **Crafting** | M8+ (full RPG mode) | Fits the classical-RPG series and Hungering Deep Media; materials from salvage; not in roguelike seasons at first |
 
 ## M1–M10 scope notes
 
@@ -407,7 +441,24 @@ Done. See the detailed plan above. Original scope:
 
 ### M3 — Builds
 - Casting Call UI; races/classes as data; 3 of each to start (Human/Hill Dwarf/Goblin × Fighter/Pyromancer/Hunter).
-- Ability = trigger + targeting + effects framework, with 12–15 skills built from it.
+- **Attributes (stat system)** (M2 playtest): a small set of primary attributes (STR / DEX / INT style, plus
+  CON or similar) on the existing `StatBlock`, deriving secondary stats (max HP, damage per weapon type,
+  crit, move and cast speed, max mana and regen). Races give a base spread, classes a growth per level, items
+  add affixes. Level-ups grant attribute points alongside the level-up offers. Pure logic, unit tested.
+- **Mana and resources** (M2 playtest): a resource component (max, regen, spend and refund) with mana first.
+  Spells cost mana; martial skills keep cooldowns (and maybe stamina later). Mana bar in the player panel; mana
+  potions in the shop. Built so other resources (rage, focus, show "hype" for the M4 spotlight) can reuse it.
+- **Levels raise stats** (idea backlog): level growth feeds attributes, and attributes feed damage through
+  explicit formulas (STR → physical melee/thrown damage, DEX → ranged and crit, INT → spell power and mana).
+  The balance simulator checks that damage per level stays on the target curve.
+- Ability = trigger + targeting + effects framework, with 12–15 skills built from it. Skills declare a cost
+  (mana or cooldown) and scale from attributes.
+  - **Skill and weapon ranks** (idea backlog): abilities have ranks that raise numbers and, at breakpoints,
+    change behaviour (more projectiles, a split, a lingering field). Weapons get upgrade tiers the same way.
+    Ranks come from level-up offers and (later) trainers and the Workshop.
+  - Candidate first skills include **Remote Viewing** (silent; adds a temporary vision source at the cast
+    point, so you can see and target from there; needs multi-source vision in `VisionGrid`/fog) and a
+    **Remote-Control Explosive** (place quietly, detonate with a second press; noise only on detonation).
 - Level-up offers (3 choices) on top of the M2 XP system. Picks are banked: no forced pause; a picker
   with slow-time in single player, and spending in Green Rooms. Race/class stat growth per level.
 - Items, rarity, affixes, equipment slots, inventory UI, smart-loot weighting. All item names and descriptions are written in the System AI's voice.
@@ -419,12 +470,25 @@ Done. See the detailed plan above. Original scope:
 - Loot boxes (5 tiers) with opening animation.
 - A second org (Gravemark: darkness rule script, using per-tile light levels that shrink vision radius for players and enemies).
 - 2 patrons with likes/dislikes and favor powers.
+- **Pack behaviours** (idea backlog), all as data on the enemy/pack definition:
+  - **Leader auras**: an elite pack leader buffs nearby members (speed/damage). Killing it ends the buff.
+  - **Fear / morale v0**: when a pack loses most of its members, or its leader, survivors may flee for a
+    few seconds (not bosses or elites). Gives big packs a satisfying break point.
+  - **Ghoul generator**: a stationary or slow enemy that raises nearby corpses as ghouls. The ghoul type
+    depends on the cause of death (a damage-type tag carried on the death event). Killing the generator first is the puzzle.
 
 ### M5 — Meta
 - Profile save, separate from run save, with versioned migration. Absorbs M1's `FieldNotes` (bestiary, notebook, career achievements; `user://field_notes.json`).
 - Residuals and Fame, and an unlock tree.
 - **The Lot** hub scene; retirement flow that turns a character into an NPC (name, look, signature item).
 - 2 facilities (Training Guild, Merch Store) with tiered upgrades.
+- **Multi-series structure** (idea backlog; design §3 "Series and the central thread"). Run a design spike
+  at the start of M5, before the profile save is locked, because it decides the save and hub shape:
+  - Profile save holds per-series progress plus a shared **key-item / unlock ledger**.
+  - First cross-series gate: a central-thread door that needs an item bought from a vendor that only
+    appears after a run in a specific series (e.g. the Owl-people show-runner).
+  - Start with two series formats: the existing **roguelike season** and a stub **campaign** format
+    (persistent character, no permadeath) to prove the gating works.
 
 ### M6 — Vertical Slice
 - Act 1 complete and polished: 3 floors, 1 special floor, an act boss.
@@ -441,6 +505,10 @@ Done. See the detailed plan above. Original scope:
 - Acts 2–4 biomes, special floors (Cooking Show, Dating Show, Game Show), side branches.
 - Full launch roster: 8 races, 10 classes, ~8 patrons, all 6 orgs, Celebrity uniques, sets.
 - Balance simulator tuned against target curves; difficulty "Network Mandates".
+- More series formats and show-runners for the central thread; more ghoul variants; skill and weapon rank
+  breakpoints for the whole roster.
+- **Crafting** (idea backlog) for the classical-RPG series (and Hungering Deep Media): salvage materials,
+  recipes as data, a Workshop facility. Kept out of fast roguelike seasons unless an org opts in.
 - **Stealth** (design §7 "Vision, cover & stealth"):
   - an awareness meter and vision cones
   - a Stealth stat and sneak/rogue classes

@@ -33,7 +33,7 @@ func _physics_process(delta: float) -> void:
 			_near = true
 			if pc.input.interact_pressed and open_shop.is_valid() and get_tree().get_first_node_in_group("modal_prompt") == null:
 				open_shop.call(pc)
-	_prompt.text = "[E / B] SHOP" if _near else "CONCIERGE"
+	_prompt.text = "[%s / B] SHOP" % Keybinds.short_label(&"interact") if _near else "CONCIERGE"
 	_prompt.color = Color(0.5, 1.0, 0.65) if _near else Color(0.5, 1.0, 0.65, 0.6)
 	queue_redraw()
 

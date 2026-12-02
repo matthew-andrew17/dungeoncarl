@@ -31,6 +31,13 @@ var aim_is_pointer: bool = false
 var _prev: Dictionary = {}
 var _using_gamepad: bool = false
 var _last_mouse: Vector2 = Vector2.ZERO
+## Set when a menu click unpauses the game, so that click doesn't also attack.
+static var _mouse_blocked := false
+
+
+## Ignore mouse-bound actions until every mouse button has been released.
+static func block_mouse_until_release() -> void:
+	_mouse_blocked = true
 
 
 func poll(owner_node: Node2D, delta: float) -> void:
@@ -92,21 +99,22 @@ func _edge(action: StringName, state: bool) -> bool:
 
 
 func _read_kbm(owner_node: Node2D, raw: Dictionary) -> void:
-	var x := _key(KEY_D) or _key(KEY_RIGHT)
-	var x_neg := _key(KEY_A) or _key(KEY_LEFT)
-	var y := _key(KEY_S) or _key(KEY_DOWN)
-	var y_neg := _key(KEY_W) or _key(KEY_UP)
-	raw.move = Vector2(float(x) - float(x_neg), float(y) - float(y_neg))
+	if _mouse_blocked and not (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+			or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)):
+		_mouse_blocked = false
+	var mouse := not _mouse_blocked
+	raw.move = Vector2(float(Keybinds.is_pressed(&"move_right", mouse)) - float(Keybinds.is_pressed(&"move_left", mouse)),
+		float(Keybinds.is_pressed(&"move_down", mouse)) - float(Keybinds.is_pressed(&"move_up", mouse)))
 	var to_mouse := owner_node.get_global_mouse_position() - (owner_node.global_position + Vector2(0, -8))
 	raw.aim = to_mouse
 	raw.aim_distance = to_mouse.length()
 	raw.pointer = true
-	raw.attack = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or _key(KEY_J)
-	raw.skill = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or _key(KEY_K) or _key(KEY_Q)
-	raw.dodge = _key(KEY_SPACE) or _key(KEY_SHIFT)
-	raw.interact = _key(KEY_E) or _key(KEY_ENTER)
-	raw.sneak = _key(KEY_CTRL) or _key(KEY_C)
-	raw.potion = _key(KEY_F)
+	raw.attack = Keybinds.is_pressed(&"attack", mouse)
+	raw.skill = Keybinds.is_pressed(&"skill", mouse)
+	raw.dodge = Keybinds.is_pressed(&"dodge", mouse)
+	raw.interact = Keybinds.is_pressed(&"interact", mouse)
+	raw.sneak = Keybinds.is_pressed(&"sneak", mouse)
+	raw.potion = Keybinds.is_pressed(&"potion", mouse)
 
 
 func _read_pad(pad: int, raw: Dictionary) -> void:
@@ -126,7 +134,3 @@ func _read_pad(pad: int, raw: Dictionary) -> void:
 	raw.interact = Input.is_joy_button_pressed(pad, JOY_BUTTON_B)
 	raw.sneak = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.5
 	raw.potion = Input.is_joy_button_pressed(pad, JOY_BUTTON_BACK)
-
-
-func _key(keycode: Key) -> bool:
-	return Input.is_physical_key_pressed(keycode)

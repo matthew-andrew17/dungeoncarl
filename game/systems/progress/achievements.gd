@@ -2,7 +2,7 @@ class_name Achievements
 ## Achievement data, written by the System AI (it awards them; it is not impressed). Tiered entries
 ## unlock when a counter reaches `at`. RUN counters reset each run (all players combined); CAREER
 ## counters accumulate forever in FieldNotes. One-off achievements (no counter) are listed in ONE_OFFS.
-## Counters: kills, crates, chests, gold, deaths, floors, ambushes, grenade_kills, traps, dodges, species.
+## Counters: kills, crates, chests, gold, deaths, floors, ambushes, grenade_kills, traps, dodges, species, secrets.
 
 const RUN := [
 	{"id": "first_blood", "counter": "kills", "at": 1, "title": "First Blood",
@@ -43,6 +43,10 @@ const RUN := [
 		"text": "Triggered 3 traps. Each was labelled. I'm beginning to suspect literacy issues."},
 	{"id": "cardio", "counter": "dodges", "at": 50, "title": "Cardio",
 		"text": "50 dodge rolls. Your fitness tracker has filed a complaint."},
+	{"id": "wall_whisperer", "counter": "secrets", "at": 1, "title": "Wall Whisperer",
+		"text": "Found a hidden room by assaulting masonry. The masonry has retained counsel."},
+	{"id": "urban_explorer", "counter": "secrets", "at": 3, "title": "Urban Explorer",
+		"text": "Three hidden rooms this run. I'll have to start hiding them better. Or not at all. It's a budget thing."},
 ]
 
 const CAREER := [
@@ -62,6 +66,8 @@ const CAREER := [
 		"text": "Catalogued 2 species. Your notebook is now less empty than your head."},
 	{"id": "career_ambusher", "counter": "ambushes", "at": 50, "title": "Professional Coward",
 		"text": "50 career ambushes. You've never once fought fair. The paperwork is immaculate."},
+	{"id": "load_bearing", "counter": "secrets", "at": 10, "title": "Load-Bearing Suspicion",
+		"text": "10 career hidden rooms. You now hit every wall you pass. Your therapist has questions."},
 ]
 
 const ONE_OFFS := {
@@ -77,7 +83,7 @@ const ONE_OFFS := {
 ## Returns a list of data problems (ids unique, counters known, tiers ascending per counter).
 static func validate(defs: Array) -> PackedStringArray:
 	const COUNTERS := ["kills", "crates", "chests", "gold", "deaths", "floors", "ambushes", "grenade_kills",
-		"traps", "dodges", "species"]
+		"traps", "dodges", "species", "secrets"]
 	var errors := PackedStringArray()
 	var ids := {}
 	var last_at := {}

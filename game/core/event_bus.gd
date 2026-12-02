@@ -39,4 +39,6 @@ signal item_bought(player: Node, item_id: String)
 signal run_saved(reason: String)
 signal boss_phase_changed(boss: Node, phase: int)
 signal run_ended(victory: bool)
+## A cracked wall was smashed open (key = its checkpoint id).
+signal secret_found(key: String, position: Vector2)
 @warning_ignore_restore("unused_signal")

@@ -16,6 +16,13 @@ const WANDER_RADIUS := 44.0
 const WANDER_SPEED_FACTOR := 0.35
 const WANDER_PAUSE := Vector2(1.0, 3.5)
 const WANDER_GIVE_UP := 4.0
+## A target that slips into a Green Room isn't forgotten: the enemy goes to where it last saw them
+## (usually the door), keeps watching while it can still see them, and gives up this long after
+## losing sight. It notices people more easily while it's searching.
+const SEARCH_TIME := 6.0
+const SEARCH_NOTICE_FACTOR := 1.5
+const SEARCH_SPEED_FACTOR := 0.8
+const SIGHT_MASK := Layers.WORLD | Layers.SIGHT
 
 var definition: EnemyDefinition
 var world: Node2D
@@ -44,6 +51,8 @@ var _wander_goal := Vector2.INF
 var _wander_wait: float = 0.0
 var _wander_time: float = 0.0
 var _seen_reported := false
+var _last_seen := Vector2.INF
+var _search_time := 0.0
 
 
 func setup(p_definition: EnemyDefinition, p_world: Node2D, p_map: ArenaMap, p_position: Vector2) -> void:
@@ -58,7 +67,7 @@ func _ready() -> void:
 	body_radius = definition.body_radius
 	_setup_actor(definition.to_stats(), Faction.ENEMY, body_radius + 2.0, Vector2(0, -body_radius))
 	collision_layer = Layers.ENEMIES
-	collision_mask = Layers.WORLD | Layers.PITS | Layers.ENEMIES | Layers.PROPS
+	collision_mask = Layers.WORLD | Layers.PITS | Layers.ENEMIES | Layers.PROPS | Layers.DOORS
 	attack_hitbox = Hitbox.new()
 	attack_hitbox.name = "AttackHitbox"
 	add_child(attack_hitbox)
@@ -76,7 +85,16 @@ func _ready() -> void:
 
 
 func is_aware() -> bool:
-	return target != null
+	return target != null or _search_time > 0.0
+
+
+## True once the players have had a clear look at this enemy (the minimap only shows known enemies).
+func was_seen() -> bool:
+	return _seen_reported
+
+
+func is_searching() -> bool:
+	return target == null and _search_time > 0.0
 
 
 ## Difficulty ramp (call after the enemy is in the tree): more health and harder hits per depth.
@@ -119,7 +137,7 @@ func alert(propagate: bool = true) -> void:
 
 
 func can_see(point: Vector2) -> bool:
-	return map == null or map.has_line_of_sight(global_position + EYE_HEIGHT, point + EYE_HEIGHT, 0.0, Layers.WORLD)
+	return map == null or map.has_line_of_sight(global_position + EYE_HEIGHT, point + EYE_HEIGHT, 0.0, SIGHT_MASK)
 
 
 func _on_noise(position_: Vector2, radius: float, source: Node) -> void:
@@ -172,6 +190,8 @@ func _physics_process(delta: float) -> void:
 		AI.IDLE:
 			if target:
 				_set_ai(AI.CHASE)
+			elif _search_time > 0.0:
+				desired = _search(delta)
 			else:
 				desired = _wander(delta)
 		AI.CHASE:
@@ -200,17 +220,45 @@ func _physics_process(delta: float) -> void:
 func _acquire_target() -> void:
 	var nearest := _nearest_target()
 	if nearest == null:
+		if target != null and not always_aggro:
+			_search_time = SEARCH_TIME
 		target = null
 		return
 	if always_aggro or target != null:
 		target = nearest
+		_last_seen = target.global_position
 		return
-	var notice := definition.aggro_radius
+	var notice := definition.aggro_radius * (SEARCH_NOTICE_FACTOR if _search_time > 0.0 else 1.0)
 	var pc := nearest as PlayerCharacter
 	if pc and pc.is_sneaking():
 		notice *= PlayerCharacter.SNEAK_DETECTION_FACTOR
 	if global_position.distance_to(nearest.global_position) <= notice and can_see(nearest.global_position):
+		_search_time = 0.0
 		alert()
+
+
+## Lost the target (it went into a Green Room): head for the last place it was seen and wait there.
+## Seeing a contestant inside (through an open door) keeps the search going.
+func _search(delta: float) -> Vector2:
+	_search_time -= delta
+	var watched := _visible_safe_player()
+	if watched:
+		_search_time = SEARCH_TIME
+	if _last_seen == Vector2.INF or global_position.distance_to(_last_seen) < 10.0:
+		if watched:
+			facing = (watched.global_position - global_position).normalized()
+		return Vector2.ZERO
+	facing = (_last_seen - global_position).normalized()
+	return _steer_to(_last_seen, delta) * SEARCH_SPEED_FACTOR
+
+
+func _visible_safe_player() -> Node2D:
+	var reach := definition.aggro_radius * SEARCH_NOTICE_FACTOR
+	for p in PlayerRegistry.get_alive_players():
+		var pc := p as PlayerCharacter
+		if pc and pc.safe and global_position.distance_to(pc.global_position) <= reach and can_see(pc.global_position):
+			return pc
+	return null
 
 
 ## Idle ambling: walk to a random nearby point around home, pause, repeat. Only straight, clear moves.
@@ -244,7 +292,8 @@ func _pick_wander_goal() -> Vector2:
 	var rng := Rng.stream(&"ai")
 	for i in 6:
 		var p := _home + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(12.0, WANDER_RADIUS)
-		if map.layout.is_walkable(map.world_to_cell(p)) and not GreenRoom.is_safe(get_tree(), p) \
+		var cell := map.world_to_cell(p)
+		if map.layout.is_walkable(cell) and not map.layout.is_door(cell) and not GreenRoom.is_safe(get_tree(), p) \
 				and map.has_line_of_sight(global_position, p, body_radius, Layers.WORLD | Layers.PITS | Layers.PROPS):
 			return p
 	return Vector2.INF
@@ -263,11 +312,11 @@ func _set_ai(new_state: AI) -> void:
 ## Movement toward a goal: direct when there is line of sight, otherwise along an A* path.
 func _steer_to(goal: Vector2, delta: float) -> Vector2:
 	var speed := stats.get_value(StatBlock.MOVE_SPEED)
-	if map == null or map.has_line_of_sight(global_position, goal, body_radius):
+	if map == null or map.has_line_of_sight(global_position, goal, body_radius, Layers.WORLD | Layers.PITS | Layers.DOORS):
 		return (goal - global_position).normalized() * speed
 	_repath_timer -= delta
 	if _repath_timer <= 0.0 or _path_index >= _path.size():
-		_path = map.find_path(global_position, goal)
+		_path = map.find_path(global_position, goal, false)
 		_path_index = 1
 		_repath_timer = REPATH_INTERVAL
 	while _path_index < _path.size() and global_position.distance_to(_path[_path_index]) < 6.0:

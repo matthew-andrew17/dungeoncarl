@@ -34,6 +34,14 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 				decals.add_child(SpikeTrap.new().setup(map.cell_to_world(prop.cell)))
 			&"crate", &"chest":
 				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world))
+	for cells in plan.doors:
+		world.add_child(Door.new().setup(cells, map))
+	for cells in plan.secrets:
+		var wall := SecretWall.new().setup(cells, map, world)
+		world.add_child(wall)
+		if broken.has(wall.key()):
+			wall.open_cells(false)
+			wall.queue_free()
 	for pack in plan.packs:
 		var members: Array = pack.enemies
 		for i in members.size():

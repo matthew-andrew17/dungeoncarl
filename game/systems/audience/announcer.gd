@@ -58,6 +58,11 @@ const AMBUSH_LINES := [
 	"Sneak attack confirmed. Bonus damage applied, dignity deducted.",
 ]
 const LINE_COOLDOWN := 8.0
+const SECRET_LINES := [
+	"Hidden room located. It was hidden for a reason. The reason was 'to see if you'd bother'.",
+	"Secret area found. The architect is furious. The architect is me.",
+	"You hit a wall until it gave up. Inspiring. Truly. Put that on your resume.",
+]
 
 var _time := 0.0
 var _last_alert_line := -100.0
@@ -95,6 +100,7 @@ func _ready() -> void:
 		if _time - _last_trap_line >= LINE_COOLDOWN:
 			_last_trap_line = _time
 			_say(_pick(TRAP_LINES)))
+	EventBus.secret_found.connect(func(_k: String, _p: Vector2) -> void: _say(_pick(SECRET_LINES)))
 
 
 func _process(delta: float) -> void:

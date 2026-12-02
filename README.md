@@ -23,24 +23,27 @@ Open `game/project.godot` in Godot and press **F5**, or from the command line:
 godot --path game
 ```
 The title screen starts a new season or continues the saved one. The game saves at every stairs transition and
-the first time you enter a floor's Green Room; quitting (Esc, then T) resumes from the last save.
+the first time you enter a floor's Green Room; quitting (Esc, then Quit to Title or Exit Game) resumes from the last save.
 
 ## Controls
+Defaults below. Keyboard and mouse controls are rebindable from the pause menu (**Esc → Controls**: click a slot,
+press the new key or mouse button); they're saved to `user://keybinds.cfg`. Gamepad buttons are fixed for now.
+
 | Action | Keyboard + mouse | Gamepad |
 |---|---|---|
 | Move | WASD / arrows | Left stick / D-pad |
 | Aim | Mouse | Right stick (else move direction) |
 | Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
 | Attack (3-hit folding-chair combo; hold to keep swinging) | Left mouse / J | X / Right trigger |
-| Sponsor Grenade: hold to aim (landing preview; range grows while held, movement slows), release to throw | Right mouse / K / Q | Y / RB |
-| Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage) | Ctrl / C (hold) | Left trigger (hold) |
+| Sponsor Grenade: hold to aim (landing preview; range grows while held, movement slows), release to throw | Right mouse / Q | Y / RB |
+| Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage; you can aim and throw grenades while sneaking) | Ctrl / C (hold) | Left trigger (hold) |
 | Dodge roll (i-frames) | Space / Shift | A / LB |
 | Drink a health potion (bought in the Green Room) | F | Back |
 | Use a Sponsor Bailout when dead (respawn at the floor start or the last Green Room) | Attack | Attack |
 | Join as another player (local co-op) | — | START |
 | Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal | E / Enter | B |
-| Map: corner radar / full map | Tab | — |
-| Pause (pages: controls, bestiary, notebook; 1/2/3 or ←/→); while paused: R new season, T title screen | Esc | — |
+| Map: corner radar / full map | Tab / M | — |
+| Pause menu: Resume, Controls (rebinding), Bestiary, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |

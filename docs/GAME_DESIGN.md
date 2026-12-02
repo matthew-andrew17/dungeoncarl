@@ -64,7 +64,10 @@ Meta loop (hours)            earn Residuals → unlock content → retire a cham
   telegraphed lighting rigs start dropping near contestants, more often over time. A Contractual Extension
   from the shop ends it.)*
 - A **Green Room** (safe room) on most floors: shop, heal, change skills, open loot boxes. Union rules: no
-  violence inside. Contestants can't attack or be hurt there, and enemies give up the chase at the door.
+  violence inside. Contestants can't attack or be hurt there. Its **doors** keep enemies out and block sight
+  both ways: a pack that saw you go in waits at that door for a while, but can't tell which door you leave by.
+- **Hidden rooms:** some vaults sit behind cracked, destructible walls (subtle cracks; smash them with melee
+  or a grenade). They're unguarded, hold extra loot, and finding one is worth XP and achievements.
 - Stairs are visible once found; the floor boss is optional on early floors and required on act-end floors.
 
 ### Run length
@@ -100,6 +103,25 @@ difficulty/flavor presets plus a unique mechanic. New orgs unlock through meta p
 Orgs are pure data (`OrgDefinition`): multipliers for floor size, mob density, loot quantity/quality,
 timer, XP, and shop prices, plus optional **rule scripts** (e.g. the darkness system, contracts,
 survival meters). Adding a new org should mean writing data plus at most one rule script.
+
+### Series and the central thread (proposal, 2026-12-02)
+The narrative plays out on several levels. Each show-runner produces a **series**, and series differ
+in **format**, not just in tuning:
+- **Roguelike series** (e.g. Velocorp, Apex): permadeath seasons, fast build progression, runs of 1–2 h.
+  This is today's game loop.
+- **Campaign series** (classical RPG): a persistent character, slower levelling, towns and quests,
+  crafting, and no permadeath (death costs something instead).
+- Formats can share biomes, enemies and items; each series has its own level themes and twists.
+
+The **central thread** (the main story toward the finale) is **gated by progress in other series**.
+Example: a central-thread floor needs an item that only a vendor sells, and that vendor only appears
+after you've done a run for the Owl-people show-runner. A shared **unlock ledger** in the profile save
+tracks these cross-series keys, so players move between series by choice and need, not grind. The
+System AI still administers every series (and complains about the paperwork). Show-runners compete for
+the same contestants, which is a natural source of show-runner satire.
+
+Open questions: how many formats ship at launch, whether retired roguelike characters can join a
+campaign series, and how co-op works for campaign saves.
 
 ---
 
@@ -163,6 +185,12 @@ is shared across classes so hybrid builds work).
 - Level-ups offer **3 random choices** (Vampire Survivors-style): new skill, skill upgrade, or passive.
 - Up to **4 active skills + 1 dodge + 1 consumable**. Skills have tags (`Fire`, `AoE`, `Projectile`,
   `Minion`, `Melee`...). Loot and passives modify those tags, which is where synergies come from.
+- **Skills and weapons have ranks.** Ranks raise damage, and at breakpoints they change behaviour (for
+  example, a rank-3 grenade splits into cluster bomblets). Weapons upgrade the same way. Attributes scale
+  the result (Might → physical hits, Intellect → spells), so higher levels mean higher stats and higher damage.
+- Stealth and utility skills are a first-class family, for example **Remote Viewing** (silent; you see
+  and target from the cast point) and a **Remote-Control Explosive** (quiet to place; noise only on
+  detonation).
 
 ### Patrons (DCSS gods, reimagined as sponsors)
 In Green Rooms, sign a **sponsorship deal** with a patron: a celebrity, megacorp, or bored deity.
@@ -441,7 +469,10 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-01 | M1 playtest response: hybrid fog default; `canvas_items` stretch for smooth scrolling (still a 640×360 layout); grenade becomes hold-to-aim with a landing preview (the template for charged weapons); sneak plus ambush bonus; idle wandering; enemy health bars, names and a target frame; persistent Field Notes (bestiary, notebook, career achievements); data-driven tiered achievements that carry across floors |
 | 2026-12-01 | Two voices: the System AI (sarcastic administrator of the game) writes all world text, item descriptions, achievements and most barks; the show-runners (per org) only speak about the show itself, via show-system components from M4 |
 | 2026-12-01 | M2 run loop: a season is a `RunState` saved as JSON at stairs and Green Room checkpoints (a Green Room save resumes there with kills and fog memory). One Sponsor Bailout per contestant per run (the arena stays unlimited). Strike-timer expiry means overtime hazards, not instant failure. The Green Room is a no-violence safe zone. The final floor's boss seals the exit. Per-depth enemy scaling lives on the org (+15% HP, +8% damage per floor for Velocorp). The v0 XP curve is tuned for the 5-floor mini-season (level ~7 entering floor 5). The death/victory stamp (CANCELLED/RENEWED) is the first show-runner text |
+| 2026-12-02 | M2 playtest response: Green Room doors (enemy barrier, block sight both ways; enemies search where they lost you, then give up); hidden vaults behind destructible cracked walls; minimap only shows enemies you've seen; rebindable keyboard/mouse controls (`user://keybinds.cfg`); an organised pause menu with Exit Game. Mana and an attribute (stat) system are scheduled for M3 alongside abilities |
+| 2026-12-02 | Idea backlog added to the ROADMAP: levels raise stats, skill and weapon ranks with behaviour breakpoints, Remote Viewing, a remote-control explosive (M3); leader auras, fear/morale and the ghoul generator (M4); a **multi-series structure** where roguelike and classical-RPG series gate a central thread (design spike at the start of M5); crafting (M8+, campaign series) |
 ### Still open
+- Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.
 - Exact tile/sprite resolution. Proposed: 32×16 iso tiles, ~32 px tall characters, 640×360 base resolution.
 - Controls: mouse + keyboard and gamepad (twin-stick) both first-class from M0.

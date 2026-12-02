@@ -38,6 +38,8 @@ extends Resource
 @export_range(0.0, 1.0) var trap_marker_chance: float = 0.8
 ## Random traps per procedural room = depth * this (rounded down, at most 2).
 @export var traps_per_depth: float = 0.5
+## Chance that a dead-end vault is hidden behind a cracked, destructible wall.
+@export_range(0.0, 1.0) var secret_room_chance: float = 0.75
 
 
 func floor_size(depth: int) -> Vector2i:

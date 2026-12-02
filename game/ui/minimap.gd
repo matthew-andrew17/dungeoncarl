@@ -1,21 +1,31 @@
 class_name Minimap
 extends CanvasLayer
-## Isometric minimap of explored cells (from the fog's VisionGrid), with players, active enemies as red
-## dots (even in fog), idle enemies while visible,
-## and the stairs once seen. Tab toggles between the corner view and a big centred view.
+## Isometric minimap of explored cells (from the fog's VisionGrid), with players, enemies and the
+## stairs once seen. Enemies only appear once you've actually seen them: hunting ones (already seen)
+## stay as red dots in the fog, idle ones only while visible. The map toggle (Tab / M by default)
+## switches between the corner radar and a big centred view.
+##
+## Rendered as real pixel diamonds at 1/4 world scale (each cell 8x4) and drawn at half size, so
+## the radar follows the party smoothly instead of jumping cell by cell. Only cells whose fog state
+## changed are repainted.
 
-const REFRESH := 0.2
+const REFRESH := 0.1
 const MARGIN := 4.0
-const SMALL_SCALE := 1.0
-## Map pixels shown by the corner radar.
-const RADAR_SIZE := Vector2(128, 64)
-## Each cell is a 4x1 pixel run: exactly 1/8 of the 32x16 world tiles, so rows tile without gaps.
-const CELL_PIXELS := 4
+## Image pixels per world pixel (cells are 32x16 in the world, 8x4 here).
+const WORLD_SCALE := 0.25
+## Screen (canvas) pixels per image pixel for the corner radar.
+const SMALL_SCALE := 0.5
+## Map pixels shown by the corner radar (on screen: RADAR_SIZE * SMALL_SCALE).
+const RADAR_SIZE := Vector2(256, 128)
+## Pixel rows of one 8x4 cell diamond around its centre: [row offset, first column offset, width].
+const DIAMOND_ROWS := [[-2, -1, 2], [-1, -3, 6], [0, -3, 6], [1, -1, 2]]
 const COLORS := {
 	"floor": Color(0.42, 0.47, 0.52),
 	"wall": Color(0.75, 0.62, 0.5),
 	"pit": Color(0.12, 0.3, 0.2),
+	"door": Color(0.35, 0.9, 0.5),
 }
+const UNDRAWN := 255
 
 var map: ArenaMap
 var fog: FogOfWar
@@ -23,13 +33,16 @@ var plan: FloorPlan
 var big := false
 var _image: Image
 var _texture: ImageTexture
-var _bytes := PackedByteArray()
 var _terrain := PackedColorArray()
-var _pixels: Array[Vector2i] = []
+var _centers: Array[Vector2i] = []
+## Fog state each cell was last painted with (UNDRAWN forces a repaint).
+var _drawn := PackedByteArray()
 var _view: Control
 var _timer := 0.0
 var _w := 0
 var _h := 0
+var _origin_px := Vector2.ZERO
+var _origin_world := Vector2.ZERO
 
 
 func setup(p_map: ArenaMap, p_fog: FogOfWar, p_plan: FloorPlan) -> void:
@@ -40,23 +53,25 @@ func setup(p_map: ArenaMap, p_fog: FogOfWar, p_plan: FloorPlan) -> void:
 
 func _ready() -> void:
 	layer = 9
+	add_to_group("minimap")
 	var lay := map.layout
-	_w = (lay.width + lay.height) * CELL_PIXELS / 2
-	_h = lay.width + lay.height
-	_bytes.resize(_w * _h * 4)
+	_w = (lay.width + lay.height) * 4
+	_h = (lay.width + lay.height) * 2
 	_image = Image.create_empty(_w, _h, false, Image.FORMAT_RGBA8)
 	_texture = ImageTexture.create_from_image(_image)
 	_view = Control.new()
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_view.draw.connect(_draw_view)
 	add_child(_view)
+	_origin_px = Vector2(_cell_center(Vector2i.ZERO))
+	_origin_world = map.cell_to_world(Vector2i.ZERO)
 	_precompute()
 	_refresh_image()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.keycode == KEY_TAB:
+	if Keybinds.matches(&"map", event):
 		big = not big
 
 
@@ -68,83 +83,105 @@ func _process(delta: float) -> void:
 	_view.queue_redraw()
 
 
-## Map-space pixel where a cell's 4x1 run starts (isometric projection at 1/8 world scale).
-func _cell_pixel(cell: Vector2i) -> Vector2i:
-	return Vector2i((cell.x - cell.y + map.layout.height - 1) * CELL_PIXELS / 2, cell.x + cell.y)
+## Re-reads one cell's terrain (a secret wall was smashed, a door was added).
+func refresh_cell(cell: Vector2i) -> void:
+	if not map.layout.in_bounds(cell):
+		return
+	var i := cell.y * map.layout.width + cell.x
+	_terrain[i] = _terrain_color(cell)
+	_drawn[i] = UNDRAWN
+
+
+## Image-space centre of a cell's diamond (the corner shared by its four middle pixels).
+func _cell_center(cell: Vector2i) -> Vector2i:
+	return Vector2i((cell.x - cell.y + map.layout.height) * 4, (cell.x + cell.y + 1) * 2)
+
+
+## Continuous image-space position of a world point.
+func world_to_map(world_pos: Vector2) -> Vector2:
+	return _origin_px + (world_pos - _origin_world) * WORLD_SCALE
 
 
 func _refresh_image() -> void:
-	_bytes.fill(0)
 	var grid := fog.grid
 	var all := grid.mode == VisionGrid.Mode.OFF
+	var changed := false
 	for i in _terrain.size():
 		var c := _terrain[i]
 		if c.a == 0.0:
 			continue
-		var state := grid.states[i]
-		if state == VisionGrid.UNSEEN and not all:
+		var state := VisionGrid.VISIBLE if all else grid.states[i]
+		if _drawn[i] == state:
 			continue
-		if state != VisionGrid.VISIBLE and not all:
-			c = c.darkened(0.45)
-		var p := _pixels[i]
-		for dx in CELL_PIXELS:
-			var b := (p.y * _w + p.x + dx) * 4
-			_bytes[b] = c.r8
-			_bytes[b + 1] = c.g8
-			_bytes[b + 2] = c.b8
-			_bytes[b + 3] = 230
-	_image.set_data(_w, _h, false, Image.FORMAT_RGBA8, _bytes)
-	_texture.update(_image)
+		_drawn[i] = state
+		changed = true
+		var paint := Color(0, 0, 0, 0)
+		if state == VisionGrid.VISIBLE:
+			paint = Color(c, 0.9)
+		elif state == VisionGrid.EXPLORED:
+			paint = Color(c.darkened(0.45), 0.9)
+		var center := _centers[i]
+		for row: Array in DIAMOND_ROWS:
+			_image.fill_rect(Rect2i(center.x + int(row[1]), center.y + int(row[0]), int(row[2]), 1), paint)
+	if changed:
+		_texture.update(_image)
 
 
-## Terrain never changes, so its colour and minimap pixel are computed once per cell.
+## Terrain colour and diamond position are computed once per cell.
 func _precompute() -> void:
 	var lay := map.layout
 	_terrain.resize(lay.width * lay.height)
-	_pixels.resize(lay.width * lay.height)
+	_centers.resize(lay.width * lay.height)
+	_drawn.resize(lay.width * lay.height)
+	_drawn.fill(UNDRAWN)
 	for y in lay.height:
 		for x in lay.width:
 			var cell := Vector2i(x, y)
 			var i := y * lay.width + x
-			_pixels[i] = _cell_pixel(cell)
-			if lay.is_wall(cell):
-				_terrain[i] = COLORS.wall
-			elif lay.is_pit(cell):
-				_terrain[i] = COLORS.pit
-			elif lay.is_walkable(cell):
-				_terrain[i] = COLORS.floor
-			else:
-				_terrain[i] = Color(0, 0, 0, 0)
+			_centers[i] = _cell_center(cell)
+			_terrain[i] = _terrain_color(cell)
+
+
+func _terrain_color(cell: Vector2i) -> Color:
+	var lay := map.layout
+	if lay.is_wall(cell):
+		return COLORS.wall
+	if lay.is_pit(cell):
+		return COLORS.pit
+	if lay.is_door(cell):
+		return COLORS.door
+	if lay.is_walkable(cell):
+		return COLORS.floor
+	return Color(0, 0, 0, 0)
 
 
 func _draw_view() -> void:
 	var view := _view.get_viewport_rect().size
 	var zoom := SMALL_SCALE
 	if big:
-		zoom = maxf(1.0, floorf(minf(view.x * 0.9 / _w, view.y * 0.8 / _h)))
+		zoom = maxf(SMALL_SCALE, floorf(minf(view.x * 0.9 / _w, view.y * 0.8 / _h) * 4.0) / 4.0)
 	# Corner view is a radar: a window of the map around the party. The big view shows everything.
 	var region := Rect2(Vector2.ZERO, Vector2(_w, _h))
 	if not big:
-		var focus := Vector2(_cell_pixel(map.world_to_cell(_party_center())))
+		var focus := world_to_map(_party_center())
 		var size_px := Vector2(minf(RADAR_SIZE.x, _w), minf(RADAR_SIZE.y, _h))
 		var pos := (focus - size_px * 0.5).clamp(Vector2.ZERO, Vector2(_w, _h) - size_px)
-		region = Rect2(pos.floor(), size_px)
+		region = Rect2(pos.round(), size_px)
 	var size := region.size * zoom
-	var origin := (view - size) * 0.5 if big else view - size - Vector2(MARGIN, MARGIN)
+	var origin := ((view - size) * 0.5).round() if big else view - size - Vector2(MARGIN, MARGIN)
 	_view.draw_rect(Rect2(origin - Vector2(2, 2), size + Vector2(4, 4)), Color(0.03, 0.02, 0.06, 0.75 if big else 0.55))
 	_view.draw_texture_rect_region(_texture, Rect2(origin, size), region)
 	var screen := Rect2(origin, size)
 	var to_view := func(world_pos: Vector2) -> Vector2:
-		var p := _cell_pixel(map.world_to_cell(world_pos))
-		return origin + (Vector2(p) - region.position + Vector2(CELL_PIXELS * 0.5, 0.5)) * zoom
-	var dot := 2.0 * zoom
+		return origin + (world_to_map(world_pos) - region.position) * zoom
+	var dot := 2.0 if not big else maxf(2.0, zoom * 3.0)
 	if plan and fog.grid.is_explored(plan.stairs_cell):
 		var s: Vector2 = to_view.call(map.cell_to_world(plan.stairs_cell))
 		if screen.has_point(s):
 			var blink := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0)
 			_view.draw_circle(s, 2.0 * dot, Color(0.3, 1.0, 0.6, blink))
-	# Active (aware) enemies are red dots, shown even in fog since they're already hunting you.
-	# Idle enemies only appear while visible, as small muted squares.
+	# Hunting enemies you've already seen stay as red dots in the fog; idle ones only show while
+	# visible, as small muted squares. Nothing you haven't discovered is ever shown.
 	var active: Array[Vector2] = []
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as EnemyBase
@@ -153,9 +190,10 @@ func _draw_view() -> void:
 		var p: Vector2 = to_view.call(e.global_position)
 		if not screen.has_point(p):
 			continue
-		if e.is_aware():
+		var visible_now := fog.is_world_position_visible(e.global_position)
+		if e.is_aware() and (visible_now or e.was_seen()):
 			active.append(p)
-		elif fog.is_world_position_visible(e.global_position):
+		elif visible_now:
 			_view.draw_rect(Rect2(p - Vector2(dot, dot) * 0.35, Vector2(dot, dot) * 0.7), Color(0.75, 0.6, 0.45, 0.8))
 	for p in active:
 		_view.draw_circle(p, dot + 0.5, Color(0.1, 0.0, 0.0, 0.9))
@@ -166,7 +204,8 @@ func _draw_view() -> void:
 			_view.draw_circle(to_view.call(pc.global_position), 1.2 * dot, pc.color)
 	if big:
 		var font := ThemeDB.fallback_font
-		_view.draw_string(font, origin + Vector2(0, -6), "MAP (Tab to close)", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
+		_view.draw_string(font, origin + Vector2(0, size.y + 12), "MAP (%s to close)" % Keybinds.short_label(&"map"),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
 
 
 func _party_center() -> Vector2:

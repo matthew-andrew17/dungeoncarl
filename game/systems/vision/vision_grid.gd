@@ -63,6 +63,12 @@ func is_opaque(cell: Vector2i) -> bool:
 	return not in_bounds(cell) or _opaque[index(cell)] != 0
 
 
+## Doors open and close, cracked walls get smashed. Takes effect on the next update().
+func set_opaque(cell: Vector2i, opaque: bool) -> void:
+	if in_bounds(cell):
+		_opaque[index(cell)] = 1 if opaque else 0
+
+
 ## Explored memory for run saves: 1 for every cell seen at least once, else 0.
 func explored_mask() -> PackedByteArray:
 	var mask := PackedByteArray()

@@ -94,6 +94,8 @@ var _texture: ImageTexture
 var _timer := 0.0
 var _dirty := true
 var _bounds := Rect2()
+var _wall_image: Image
+var _wall_texture: ImageTexture
 
 
 func build(p_map: ArenaMap, mode: VisionGrid.Mode = VisionGrid.Mode.RADIUS, radius: float = DEFAULT_VISION_RADIUS) -> void:
@@ -132,7 +134,9 @@ func build(p_map: ArenaMap, mode: VisionGrid.Mode = VisionGrid.Mode.RADIUS, radi
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("fog_tex", _texture)
-	mat.set_shader_parameter("wall_tex", ImageTexture.create_from_image(walls))
+	_wall_image = walls
+	_wall_texture = ImageTexture.create_from_image(walls)
+	mat.set_shader_parameter("wall_tex", _wall_texture)
 	mat.set_shader_parameter("origin", origin)
 	mat.set_shader_parameter("inv_col0", inv.x)
 	mat.set_shader_parameter("inv_col1", inv.y)
@@ -185,6 +189,21 @@ func restore_explored(mask: PackedByteArray) -> void:
 	if grid.restore_explored(mask):
 		_refresh_grid()
 		_alpha_snap()
+
+
+## A door opened or closed: sight through the cell changes at once.
+func set_cell_opaque(cell: Vector2i, opaque: bool) -> void:
+	if grid.is_opaque(cell) == opaque:
+		return
+	grid.set_opaque(cell, opaque)
+	_refresh_grid()
+
+
+## A cracked wall was smashed: it no longer blocks sight or gets wall shading.
+func clear_wall(cell: Vector2i) -> void:
+	_wall_image.set_pixel(cell.x, cell.y, Color(0, 0, 0))
+	_wall_texture.update(_wall_image)
+	set_cell_opaque(cell, false)
 
 
 func _unhandled_input(event: InputEvent) -> void:

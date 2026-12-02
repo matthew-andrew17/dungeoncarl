@@ -23,6 +23,12 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _enemy == null or not _enemy.is_alive():
 		return
+	if _enemy.is_searching():
+		# Lost you at a Green Room door: a bobbing "?" while it waits for you to come out.
+		var font_q := ThemeDB.fallback_font
+		var qpos := Vector2(-2, -(_enemy.body_radius * 2.0 + 14.0) + sin(Time.get_ticks_msec() / 200.0))
+		draw_string_outline(font_q, qpos, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color.BLACK)
+		draw_string(font_q, qpos, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.8, 0.3))
 	var focused := _enemy.get_instance_id() == focused_id
 	var hp := _enemy.health
 	if hp.current >= hp.max_health and not focused:

@@ -24,6 +24,10 @@ var green_room: int = -1
 var terminal_cell: Vector2i = Vector2i(-1, -1)
 ## {kind: StringName, cell: Vector2i} on the boss floor, else empty.
 var boss: Dictionary = {}
+## Green Room doors: each an Array[Vector2i] of adjacent '+' cells (one door per corridor mouth).
+var doors: Array[Array] = []
+## Cracked walls hiding a room: each an Array[Vector2i] of adjacent '%' cells, smashed together.
+var secrets: Array[Array] = []
 ## [{id: int, room: int, anchor: Vector2i, enemies: [{kind: StringName, cell: Vector2i}]}]
 var packs: Array[Dictionary] = []
 ## [{kind: StringName, cell: Vector2i}] with kind in crate / chest / trap.
@@ -142,7 +146,7 @@ static func _reachable(lay: ArenaLayout, start: Vector2i, blocked: Dictionary) -
 		var c: Vector2i = frontier.pop_back()
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var n := c + d
-			if lay.is_walkable(n) and not blocked.has(n) and not seen.has(n):
+			if lay.is_passable(n) and not blocked.has(n) and not seen.has(n):
 				seen[n] = true
 				frontier.append(n)
 	return seen

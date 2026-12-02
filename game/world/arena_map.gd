@@ -67,7 +67,9 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT) -> void:
 			if layout.is_wall(cell):
 				var source := ArenaTiles.LOW_WALL if layout.is_front_edge(cell) else ArenaTiles.WALL
 				wall_layer.set_cell(cell, source, Vector2i.ZERO)
-				_add_diamond(wall_body, cell)
+				# Cracked walls own their collision (SecretWall) so it can go away when smashed.
+				if not layout.is_secret(cell):
+					_add_diamond(wall_body, cell)
 
 
 func cell_to_world(cell: Vector2i) -> Vector2:
@@ -111,11 +113,26 @@ func set_cell_blocked(cell: Vector2i, blocked: bool) -> void:
 		layout.astar.set_point_solid(cell, blocked)
 
 
-func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+## Enemies pass through_doors = false: Green Room doors are a barrier to them, so their paths go
+## around (door cells are made solid just for this query).
+func find_path(from: Vector2, to: Vector2, through_doors: bool = true) -> PackedVector2Array:
+	var doors := layout.door_cells if not through_doors else ([] as Array[Vector2i])
+	for cell in doors:
+		layout.astar.set_point_solid(cell, true)
 	var points := PackedVector2Array()
 	for cell in layout.find_cell_path(world_to_cell(from), world_to_cell(to)):
 		points.append(cell_to_world(cell))
+	for cell in doors:
+		layout.astar.set_point_solid(cell, false)
 	return points
+
+
+## A cracked wall was smashed: it becomes floor for movement, pathfinding and drawing.
+func open_cell(cell: Vector2i) -> void:
+	if not layout.is_secret(cell):
+		return
+	layout.open_cell(cell)
+	wall_layer.erase_cell(cell)
 
 
 ## Ray-based line of sight. With a radius, casts two parallel rays (a cheap "fat" ray).

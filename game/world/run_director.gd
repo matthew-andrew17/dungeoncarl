@@ -6,6 +6,8 @@ extends Node
 ## Sponsor Bailouts). The scene (main.gd) builds the floor; this node only applies rules to it.
 
 const ACHIEVEMENT_XP := 4
+## Finding a hidden room is worth a little XP on top of the loot.
+const SECRET_XP := 10
 const RUN_OVER_DELAY := 2.0
 ## Overtime: a rig drops near every living contestant this often (seconds), ramping up.
 const OVERTIME_INTERVAL := Vector2(2.2, 0.9)
@@ -78,6 +80,10 @@ func _ready() -> void:
 			run.add_stat("gold", amount))
 	EventBus.prop_broken.connect(func(_kind: StringName, pos: Vector2) -> void:
 		(run.checkpoint.broken as Array).append(FloorBuilder.prop_key(map.world_to_cell(pos))))
+	EventBus.secret_found.connect(func(key: String, _pos: Vector2) -> void:
+		(run.checkpoint.broken as Array).append(key)
+		run.add_stat("secrets")
+		_grant_party_xp(SECRET_XP))
 	EventBus.stairs_used.connect(_on_stairs_used)
 	EventBus.green_room_entered.connect(_on_green_room_entered)
 	EventBus.achievement_unlocked.connect(func(_t: String, _d: String) -> void: _grant_party_xp(ACHIEVEMENT_XP))

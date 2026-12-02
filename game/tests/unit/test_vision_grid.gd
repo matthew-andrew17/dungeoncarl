@@ -101,3 +101,18 @@ func test_bounded_scan_matches_full_scan() -> void:
 	full.update(pos, cells, 3.0)
 	bounded.update(pos, cells, 3.0, 3)
 	assert_eq(bounded.states, full.states, "after moving, old cells are demoted the same way")
+
+
+## A closing door (set_opaque) cuts line of sight on the next update; opening it restores it.
+func test_set_opaque_toggles_sight_through_a_cell() -> void:
+	var grid := _make_grid(["#######", "#.....#", "#######"])
+	grid.mode = VisionGrid.Mode.LINE_OF_SIGHT
+	_see_from(grid, Vector2i(1, 1), 10.0)
+	assert_true(grid.is_visible(Vector2i(5, 1)), "open corridor")
+	grid.set_opaque(Vector2i(3, 1), true)
+	_see_from(grid, Vector2i(1, 1), 10.0)
+	assert_true(grid.is_visible(Vector2i(3, 1)), "the door itself is visible")
+	assert_false(grid.is_visible(Vector2i(5, 1)), "closed door blocks sight")
+	grid.set_opaque(Vector2i(3, 1), false)
+	_see_from(grid, Vector2i(1, 1), 10.0)
+	assert_true(grid.is_visible(Vector2i(5, 1)), "opened again")

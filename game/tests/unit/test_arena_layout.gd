@@ -58,3 +58,30 @@ func test_front_edges_are_walls_with_floor_behind_and_none_in_front() -> void:
 	assert_false(layout.is_front_edge(Vector2i(2, 0)), "back wall stays tall")
 	assert_false(layout.is_front_edge(Vector2i(0, 2)), "left wall stays tall")
 	assert_false(layout.is_front_edge(Vector2i(2, 2)), "free-standing wall stays tall")
+
+
+func test_cracked_wall_blocks_until_opened() -> void:
+	var layout := ArenaLayout.new(PackedStringArray([
+		"######",
+		"#P%..#",
+		"######",
+	]))
+	var cell := Vector2i(2, 1)
+	assert_true(layout.is_wall(cell) and not layout.is_walkable(cell), "cracked wall is a wall")
+	assert_true(layout.is_passable(cell), "but counts for reachability")
+	assert_eq(layout.validate(), PackedStringArray(), "space behind it isn't 'unreachable'")
+	var blocked := layout.find_cell_path(Vector2i(1, 1), Vector2i(4, 1))
+	assert_false(blocked.has(Vector2i(4, 1)), "no path through it (only a partial one)")
+	layout.open_cell(cell)
+	assert_true(layout.is_walkable(cell) and not layout.is_wall(cell), "smashed: now floor")
+	assert_eq(layout.find_cell_path(Vector2i(1, 1), Vector2i(4, 1)).size(), 4, "path goes through")
+
+
+func test_doors_are_walkable_and_listed() -> void:
+	var layout := ArenaLayout.new(PackedStringArray([
+		"#####",
+		"#P+.#",
+		"#####",
+	]))
+	assert_true(layout.is_walkable(Vector2i(2, 1)) and layout.is_door(Vector2i(2, 1)))
+	assert_eq(layout.door_cells, [Vector2i(2, 1)] as Array[Vector2i])

@@ -1,7 +1,9 @@
 class_name ArenaLayout
 extends RefCounted
 ## Pure-logic grid layout parsed from ASCII rows (unit tested; no scene access).
-## Legend: '#' wall, 'O' pillar, '~' pit, '.' floor, 'P' player spawn, ' ' void.
+## Legend: '#' wall, 'O' pillar, '~' pit, '.' floor, 'P' player spawn, ' ' void,
+## '+' door (walkable for players, opaque while closed, a barrier to enemies),
+## '%' cracked wall (a wall until smashed; hides a secret room).
 
 const WALL := "#"
 const PILLAR := "O"
@@ -9,11 +11,14 @@ const PIT := "~"
 const FLOOR := "."
 const SPAWN := "P"
 const VOID := " "
+const DOOR := "+"
+const SECRET := "%"
 
 var rows: PackedStringArray
 var width: int = 0
 var height: int = 0
 var spawn_cells: Array[Vector2i] = []
+var door_cells: Array[Vector2i] = []
 var astar := AStarGrid2D.new()
 var _walkable: Array[Vector2i] = []
 
@@ -32,6 +37,8 @@ func _init(p_rows: PackedStringArray) -> void:
 			var ch := cell_char(cell)
 			if ch == SPAWN:
 				spawn_cells.append(cell)
+			elif ch == DOOR:
+				door_cells.append(cell)
 			if is_walkable(cell):
 				_walkable.append(cell)
 			else:
@@ -50,12 +57,35 @@ func in_bounds(cell: Vector2i) -> bool:
 
 func is_walkable(cell: Vector2i) -> bool:
 	var ch := cell_char(cell)
-	return ch == FLOOR or ch == SPAWN
+	return ch == FLOOR or ch == SPAWN or ch == DOOR
 
 
 func is_wall(cell: Vector2i) -> bool:
 	var ch := cell_char(cell)
-	return ch == WALL or ch == PILLAR
+	return ch == WALL or ch == PILLAR or ch == SECRET
+
+
+func is_door(cell: Vector2i) -> bool:
+	return cell_char(cell) == DOOR
+
+
+func is_secret(cell: Vector2i) -> bool:
+	return cell_char(cell) == SECRET
+
+
+## Walkable now, or once a cracked wall is smashed (used for reachability checks).
+func is_passable(cell: Vector2i) -> bool:
+	return is_walkable(cell) or is_secret(cell)
+
+
+## Turns a cracked wall into floor (it was smashed).
+func open_cell(cell: Vector2i) -> void:
+	if not is_secret(cell):
+		return
+	var row := rows[cell.y]
+	rows[cell.y] = row.substr(0, cell.x) + FLOOR + row.substr(cell.x + 1)
+	astar.set_point_solid(cell, false)
+	_walkable.append(cell)
 
 
 func is_pit(cell: Vector2i) -> bool:
@@ -65,7 +95,7 @@ func is_pit(cell: Vector2i) -> bool:
 ## Camera-facing walls are drawn low so they don't hide the action: a '#' with open floor behind it
 ## (towards the top of the screen) and none in front of it. Pillars and free-standing walls stay tall.
 func is_front_edge(cell: Vector2i) -> bool:
-	if cell_char(cell) != WALL:
+	if cell_char(cell) != WALL and cell_char(cell) != SECRET:
 		return false
 	var behind := _is_open(cell + Vector2i(-1, 0)) or _is_open(cell + Vector2i(0, -1)) or _is_open(cell + Vector2i(-1, -1))
 	var ahead := _is_open(cell + Vector2i(1, 0)) or _is_open(cell + Vector2i(0, 1)) or _is_open(cell + Vector2i(1, 1))
@@ -108,7 +138,7 @@ func reachable_from(start: Vector2i) -> Dictionary:
 		var c: Vector2i = frontier.pop_back()
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var n := c + d
-			if is_walkable(n) and not seen.has(n):
+			if is_passable(n) and not seen.has(n):
 				seen[n] = true
 				frontier.append(n)
 	return seen
