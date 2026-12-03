@@ -10,6 +10,7 @@ const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
 const TEXT := Color(0.9, 0.9, 1.0)
 const NAME_WIDTH := 150.0
+const COMMENTARY_LABELS := {"mild": "Mild (family hour)", "snarky": "Snarky", "uncensored": "Uncensored (crude)"}
 const WINDOW_LABELS := {"fullscreen": "Fullscreen", "borderless": "Borderless window", "windowed": "Windowed"}
 
 var section := "sound"
@@ -52,8 +53,10 @@ func _build() -> void:
 		_stepper("music_volume", "Music", Settings.VOLUME_STEP)
 		_stepper("sfx_volume", "Effects", Settings.VOLUME_STEP)
 		_toggle("mute", "Mute everything")
+		_cycle("commentary", "Commentary", Settings.COMMENTARY, COMMENTARY_LABELS)
 		add_child(_wrapped("The show has no sound yet. The System AI is still negotiating the royalties, and " +
-			"losing. Your levels are kept for when it gives in.", 7, DIM))
+			"losing. Your levels are kept for when it gives in. Commentary sets how rude the System AI and the " +
+			"show-runners may get.", 7, DIM))
 	else:
 		add_child(_text("VIDEO", 9, GOLD))
 		_cycle("window_mode", "Window", Settings.WINDOW_MODES, WINDOW_LABELS)
@@ -78,7 +81,7 @@ func _build() -> void:
 
 func _keys() -> Array[String]:
 	if section == "sound":
-		return ["master_volume", "music_volume", "sfx_volume", "mute"]
+		return ["master_volume", "music_volume", "sfx_volume", "mute", "commentary"]
 	return ["window_mode", "vsync", "pixel_perfect", "screen_shake", "hitstop"]
 
 

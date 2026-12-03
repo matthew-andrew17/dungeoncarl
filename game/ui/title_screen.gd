@@ -1,14 +1,14 @@
 class_name TitleScreen
 extends Control
-## Title and season select, built in code. A menu on the left (Continue, New Season, Species, Quit),
+## Title and season select, built in code. A menu on the left (Continue, New Season, Show, Species, Quit),
 ## an info panel on the right that explains whatever is highlighted, and a drawn "on air" backdrop.
-## Mouse: hover and click (right-click the species to go back). Keyboard: W/S or arrows move, Enter /
-## Space press, A/D or Q/E or left/right change species, C continues, Esc quits. Gamepad: D-pad,
-## A press, LB/RB species, Y continue. The species applies to new contestants (RunState.chosen_race).
+## Mouse: hover and click (right-click a picker to go back). Keyboard: W/S or arrows move, Enter /
+## Space press, A/D or Q/E or left/right change the focused picker (species otherwise), C continues,
+## Esc quits. Gamepad: D-pad, A press, LB/RB picker, Y continue. The show-runner applies to the next
+## new season (RunState.chosen_org), the species to new contestants (RunState.chosen_race).
 ## Final art (painted key art, logo, music sting) is planned in ROADMAP "Title screen".
 
 const GAME_SCENE := "res://world/main.tscn"
-const ORG: OrgDefinition = preload("res://data/orgs/velocorp.tres")
 const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.6, 0.6, 0.68)
 const SYSTEM_LINES := [
@@ -25,6 +25,7 @@ var _saved: RunState
 var _buttons: Array[Button] = []
 var _new_button: Button
 var _race_button: Button
+var _org_button: Button
 var _info_title: Label
 var _info_body: Label
 var _status: Label
@@ -70,8 +71,10 @@ func _ready() -> void:
 	if _saved:
 		_add_button(menu, "Continue", Color(0.6, 1.0, 0.7), _continue, _info_continue)
 	_new_button = _add_button(menu, "New Season", Color(1.0, 0.95, 0.7), _new_season, _info_new)
+	_org_button = _add_button(menu, "", Color(1.0, 0.75, 0.6), _cycle_org.bind(1), _info_org)
+	_org_button.gui_input.connect(_on_picker_input.bind(_cycle_org))
 	_race_button = _add_button(menu, "", Color(0.75, 0.9, 1.0), _cycle_race.bind(1), _info_race)
-	_race_button.gui_input.connect(_on_race_input)
+	_race_button.gui_input.connect(_on_picker_input.bind(_cycle_race))
 	_add_button(menu, "Options", Color(0.85, 0.8, 1.0), _open_options, _info_options)
 	_add_button(menu, "Quit", Color(0.75, 0.75, 0.8), get_tree().quit, _info_quit)
 	_status = _label("", 8, Color(1.0, 0.6, 0.4))
@@ -102,11 +105,12 @@ func _ready() -> void:
 	var line := _label(SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, Color(0.75, 0.85, 1.0))
 	line.position = Vector2(MENU_X, 330)
 	add_child(line)
-	var hint := _label("Mouse, or W/S + Enter.  A/D: species.  Esc: quit.  Pad: D-pad, A, LB/RB species, Y continue.", 7, DIM)
+	var hint := _label("Mouse, or W/S + Enter.  A/D: change show / species.  Esc: quit.  Pad: D-pad, A, LB/RB change, Y continue.", 7, DIM)
 	hint.position = Vector2(MENU_X, 344)
 	add_child(hint)
 
 	_refresh_race()
+	_refresh_org()
 	_buttons[0].grab_focus()
 
 
@@ -152,7 +156,7 @@ func _new_season() -> void:
 		_status.text = "Press again to replace your saved season. It will not be missed. By me."
 		return
 	RunState.delete_save()
-	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, ORG)
+	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, GameContent.org(RunState.chosen_org))
 	ProgressTracker.start_run()
 	get_tree().change_scene_to_file(GAME_SCENE)
 
@@ -186,10 +190,30 @@ func _refresh_race() -> void:
 	_race_button.text = "Species:  < %s >" % race.display_name
 
 
-func _on_race_input(event: InputEvent) -> void:
+func _cycle_org(step: int) -> void:
+	var list := GameContent.org_list()
+	var i := 0
+	for j in list.size():
+		if (list[j] as OrgDefinition).id == RunState.chosen_org:
+			i = j
+	RunState.chosen_org = (list[posmod(i + step, list.size())] as OrgDefinition).id
+	_refresh_org()
+	_org_button.grab_focus()
+	_info_org()
+
+
+func _refresh_org() -> void:
+	var org := GameContent.org(RunState.chosen_org)
+	RunState.chosen_org = org.id
+	_org_button.text = "Show:  < %s >" % org.display_name.get_slice(" ", 0)
+	_org_button.add_theme_color_override("font_focus_color", org.accent)
+	_org_button.add_theme_color_override("font_hover_color", org.accent)
+
+
+func _on_picker_input(event: InputEvent, cycle: Callable) -> void:
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
-		_cycle_race(-1)
+		cycle.call(-1)
 		accept_event()
 
 
@@ -210,8 +234,9 @@ func _info_continue() -> void:
 
 
 func _info_new() -> void:
+	var org := GameContent.org(RunState.chosen_org)
 	var body := "THIS SEASON: %s, %d floors.\n\"%s\"\n\nYou start with a folding chair and nothing else. Class comes at the Casting Call after floor 1; skills come from level-ups and the Green Room concierge." % [
-		ORG.display_name, ORG.season_floors, ORG.tagline]
+		org.display_name, org.season_floors, org.tagline]
 	if _saved:
 		body += "\n\nStarting over replaces your saved season."
 	_show_info("NEW SEASON", body)
@@ -223,6 +248,26 @@ func _info_race() -> void:
 		return
 	_show_info("SPECIES: %s" % race.display_name.to_upper(), "%s\n\n%s\n\nMIG %d  AGI %d  INT %d  VIT %d  CHA %d\n\nClick or D: next.  Right-click or A: previous. Applies to new seasons." % [
 		race.description, race.passive_text, race.might, race.agility, race.intellect, race.vitality, race.charisma])
+
+
+## What the show-runner changes, in plain numbers.
+static func org_summary(org: OrgDefinition) -> String:
+	var lines := PackedStringArray()
+	lines.append("%d floors, %d:%02d on the strike clock at floor 1." % [org.season_floors,
+		int(org.strike_time(1)) / 60, int(org.strike_time(1)) % 60])
+	lines.append("Monsters: health x%.2f, damage x%.2f; %d%% of packs have a leader." % [
+		org.enemy_health_mult, org.enemy_damage_mult, roundi(org.elite_chance * 100)])
+	lines.append("Loot x%.2f%s, XP x%.2f, prices x%.2f, density x%.2f." % [org.loot_mult,
+		" (rarer finds)" if org.rarity_bonus > 0.0 else "", org.xp_mult, org.shop_price_mult, org.budget_mult])
+	if org.darkness > 0.0:
+		lines.append("Shot by available light: dark floors shrink your sight (and the monsters') away from lamps.")
+	return "\n".join(lines)
+
+
+func _info_org() -> void:
+	var org := GameContent.org(RunState.chosen_org)
+	_show_info("SHOW: %s" % org.display_name.to_upper(), "%s. Show-runner: %s.\n\"%s\"\n\n%s\n\nClick or D: next.  Right-click or A: previous. Applies to new seasons." % [
+		org.genre, org.showrunner_name, org.tagline, org_summary(org)])
 
 
 func _info_options() -> void:
@@ -362,7 +407,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	match action:
 		"race-", "race+":
-			_cycle_race(1 if action == "race+" else -1)
+			var cycle := _cycle_org if focus == _org_button else _cycle_race
+			cycle.call(1 if action == "race+" else -1)
 		"up", "down":
 			var i := _buttons.find(focus)
 			_buttons[wrapi(i + (1 if action == "down" else -1), 0, _buttons.size())].grab_focus()

@@ -5,6 +5,27 @@ class_name FloorBuilder
 ## The org (optional) applies the season's difficulty ramp to every enemy by its level (each pack
 ## rolls one around the depth, see EnemyLevel; the boss is the floor's level). A resumed
 ## checkpoint skips enemies and props that were already dealt with (by spawn key / "x,y" cell key).
+## Packs of two or more get a leader with the org's elite_chance (hashed from the floor seed and pack
+## id, so it never shifts an RNG stream): its toughest member, promoted (EnemyBase.make_leader).
+
+
+## Index of the pack member that leads it, or -1 (pure; unit tested).
+static func pack_leader(plan: FloorPlan, pack: Dictionary, biome: BiomeDefinition, elite_chance: float) -> int:
+	var members: Array = pack.enemies
+	if members.size() < 2 or elite_chance <= 0.0:
+		return -1
+	var roll := float(absi(hash("leader:%d:%d" % [plan.floor_seed, int(pack.id)])) % 10000) / 10000.0
+	if roll >= elite_chance:
+		return -1
+	var best := 0
+	var best_cost := -1
+	for i in members.size():
+		var def := biome.enemies.get(members[i].kind) as EnemyDefinition
+		var cost := def.budget_cost if def else 0
+		if cost > best_cost:
+			best = i
+			best_cost = cost
+	return best
 
 
 ## Returns {stairs: Stairs, boss: Boss or null, green_room: GreenRoom or null, terminal: ShopTerminal or null}.
@@ -46,6 +67,9 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 	for pack in plan.packs:
 		var members: Array = pack.enemies
 		var level := int(pack.get("level", plan.depth))
+		var leader_index := pack_leader(plan, pack, biome, org.elite_chance if org else 0.0)
+		var spawned: Array[EnemyBase] = []
+		var leader: EnemyBase = null
 		for i in members.size():
 			var e: Dictionary = members[i]
 			var key := "%d:%d" % [pack.id, i]
@@ -62,6 +86,13 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			enemy.set_level(level, level - plan.depth)
 			if org:
 				enemy.scale_for_depth(org.enemy_health_scale(level), org.enemy_damage_scale(level))
+			enemy.pack_size = members.size()
+			spawned.append(enemy)
+			if i == leader_index:
+				enemy.make_leader()
+				leader = enemy
+		for enemy in spawned:
+			enemy.leader = leader
 	if not plan.boss.is_empty() and biome.boss and not dead.has("boss"):
 		var boss := EnemyFactory.create(biome.boss, world, map, map.cell_to_world(plan.boss.cell)) as Boss
 		boss.spawn_key = "boss"

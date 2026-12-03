@@ -1,0 +1,39 @@
+{
+	"speaker": "showrunner",
+	"org": "velocorp",
+	"barks": [
+		{"event": "floor", "cooldown": 0, "spice": 0, "lines": [
+			"Episode {depth}! Previously on Velocorp: you, barely surviving. Let's top it!",
+			"We're LIVE, people! Episode {depth}! Somebody get the contestant a reaction face!",
+			"Episode {depth}, baby! Fast cuts, fat loot, no filler. Do NOT stand still, it kills the edit."]},
+		{"event": "hype_viral", "cooldown": 20, "spice": 0, "lines": [
+			"WE'RE TRENDING! Do the thing! DO THE FINISHER!",
+			"Ratings are through the roof! Somebody give this contestant a spinoff!",
+			"Viral! VIRAL! I'm getting calls from people who hate me!"]},
+		{"event": "finisher", "cooldown": 4, "spice": 0, "lines": [
+			"THAT'S THE TRAILER SHOT!",
+			"Replay that in slow-mo. Then again. Then sell it as an NFT.",
+			"Season highlight! We're putting that on the bus ads!"]},
+		{"event": "finisher", "cooldown": 4, "spice": 2, "lines": [
+			"Holy sh- we can't air that. We're airing that."]},
+		{"event": "death", "cooldown": 0, "spice": 0, "lines": [
+			"Cut! ... No, keep rolling, the grief angle tests well.",
+			"Ooh. Ooh, that's gonna cost us the 18-34s."]},
+		{"event": "boss_kill", "cooldown": 0, "spice": 0, "lines": [
+			"SEASON FINALE ENERGY! I'm crying! It's contractual but I'm crying!"]},
+		{"event": "leader_kill", "cooldown": 15, "spice": 0, "lines": [
+			"You took out the Team Lead! The audience LOVES a workplace drama!"]},
+		{"event": "panic", "cooldown": 20, "spice": 0, "lines": [
+			"They're RUNNING! Chase them! Chases test great!"]},
+		{"event": "box_opened", "cooldown": 6, "spice": 0, "lines": [
+			"Unboxing content! Hold it up to the camera! Higher! Look SURPRISED!",
+			"Nobody watches the dungeon. They watch the unboxing."]},
+		{"event": "green_room", "cooldown": 60, "spice": 0, "lines": [
+			"Quick break! Hydrate, shop, and remember: our sponsors are watching. Buy something."]},
+		{"event": "low_hp", "cooldown": 25, "spice": 0, "lines": [
+			"Oh, this is TENSE! Don't die yet, we're before the ad break!",
+			"Stay alive through the commercial! Our sponsor hates dead air!"]},
+		{"event": "ghoul", "cooldown": 30, "spice": 0, "lines": [
+			"Zombie coworkers! Very topical! Our writers didn't plan this but we'll take the credit."]}
+	]
+}

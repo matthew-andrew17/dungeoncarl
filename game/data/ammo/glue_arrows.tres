@@ -12,3 +12,4 @@ status = {"slow": 0.5, "slow_time": 2.5}
 bundle = 12
 price = 16
 color = Color(0.95, 0.95, 0.75, 1)
+trail = &"glue"

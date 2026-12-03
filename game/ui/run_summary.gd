@@ -61,12 +61,13 @@ func _ready() -> void:
 		["Kills", str(run.stats.kills)], ["Gold collected", str(run.stats.gold)],
 		["Damage taken", str(run.stats.damage_taken)], ["Bailouts used", str(run.stats.bailouts_used)],
 		["Potions drunk", str(run.stats.potions_used)], ["Achievements", str(book.unlocked.size())],
+		["Finishers", str(run.stats.get("finishers", 0))], ["Loot boxes opened", str(run.stats.get("boxes_opened", 0))],
 	]
 	for row: Array in rows:
 		grid.add_child(_label(row[0], 8, Color(0.7, 0.72, 0.8)))
 		grid.add_child(_label(row[1], 9, Color.WHITE))
 	box.add_child(_wrapped(_sign_off(), 8, Color(0.7, 0.72, 0.8)))
-	box.add_child(_wrapped("%s: \"%s\"" % [org.display_name, org.renewed_line if victory else org.cancelled_line], 9, SHOWRUNNER_COLOR))
+	box.add_child(_wrapped("%s: \"%s\"" % [org.showrunner_name, org.renewed_line if victory else org.cancelled_line], 9, SHOWRUNNER_COLOR))
 	box.add_child(_label("[Enter / A] New season     [Esc / B] Title screen", 8, Color(1.0, 0.85, 0.3), HORIZONTAL_ALIGNMENT_CENTER))
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH

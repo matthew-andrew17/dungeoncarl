@@ -25,6 +25,12 @@ const APPRAISALS := [
 	["Legendary. I'm required by contract to sound impressed. Wow.", "One of a kind. I checked. I tried to delete the others; it didn't take.",
 		"Do not die holding this. The paperwork is unbearable."],
 ]
+## Who signed the appraisal: the System AI, from whichever department lost the coin toss.
+const APPRAISAL_AUTHORS := [
+	"The System AI, Appraisals Desk", "The System AI, Loss Prevention", "The System AI, Legal Department",
+	"The System AI, Customer Disservice", "The System AI, Quality Assurance (pending)", "The System AI, Office of Mild Regret",
+	"The System AI, Inventory Shrinkage Unit",
+]
 
 var base: StringName = &""
 var slot: StringName = &"weapon"
@@ -88,6 +94,11 @@ func appraisal() -> String:
 	return lines[absi(hash(name + "|".join(mods))) % lines.size()]
 
 
+## The appraisal's signature, stable for the same item.
+func appraisal_author() -> String:
+	return APPRAISAL_AUTHORS[absi(hash("by|" + name + "|".join(mods))) % APPRAISAL_AUTHORS.size()]
+
+
 ## What a weapon's attack button does: "Attack: Sword (melee combo).", plus the class's signature
 ## version when klass has one for this family. "" for non-weapons.
 func attack_text(klass: ClassDefinition = null) -> String:
@@ -111,7 +122,8 @@ static func attack_label(skill: SkillDefinition) -> String:
 	return "%s (%s)" % [skill.display_name, kind]
 
 
-## Attack (weapons), speed, the base description and the appraisal on one line, for item details.
+## Item details: attack (weapons), speed and the base description, then the appraisal quote on its
+## own line and its author on the next.
 func flavor_text(klass: ClassDefinition = null) -> String:
 	var bits := PackedStringArray()
 	if attack_text(klass) != "":
@@ -120,8 +132,10 @@ func flavor_text(klass: ClassDefinition = null) -> String:
 		bits.append(speed_text() + ".")
 	if description() != "":
 		bits.append(description())
-	bits.append("\"" + appraisal() + "\"")
-	return " ".join(bits)
+	bits = PackedStringArray([" ".join(bits)]) if not bits.is_empty() else PackedStringArray()
+	bits.append("\"%s\"" % appraisal())
+	bits.append("- %s" % appraisal_author())
+	return "\n".join(bits)
 
 
 func describe_lines() -> PackedStringArray:

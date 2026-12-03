@@ -272,6 +272,11 @@ func _refresh_grid() -> void:
 	var radii := PackedFloat32Array()
 	radii.resize(positions.size())
 	radii.fill(vision_radius)
+	# Dark floors (LightMap): each contestant sees as far as the light where they stand allows.
+	var lights := LightMap.current
+	if lights:
+		for i in positions.size():
+			radii[i] = LightMap.vision_for(lights.light_at(cells[i]), vision_radius)
 	var widest := vision_radius
 	# Extra eyes (Remote Viewing beacons): anything in "vision_sources" with a vision_radius.
 	for node in get_tree().get_nodes_in_group("vision_sources"):
@@ -292,7 +297,7 @@ func _refresh_grid() -> void:
 func _target_alpha(i: int) -> float:
 	match grid.states[i]:
 		VisionGrid.VISIBLE:
-			return 0.0
+			return 0.0 if LightMap.current == null else (1.0 - LightMap.current.light_index(i)) * LightMap.DARK_TINT
 		VisionGrid.EXPLORED:
 			return EXPLORED_ALPHA
 	return UNSEEN_ALPHA

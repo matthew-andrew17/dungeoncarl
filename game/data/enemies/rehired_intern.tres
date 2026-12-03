@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rehired_intern"
+display_name = "Rehired Intern"
+description = "Back from the dead on a zero-hours contract. Slow, sloppy and surprisingly persistent; the benefits package is the same as before (none). Worth almost nothing, which it resents."
+color = Color(0.5, 0.62, 0.45, 1)
+body_radius = 6.0
+max_health = 16.0
+move_speed = 42.0
+armor = 0.0
+damage = 7.0
+knockback = 70.0
+aggro_radius = 200.0
+attack_range = 22.0
+telegraph_time = 0.6
+attack_time = 0.2
+recover_time = 0.8
+attack_cooldown = 0.8
+gold_min = 0
+gold_max = 0
+health_orb_chance = 0.0
+item_drop_chance = 0.0
+xp_value = 1
+budget_cost = 1

@@ -8,12 +8,14 @@ extends RefCounted
 const VERSION := 1
 const SAVE_PATH := "user://run_save.json"
 const STAT_KEYS: Array[String] = ["kills", "deaths", "damage_taken", "floors", "gold", "bailouts_used",
-	"potions_used", "items_bought", "bosses", "items_found"]
+	"potions_used", "items_bought", "bosses", "items_found", "boxes_opened", "patrons_signed", "finishers"]
 
 ## The run in progress (null in the M0 arena and before a run starts). Survives scene reloads.
 static var current: RunState = null
 ## Species picked on the title screen; new contestants (empty "build" records) start as it.
 static var chosen_race: StringName = &"human"
+## Show-runner picked on the title screen for the next new season.
+static var chosen_org: StringName = &"velocorp"
 
 var run_seed: int = 0
 var org_id: StringName = &""
@@ -24,7 +26,8 @@ var depth: int = 1
 var elapsed: float = 0.0
 var stats: Dictionary = {}
 ## Per player: {gold, xp, potions, mana_potions, bailouts, health (0..1), alive, source + device
-## (PlayerInput), build (CharacterBuild.to_dict; {} = a fresh contestant of chosen_race)}.
+## (PlayerInput), build (CharacterBuild.to_dict; {} = a fresh contestant of chosen_race), boxes (unopened
+## loot box tiers), hype (0..100), patron (id or ""), favour (points with that patron)}.
 var players: Array[Dictionary] = []
 ## The run's AchievementBook (to_dict form).
 var achievements: Dictionary = {}
@@ -54,7 +57,8 @@ static func create(p_seed: int, org: OrgDefinition) -> RunState:
 func player(index: int) -> Dictionary:
 	while players.size() <= index:
 		players.append({"gold": 0, "xp": 0, "potions": 0, "mana_potions": 0, "bailouts": default_bailouts,
-			"health": 1.0, "alive": true, "source": -1, "device": 0, "build": {}})
+			"health": 1.0, "alive": true, "source": -1, "device": 0, "build": {}, "boxes": [], "hype": 0.0,
+			"patron": "", "favour": 0, "patron_best": 0})
 	return players[index]
 
 
@@ -111,7 +115,10 @@ static func from_dict(d: Dictionary) -> RunState:
 			"mana_potions": int(p.get("mana_potions", 0)),
 			"bailouts": int(p.get("bailouts", 0)), "health": float(p.get("health", 1.0)), "alive": bool(p.get("alive", true)),
 			"source": int(p.get("source", -1)), "device": int(p.get("device", 0)),
-			"build": p.get("build", {}) if p.get("build", {}) is Dictionary else {}})
+			"build": p.get("build", {}) if p.get("build", {}) is Dictionary else {},
+			"boxes": Array(p.get("boxes", [])).map(func(t: Variant) -> int: return int(t)),
+			"hype": float(p.get("hype", 0.0)), "patron": String(p.get("patron", "")), "favour": int(p.get("favour", 0)),
+			"patron_best": int(p.get("patron_best", 0))})
 	run.achievements = d.get("achievements", {})
 	var cp: Dictionary = d.checkpoint
 	run.checkpoint = {"depth": int(cp.get("depth", run.depth)), "spawn": String(cp.get("spawn", "start")),

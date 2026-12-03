@@ -11,6 +11,8 @@ static func create(definition: EnemyDefinition, world: Node2D, map: ArenaMap, po
 			enemy = Spitter.new()
 		&"boss":
 			enemy = Boss.new()
+		&"generator":
+			enemy = Generator.new()
 		_:
 			enemy = Grunt.new()
 	enemy.setup(definition, world, map, position)

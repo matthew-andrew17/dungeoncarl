@@ -1,0 +1,40 @@
+{
+	"speaker": "showrunner",
+	"org": "gravemark",
+	"barks": [
+		{"event": "floor", "cooldown": 0, "spice": 0, "lines": [
+			"Episode {depth}. No music. No lighting. Only truth, and possibly a rat.",
+			"Episode {depth}. We are shooting by available light. If you can see, the scene is wrong.",
+			"Episode {depth}. A meditation on futility, in one unbroken take. Please do not break it by dying early."]},
+		{"event": "hype_viral", "cooldown": 20, "spice": 0, "lines": [
+			"The audience is... responding. Vulgar. Magnificent. Give them the catharsis.",
+			"This is the third act. Every lens is on you. Do not waste it."]},
+		{"event": "finisher", "cooldown": 4, "spice": 0, "lines": [
+			"Catharsis. Cut. Print. Submit it to the festival.",
+			"That was the shot. That was the whole film. Everything else is B-roll.",
+			"Breathtaking. Truly. I will claim I directed it."]},
+		{"event": "finisher", "cooldown": 4, "spice": 2, "lines": [
+			"Fucking cinema. Pardon my French. I am not French. I am an artist."]},
+		{"event": "death", "cooldown": 0, "spice": 0, "lines": [
+			"A tragic ending. As written. Well. Not as written. Better.",
+			"Death is the only honest performance. Yours was competent."]},
+		{"event": "boss_kill", "cooldown": 0, "spice": 0, "lines": [
+			"The tyrant falls. The critics will call it derivative. The critics are dead inside."]},
+		{"event": "leader_kill", "cooldown": 15, "spice": 0, "lines": [
+			"Regicide. Very Shakespearean. Very cheap to shoot."]},
+		{"event": "panic", "cooldown": 20, "spice": 0, "lines": [
+			"Look at them flee. Fear is the purest motivation. Besides craft services."]},
+		{"event": "box_opened", "cooldown": 6, "spice": 0, "lines": [
+			"An unboxing. How... commercial. The studio insisted. I wept.",
+			"Open it slowly. Let the audience feel the weight of consumerism."]},
+		{"event": "green_room", "cooldown": 60, "spice": 0, "lines": [
+			"Intermission. Reflect on your choices. Then purchase merchandise. The studio insisted."]},
+		{"event": "low_hp", "cooldown": 25, "spice": 0, "lines": [
+			"Yes. Bleed. Bleed with intention.",
+			"Your mortality is showing. It is your best angle."]},
+		{"event": "ghoul", "cooldown": 30, "spice": 0, "lines": [
+			"The dead return. A metaphor for prestige television itself."]},
+		{"event": "dark_floor", "cooldown": 0, "spice": 0, "lines": [
+			"No light. Only lamps the studio forced on me. Stay in their glow if you must. Coward."]}
+	]
+}

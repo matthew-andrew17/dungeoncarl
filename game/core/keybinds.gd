@@ -27,9 +27,10 @@ const ACTIONS := [
 	[&"mana_potion", "Drink a mana potion", ["key:%d" % KEY_T, ""], ["pad:%d" % JOY_BUTTON_DPAD_DOWN, "pad:%d" % JOY_BUTTON_PADDLE4]],
 	[&"level_up", "Level up (spend a pick)", ["key:%d" % KEY_L, ""], ["pad:%d" % JOY_BUTTON_DPAD_RIGHT, ""]],
 	[&"ammo", "Cycle special ammo (bows)", ["key:%d" % KEY_X, ""], ["pad:%d" % JOY_BUTTON_DPAD_LEFT, ""]],
+	[&"finisher", "Finisher (when the hype meter is full)", ["key:%d" % KEY_H, ""], ["pad:%d" % JOY_BUTTON_LEFT_STICK, ""]],
 	[&"character", "Character & inventory", ["key:%d" % KEY_I, "key:%d" % KEY_K], ["pad:%d" % JOY_BUTTON_BACK, ""]],
-	[&"guide", "Field Guide (skills, armory, bestiary)", ["key:%d" % KEY_B, ""], ["pad:%d" % JOY_BUTTON_RIGHT_STICK, ""]],
-	[&"map", "Map (big / small)", ["key:%d" % KEY_TAB, "key:%d" % KEY_M], ["pad:%d" % JOY_BUTTON_LEFT_STICK, "pad:%d" % JOY_BUTTON_TOUCHPAD]],
+	[&"guide", "Field Guide (skills, armory, bestiary)", ["key:%d" % KEY_B, ""], ["pad:%d" % JOY_BUTTON_MISC1, ""]],
+	[&"map", "Map (big / small)", ["key:%d" % KEY_TAB, "key:%d" % KEY_M], ["pad:%d" % JOY_BUTTON_RIGHT_STICK, "pad:%d" % JOY_BUTTON_TOUCHPAD]],
 ]
 const RESERVED := [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_PAGEUP, KEY_PAGEDOWN]
 ## Start pauses; Guide belongs to the OS / Steam.

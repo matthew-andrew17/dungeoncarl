@@ -47,4 +47,22 @@ signal level_up_requested(player: Node)
 ## Build changed (offer chosen, class picked, item equipped): HUD and sheets refresh.
 signal build_changed(player: Node)
 signal item_found(player: Node, item: Item, result: String)
+# --- The Show (M4) ---
+## A show-runner speaking on air (ON AIR banner) and a patron's message (sponsor toast).
+signal showrunner_line(text: String)
+signal patron_line(patron_name: String, text: String, color: Color)
+## A contestant's hype crossed into a new tier (HypeMeter.TIERS index).
+signal hype_tier_changed(player: Node, tier: int)
+signal finisher_used(player: Node, kills: int)
+signal loot_box_awarded(player: Node, tier: int, reason: String)
+## contents: LootBox.open result ({gold, potions, mana_potions, ammo, items: Array[Item]}).
+signal loot_box_opened(player: Node, tier: int, contents: Dictionary)
+signal patron_signed(player: Node, patron_id: StringName)
+## Favour changed by delta (positive: they liked it) for a tag; tier is the new favour tier.
+signal patron_favour_changed(player: Node, patron_id: StringName, delta: int, tier: int)
+## A pack broke and this enemy ran; a pack leader buffed its mates (first time only).
+signal enemy_feared(enemy: Node)
+## An Inhuman Resources rep rehired a corpse (the ghoul) from a corpse of the given damage type.
+signal ghoul_raised(ghoul: Node, from_damage_type: StringName)
+signal ally_summoned(owner: Node, ally: Node)
 @warning_ignore_restore("unused_signal")

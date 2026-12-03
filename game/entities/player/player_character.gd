@@ -48,6 +48,14 @@ const LEVEL_CURVE: LevelCurve = preload("res://data/progression/contestant_curve
 const XP_SHARE_RADIUS := 400.0
 ## Seconds between "not enough mana" complaints.
 const DENY_COOLDOWN := 0.8
+## The finisher (full hype): a big nova around the contestant. Damage = base x level factor x DAMAGE
+## stat; kills within FINISHER_WINDOW seconds count toward its multikill.
+const FINISHER_RADIUS := 120.0
+const FINISHER_DAMAGE := 32.0
+const FINISHER_PER_LEVEL := 0.12
+const FINISHER_WINDOW := 0.5
+const FINISHER_TITLES: Array[String] = ["SEASON FINALE!", "CLIFFHANGER!", "PLOT TWIST!", "SWEEPS WEEK!",
+	"THE BIG REVEAL!", "SHOCK ELIMINATION!", "RATINGS GOLD!", "UNSCRIPTED!"]
 
 signal state_changed(state: State)
 
@@ -107,6 +115,18 @@ var _dash_params: Dictionary = {}
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _dash_spec: DamageSpec
 ## skill id -> {"time": left, "heal_rate": hp/s, "acc": fractional hp}.
+## Unopened loot boxes (LootBox tiers), opened at the Green Room terminal.
+var boxes: Array[int] = []
+var hype := HypeMeter.new()
+## Sponsoring patron id (PatronDefinition) or &"" and favour points with them.
+var patron: StringName = &""
+var favour: int = 0
+## Highest favour tier reached with this patron (each new tier pays a box once).
+var patron_best: int = 0
+## Kills counted for the finisher in flight (ShowTracker adds them while finisher_window > 0).
+var finisher_window: float = 0.0
+var finisher_kills: int = 0
+var _hype_tier: int = 0
 var _buffs: Dictionary = {}
 var _deny_timer: float = 0.0
 
@@ -352,6 +372,11 @@ func spend_stat_point(attribute: StringName) -> bool:
 func _apply_level_stats() -> void:
 	experience.apply_to(stats)
 	build.apply_to(stats, experience.level)
+	stats.remove_modifiers_from(&"patron")
+	var sponsor := patron_def()
+	if sponsor:
+		for m in ModifierText.parse_all(sponsor.powers_at(sponsor.tier_for(favour)), &"patron"):
+			stats.add_modifier(m)
 	var ratio := float(health.current) / float(maxi(1, health.max_health))
 	var new_max := int(stats.get_value(StatBlock.MAX_HEALTH))
 	if new_max != health.max_health:
@@ -394,6 +419,12 @@ func load_record(record: Dictionary) -> void:
 	var stored: Dictionary = record.get("build", {})
 	if not stored.is_empty():
 		build = CharacterBuild.from_dict(stored)
+	boxes.assign(Array(record.get("boxes", [])))
+	hype.value = float(record.get("hype", 0.0))
+	patron = StringName(String(record.get("patron", "")))
+	favour = int(record.get("favour", 0))
+	patron_best = int(record.get("patron_best", 0))
+	_hype_tier = hype.tier()
 	experience.set_total(int(record.xp))
 	build.on_level(experience.level)
 	_apply_level_stats()
@@ -411,6 +442,81 @@ func save_record(record: Dictionary) -> void:
 	record.alive = is_alive()
 	record.health = float(health.current) / float(health.max_health)
 	record.build = build.to_dict()
+	record.boxes = boxes.duplicate()
+	record.hype = hype.value
+	record.patron = String(patron)
+	record.favour = favour
+	record.patron_best = patron_best
+
+
+## The signed patron's definition, or null.
+func patron_def() -> PatronDefinition:
+	return GameContent.patron(patron) if patron != &"" else null
+
+
+func patron_tier() -> int:
+	var def := patron_def()
+	return def.tier_for(favour) if def else 0
+
+
+## Adds hype for a show moment (HypeMeter.GAINS) and announces tier changes.
+func add_hype(event: StringName, mult: float = 1.0) -> void:
+	hype.add(event, mult)
+	_check_hype_tier()
+
+
+func _tick_hype(delta: float) -> void:
+	hype.tick(delta)
+	_check_hype_tier()
+	if finisher_window > 0.0:
+		finisher_window = maxf(0.0, finisher_window - delta)
+		if finisher_window <= 0.0:
+			EventBus.finisher_used.emit(self, finisher_kills)
+
+
+func _check_hype_tier() -> void:
+	var t := hype.tier()
+	if t != _hype_tier:
+		_hype_tier = t
+		EventBus.hype_tier_changed.emit(self, t)
+
+
+## Spends full hype on the finisher. False (with a nudge) if the meter isn't full.
+func try_finisher() -> bool:
+	if not is_alive() or safe or finisher_window > 0.0:
+		return false
+	if not hype.is_full():
+		if _deny_timer <= 0.0 and world:
+			_deny_timer = DENY_COOLDOWN
+			world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28),
+				"HYPE %d%%: the audience isn't ready" % roundi(hype.ratio() * 100.0), Color(0.8, 0.8, 0.9), 7, 0.8))
+		return false
+	hype.spend()
+	_check_hype_tier()
+	finisher_kills = 0
+	finisher_window = FINISHER_WINDOW
+	var amount := finisher_damage()
+	var spec := DamageSpec.new(amount, 260.0)
+	spec.damage_type = &"blast"
+	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
+	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
+	spec.hitstop = 0.08
+	spec.shake = 7.0
+	spec.source = self
+	if world:
+		world.add_child(Explosion.new().setup(Faction.PLAYER, global_position, FINISHER_RADIUS, spec,
+			Color(1.0, 0.4, 0.85), 0.0))
+		var title := FINISHER_TITLES[Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()]
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -40), title, Color(1.0, 0.5, 0.9), 12, 1.6))
+	health.heal(ceili(health.max_health * 0.15))
+	GameFeel.hitstop(0.12)
+	GameFeel.shake(9.0, 0.35)
+	return true
+
+
+## Finisher damage before armour (base x level factor x DAMAGE stat).
+func finisher_damage() -> float:
+	return FINISHER_DAMAGE * (1.0 + FINISHER_PER_LEVEL * (experience.level - 1)) * stats.get_value(StatBlock.DAMAGE)
 
 
 func can_respawn() -> bool:
@@ -443,6 +549,8 @@ func _physics_process(delta: float) -> void:
 			EventBus.level_up_requested.emit(self)
 		if input.ammo_pressed:
 			cycle_ammo()
+		if input.finisher_pressed:
+			try_finisher()
 
 	var move_velocity := Vector2.ZERO
 	match state:
@@ -489,6 +597,7 @@ func _tick_timers(delta: float) -> void:
 	if is_alive():
 		mana.tick(delta)
 	_tick_buffs(delta)
+	_tick_hype(delta)
 
 
 func _speed() -> float:

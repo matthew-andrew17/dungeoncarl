@@ -18,6 +18,7 @@ const DELIVERIES := {
 	&"remote_view": ["vision_radius", "duration", "max_range"],
 	&"remote_charge": ["radius", "max_range"],
 	&"dodge": ["speed", "duration", "iframes"],
+	&"summon": ["duration", "speed", "bite_radius", "interval"],
 }
 ## What kind of skill it is (Field Guide grouping, cards). "attack" = a weapon's basic attack,
 ## "movement" = the dodge button (one per class, ranked like a skill, never slotted).

@@ -1,10 +1,11 @@
 class_name PlayerPanel
 extends Control
 ## One player's HUD panel: HP, mana, level + XP, the four skill slots, dodge, gold, potions,
-## Sponsor Bailouts and a LEVEL UP prompt while a pick is banked. Bow users get an extra quiver line.
+## Sponsor Bailouts, the hype meter (FINISHER prompt when full) and a LEVEL UP prompt while a pick is
+## banked. Bow users get an extra quiver line.
 ## One per player (co-op ready).
 
-const PANEL_SIZE := Vector2(132, 60)
+const PANEL_SIZE := Vector2(132, 68)
 const LEVEL_FLASH := 1.2
 const AMMO_ROW := 8.0
 
@@ -72,10 +73,32 @@ func _draw() -> void:
 	if player.uses_ammo():
 		var ammo := player.build.loaded_ammo()
 		var text := "%s x%d" % [ammo.display_name, player.build.ammo_count(ammo.id)] if ammo else "Plain arrows"
-		draw_string(font, Vector2(26, 64), "%s  [%s]" % [text, Keybinds.short_label(&"ammo")], HORIZONTAL_ALIGNMENT_LEFT, -1, 6,
+		draw_string(font, Vector2(26, 74), "%s  [%s]" % [text, Keybinds.short_label(&"ammo")], HORIZONTAL_ALIGNMENT_LEFT, -1, 6,
 			ammo.color if ammo else Color(0.85, 0.8, 0.7))
+	_draw_hype(font)
 	if player.safe:
 		draw_string(font, Vector2(4, 56), "SAFE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.5, 1.0, 0.65))
+
+
+## The hype bar in the current tier's colour; full = a pulsing FINISHER prompt.
+func _draw_hype(font: Font) -> void:
+	var hype := player.hype
+	var tier := hype.tier()
+	var color := HypeMeter.TIER_COLORS[tier]
+	var bar := Rect2(26, 60, 54, 4)
+	draw_rect(bar, Color(0.12, 0.08, 0.14))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * hype.ratio(), bar.size.y)), color)
+	draw_string(font, Vector2(4, 65), "HYPE", HORIZONTAL_ALIGNMENT_LEFT, -1, 5, color)
+	if hype.is_full():
+		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 110.0)
+		draw_rect(bar.grow(1), Color(color, pulse), false, 1.0)
+		draw_string(font, Vector2(84, 65), "FINISHER [%s]" % Keybinds.short_label(&"finisher"), HORIZONTAL_ALIGNMENT_LEFT, 46, 6, Color(color, pulse))
+	else:
+		draw_string(font, Vector2(84, 65), HypeMeter.TIER_NAMES[tier], HORIZONTAL_ALIGNMENT_LEFT, 46, 5, color)
+	if player.patron != &"":
+		var def := player.patron_def()
+		if def:
+			draw_circle(Vector2(129, 8), 2.0, def.color)
 
 
 ## A skill slot: colour swatch, short name, key, cooldown sweep; dimmed without the mana for it.

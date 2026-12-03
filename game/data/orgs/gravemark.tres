@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="OrgDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/org_definition.gd" id="1_org"]
+
+[resource]
+script = ExtResource("1_org")
+id = &"gravemark"
+display_name = "Gravemark Pictures"
+tagline = "A prestige limited series. Six slow-burn episodes, shot entirely by available light, because lighting is a crutch. Fewer monsters, meaner monsters, better loot. Critics will call it 'unwatchable', which is the point."
+cancelled_line = "Gravemark considers your death a bold narrative choice. It will be discussed in the director's commentary."
+renewed_line = "Gravemark has been renewed for a second season nobody asked for. You have been nominated for nothing."
+accent = Color(0.62, 0.55, 1, 1)
+showrunner_name = "Auteur Viktor Gravemark"
+genre = "Prestige Drama"
+season_floors = 6
+bailouts = 0
+floor_size_mult = 1.0
+budget_mult = 0.8
+loot_mult = 1.0
+xp_mult = 1.2
+shop_price_mult = 1.1
+casting_call_floor = 2
+darkness = 0.6
+elite_chance = 0.5
+rarity_bonus = 1.0
+base_timer = 420.0
+timer_per_depth = 25.0
+timer_mult = 1.0
+enemy_health_mult = 1.4
+enemy_damage_mult = 1.2
+health_per_depth = 0.22
+damage_per_depth = 0.12

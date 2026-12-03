@@ -10,6 +10,9 @@ const SKILL_DIR := "res://data/skills"
 const ITEM_DIR := "res://data/items/bases"
 const AFFIX_DIR := "res://data/items/affixes"
 const AMMO_DIR := "res://data/ammo"
+const ORG_DIR := "res://data/orgs"
+const PATRON_DIR := "res://data/patrons"
+const DEFAULT_ORG := &"velocorp"
 const UNCLASSED := &"contestant"
 const DEFAULT_RACE := &"human"
 ## Basic attack with no weapon equipped.
@@ -41,6 +44,37 @@ static func affixes() -> Dictionary:
 
 static func ammo() -> Dictionary:
 	return _load(AMMO_DIR)
+
+
+static func orgs() -> Dictionary:
+	return _load(ORG_DIR)
+
+
+## The show-runner by id (unknown ids fall back to Velocorp, so old saves keep working).
+static func org(id: StringName) -> OrgDefinition:
+	return orgs().get(id, orgs().get(DEFAULT_ORG)) as OrgDefinition
+
+
+## Show-runners in picker order (Velocorp first, then by id).
+static func org_list() -> Array:
+	var list: Array = orgs().values()
+	list.sort_custom(func(a: OrgDefinition, b: OrgDefinition) -> bool:
+		return (a.id != DEFAULT_ORG and b.id != DEFAULT_ORG and String(a.id) < String(b.id)) or b.id != DEFAULT_ORG and a.id == DEFAULT_ORG)
+	return list
+
+
+static func patrons() -> Dictionary:
+	return _load(PATRON_DIR)
+
+
+static func patron(id: StringName) -> PatronDefinition:
+	return patrons().get(id) as PatronDefinition
+
+
+static func patron_list() -> Array:
+	var list: Array = patrons().values()
+	list.sort_custom(func(a: PatronDefinition, b: PatronDefinition) -> bool: return String(a.id) < String(b.id))
+	return list
 
 
 static func ammo_def(id: StringName) -> AmmoDefinition:

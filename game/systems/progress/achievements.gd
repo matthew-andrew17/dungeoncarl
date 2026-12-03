@@ -2,7 +2,8 @@ class_name Achievements
 ## Achievement data, written by the System AI (it awards them; it is not impressed). Tiered entries
 ## unlock when a counter reaches `at`. RUN counters reset each run (all players combined); CAREER
 ## counters accumulate forever in FieldNotes. One-off achievements (no counter) are listed in ONE_OFFS.
-## Counters: kills, crates, chests, gold, deaths, floors, ambushes, grenade_kills, traps, dodges, species, secrets.
+## Counters: kills, crates, chests, gold, deaths, floors, ambushes, grenade_kills, traps, dodges, species, secrets,
+## leader_kills, panics, ghoul_kills, boxes, finishers, dark_floors.
 
 const RUN := [
 	{"id": "first_blood", "counter": "kills", "at": 1, "title": "First Blood",
@@ -47,6 +48,22 @@ const RUN := [
 		"text": "Found a hidden room by assaulting masonry. The masonry has retained counsel."},
 	{"id": "urban_explorer", "counter": "secrets", "at": 3, "title": "Urban Explorer",
 		"text": "Three hidden rooms this run. I'll have to start hiding them better. Or not at all. It's a budget thing."},
+	{"id": "middle_management", "counter": "leader_kills", "at": 1, "title": "Flattened Hierarchy",
+		"text": "Killed a pack leader. The pack has been told it's a great opportunity for growth."},
+	{"id": "hostile_takeover", "counter": "leader_kills", "at": 5, "title": "Hostile Takeover",
+		"text": "Five pack leaders this run. Nobody wants the promotion any more. Good."},
+	{"id": "morale_officer", "counter": "panics", "at": 3, "title": "Morale Officer",
+		"text": "Sent 3 monsters running. Morale is not my department, but I'm logging it as a win."},
+	{"id": "exit_interview", "counter": "ghoul_kills", "at": 5, "title": "Exit Interview",
+		"text": "Put down 5 rehired ghouls. Re-redundancy is still redundancy."},
+	{"id": "unboxing_video", "counter": "boxes", "at": 1, "title": "Unboxing Video",
+		"text": "Opened a loot box on camera. The algorithm thanks you for your engagement."},
+	{"id": "gambling_problem", "counter": "boxes", "at": 5, "title": "Recurrent Spending",
+		"text": "Five loot boxes. This is not gambling, legally. I checked. I wrote the law."},
+	{"id": "season_finale", "counter": "finishers", "at": 1, "title": "Season Finale Energy",
+		"text": "Used a finisher. The editors will slow-mo that. Twice."},
+	{"id": "lights_out", "counter": "dark_floors", "at": 1, "title": "Afraid of the Dark",
+		"text": "Cleared a dark floor. The lighting budget went on the logo. Respect it."},
 ]
 
 const CAREER := [
@@ -68,6 +85,12 @@ const CAREER := [
 		"text": "50 career ambushes. You've never once fought fair. The paperwork is immaculate."},
 	{"id": "load_bearing", "counter": "secrets", "at": 10, "title": "Load-Bearing Suspicion",
 		"text": "10 career hidden rooms. You now hit every wall you pass. Your therapist has questions."},
+	{"id": "box_collector", "counter": "boxes", "at": 25, "title": "Box Collector",
+		"text": "25 career loot boxes. The cardboard alone could house the interns."},
+	{"id": "regular_finisher", "counter": "finishers", "at": 10, "title": "Signature Move",
+		"text": "Ten career finishers. Merchandise has been approved. You will not see royalties."},
+	{"id": "union_buster", "counter": "leader_kills", "at": 25, "title": "Union Buster",
+		"text": "25 career pack leaders. Monster management now has a hazard-pay clause named after you."},
 ]
 
 const ONE_OFFS := {
@@ -77,13 +100,31 @@ const ONE_OFFS := {
 	"trial_complete": ["Trial Complete", "Survived the trial arena. The show calls it a pilot. I call it the bare minimum."],
 	"let_go": ["Restructured", "Defeated The Regional Manager. Middle management will regenerate by Tuesday."],
 	"renewed": ["Renewed", "Finished a whole season. The paperwork for this outcome had to be invented."],
+	"viral": ["Gone Viral", "Hype hit VIRAL. You are trending. So is a cat. The cat is winning."],
+	"ratings_bonanza": ["Ratings Bonanza", "Five or more kills in one finisher. The editors have no notes. Disturbing."],
+	"legendary_unboxing": ["Legendary Pull", "Opened a Legendary box. The odds were printed. In very small type."],
+	"brand_deal": ["Brand Deal", "Signed a sponsor. You are now legally a billboard."],
+	"brand_ambassador": ["Brand Ambassador", "Reached a sponsor's third tier. They'd like you to smile more. On camera."],
+	"no_lights_no_problem": ["No Lights, No Problem", "Won a Gravemark season. In the dark. With the cameras on night vision."],
 }
+
+
+## Whether an unlocked achievement (by its shown title) earns a Bronze loot box: one-offs and career
+## milestones do; the many run tiers only give XP (24 boxes in three floors was a gold fountain).
+static func earns_box(title: String) -> bool:
+	if title.ends_with("(career)"):
+		return true
+	for entry: Array in ONE_OFFS.values():
+		if String(entry[0]) == title:
+			return true
+	return false
 
 
 ## Returns a list of data problems (ids unique, counters known, tiers ascending per counter).
 static func validate(defs: Array) -> PackedStringArray:
 	const COUNTERS := ["kills", "crates", "chests", "gold", "deaths", "floors", "ambushes", "grenade_kills",
-		"traps", "dodges", "species", "secrets"]
+		"traps", "dodges", "species", "secrets", "leader_kills", "panics", "ghoul_kills", "boxes", "finishers",
+		"dark_floors"]
 	var errors := PackedStringArray()
 	var ids := {}
 	var last_at := {}

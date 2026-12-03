@@ -59,11 +59,15 @@ func test_field_notes_save_and_load() -> void:
 	notes.path = TEMP_PATH
 	notes.record_kill(&"unpaid_intern", "Unpaid Intern")
 	notes.record_discovery("lockbox")
+	assert_true(notes.record_skill(&"grenade"), "first time the skill is seen")
+	assert_false(notes.record_skill(&"grenade"))
 	notes.career.add(&"kills", 100, Achievements.CAREER)
 	assert_true(notes.save())
 	var loaded := FieldNotes.load_from(TEMP_PATH)
 	assert_eq(loaded.kills_of(&"unpaid_intern"), 1)
 	assert_true(loaded.discoveries.has("lockbox"))
+	assert_true(loaded.has_skill(&"grenade"), "seen skills persist")
+	assert_false(loaded.has_skill(&"war_cry"))
 	assert_true(loaded.career.is_unlocked(&"repeat_offender"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP_PATH))
 

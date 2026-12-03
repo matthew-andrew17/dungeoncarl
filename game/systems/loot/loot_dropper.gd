@@ -11,6 +11,8 @@ const XP_ORB_MAX := 5
 
 static var gold_mult := 1.0
 static var xp_mult := 1.0
+## The org's extra rarity shift (Gravemark: better loot).
+static var rarity_bonus := 0.0
 ## Current floor (item level and rarity shift).
 static var depth := 1
 const BOSS_ITEMS := 2
@@ -44,6 +46,8 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 		var chunk := mini(XP_ORB_MAX, xp)
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.XP, chunk, pos, rng))
 		xp -= chunk
+	if enemy.is_ghoul:
+		return
 	if def.behavior == &"boss":
 		drop_items(world, pos, rng, BOSS_ITEMS, Item.Rarity.RARE)
 	elif rng.randf() < def.item_drop_chance:
@@ -75,7 +79,7 @@ static func drop_items(p_world: Node2D, pos: Vector2, rng: RandomNumberGenerator
 		for f in (p as PlayerCharacter).build.class_def().weapon_families:
 			if not families.has(f):
 				families.append(f)
-	var bonus := maxf(0.0, gold_mult - 1.0)
+	var bonus := maxf(0.0, gold_mult - 1.0) + rarity_bonus
 	for i in count:
 		var item := LootRoller.roll(rng, depth, GameContent.item_bases().values(), GameContent.affixes().values(),
 			families, bonus, min_rarity)

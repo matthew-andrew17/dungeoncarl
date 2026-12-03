@@ -14,6 +14,7 @@ var _respawn_toggle := false
 var _interact_toggle := false
 var _potion_toggle := false
 var _mana_toggle := false
+var _finisher_toggle := false
 var _release_slot := -1
 var _skill_wait := 0.0
 ## When false the bot ignores telegraphs (used to probe how punishing enemies are).
@@ -80,6 +81,9 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 	var distance := to_enemy.length()
 	out.aim = to_enemy
 	out.aim_distance = distance
+	if player.hype.is_full() and _count_enemies_near(player.global_position, PlayerCharacter.FINISHER_RADIUS * 0.8) >= 2:
+		_finisher_toggle = not _finisher_toggle
+		out.finisher = _finisher_toggle
 	if player.safe:
 		out.move = _move_toward(player, enemy.global_position, delta)
 		return
@@ -157,6 +161,8 @@ func _worth_casting(player: PlayerCharacter, def: SkillDefinition, enemy: EnemyB
 		&"lob":
 			return distance <= float(p.max_range) and (enemy is Spitter or crowd >= 3) \
 				and _has_clear_shot(player, enemy.global_position)
+		&"summon":
+			return distance <= 160.0
 		&"zone", &"trap", &"remote_charge":
 			return distance <= float(p.max_range) and crowd >= 2 and _has_clear_shot(player, enemy.global_position)
 	return false

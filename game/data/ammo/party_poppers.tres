@@ -13,3 +13,4 @@ explosion_noise = 180.0
 bundle = 6
 price = 28
 color = Color(1, 0.4, 0.85, 1)
+trail = &"confetti"

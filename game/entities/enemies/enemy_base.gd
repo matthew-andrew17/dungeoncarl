@@ -3,7 +3,7 @@ extends Actor
 ## Shared enemy AI: Idle → Chase → Telegraph → Attack → Recover (Dead from anywhere).
 ## Targets come from PlayerRegistry (nearest alive player), never from a global player reference.
 
-enum AI { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, DEAD }
+enum AI { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, DEAD, FLEE }
 
 const DEATH_TIME := 0.35
 const REPATH_INTERVAL := 0.4
@@ -26,6 +26,19 @@ const SIGHT_MASK := Layers.WORLD | Layers.SIGHT
 ## A death is never quite silent: unaware enemies this close that can see the spot (or are right
 ## next to it) go and look, even after a silent kill. They don't wake; they search.
 const INVESTIGATE_RADIUS := 160.0
+## Pack leaders (org elite_chance): tougher, hit harder, and buff pack mates near them.
+const LEADER_HEALTH := 0.8
+const LEADER_DAMAGE := 1.3
+const AURA_RADIUS := 110.0
+const AURA_DAMAGE := 1.2
+const AURA_SPEED := 0.15
+const AURA_INTERVAL := 0.4
+## Morale: a pack of at least MORALE_MIN_PACK breaks when its leader dies or it has lost MORALE_LOSS
+## of its members; the survivors (never leaders, bosses or summons) run for FEAR_TIME, once.
+const MORALE_MIN_PACK := 3
+const MORALE_LOSS := 0.6
+const FEAR_TIME := 3.0
+const FEAR_SPEED := 1.15
 
 var definition: EnemyDefinition
 var world: Node2D
@@ -46,6 +59,15 @@ var damage_scale: float = 1.0
 ## Enemy level (0 = unlevelled, e.g. arena waves) and its gap to the floor's depth (see EnemyLevel).
 var level: int = 0
 var level_gap: int = 0
+## Pack size at spawn (morale), its leader (null: leaderless) and whether this enemy leads it.
+var pack_size: int = 1
+var leader: EnemyBase = null
+var is_leader: bool = false
+## Raised from a corpse by an Inhuman Resources rep (low XP, no loot, little hype).
+var is_ghoul: bool = false
+var aura_active: bool = false
+var _aura_timer := 0.0
+var _fled := false
 
 var _state_time: float = 0.0
 var _attack_cooldown: float = 0.0
@@ -111,7 +133,45 @@ func set_level(p_level: int, p_gap: int) -> void:
 
 ## "Lv 4 Unpaid Intern" (just the name when unlevelled).
 func title() -> String:
-	return ("Lv %d %s" % [level, definition.display_name]) if level > 0 else definition.display_name
+	var name_ := definition.display_name + (", Team Lead" if is_leader else "")
+	return ("Lv %d %s" % [level, name_]) if level > 0 else name_
+
+
+## Promotes this enemy to pack leader (call after scale_for_depth).
+func make_leader() -> void:
+	is_leader = true
+	stats.remove_modifiers_from(&"leader")
+	stats.add_modifier(Modifier.new(StatBlock.MAX_HEALTH, Modifier.Kind.MORE, LEADER_HEALTH, &"leader"))
+	health.set_max(int(stats.get_value(StatBlock.MAX_HEALTH)), true)
+	damage_scale *= LEADER_DAMAGE
+	if not has_node("PackMark"):
+		add_child(PackMark.new())
+
+
+func is_fleeing() -> bool:
+	return ai == AI.FLEE
+
+
+## Pure morale rule (unit tested): does a pack this size with this many left (and maybe its leader
+## gone) break?
+static func morale_breaks(p_pack_size: int, alive: int, leader_lost: bool) -> bool:
+	if p_pack_size < MORALE_MIN_PACK or alive <= 0:
+		return false
+	return leader_lost or float(p_pack_size - alive) / float(p_pack_size) >= MORALE_LOSS - 0.001
+
+
+## Runs from the nearest contestant for FEAR_TIME (interrupts any attack). Once per enemy.
+func panic() -> void:
+	if _fled or is_leader or always_aggro or not is_alive() or definition.behavior == &"boss":
+		return
+	_fled = true
+	attack_hitbox.deactivate()
+	_set_ai(AI.FLEE)
+	if not has_node("PackMark"):
+		add_child(PackMark.new())
+	if world:
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -22), "PANIC!", Color(0.6, 0.85, 1.0), 9, 1.0))
+	EventBus.enemy_feared.emit(self)
 
 
 ## Difficulty ramp (call after the enemy is in the tree): more health and harder hits per depth.
@@ -211,6 +271,10 @@ func _physics_process(delta: float) -> void:
 		EventBus.enemy_seen.emit(self)
 	_tick_flash(delta)
 	_acquire_target()
+	_aura_timer -= delta
+	if _aura_timer <= 0.0:
+		_aura_timer = AURA_INTERVAL
+		_refresh_aura()
 
 	var desired := Vector2.ZERO
 	match ai:
@@ -238,6 +302,10 @@ func _physics_process(delta: float) -> void:
 		AI.RECOVER:
 			if _state_time >= definition.recover_time:
 				_set_ai(AI.CHASE)
+		AI.FLEE:
+			desired = _flee()
+			if _state_time >= FEAR_TIME:
+				_set_ai(AI.CHASE if target else AI.IDLE)
 
 	velocity = Tuning.iso(desired) + _tick_knockback(delta)
 	move_and_slide()
@@ -259,6 +327,7 @@ func _acquire_target() -> void:
 	var pc := nearest as PlayerCharacter
 	if pc and pc.is_sneaking():
 		notice *= PlayerCharacter.SNEAK_DETECTION_FACTOR
+	notice *= LightMap.notice_factor(nearest.global_position)
 	if global_position.distance_to(nearest.global_position) <= notice and can_see(nearest.global_position):
 		_search_time = 0.0
 		alert()
@@ -361,6 +430,45 @@ func _on_died() -> void:
 	collision_mask = 0
 	hurtbox.set_deferred("monitorable", false)
 	_alert_witnesses()
+	_shake_morale()
+
+
+## A pack mate died: if the pack breaks, the survivors run.
+func _shake_morale() -> void:
+	if pack_id < 0 or pack_size < MORALE_MIN_PACK:
+		return
+	var mates: Array[EnemyBase] = []
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var mate := node as EnemyBase
+		if mate and mate.pack_id == pack_id and mate.is_alive():
+			mates.append(mate)
+	if not morale_breaks(pack_size, mates.size(), is_leader):
+		return
+	for mate in mates:
+		mate.panic()
+
+
+func _flee() -> Vector2:
+	var threat := _nearest_target()
+	if threat == null:
+		return Vector2.ZERO
+	var away := (global_position - threat.global_position).normalized()
+	facing = -away
+	return away * stats.get_value(StatBlock.MOVE_SPEED) * FEAR_SPEED
+
+
+## Pack mates near a living leader move faster and hit harder (gold ring at their feet).
+func _refresh_aura() -> void:
+	var on := not is_leader and leader != null and is_instance_valid(leader) and leader.is_alive() \
+		and global_position.distance_to(leader.global_position) <= AURA_RADIUS
+	if on == aura_active:
+		return
+	aura_active = on
+	stats.remove_modifiers_from(&"aura")
+	if on:
+		stats.add_modifier(Modifier.new(StatBlock.MOVE_SPEED, Modifier.Kind.MORE, AURA_SPEED, &"aura"))
+		if not has_node("PackMark"):
+			add_child(PackMark.new())
 
 
 func _alert_witnesses() -> void:
@@ -405,7 +513,7 @@ func _end_attack() -> void:
 
 
 func _make_spec() -> DamageSpec:
-	var spec := DamageSpec.new(definition.damage * damage_scale, definition.knockback)
+	var spec := DamageSpec.new(definition.damage * damage_scale * (AURA_DAMAGE if aura_active else 1.0), definition.knockback)
 	spec.source = self
 	spec.hitstop = 0.05
 	spec.shake = 1.5

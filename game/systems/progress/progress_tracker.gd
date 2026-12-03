@@ -45,6 +45,7 @@ func _ready() -> void:
 		if not _damage_taken_this_wave and i > 1:
 			_one_off("untouchable"))
 	EventBus.arena_cleared.connect(func() -> void: _one_off("trial_complete"))
+	EventBus.level_up_requested.connect(func(_p: Node) -> void: _discover("skill_tree"))
 	EventBus.green_room_entered.connect(func(_p: Node) -> void: _discover("green_room"))
 	EventBus.secret_found.connect(func(_k: String, _p: Vector2) -> void:
 		_count(&"secrets")
@@ -54,7 +55,28 @@ func _ready() -> void:
 			_discover("overtime"))
 	EventBus.run_ended.connect(func(victory: bool) -> void:
 		if victory:
-			_one_off("renewed"))
+			_one_off("renewed")
+			if RunState.current and RunState.current.org_id == &"gravemark":
+				_one_off("no_lights_no_problem"))
+	EventBus.stairs_used.connect(func(_d: int) -> void:
+		if LightMap.current != null:
+			_count(&"dark_floors"))
+	EventBus.enemy_feared.connect(func(_e: Node) -> void: _count(&"panics"))
+	EventBus.finisher_used.connect(func(_p: Node, kills: int) -> void:
+		_count(&"finishers")
+		if kills >= 5:
+			_one_off("ratings_bonanza"))
+	EventBus.hype_tier_changed.connect(func(_p: Node, tier: int) -> void:
+		if tier >= HypeMeter.TIER_AT.size() - 1:
+			_one_off("viral"))
+	EventBus.loot_box_opened.connect(func(_p: Node, tier: int, _c: Dictionary) -> void:
+		_count(&"boxes")
+		if tier == LootBox.Tier.LEGENDARY:
+			_one_off("legendary_unboxing"))
+	EventBus.patron_signed.connect(func(_p: Node, _id: StringName) -> void: _one_off("brand_deal"))
+	EventBus.patron_favour_changed.connect(func(_p: Node, _id: StringName, _d: int, tier: int) -> void:
+		if tier >= 3:
+			_one_off("brand_ambassador"))
 
 
 func _exit_tree() -> void:
@@ -71,6 +93,10 @@ func _on_entity_died(entity: Node, killer: Node) -> void:
 		return
 	notes.record_kill(enemy.definition.id, enemy.definition.display_name)
 	_count(&"kills")
+	if enemy.is_leader:
+		_count(&"leader_kills")
+	if enemy.is_ghoul:
+		_count(&"ghoul_kills")
 	if enemy is Boss:
 		_one_off("let_go")
 	_kill_times.append(_time)

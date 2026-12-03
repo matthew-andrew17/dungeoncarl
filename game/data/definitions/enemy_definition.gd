@@ -11,7 +11,7 @@ extends Resource
 
 ## Behaviours EnemyFactory can build. Kept here (not in the factory) so pure-logic validators and
 ## tests can check data without loading scene scripts.
-const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter", &"boss"]
+const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter", &"boss", &"generator"]
 @export var color: Color = Color.WHITE
 @export var body_radius: float = 6.0
 

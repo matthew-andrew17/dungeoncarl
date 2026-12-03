@@ -11,3 +11,4 @@ status = {"burn_dps": 5.0, "burn_time": 3.0}
 bundle = 12
 price = 20
 color = Color(1, 0.5, 0.15, 1)
+trail = &"fire"

@@ -1,7 +1,8 @@
 class_name FieldNotes
 extends RefCounted
 ## The contestant's persistent notes across runs: the bestiary (species seen and killed), the
-## notebook (hazards and props discovered), the armory (item bases and ammo found) and career
+## notebook (hazards and props discovered), the armory (item bases and ammo found), skills seen
+## (the Skill Tree names a skill once you've held it or been offered it) and career
 ## achievements. Saved as JSON under user://.
 ## Pure apart from file IO, so it is unit tested with a temporary path.
 
@@ -16,6 +17,7 @@ const NOTEBOOK := {
 	"ambush": ["Field Note: Ambushes", "Sneak (Ctrl / C / LT) to halve your footprint. Enemies that haven't noticed anyone take 2.5x melee damage."],
 	"green_room": ["Green Room", "Union-mandated safe room: no violence, a concierge who resents you, and a save point. The strike timer does not care that you're on break."],
 	"overtime": ["Overtime", "When the strike timer hits zero the crew strikes the set around you. Lighting rigs fall where you stand. Keep moving, or buy a Contractual Extension."],
+	"skill_tree": ["The Skill Org Chart", "Every class, every skill and what each one takes to unlock, now in your Field Guide. Skills you haven't been offered stay redacted. Ambition is a privilege."],
 	"cracked_wall": ["Cracked Walls", "Some walls have hairline cracks. Hit them enough and they stop being walls. Behind them: rooms I hid, loot I resent giving you, and no guards, because the guards couldn't find them either."],
 }
 
@@ -31,6 +33,8 @@ var bestiary: Dictionary = {}
 var discoveries: Dictionary = {}
 ## item base or ammo id -> times found (the Field Guide's Armory page)
 var armory: Dictionary = {}
+## skill id -> times seen (held, offered on a card or the Casting Call, or licensable)
+var skills: Dictionary = {}
 var career := AchievementBook.new()
 
 
@@ -83,8 +87,22 @@ func has_found(id: StringName) -> bool:
 	return armory.has(String(id))
 
 
+## Returns true the first time this skill is seen.
+func record_skill(id: StringName) -> bool:
+	if id == &"":
+		return false
+	var key := String(id)
+	var first := not skills.has(key)
+	skills[key] = int(skills.get(key, 0)) + 1
+	return first
+
+
+func has_skill(id: StringName) -> bool:
+	return skills.has(String(id))
+
+
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "bestiary": bestiary, "discoveries": discoveries, "armory": armory,
+	return {"version": VERSION, "bestiary": bestiary, "discoveries": discoveries, "armory": armory, "skills": skills,
 		"career": career.to_dict()}
 
 
@@ -100,6 +118,9 @@ static func from_dict(data: Dictionary) -> FieldNotes:
 	var raw_armory: Dictionary = data.get("armory", {})
 	for key: Variant in raw_armory:
 		notes.armory[str(key)] = int(raw_armory[key])
+	var raw_skills: Dictionary = data.get("skills", {})
+	for key: Variant in raw_skills:
+		notes.skills[str(key)] = int(raw_skills[key])
 	notes.career = AchievementBook.from_dict(data.get("career", {}))
 	return notes
 

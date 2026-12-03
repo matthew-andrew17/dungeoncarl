@@ -11,6 +11,7 @@ extends Node2D
 ##   --bot             player 1 is controlled by the bot
 ##   --players=N       spawn N bot players (co-op)
 ##   --lazy-bot        bots ignore telegraphs (difficulty probe)
+##   --org=ID          show-runner for a new season (velocorp, gravemark; default: the title-screen pick)
 ##   --race=ID         species for new contestants (human, hill_dwarf, goblin; default: the title-screen pick)
 ##   --class=A,B,..    give contestant i class i (cycling) from the start instead of at the Casting Call
 ##   --items=N         each new contestant starts with N random items (inventory testing)
@@ -29,7 +30,7 @@ extends Node2D
 ##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit (works while paused)
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
-##                     "controls", "guide", "guide_armory" or "guide_bestiary" (pause menu pages), "shop" / "shop_gear" / "shop_sell" (the Concierge, +$400) or "level_up" (grants XP, opens the picker)
+##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype) or "level_up" (grants XP, opens the picker)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -39,7 +40,6 @@ const CONTESTANT: CharacterDefinition = preload("res://data/characters/contestan
 const GRUNT: EnemyDefinition = preload("res://data/enemies/unpaid_intern.tres")
 const SPITTER: EnemyDefinition = preload("res://data/enemies/sewer_spitter.tres")
 const BIOME: BiomeDefinition = preload("res://data/biomes/sewers.tres")
-const ORG: OrgDefinition = preload("res://data/orgs/velocorp.tres")
 
 var map: ArenaMap
 var world: Node2D
@@ -53,6 +53,8 @@ var plan: FloorPlan
 ## The season in progress (RunState.current; null in arena mode).
 var run: RunState
 var director: RunDirector
+## The season's show-runner (from the run; Velocorp in the arena).
+var org: OrgDefinition
 var run_seed := 0
 var depth := 1
 var _options: Dictionary = {}
@@ -61,6 +63,10 @@ var _stats := {"elapsed": 0.0, "kills": 0, "deaths": 0, "damage_taken": 0}
 var _shot_frames := 0
 ## Skill casts this scene (smoke-test output).
 var _casts := 0
+## Smoke-test show counters (static: they survive floor reloads).
+static var _show := {"ghouls": 0, "allies": 0, "boxes": 0, "finishers": 0}
+## The _show lambdas don't capture self, so they outlive the scene: connect them only once.
+static var _show_connected := false
 var _leaving := false
 var _perf := {"t": 0.0, "frames": 0, "worst": 0.0, "total": 0.0}
 
@@ -70,6 +76,12 @@ func _ready() -> void:
 	_parse_args()
 	GameFeel.reset()
 	EventBus.skill_cast.connect(func(_p: Node, _id: StringName) -> void: _casts += 1)
+	if not _show_connected:
+		_show_connected = true
+		EventBus.ghoul_raised.connect(func(_g: Node, _t: StringName) -> void: _show.ghouls += 1)
+		EventBus.ally_summoned.connect(func(_o: Node, _a: Node) -> void: _show.allies += 1)
+		EventBus.loot_box_awarded.connect(func(_p: Node, _t: int, _r: String) -> void: _show.boxes += 1)
+		EventBus.finisher_used.connect(func(_p: Node, _k: int) -> void: _show.finishers += 1)
 	if _options.has("title"):
 		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
 		return
@@ -84,6 +96,8 @@ func _ready() -> void:
 		DebugFlags.show_hitboxes = true
 	if _options.has("race"):
 		RunState.chosen_race = StringName(str(_options.race))
+	if _options.has("org"):
+		RunState.chosen_org = StringName(str(_options.org))
 	if _options.has("genview"):
 		DebugFlags.show_generation = true
 	if FieldNotes.active == null:
@@ -99,8 +113,10 @@ func _ready() -> void:
 		run = RunState.current
 		run_seed = run.run_seed
 		depth = run.depth
-	LootDropper.gold_mult = ORG.loot_mult if run else 1.0
-	LootDropper.xp_mult = ORG.xp_mult if run else 1.0
+	org = GameContent.org(run.org_id if run else &"")
+	LootDropper.gold_mult = org.loot_mult if run else 1.0
+	LootDropper.xp_mult = org.xp_mult if run else 1.0
+	LootDropper.rarity_bonus = org.rarity_bonus if run else 0.0
 	LootDropper.depth = depth
 	Rng.seed_run(hash("%d:%d" % [run_seed, depth]))
 
@@ -117,7 +133,7 @@ func _ready() -> void:
 	if _is_arena():
 		map.build(world)
 	else:
-		var gen := FloorGenerator.new(BIOME, ORG)
+		var gen := FloorGenerator.new(BIOME, org)
 		gen.boss_floor = run.is_final_floor()
 		plan = gen.generate(depth, run_seed)
 		map.build(world, Array(plan.rows))
@@ -133,6 +149,7 @@ func _ready() -> void:
 	add_child(loot)
 	add_child(Announcer.new())
 	add_child(ProgressTracker.new())
+	add_child(ShowTracker.new())
 	var hud := Hud.new()
 	var roster: Array[EnemyDefinition] = [GRUNT, SPITTER]
 	if not _is_arena():
@@ -140,19 +157,30 @@ func _ready() -> void:
 		for def: EnemyDefinition in BIOME.enemies.values():
 			if not roster.has(def):
 				roster.append(def)
+			if def.behavior == &"generator":
+				for raised in Generator.raised_defs():
+					if not roster.has(raised):
+						roster.append(raised)
 		roster.append(BIOME.boss)
 	hud.roster = roster
 	add_child(hud)
 
 	_spawn_party()
 
+	LightMap.current = null
+	if plan and org.darkness > 0.0:
+		var lights := LightMap.from_plan(plan, org.darkness)
+		lights.map = map
+		LightMap.current = lights
+		for lamp: Dictionary in lights.lamps:
+			decals.add_child(Lamp.new().setup(map.cell_to_world(lamp.cell), float(lamp.radius) * ArenaTiles.TILE_SIZE.x * 0.5))
 	fog = FogOfWar.new()
 	add_child(fog)
 	fog.build(map, _fog_mode(), float(_options.get("vision", FogOfWar.DEFAULT_VISION_RADIUS)))
 	var built := {}
 	if plan:
 		fog.seal_hidden_rooms(plan)
-		built = FloorBuilder.populate(plan, BIOME, map, world, decals, ORG, run.checkpoint)
+		built = FloorBuilder.populate(plan, BIOME, map, world, decals, org, run.checkpoint)
 		if run.checkpoint.spawn == "green_room":
 			fog.restore_explored(RunState.unpack_bytes(run.checkpoint.fog))
 	camera = GameCamera.new()
@@ -176,7 +204,7 @@ func _ready() -> void:
 		tools.setup(self, map, plan)
 		add_child(tools)
 		director = RunDirector.new()
-		director.setup(self, run, ORG, plan, map, world, effects_root, fog, built)
+		director.setup(self, run, org, plan, map, world, effects_root, fog, built)
 		add_child(director)
 	overlay.plan = plan
 	add_child(overlay)
@@ -271,7 +299,7 @@ func _spawn_point(index: int) -> Vector2:
 
 
 func _new_run(p_seed: int, p_depth: int) -> void:
-	RunState.current = RunState.create(p_seed, ORG)
+	RunState.current = RunState.create(p_seed, GameContent.org(RunState.chosen_org))
 	RunState.current.persist = not _is_automated()
 	if _options.has("bailouts"):
 		RunState.current.default_bailouts = maxi(0, int(_options.bailouts))
@@ -367,16 +395,24 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"inventory", "character", "controls", "guide", "guide_skills", "guide_armory", "guide_bestiary":
+			"inventory", "character", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary":
+				if str(_options.open) == "guide_tree" and FieldNotes.active:
+					FieldNotes.active.record_discovery("skill_tree")
 				var hud := get_tree().get_first_node_in_group("hud") as Hud
 				if hud:
 					hud.open_pause_page(str(_options.open))
-			"shop", "shop_gear", "shop_sell":
+			"shop", "shop_gear", "shop_sell", "shop_boxes", "shop_sponsors", "shop_unbox":
 				if pc and director:
 					pc.gold += 400
+					pc.boxes.append_array([LootBox.Tier.BRONZE, LootBox.Tier.GOLD, LootBox.Tier.GOLD])
+					pc.add_hype(&"boss_kill", 1.5)
 					director.open_shop(pc)
 					var shop := get_tree().get_first_node_in_group("fullscreen_menu") as ShopMenu
-					if shop and str(_options.open) != "shop":
+					if shop and str(_options.open) == "shop_unbox":
+						shop.show_tab("boxes")
+						shop._open_box(LootBox.Tier.GOLD)
+						shop._open_box(LootBox.Tier.GOLD)
+					elif shop and str(_options.open) != "shop":
 						shop.show_tab.call_deferred(str(_options.open).trim_prefix("shop_"))
 			"level_up":
 				if pc:
@@ -463,9 +499,10 @@ func _finish(code: int, reason: String) -> void:
 		var classes := PackedStringArray()
 		for p in PlayerRegistry.get_players():
 			classes.append(String((p as PlayerCharacter).build.klass))
-		print("[smoke] result=%s time=%.1fs floors=%d kills=%d deaths=%d damage_taken=%d bailouts_used=%d players=%d levels=%s casts=%d items=%d classes=%s" % [
+		print("[smoke] result=%s time=%.1fs floors=%d kills=%d deaths=%d damage_taken=%d bailouts_used=%d players=%d levels=%s casts=%d items=%d classes=%s show=%s" % [
 			reason, run.elapsed, int(run.stats.floors), int(run.stats.kills), int(run.stats.deaths), int(run.stats.damage_taken),
-			int(run.stats.bailouts_used), PlayerRegistry.count(), ",".join(levels), _casts, int(run.stats.items_found), ",".join(classes)])
+			int(run.stats.bailouts_used), PlayerRegistry.count(), ",".join(levels), _casts, int(run.stats.items_found), ",".join(classes),
+			",".join(_show.keys().map(func(k: String) -> String: return "%s:%d" % [k, _show[k]]))])
 	else:
 		print("[smoke] result=%s time=%.1fs kills=%d deaths=%d damage_taken=%d players=%d" % [reason,
 			_stats.elapsed, _stats.kills, _stats.deaths, _stats.damage_taken, PlayerRegistry.count()])

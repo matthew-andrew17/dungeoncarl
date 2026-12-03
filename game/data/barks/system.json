@@ -1,0 +1,68 @@
+{
+	"speaker": "system",
+	"barks": [
+		{"event": "death", "cooldown": 0, "spice": 0, "lines": [
+			"Contestant deceased. Filing the paperwork, again.",
+			"Cause of death: you. Filed under 'predictable'.",
+			"Your vital signs have been reclassified as optional.",
+			"The viewers enjoyed that. I have no opinion. I have paperwork."]},
+		{"event": "death", "cooldown": 0, "spice": 2, "lines": [
+			"Contestant deceased. I'd say 'rest in peace' but you never did anything peacefully, including breathing."]},
+		{"event": "respawn", "cooldown": 0, "spice": 0, "lines": [
+			"Respawn processed. Your dignity was not recovered.",
+			"Restored from backup. The backup was also disappointing."]},
+		{"event": "bailout", "cooldown": 0, "spice": 0, "lines": [
+			"Sponsor Bailout applied. Your sponsor would like you to know they are disappointed.",
+			"Bailout processed. The fine print says the next one costs extra. There is no next one."]},
+		{"event": "level", "cooldown": 4, "spice": 0, "lines": [
+			"Level up. The bar was on the floor and you stepped over it.",
+			"Level gained. Your stats are now marginally less embarrassing.",
+			"Promotion approved. No raise. There is never a raise."]},
+		{"event": "boss_phase", "cooldown": 0, "spice": 0, "lines": [
+			"Management has called an all-hands meeting. Attendance is mandatory. So is dying."]},
+		{"event": "wave", "cooldown": 0, "spice": 0, "ordered": true, "lines": [
+			"Trial wave commencing. Please be less embarrassing than your file suggests.",
+			"Additional hostiles provisioned. You're welcome.",
+			"Hostile density increased per regulation 4.7(b). Complaints will be ignored.",
+			"Wave four. Statistically, this is where contestants cry.",
+			"Final wave. I've pre-filled your death certificate to save time."]},
+		{"event": "floor", "cooldown": 0, "spice": 0, "lines": [
+			"Floor {depth}: {biome}. Hazards are clearly marked. You will ignore them.",
+			"Welcome to {biome}, floor {depth}. The smell is intentional.",
+			"{biome}, floor {depth}. Stairs exist. Finding them is your problem."]},
+		{"event": "alert", "cooldown": 16, "spice": 0, "lines": [
+			"Hostiles have noticed you. Hard not to.",
+			"You have been detected. Stealth was never in your file.",
+			"Local fauna engaged. Try hitting them with the chair. Harder."]},
+		{"event": "trap", "cooldown": 8, "spice": 0, "lines": [
+			"Liability Waiver Plate triggered. By stepping on it you consented. I checked.",
+			"Trap activated. It was labelled. Technically.",
+			"Someone read the fine print with their feet."]},
+		{"event": "ambush", "cooldown": 8, "spice": 0, "lines": [
+			"Ambush registered. Honour was not.",
+			"Struck from the shadows. The victim's complaint has been shredded.",
+			"Sneak attack confirmed. Bonus damage applied, dignity deducted."]},
+		{"event": "secret", "cooldown": 0, "spice": 0, "lines": [
+			"Hidden room located. It was hidden for a reason. The reason was 'to see if you'd bother'.",
+			"Secret area found. The architect is furious. The architect is me.",
+			"You hit a wall until it gave up. Inspiring. Truly. Put that on your resume."]},
+		{"event": "panic", "cooldown": 12, "spice": 0, "lines": [
+			"Hostile morale has collapsed. Their union rep will be hearing about this.",
+			"The survivors are fleeing. Cowardice is not covered by their contracts. Neither is anything else."]},
+		{"event": "ghoul", "cooldown": 15, "spice": 0, "lines": [
+			"A deceased employee has been rehired. Reduced pay, same duties. Industry standard.",
+			"Inhuman Resources has reassigned a corpse. Kill it again. Paperwork is per death."]},
+		{"event": "leader_kill", "cooldown": 6, "spice": 0, "lines": [
+			"Team Lead terminated. The position will be filled internally, by nobody.",
+			"You have killed middle management. The dungeon notes no drop in productivity."]},
+		{"event": "box_awarded", "cooldown": 3, "spice": 0, "lines": [
+			"Loot box issued: {box}. Open it at a Green Room terminal. Odds are not disclosed because I don't have to.",
+			"{box} credited to your account. Gambling is not a problem if it's mandatory."]},
+		{"event": "patron_signed", "cooldown": 0, "spice": 0, "lines": [
+			"Patronage contract filed. Your soul is now co-owned. Standard terms."]},
+		{"event": "ally", "cooldown": 6, "spice": 0, "lines": [
+			"Companion deployed. It is legally your responsibility. So are its fleas."]},
+		{"event": "dark_floor", "cooldown": 0, "spice": 0, "lines": [
+			"Lighting budget for this floor: zero. Stay near the lamps. Or don't. The darkness is full of overtime."]}
+	]
+}

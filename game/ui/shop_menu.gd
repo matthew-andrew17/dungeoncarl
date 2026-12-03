@@ -1,8 +1,9 @@
 class_name ShopMenu
 extends CanvasLayer
-## Green Room shop for one contestant, in three tabs: Services (consumables, services and skill
+## Green Room shop for one contestant, in five tabs: Services (consumables, services and skill
 ## licenses; one click buys), Gear (this floor's rolled stock; pick, compare with what you wear,
-## then Buy) and Sell (the inventory panel; the Concierge pays full value). Pauses the game (co-op
+## then Buy), Sell (the inventory panel; the Concierge pays full value), Loot Boxes (open the boxes
+## you've banked, with a little ceremony) and Sponsors (sign one patron; GAME_DESIGN §4). Pauses the game (co-op
 ## shopping without a pause comes with M7). Mouse throughout; keyboard: Q/E tabs, W/S or arrows to
 ## pick, Enter / Space to press, Esc / Tab to leave. Gamepad: LB/RB tabs, D-pad, A presses (on a Gear
 ## row it jumps to Buy), B steps back (Buy -> row) or leaves. Lists and details scroll inside fixed
@@ -14,11 +15,16 @@ const LIST_HEIGHT := 112.0
 const DETAIL_HEIGHT := 82.0
 const STATUS_HEIGHT := 22.0
 const ROW_WIDTH := WIDTH - 12.0
+## Detail text width: inside the detail box's reserved scrollbar, so text never widens the window.
+const DETAIL_WIDTH := ROW_WIDTH - 12.0
 const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
 const ACCENT := Color(0.5, 1.0, 0.65)
-const TABS := ["services", "gear", "sell"]
-const TAB_LABELS := {"services": "Services", "gear": "Gear", "sell": "Sell"}
+const TABS := ["services", "gear", "sell", "boxes", "sponsors"]
+const TAB_LABELS := {"services": "Services", "gear": "Gear", "sell": "Sell", "boxes": "Loot Boxes", "sponsors": "Sponsors"}
+const BOX_LIST_HEIGHT := 62.0
+## Few sponsors: a short list leaves room for the contract (likes, hates, every tier).
+const SPONSOR_LIST_HEIGHT := 48.0
 const GREETINGS := [
 	"Welcome to the Green Room. Buy something or leave; loitering is billed by the minute.",
 	"Concierge online. Prices are final. So, statistically, are you.",
@@ -39,6 +45,9 @@ var _buy_button: Button
 var _status: Label
 var _gold: Label
 var _gear_pick: Item
+var _reveal: LootBoxReveal
+## A patron the contestant pressed once while signed with someone else (press again to switch).
+var _switch_pending: StringName = &""
 
 
 func setup(p_player: PlayerCharacter, p_director: RunDirector) -> ShopMenu:
@@ -112,12 +121,15 @@ func _show_tab(id: String) -> void:
 	_rows = null
 	_buy_row = null
 	_buy_button = null
-	if id != "sell":
-		_build_frame(id == "gear")
+	_reveal = null
+	if id != "sell" and id != "boxes":
+		_build_frame(id == "gear", SPONSOR_LIST_HEIGHT if id == "sponsors" else -1.0)
 	match id:
 		"services": _build_services()
 		"gear": _build_gear()
 		"sell": _build_sell()
+		"boxes": _build_boxes()
+		"sponsors": _build_sponsors()
 	_refresh_gold()
 	_focus_first.call_deferred()
 
@@ -125,15 +137,17 @@ func _show_tab(id: String) -> void:
 func _refresh_gold() -> void:
 	if not is_instance_valid(player):
 		return
-	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d   Bag: %d/%d" % [player.gold, player.potions,
+	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d   Bag: %d/%d   Boxes: %d" % [player.gold, player.potions,
 		int(ShopCatalog.find("potion").max), player.mana_potions, int(ShopCatalog.find("mana_potion").max),
-		maxi(0, player.bailouts), player.build.bag.size(), CharacterBuild.BAG_SIZE]
+		maxi(0, player.bailouts), player.build.bag.size(), CharacterBuild.BAG_SIZE, player.boxes.size()]
 
 
 ## Fixed layout for the list tabs: scrolling rows, then (Gear) a Buy row, then scrolling detail.
-func _build_frame(with_buy: bool) -> void:
+func _build_frame(with_buy: bool, list_height: float = -1.0) -> void:
 	var list := ScrollContainer.new()
-	list.custom_minimum_size = Vector2(WIDTH, LIST_HEIGHT if with_buy else LIST_HEIGHT + 24.0)
+	var normal := LIST_HEIGHT if with_buy else LIST_HEIGHT + 24.0
+	var list_h := normal if list_height < 0.0 else list_height
+	list.custom_minimum_size = Vector2(WIDTH, list_h)
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	list.follow_focus = true
@@ -147,7 +161,7 @@ func _build_frame(with_buy: bool) -> void:
 		_buy_row.add_theme_constant_override("separation", 6)
 		_body.add_child(_buy_row)
 	var detail_scroll := ScrollContainer.new()
-	detail_scroll.custom_minimum_size = Vector2(WIDTH, DETAIL_HEIGHT - (17.0 if with_buy else 24.0))
+	detail_scroll.custom_minimum_size = Vector2(WIDTH, DETAIL_HEIGHT - (17.0 if with_buy else 24.0) + normal - list_h)
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	_body.add_child(detail_scroll)
@@ -172,6 +186,8 @@ func _build_services() -> void:
 	if not licenses.is_empty():
 		_rows.add_child(_label("SKILL LICENSES  (into a free slot, else your skill book)", 8, GOLD))
 	for skill in licenses:
+		if FieldNotes.active:
+			FieldNotes.active.record_skill(skill.id)
 		var b := _row("License: %s" % skill.display_name, director.license_price(player), skill.color)
 		b.pressed.connect(func() -> void:
 			var error := director.buy_license(player, skill.id)
@@ -227,11 +243,11 @@ func _show_gear_detail() -> void:
 	_buy_button = null
 	var item := _gear_pick
 	if item == null:
-		_detail.add_child(_wrapped("Pick an item to compare it with what you wear. Restocked every floor; " +
-			"everything is final sale.", 8, DIM))
+		_detail.add_child(InventoryPanel.detail_label("Pick an item to compare it with what you wear. Restocked every floor; " +
+			"everything is final sale.", 7, DIM, DETAIL_WIDTH))
 		return
-	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
-	_detail.add_child(_wrapped(item.flavor_text(player.build.class_def()), 7, Color(0.75, 0.75, 0.8)))
+	_detail.add_child(InventoryPanel.detail_label(", ".join(item.describe_lines()), 7, Color.WHITE, DETAIL_WIDTH))
+	_detail.add_child(InventoryPanel.detail_label(item.flavor_text(player.build.class_def()), 6, Color(0.75, 0.75, 0.8), DETAIL_WIDTH))
 	_detail.add_child(InventoryPanel.compare_row(item, player.build.equipped(item.slot)))
 	var price := director.gear_price(item, player)
 	var buy := _button("Buy $%d" % price, GOLD if player.gold >= price else Color(0.9, 0.5, 0.45), Vector2(70, 14))
@@ -246,7 +262,12 @@ func _show_gear_detail() -> void:
 		else:
 			_refresh_gold())
 	_buy_row.add_child(buy)
-	_buy_row.add_child(_label(item.name, 9, item.color()))
+	# Clipped and expanding: a long item name must never widen the window.
+	var name_label := _label(item.name, 9, item.color())
+	name_label.clip_text = true
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.custom_minimum_size.x = 1
+	_buy_row.add_child(name_label)
 	_buy_row.add_child(_label("(B: back to the list)", 7, DIM))
 
 
@@ -257,6 +278,100 @@ func _build_sell() -> void:
 	panel.changed.connect(_refresh_gold)
 	panel.status.connect(func(text: String) -> void: _status.text = text)
 	_body.add_child(panel)
+
+
+# --- Loot boxes ---
+
+func _build_boxes() -> void:
+	var list := ScrollContainer.new()
+	list.custom_minimum_size = Vector2(WIDTH, BOX_LIST_HEIGHT)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	list.follow_focus = true
+	_body.add_child(list)
+	_rows = VBoxContainer.new()
+	_rows.add_theme_constant_override("separation", 2)
+	list.add_child(_rows)
+	_reveal = LootBoxReveal.new(Vector2(WIDTH, BODY_HEIGHT - BOX_LIST_HEIGHT - 4.0))
+	_body.add_child(_reveal)
+	_fill_box_rows()
+	_reveal.show_hint("Boxes come from special and career achievements, boss kills, sponsor tiers and finishers that kill %d or more. " % ShowTracker.FINISHER_BOX_KILLS +
+		"At Must-See hype or better, a box arrives a tier up. Pressing again skips the ceremony. Odds available on request. Request denied.")
+
+
+func _fill_box_rows() -> void:
+	for child in _rows.get_children():
+		child.free()
+	if player.boxes.is_empty():
+		_rows.add_child(_label("No boxes. Earn some. The audience rewards spectacle, not attendance.", 8, DIM))
+		return
+	for tier in range(LootBox.Tier.LEGENDARY, -1, -1):
+		var count := player.boxes.count(tier)
+		if count == 0:
+			continue
+		var b := _button("Open: %s  (x%d)" % [LootBox.name_of(tier), count], LootBox.color_of(tier), Vector2(ROW_WIDTH, 13))
+		b.tooltip_text = LootBox.BLURBS[tier]
+		b.pressed.connect(_open_box.bind(tier))
+		_rows.add_child(b)
+
+
+func _open_box(tier: int) -> void:
+	if _reveal and not _reveal.is_done():
+		_reveal.skip()
+		return
+	var contents := director.open_box(player, tier)
+	if contents.is_empty():
+		return
+	_reveal.play(tier, LootBox.describe(contents), PackedStringArray(contents.get("notes", [])))
+	_status.text = LootBox.BLURBS[tier]
+	_refresh_gold()
+	_fill_box_rows()
+	_focus_first.call_deferred()
+
+
+# --- Sponsors ---
+
+func _build_sponsors() -> void:
+	for def: PatronDefinition in GameContent.patron_list():
+		var signed := player.patron == def.id
+		var text := "%s, %s" % [def.display_name, def.title]
+		if signed:
+			text = "SIGNED: %s   favour %d, tier %d" % [def.display_name, player.favour, def.tier_for(player.favour)]
+		var b := _button(text, def.color if signed else def.color.darkened(0.15), Vector2(ROW_WIDTH, 13))
+		b.pressed.connect(func() -> void:
+			if player.patron != &"" and player.patron != def.id and _switch_pending != def.id:
+				_switch_pending = def.id
+				_status.text = "You're signed with %s. Press again to switch: favour resets to 0 and their perks go with it." % GameContent.patron(player.patron).display_name
+				return
+			_switch_pending = &""
+			var error := director.sign_patron(player, def.id)
+			_status.text = error if error != "" else "Signed with %s. Read the contract? Nobody does." % def.display_name
+			_rebuild_keep_focus(b))
+		b.mouse_entered.connect(_show_patron.bind(def))
+		b.focus_entered.connect(_show_patron.bind(def))
+		_rows.add_child(b)
+	_set_detail_text("One sponsor per contestant. They watch, they judge, they pay: favour tiers grant perks and a loot box each.")
+
+
+func _show_patron(def: PatronDefinition) -> void:
+	if _detail == null:
+		return
+	for child in _detail.get_children():
+		child.free()
+	_detail.add_child(InventoryPanel.detail_label(def.description, 7, Color(0.85, 0.85, 0.9), DETAIL_WIDTH))
+	_detail.add_child(InventoryPanel.detail_label("Likes: %s" % _tag_list(def.likes), 7, Color(0.6, 1.0, 0.6), DETAIL_WIDTH))
+	_detail.add_child(InventoryPanel.detail_label("Hates: %s" % _tag_list(def.dislikes), 7, Color(1.0, 0.55, 0.5), DETAIL_WIDTH))
+	var have := def.tier_for(player.favour) if player.patron == def.id else 0
+	for i in def.tier_thresholds.size():
+		_detail.add_child(InventoryPanel.detail_label("%s Tier %d (%d favour): %s" % ["*" if i < have else "-", i + 1,
+			def.tier_thresholds[i], def.tier_power_text[i]], 7, def.color if i < have else DIM, DETAIL_WIDTH))
+
+
+static func _tag_list(table: Dictionary) -> String:
+	var parts: Array[String] = []
+	for tag: Variant in table:
+		parts.append("%s (%d)" % [String(tag).replace("_", " "), int(table[tag])])
+	return ", ".join(parts)
 
 
 # --- Input and widgets ---
@@ -341,7 +456,7 @@ func _set_detail_text(text: String) -> void:
 		return
 	for child in _detail.get_children():
 		child.free()
-	_detail.add_child(_wrapped(text, 8, Color(0.85, 0.85, 0.9)))
+	_detail.add_child(InventoryPanel.detail_label(text, 7, Color(0.85, 0.85, 0.9), DETAIL_WIDTH))
 
 
 func _button(text: String, color: Color, min_size: Vector2) -> Button:

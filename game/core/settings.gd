@@ -7,8 +7,10 @@ extends RefCounted
 const DEFAULT_PATH := "user://settings.cfg"
 const BUSES: Array[String] = ["Master", "Music", "SFX"]
 const WINDOW_MODES: Array[String] = ["fullscreen", "borderless", "windowed"]
+## How rude the commentary may get (bark spice 0..2).
+const COMMENTARY: Array[String] = ["mild", "snarky", "uncensored"]
 const DEFAULTS := {
-	"master_volume": 0.8, "music_volume": 0.7, "sfx_volume": 1.0, "mute": false,
+	"master_volume": 0.8, "music_volume": 0.7, "sfx_volume": 1.0, "mute": false, "commentary": "snarky",
 	"window_mode": "fullscreen", "vsync": true, "pixel_perfect": true, "screen_shake": 1.0, "hitstop": true,
 }
 const VOLUME_STEP := 0.1
@@ -44,6 +46,8 @@ static func _sanitize(key: String, value: Variant) -> Variant:
 	var fallback: Variant = DEFAULTS[key]
 	if key == "window_mode":
 		return value if WINDOW_MODES.has(String(value)) else fallback
+	if key == "commentary":
+		return value if COMMENTARY.has(String(value)) else fallback
 	if fallback is bool:
 		return bool(value)
 	if key.ends_with("_volume"):
@@ -119,6 +123,11 @@ static func _ensure_buses() -> void:
 			var index := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(index, bus)
 			AudioServer.set_bus_send(index, "Master")
+
+
+## Highest bark spice the player allows (0 mild, 1 snarky, 2 uncensored).
+static func max_spice() -> int:
+	return maxi(0, COMMENTARY.find(String(get_value("commentary"))))
 
 
 ## "80%" style text for a 0..1 value.

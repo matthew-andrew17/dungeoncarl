@@ -261,8 +261,10 @@ through level-up cards.
   the result (Might → physical hits, Intellect → spells), so higher levels mean higher stats and higher damage.
 - **Categories and trees (M3):** every skill has a category (Weapon attack, Combat, Magic, Ranged,
   Utility, Movement) and may **require** another skill (at a rank). Class skills form a short tree
-  (Cleave → Dramatic Entrance → War Cry, Fireball → Flame Nova → Fire Wall, Volley r2 → Bear Trap); generic
-  skills (grenade, Remote Charge, Hydration Break, Remote Viewing...) are open to everyone.
+  (Cleave → Dramatic Entrance → War Cry, Fireball → Flame Nova → Fire Wall, Volley → Bear Trap); generic
+  skills (grenade, Remote Charge, Hydration Break, Remote Viewing...) are open to everyone. The Field
+  Guide's **Skill Tree** tab (discovered on your first level-up) maps every class's kit and chain; skills
+  stay ??? until you've seen them.
 - Stealth and utility skills are a first-class family, for example **Remote Viewing** (silent; you see
   and target from the cast point) and a **Remote-Control Explosive** (quiet to place; noise only on
   detonation).
@@ -282,6 +284,11 @@ In Green Rooms, sign a **sponsorship deal** with a patron: a celebrity, megacorp
 Each has likes and dislikes (e.g. "Chef Grimtooth likes fire kills and hates potion use") and grants
 powers as your **favor** grows. Patrons are the main mid-run build-defining choice after class.
 
+*As built (M4):* two patrons, signed for free in the Green Room Sponsors tab (one at a time).
+**Chef Grimtooth** likes fire, blast and trap kills, boss kills and finishers, and hates potions. **The Algorithm**
+likes ambushes, crits, sneak, leader and fleeing kills and finishers, and hates bailouts and time in the Green Room.
+Favour tiers at 15/40/80 grant a stat power each and a loot box.
+
 ---
 
 ## 5. Loot
@@ -297,6 +304,8 @@ powers as your **favor** grows. Patrons are the main mid-run build-defining choi
   together more reliably (this keeps difficulty reasonable).
 - **Loot boxes:** awarded for achievements and boss kills. Tiers: Bronze/Silver/Gold/Platinum/Legendary,
   plus themed boxes (Fan Box, Sponsor Box, Boss Box). Opened in Green Rooms with a showy animation.
+  *As built (M4):* five tiers; Bronze from one-off and career achievements (run tiers were too generous), Gold
+  from bosses, Silver from big finishers, patron tiers give up to Platinum; 75+ hype upgrades a box one tier.
 - **Joke items with real effects:** e.g. "Participation Trophy" (+5% all stats per floor where you
   didn't die), "Cursed Selfie Stick" (huge viewer gain, -armor).
 
@@ -332,6 +341,9 @@ rolled items per floor (two weapons) at 4× their sell value.
   a big screen-filling class move (the Fighter's slow-motion folding-chair piledriver, the Pyromancer's
   "season finale" firestorm, the Hunter's arrow rain with replay cam). It also spikes viewers and
   sponsor favour.
+- *As built (M4):* hype is per player, decays after a 3 s grace toward a floor of 10, and has five tiers
+  (Background Noise → VIRAL). At VIRAL, H / L3 spends it on a 120 px blast scaled by level with a title card;
+  5+ kills award a Silver loot box. One shared finisher for all classes until the M6 feel pass.
 - It's a show-runner feature: they demand it, title it and replay it. The System AI logs it as "a
   statistically excessive use of force".
 - Rules: the finisher button glows when ready. Hype doesn't drain while you wait, so careful players can
@@ -602,6 +614,9 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-06 | Fourth M3 playtest response (builds): the weapon picks the basic attack (any class can use any weapon) and classes add signature attacks per family (only the Hunter's bow draws and charges) plus their affinity bonus; one shared weapon-training rank. Diablo 2-style levels: one card pick plus 2 attribute points per level (attribute cards removed from offers, class growth roughly halved). Skills get categories and requirements (class trees). The dodge is a class movement skill (Roll / Shoulder Check / Blink / Tumble) ranked by cards, and a dodge pressed too early is buffered for 0.4 s. Planned: progression by series format (cards vs trees), minions and pets, hype finishers, quests, media satire per show-runner, cruder class concepts behind Broadcast Standards. |
 | 2026-12-07 | Fifth M3 playtest response (feel and balance): skill presses buffer for 0.4 s like the dodge (and the attack buffer is 0.35 s), so input is queued, not dropped; Dodge Roll cooldown doubled to 1.2 s; slower XP (36 to level 2, ×1.55) and tougher Velocorp enemies; weapon details name their attack and delivery; rank-3 grenade bomblets hop out and detonate staggered; weapon bases' own attacks must be plain (charging and breakpoints only in class signatures and earned skills, validator-enforced); scroll viewports reserve scrollbar space. |
 | 2026-12-08 | Sixth M3 playtest response: player settings (sound volumes and mute, window mode, VSync, pixel-perfect scaling, screen shake, hit-stop) live in a static `Settings` store (`user://settings.cfg`), edited on tabbed title Options and the pause Settings page. Mana is tighter (regen 1.0/s, INT +0.05) and a spell signature may cost mana (Fire Bolt 1), falling back to the weapon's plain attack when the pool is empty, so basic attacks never lock you out. Enemies have **levels**: each pack rolls depth −1…+1, the org ramp scales by level, XP follows the gap (±25% per level). Seasons start with 0 bailouts, and insurance costs 120 + 25/depth. Strike timer about 5 minutes on floor 1. |
+| 2026-12-09 | Seventh M3 playtest response: item text puts the System AI's appraisal on its own line, signed by a System AI department (stable per item). Detail text is smaller and wraps at a fixed width, so menus never resize. Quiver ammo can be inspected by hover or focus. Enemy level shows in the target frame and the boss bar. Ammo has a `trail` look (fire, glue, steel, confetti). The Bear Trap needs only Volley rank 1. |
+| 2026-12-10 | Field Guide **Skill Tree** tab: a discovered page (first level-up) mapping every class's kit and unlock chain plus general skills, with sources, requirements and rank breakpoints. Skills are named only once seen (held, offered, at the Casting Call or as a license), tracked persistently in `FieldNotes.skills`. Text layout now; a graphical tree comes with the M6 UI art. |
+| 2026-12-10 | M4 The Show: a second org, **Gravemark** (dark prestige drama: per-tile `LightMap` darkness that shrinks vision for players and enemies, lamps, fewer and tougher enemies, more elites, 6 floors), picked on the title screen. Per-player **Hype** (0–100, floor 10, five tiers) unlocks a **finisher** at VIRAL. Barks are data (`data/barks/*.json`: event, cooldown, spice, lines) with a Commentary setting; show-runner lines get an ON AIR banner. **Loot boxes** come from one-off and career achievements only (Bronze), boss kills (Gold), big finishers (Silver) and patron favour tiers, upgraded a tier at 75+ hype, and open in the Green Room. Two **patrons** (Chef Grimtooth, The Algorithm) signed for free in the Green Room, with likes, dislikes and three favour powers. Pack **leaders** with auras, **morale** (packs flee after heavy losses or losing their leader), and the **Inhuman Resources Rep** raising corpses as ghouls by death type (ghouls drop nothing). First ally: the Hunter's Trash Panda (leashed, untargetable, credits its owner). |
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.

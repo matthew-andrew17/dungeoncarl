@@ -6,6 +6,9 @@ extends CanvasLayer
 const TOAST_TIME := 3.5
 const MAX_TOASTS := 4
 const BOSS_BAR_WIDTH := 300.0
+## The show-runner's ON AIR banner (top centre, under the boss bar).
+const ON_AIR_TIME := 4.5
+const ON_AIR_WIDTH := 300.0
 
 var _root: Control
 var _panels: Dictionary = {}
@@ -22,6 +25,9 @@ var _floor_title := ""
 ## Enemy types shown in the bestiary page (set by main before adding the HUD).
 var roster: Array[EnemyDefinition] = []
 var _boss_bar: Control
+var _on_air: PanelContainer
+var _on_air_text: Label
+var _on_air_tween: Tween
 
 
 func _ready() -> void:
@@ -73,6 +79,8 @@ func _ready() -> void:
 	_boss_bar.draw.connect(_draw_boss_bar)
 	_root.add_child(_boss_bar)
 
+	_build_on_air()
+
 	PlayerRegistry.player_registered.connect(_add_panel)
 	PlayerRegistry.player_unregistered.connect(_remove_panel)
 	for p in PlayerRegistry.get_players():
@@ -88,6 +96,9 @@ func _ready() -> void:
 	EventBus.achievement_unlocked.connect(func(title: String, desc: String) -> void:
 		show_toast("ACHIEVEMENT: %s" % title, desc, Color(1.0, 0.85, 0.3)))
 	EventBus.announcer_line.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0)))
+	EventBus.showrunner_line.connect(show_on_air)
+	EventBus.patron_line.connect(func(who: String, text: String, color: Color) -> void:
+		show_toast("SPONSOR: %s" % who, text, color))
 	EventBus.run_saved.connect(func(_reason: String) -> void: show_toast("RUN SAVED", "Quit any time; you'll resume from this checkpoint.", Color(0.5, 1.0, 0.65)))
 	EventBus.level_up_requested.connect(func(p: Node) -> void: open_level_up(p as PlayerCharacter))
 	EventBus.player_leveled.connect(func(p: Node, _level: int) -> void:
@@ -116,6 +127,8 @@ func open_level_up(player: PlayerCharacter) -> void:
 		if b.picks > 0:
 			for card: Dictionary in player.open_offer():
 				out.append(LevelUpOffers.describe(b, card))
+				if FieldNotes.active and str(card.get("type", "")) in ["skill", "rank"]:
+					FieldNotes.active.record_skill(StringName(str(card.id)))
 		elif b.stat_points > 0:
 			for attr: StringName in Attributes.ALL:
 				out.append(_attribute_card(player, attr))
@@ -142,6 +155,47 @@ func _attribute_card(player: PlayerCharacter, attr: StringName) -> Dictionary:
 	var main := attr == player.build.class_def().main_attribute()
 	return {"title": "+1 %s" % label, "color": Color(1.0, 0.85, 0.45) if main else Color(0.75, 0.85, 1.0),
 		"text": "%d -> %d%s\n%s" % [now, now + 1, "  (class main)" if main else "", Attributes.BLURBS.get(attr, "")]}
+
+
+## The ON AIR banner: the org's show-runner, in the org's accent colour.
+func _build_on_air() -> void:
+	var org := GameContent.org(RunState.current.org_id if RunState.current else &"")
+	_on_air = PanelContainer.new()
+	_on_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.02, 0.05, 0.85)
+	style.border_color = org.accent
+	style.set_border_width_all(1)
+	style.border_width_left = 3
+	style.set_content_margin_all(4)
+	_on_air.add_theme_stylebox_override("panel", style)
+	_on_air.position = Vector2(320 - ON_AIR_WIDTH * 0.5, 76)
+	_on_air.custom_minimum_size.x = ON_AIR_WIDTH
+	_on_air.modulate.a = 0.0
+	_root.add_child(_on_air)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	_on_air.add_child(box)
+	var head := _make_label(7, HORIZONTAL_ALIGNMENT_LEFT)
+	_root.remove_child(head)
+	head.text = "ON AIR  %s  (%s)" % [org.showrunner_name, org.display_name]
+	head.add_theme_color_override("font_color", org.accent)
+	box.add_child(head)
+	_on_air_text = _make_label(9, HORIZONTAL_ALIGNMENT_LEFT)
+	_root.remove_child(_on_air_text)
+	_on_air_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_on_air_text.custom_minimum_size.x = ON_AIR_WIDTH - 10
+	box.add_child(_on_air_text)
+
+
+func show_on_air(text: String) -> void:
+	_on_air_text.text = "\"%s\"" % text
+	if _on_air_tween:
+		_on_air_tween.kill()
+	_on_air.modulate.a = 1.0
+	_on_air_tween = _on_air.create_tween()
+	_on_air_tween.tween_interval(ON_AIR_TIME)
+	_on_air_tween.tween_property(_on_air, "modulate:a", 0.0, 0.6)
 
 
 func show_toast(title: String, body: String, color: Color) -> void:
@@ -192,7 +246,7 @@ func _set_hud_hidden(hidden: bool) -> void:
 	if _backdrop.visible == hidden:
 		return
 	_backdrop.visible = hidden
-	for node: CanvasItem in [_toasts, _wave_label, _boss_bar, _center_label, _sub_label]:
+	for node: CanvasItem in [_toasts, _wave_label, _boss_bar, _center_label, _sub_label, _on_air]:
 		node.visible = not hidden
 	for panel: PlayerPanel in _panels.values():
 		panel.visible = not hidden
@@ -219,7 +273,7 @@ func _draw_boss_bar() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	var w := BOSS_BAR_WIDTH
-	var title := boss.definition.display_name.to_upper() + ("   PHASE 2: ALL-HANDS MEETING" if boss.phase == 2 else "")
+	var title := ("LV %d  " % boss.level if boss.level > 0 else "") + boss.definition.display_name.to_upper() + ("   PHASE 2: ALL-HANDS MEETING" if boss.phase == 2 else "")
 	_boss_bar.draw_string_outline(font, Vector2(0, 8), title, HORIZONTAL_ALIGNMENT_CENTER, w, 9, 3, Color.BLACK)
 	_boss_bar.draw_string(font, Vector2(0, 8), title, HORIZONTAL_ALIGNMENT_CENTER, w, 9, Color(1.0, 0.8, 0.75))
 	var ratio := float(boss.health.current) / float(boss.health.max_health)

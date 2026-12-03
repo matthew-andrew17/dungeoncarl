@@ -1,7 +1,7 @@
 class_name SkillCaster
 extends RefCounted
 ## Performs a contestant's ranged and utility skill deliveries from SkillDefinition data: projectile,
-## lob, nova, buff, zone, trap, remote_view and remote_charge. Melee combos, strikes and dashes are
+## lob, nova, buff, zone, trap, remote_view, remote_charge and summon (Ally). Melee combos, strikes and dashes are
 ## player states (PlayerCharacter) because they move the body. Damage follows BalanceSim's formula:
 ## base x rank factor x DAMAGE stat x attribute scaling.
 
@@ -75,6 +75,13 @@ static func cast(player: PlayerCharacter, def: SkillDefinition, rank: int, targe
 				make_spec(player, def, p, float(p.damage)), def.color)
 			world.add_child(charge)
 			player.remote_charges[def.id] = charge
+		&"summon":
+			var dmg := make_spec(player, def, p, float(p.damage)).amount
+			for i in int(p.get("count", 1)):
+				var at := player.global_position + Vector2(-12, 8).rotated(i * PI * 0.7)
+				var ally := Ally.new().setup(player, at, p, dmg, def.color)
+				world.add_child(ally)
+				EventBus.ally_summoned.emit(player, ally)
 		_:
 			return false
 	if def.noise > 0.0:
@@ -100,6 +107,7 @@ static func apply_ammo(player: PlayerCharacter, def: SkillDefinition, shot: Dict
 		shot["explode_radius"] = ammo.explode_radius
 		shot["explosion_noise"] = ammo.explosion_noise
 	shot["color"] = ammo.color
+	shot["trail"] = ammo.trail
 	if player.build.ammo_count(ammo.id) <= 0 and player.world:
 		player.world.add_child(FloatingText.new().setup(player.global_position + Vector2(0, -28),
 			"OUT OF %s" % ammo.display_name.to_upper(), Color(1.0, 0.6, 0.4), 8, 1.0))

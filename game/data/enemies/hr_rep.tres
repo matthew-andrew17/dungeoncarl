@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hr_rep"
+display_name = "Inhuman Resources Rep"
+description = "Nobody leaves the company; they are merely restructured. Hangs back behind the line, flings memos, and rehires the recently deceased as ghouls (a glowing beam to a corpse is your cue). Fire and blast corpses come back crispy and quick. Kill the rep first, or clean up after yourself."
+color = Color(0.45, 0.75, 0.62, 1)
+body_radius = 6.0
+max_health = 30.0
+move_speed = 50.0
+armor = 1.0
+damage = 7.0
+knockback = 60.0
+aggro_radius = 170.0
+attack_range = 160.0
+telegraph_time = 0.5
+attack_time = 0.05
+recover_time = 0.6
+attack_cooldown = 2.4
+gold_min = 3
+gold_max = 5
+health_orb_chance = 0.2
+item_drop_chance = 0.1
+xp_value = 7
+budget_cost = 3
+behavior = &"generator"

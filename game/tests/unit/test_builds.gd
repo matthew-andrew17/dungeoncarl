@@ -266,6 +266,21 @@ func test_weapon_attack_speed_comes_from_the_base_and_saves() -> void:
 	assert_eq(fast.appraisal(), Item.from_dict(fast.to_dict()).appraisal(), "the same item gets the same quip")
 
 
+func test_item_text_puts_the_quote_on_its_own_line_with_an_author() -> void:
+	var bow := LootRoller.make_basic(GameContent.item_bases()[&"hobby_bow"], 1)
+	var lines := bow.flavor_text().split("\n")
+	assert_eq(lines.size(), 3, bow.flavor_text())
+	assert_true(lines[1].begins_with("\"") and lines[1].ends_with("\""), "the quote gets a line")
+	assert_true(lines[2].begins_with("- The System AI"), "and an author")
+	assert_eq(Item.from_dict(bow.to_dict()).appraisal_author(), bow.appraisal_author(), "the same author after a reload")
+
+
+func test_a_fresh_hunter_can_learn_the_bear_trap() -> void:
+	var build := CharacterBuild.create(&"human")
+	assert_true(build.set_class(&"hunter"))
+	assert_true(build.learnable_skills().has(&"bear_trap"), "only needs Volley, which the Hunter starts with")
+
+
 func test_build_round_trips_through_a_dictionary() -> void:
 	var build := CharacterBuild.create(&"goblin")
 	build.set_class(&"hunter")
@@ -389,3 +404,21 @@ func test_class_kits_are_balanced_on_paper() -> void:
 func _wield(build: CharacterBuild, base: StringName) -> void:
 	build.bag.append(LootRoller.make_basic(GameContent.item_bases()[base], 1))
 	build.equip_from_bag(build.bag.size() - 1)
+
+func test_skill_tree_lays_out_every_class_and_its_unlock_chains() -> void:
+	var by_id := {}
+	for group: Dictionary in SkillTree.groups(2):
+		by_id[group.id] = group
+	assert_true(by_id.has(&"general") and by_id.has(GameContent.UNCLASSED))
+	for c: ClassDefinition in GameContent.selectable_classes():
+		var roles: Array = by_id[c.id].rows.map(func(r: Dictionary) -> StringName: return r.role)
+		assert_true(roles.has(SkillTree.WEAPON) and roles.has(SkillTree.DODGE) and roles.has(SkillTree.START), String(c.id))
+	var depth := func(group: StringName, skill: StringName) -> int:
+		for r: Dictionary in by_id[group].rows:
+			if r.id == skill:
+				return int(r.depth)
+		return -1
+	assert_eq([depth.call(&"fighter", &"cleave"), depth.call(&"fighter", &"dramatic_entrance"), depth.call(&"fighter", &"war_cry")],
+		[0, 1, 2], "each skill sits under the one it needs")
+	assert_eq(depth.call(&"hunter", &"bear_trap"), 1)
+	assert_eq(depth.call(&"general", &"grenade"), 0)

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="PatronDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/patron_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"the_algorithm"
+display_name = "The Algorithm"
+title = "Recommendation Engine, Sentient (Allegedly)"
+description = "Nobody owns The Algorithm. The Algorithm owns several people. It craves engagement: crits, ambushes, sneaky kills and clips of cowards being run down. It hates watching you sit in the Green Room, which it calls 'dead air'."
+color = Color(0.4, 0.9, 1, 1)
+likes = {
+&"ambush": 3,
+&"crit_kill": 1,
+&"finisher": 3,
+&"flee_kill": 2,
+&"leader_kill": 3,
+&"sneak_kill": 2
+}
+dislikes = {
+&"bailout": 6,
+&"green_room": 3
+}
+tier_thresholds = PackedInt32Array(15, 40, 80)
+tier_powers = PackedStringArray("crit_chance +0.03", "attack_speed +0.06", "cooldown_rate +0.1")
+tier_power_text = PackedStringArray("Boosted Post: +3% crit chance.", "Autoplay: +6% attack speed.", "Trending: +10% cooldown recovery.")
+like_lines = PackedStringArray("THE ALGORITHM: Engagement detected. Clipping.", "THE ALGORITHM: This content performs well with the 18-34 bloodthirsty demographic.", "THE ALGORITHM: Recommending you to 4.2 million strangers.", "THE ALGORITHM: Watch time increased. You may continue to exist.")
+dislike_lines = PackedStringArray("THE ALGORITHM: Dead air detected. Deprioritising.", "THE ALGORITHM: Viewers are scrolling past you.", "THE ALGORITHM: Your reach has been reduced for the safety of the community.")
+signed_line = "THE ALGORITHM: Terms of Service accepted. You were never going to read them."

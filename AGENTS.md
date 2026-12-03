@@ -13,9 +13,10 @@ first; it is the shortest path to being productive and not breaking things.
 
 **Current state:** M0 (combat), M1 (procedural floors), M2 (run loop: XP, Velocorp mini-season, Green Room shop,
 strike timer, boss, save/resume) and M3 (builds: species, Casting Call classes, attributes, mana, data-driven skills
-with ranks, level-up cards, items with affixes, inventory) are done, including four M3 playtest passes (latest:
-weapon-driven attacks with class signatures, Diablo 2-style attribute points, skill categories and class trees,
-class dodge skills and buffered skill/attack input; see the "M3 playtest" tables in the ROADMAP). Next up is M4 (the show), after the refreshed M3 playtest questions.
+with ranks, level-up cards, items with affixes, inventory) and M4 (the show: Gravemark org with LightMap darkness,
+hype meter and finisher, data-driven barks with an ON AIR show-runner banner, loot boxes, two patrons, pack leaders,
+morale/fear, the ghoul-raising Generator, the Trash Panda ally, M4 achievements) are done, including seven M3 playtest
+passes (see the "M3 playtest" tables and the M4 section in the ROADMAP). Next: the M4 playtest, then M5 (meta).
 
 ## 2. Commands
 Godot 4.7.2 standard build (not .NET). On this dev machine it lives at
@@ -25,8 +26,8 @@ Use the **console** executable on Windows so output is visible.
 Everything goes through one error-checked entry point. Run from the `game/` folder:
 ```
 godot --headless -s res://tools/dev.gd -- setup        # import; needed after cloning and after adding a class_name script
-godot --headless -s res://tools/dev.gd -- test         # unit tests (~1 min)
-godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes (~6-7 min)
+godot --headless -s res://tools/dev.gd -- test         # unit tests (~2 min)
+godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark (~8-9 min)
 godot --headless -s res://tools/dev.gd -- smoke floor  # one suite
 godot --headless -s res://tools/dev.gd -- ci           # exactly what CI runs: setup + test + all smoke suites
 godot --headless -s res://tools/dev.gd -- bench 3      # difficulty benchmark: N bot seasons, average damage/time/level per floor
@@ -45,7 +46,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --race=ID --class=A,B,C --items=N --ranks=N --perf=N --title --open=inventory|character|shop|shop_gear|shop_sell|level_up`. Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --perf=N --title --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up`. Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
@@ -56,17 +57,20 @@ game/
               and gamepad, user://keybinds.cfg; install_ui_actions adds pad A/B to ui_accept/ui_cancel); Settings (volumes and video options,
               user://settings.cfg, applied to audio buses / window / GameFeel; UI in ui/settings_panel.gd)
   data/       content as Resources (.tres): races, classes, skills, items/bases, items/affixes, ammo, enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
-              orgs (show-runner season rules: multipliers + difficulty ramp), progression (level curves)
+              orgs (show-runner season rules: multipliers + difficulty ramp), patrons (PatronDefinition), barks/*.json (System AI + per-org show-runner lines),
+              progression (level curves)
   systems/    pure-ish logic: stats (StatBlock/Modifier, Attributes, ResourcePool for mana, ModifierText "armor +4"),
               build (GameContent loads all build data; CharacterBuild = race + class + skills/ranks + slots + perks +
-              equipment + bag + banked picks; LevelUpOffers; Perks; BalanceSim), combat (DamageSpec → Combat.apply_hit), vision (VisionGrid),
-              loot, audience (System AI barks), progress (AchievementBook, Achievements data, FieldNotes
-              bestiary/notebook saved to user://, ProgressTracker wiring events to them), progression (Experience),
+              equipment + bag + banked picks; LevelUpOffers; Perks; BalanceSim; SkillTree lays out the Field Guide tree), combat (DamageSpec → Combat.apply_hit), vision (VisionGrid, LightMap darkness),
+              loot (incl. LootBox tiers/rolls), audience (HypeMeter, BarkBook + Announcer, ShowTracker: hype/patron favour/
+              boxes from gameplay events), progress (AchievementBook, Achievements data, FieldNotes
+              bestiary/notebook/armory/seen skills saved to user://, ProgressTracker wiring events to them), progression (Experience),
               run (RunState: the season + JSON save; StrikeClock; ShopCatalog)
   entities/   player (PlayerInput → intents → PlayerCharacter, which owns a CharacterBuild; SkillCaster turns a skill
               def into nodes; BotBrain produces the same intents), skills (SkillProjectile, SkillZone, SkillTrap,
               VisionBeacon, RemoteCharge), enemies
-              (EnemyBase state machine + Grunt/Spitter/Boss, EnemyFactory), props (incl. GreenRoom safe zone,
+              (EnemyBase state machine + Grunt/Spitter/Boss/Generator, pack leaders + morale, EnemyFactory),
+              allies (Ally: leashed summon that credits its owner), props (incl. GreenRoom safe zone,
               ShopTerminal, Door (Green Room doors), SecretWall (cracked walls), FallingRig overtime hazard), projectiles, pickups (gold/health/XP), effects
   world/      main.gd (the game scene; builds everything in code), RunDirector (season rules on a floor: timer,
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
@@ -74,7 +78,7 @@ game/
   ui/         title screen (own scene; species picker), HUD (strike timer, boss bar, level-up picker hook),
               CardPicker (level-up cards, Casting Call), PauseMenu (sidebar, Inventory, Character sheet, key
               rebinding, pages, settings, exit), InventoryPanel (equipment + bag + compare; also the shop's Sell tab),
-              ShopMenu (Services / Gear / Sell tabs), RunSummary
+              ShopMenu (Services / Gear / Sell / Loot Boxes / Sponsors tabs), LootBoxReveal, RunSummary
               (death/victory), TargetFrame, WorldPrompt (on-top world text), minimap, debug overlay, generation debug tools
   tools/      dev.gd (entry point), checked_run.gd, dump_floor.gd
   tests/      run_tests.gd (runner) + unit/test_*.gd
@@ -112,21 +116,22 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New room prefab | Add a `RoomPrefab` sub-resource to `data/biomes/<biome>.tres`: ASCII legend in `room_prefab.gd`, outer ring must be floor, exactly one role tag. Run `dev.gd -- test` (validator + 1,000-seed test) and `dev.gd -- dump`. |
 | New biome | New `BiomeDefinition` `.tres`; the data test picks it up automatically. |
 | New gameplay event | Signal on `core/event_bus.gd`; emit from gameplay, listen in UI/audience. |
-| New System AI bark | `systems/audience/announcer.gd` (moves to data in M4). Keep the voice. |
+| New bark | `data/barks/<speaker or org>.json`: `{"speaker", "org"?, "barks": [{"event", "cooldown", "spice" (0-2), "lines"}]}`. System AI lines go in `system.json`; show-runner lines in the org's file and only about the show. Hook new events up in `Announcer._ready` (EventBus signal → `_system(event)` / `_showrunner(event)`); `BarkBook.validate_dir` (unit test) checks every file and that each org is voiced. |
+| New patron | `data/patrons/<id>.tres` (`PatronDefinition`): likes / dislikes (ShowTracker event -> favour), `tier_thresholds`, `tier_powers` (modifier strings) and `tier_power_text`. It appears in the Sponsors tab automatically; the validator runs in `test_show.gd`. New favour events are emitted from `ShowTracker`. |
 | New achievement | A row in `systems/progress/achievements.gd` (`RUN` tiers, `CAREER` tiers or `ONE_OFFS`); new counters go in `Achievements.validate` and get counted in `ProgressTracker`. Unit tests validate the tables. |
 | New interaction prompt / world label | Child `WorldPrompt` (draws above walls and fog, hidden outside vision), not `draw_string` on a floor node. |
 | New notebook entry | `FieldNotes.NOTEBOOK` + a `_discover(id)` call in `ProgressTracker`. Enemies need `display_name` + `description` (validator enforces). Automated runs (bots, smoke, screenshots) never write the player's notes file. |
 | New unit test | `tests/unit/test_<area>.gd`, `extends TestCase`, methods `test_*`; pure logic only (see rule 4). |
-| New org (show-runner) | `data/orgs/<id>.tres` (`OrgDefinition`): multipliers, strike timer, difficulty ramp, bailouts, and the show-runner lines for the death/victory stamp. The data test validates it. Wiring a second org into the title screen is M4 work. |
-| New skill | `data/skills/<id>.tres` (`SkillDefinition`): `delivery` (one of `SkillDefinition.DELIVERIES`: projectile, lob, nova, zone, trap, strike, dash, buff, melee_combo, remote_view, remote_charge, dodge), `category` (`CATEGORIES`; `basic` skills are `attack`, `dodge` delivery is `movement`), optional `requires` / `requires_rank` (class tree), `scaling` attribute, `mana_cost`/`cooldown`, `damage`, `params` (delivery-specific, read in `SkillCaster`) and rank `breakpoints` (params merged in at that rank) with `breakpoint_text`. Add it to a class's `skill_pool` or set `generic`. The validator checks params per delivery; `dev.gd -- balance` shows the effect. A new delivery = a branch in `SkillCaster.cast` (plus a node in `entities/skills/` if needed), `BotBrain._worth_casting` and the aim guide in `PlayerCharacter`. |
+| New org (show-runner) | `data/orgs/<id>.tres` (`OrgDefinition`): multipliers, strike timer, difficulty ramp, bailouts, and the show-runner lines for the death/victory stamp. The data test validates it. It appears on the title screen's Show row automatically. Darkness (`darkness`, 0-1), `elite_chance` and `showrunner_name` give it its feel; add `data/barks/<id>.json` for its show-runner (the bark validator requires it) and consider a smoke suite in `tools/dev.gd`. |
+| New skill | `data/skills/<id>.tres` (`SkillDefinition`): `delivery` (one of `SkillDefinition.DELIVERIES`: projectile, lob, nova, zone, trap, strike, dash, buff, melee_combo, remote_view, remote_charge, dodge, summon), `category` (`CATEGORIES`; `basic` skills are `attack`, `dodge` delivery is `movement`), optional `requires` / `requires_rank` (class tree), `scaling` attribute, `mana_cost`/`cooldown`, `damage`, `params` (delivery-specific, read in `SkillCaster`) and rank `breakpoints` (params merged in at that rank) with `breakpoint_text`. Add it to a class's `skill_pool` or set `generic`; the Field Guide's Skill Tree (`SkillTree`) picks it up automatically. The validator checks params per delivery; `dev.gd -- balance` shows the effect. A new delivery = a branch in `SkillCaster.cast` (plus a node in `entities/skills/` if needed), `BotBrain._worth_casting` and the aim guide in `PlayerCharacter`. |
 | New race | `data/races/<id>.tres` (`RaceDefinition`): attribute spread, `modifiers` (`ModifierText` strings), `passive_text`, `skin_color`/`height`. It appears on the title screen automatically. |
 | New weapon attack | A `basic` skill (`melee_combo` or `projectile`, category `attack`, `params.weapon` = look) named by weapon bases' `basic_attack`, or by a class's `signature_attacks` (family -> skill). Only bow-tagged attacks use ammo; only skills with `charge_time` draw. A weapon base's own attack must be plain (no `charge_time`, no breakpoints; the validator checks): charging and rank breakpoints belong in class signatures or earned skills. All weapon attacks share `CharacterBuild.basic_rank`. Basic attacks never have a cooldown; only a non-bow projectile signature (a spell, e.g. Fire Bolt) may have a `mana_cost`, and when the pool can't pay, `PlayerCharacter.basic_def` falls back to `CharacterBuild.plain_attack()` (the weapon's own attack). |
 | Enemy levels | Packs get `level` from `EnemyLevel.roll` in `FloorGenerator` (hashed from seed + pack id, so `_rng` isn't shifted); `FloorBuilder` calls `EnemyBase.set_level` and scales by `org.enemy_health_scale(level)`. XP: `EnemyLevel.xp_mult(level_gap)` in `LootDropper`. |
 | New setting | Add a key to `Settings.DEFAULTS` (sanitised in `_sanitize`, pushed live in `apply()`) and a row in `SettingsPanel._build`. Tests set `Settings.path = ""`. |
 | New dodge | A `dodge`-delivery skill (category `movement`; params `speed`/`duration`/`iframes`, optional `blink`, `radius`+damage (hits on the way), `root_time`, `arrival_blast`, `quickdraw`, `cooldown_scale`), set as a class's `dodge_skill`. Ranked by `CharacterBuild.dodge_rank`; behaviour lives in `PlayerCharacter._try_dodge` / `_process_dodge`. |
 | New class | `data/classes/<id>.tres` (`ClassDefinition`): `signature_attacks` (weapon family -> basic skill, families must be in `weapon_families`), `dodge_skill`, `starting_skill`, `skill_pool` (tree via the skills' `requires`), `weapon_families`, attribute bonus/growth (total 0.3..2 per level; players also get 2 points a level), attribute bonus/growth, `accent`, `role_text`. It appears at the Casting Call automatically; check `dev.gd -- balance` and add it to the `classes` smoke suite. |
-| New ammo type | `data/ammo/<id>.tres` (`AmmoDefinition`): `tag` (the basic-attack skill tag it fits, `bow` today), damage multiplier, pierce, `status` (burn_dps/burn_time, slow/slow_time, root_time), explosion, bundle size and price. `SkillCaster.apply_ammo` merges it into the shot; shop, drops, quiver UI and the Armory pick it up automatically. |
-| New item base / affix | `data/items/bases/<id>.tres` (slot, family, implicit mods, min depth, `basic_attack` + `attack_speed` for weapons (0.5–1.6), a System AI `description`) or `data/items/affixes/<id>.tres` (prefix/suffix, slots, tiers of `ModifierText`). The System AI writes the names. Stats must be ones `ModifierText.is_known_stat` knows. |
+| New ammo type | `data/ammo/<id>.tres` (`AmmoDefinition`): `tag` (the basic-attack skill tag it fits, `bow` today), damage multiplier, pierce, `status` (burn_dps/burn_time, slow/slow_time, root_time), explosion, bundle size and price, `trail` (in-flight look: fire, glue, steel, confetti or none). `SkillCaster.apply_ammo` merges it into the shot; shop, drops, quiver UI and the Armory pick it up automatically. |
+| New item base / affix | `data/items/bases/<id>.tres` (slot, family, implicit mods, min depth, `basic_attack` + `attack_speed` for weapons (0.5–1.6), a System AI `description`; `Item.flavor_text` adds a quoted appraisal on its own line, signed by one of `Item.APPRAISAL_AUTHORS`) or `data/items/affixes/<id>.tres` (prefix/suffix, slots, tiers of `ModifierText`). The System AI writes the names. Stats must be ones `ModifierText.is_known_stat` knows. |
 | New perk | A row in `Perks.ALL` (System AI text). |
 | New stat | A constant on `StatBlock`, a base in `CharacterDefinition.to_stats`, a label in `ModifierText.LABELS`, and the code that **reads** it (a stat nobody reads does nothing; `gold_find` was silently ignored until M3 shipped). |
 | New shop item | A row in `ShopCatalog.ITEMS` (System AI text) and a `match` branch in `RunDirector.buy`. Gear stock (`ShopCatalog.roll_stock`, seeded per floor) and skill licenses (generic skills) need no code. |

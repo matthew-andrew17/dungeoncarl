@@ -6,7 +6,8 @@ extends VBoxContainer
 ## shop's Sell tab. Hover or focus previews an item; click / A selects it and moves focus to its
 ## actions; B (gamepad) deselects and returns to the item. Double-click wears or takes off. The
 ## detail text scrolls inside a fixed box, so the layout never jumps as you move between items.
-## Rebuilding only redraws this panel, so the page never scrolls.
+## Rebuilding only redraws this panel, so the page never scrolls. Hovering or focusing a quiver button
+## shows what that ammo does; clicking it loads it.
 
 const SLOT_WIDTH := 150.0
 const CELL := Vector2(62, 30)
@@ -17,6 +18,8 @@ const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
 const GAIN := Color(0.5, 1.0, 0.55)
 const LOSS := Color(1.0, 0.45, 0.4)
+## Detail text: small and tightly spaced so a whole item fits the box.
+const DETAIL_LINE_SPACING := 0
 
 ## Fired after anything changes (gold, gear); the owner refreshes its own labels.
 signal changed
@@ -134,8 +137,10 @@ func rebuild() -> void:
 ## Special ammo: one button per type (plus plain arrows); the gold one is loaded.
 func _quiver() -> Control:
 	var b := player.build
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 2)
+	row.add_theme_constant_override("v_separation", 2)
+	row.custom_minimum_size.x = CELL.x * BAG_COLUMNS + 9
 	row.add_child(_text("QUIVER [%s]" % Keybinds.short_label(&"ammo"), 7, GOLD))
 	var choices: Array = [[&"", "Plain", Color(0.85, 0.8, 0.7)]]
 	for def: AmmoDefinition in GameContent.ammo_list():
@@ -151,6 +156,10 @@ func _quiver() -> Control:
 			b.select_ammo(c[0])
 			EventBus.build_changed.emit(player)
 			rebuild())
+		button.mouse_entered.connect(_show_ammo.bind(c[0]))
+		button.focus_entered.connect(_show_ammo.bind(c[0]))
+		button.mouse_exited.connect(_show_detail)
+		button.focus_exited.connect(_show_detail)
 		row.add_child(button)
 	return row
 
@@ -268,16 +277,16 @@ func _show_detail() -> void:
 			"New finds wear themselves if the slot is empty.", 8, DIM))
 		return
 	var b := player.build
-	_detail.add_child(_text(item.name, 9, item.color()))
+	_detail.add_child(detail_label(item.name, 8, item.color(), _detail_width()))
 	var worn := b.equipped(item.slot)
 	var header := "%s %s  -  item level %d" % [item.rarity_name(), Item.SLOT_LABELS[item.slot], item.item_level]
 	if sel.kind == "equip":
 		header += "  -  worn"
 	if item.slot == &"weapon" and b.class_def().weapon_families.has(item.family):
 		header += "  -  class weapon (+10% damage)"
-	_detail.add_child(_text(header, 7, Color(0.75, 0.75, 0.85)))
-	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
-	_detail.add_child(_wrapped(item.flavor_text(b.class_def()), 7, Color(0.75, 0.75, 0.8)))
+	_detail.add_child(detail_label(header, 6, Color(0.75, 0.75, 0.85), _detail_width()))
+	_detail.add_child(detail_label(", ".join(item.describe_lines()), 7, Color.WHITE, _detail_width()))
+	_detail.add_child(detail_label(item.flavor_text(b.class_def()), 6, Color(0.75, 0.75, 0.8), _detail_width()))
 	if sel.kind == "bag":
 		_detail.add_child(compare_row(item, worn))
 	if sel == _selected:
@@ -286,16 +295,55 @@ func _show_detail() -> void:
 		_action_row.add_child(_text("Click / A to select for Wear, Take off or Sell.", 7, DIM))
 
 
+## What a quiver entry does (hover / focus): name, rounds, effect and the System AI's description.
+func _show_ammo(id: StringName) -> void:
+	if not is_instance_valid(_detail):
+		return
+	for child in _detail.get_children():
+		child.free()
+	for child in _action_row.get_children():
+		child.free()
+	_detail_scroll.scroll_vertical = 0
+	var b := player.build
+	var loaded := b.ammo_selected == id
+	var def := GameContent.ammo_def(id)
+	if def == null:
+		_detail.add_child(detail_label("Plain Arrows", 8, Color(0.85, 0.8, 0.7), _detail_width()))
+		_detail.add_child(detail_label("Free and endless. No effect" + ("  -  loaded" if loaded else ""), 6, Color(0.75, 0.75, 0.85), _detail_width()))
+		_detail.add_child(detail_label("\"Pointy end goes toward the problem. That's the whole manual.\"\n- The System AI, Training Department",
+			6, Color(0.75, 0.75, 0.8), _detail_width()))
+	else:
+		_detail.add_child(detail_label(def.display_name, 8, def.color, _detail_width()))
+		_detail.add_child(detail_label("Special ammo  -  %d in the quiver%s" % [b.ammo_count(id), "  -  loaded" if loaded else ""],
+			6, Color(0.75, 0.75, 0.85), _detail_width()))
+		_detail.add_child(detail_label(def.short_effect(), 7, Color.WHITE, _detail_width()))
+		_detail.add_child(detail_label(def.description, 6, Color(0.75, 0.75, 0.8), _detail_width()))
+	_action_row.add_child(_text("Already loaded. Fire away." if loaded else "Click / A loads it (or %s cycles)." % Keybinds.short_label(&"ammo"), 7, DIM))
+
+
+func _detail_width() -> float:
+	return SLOT_WIDTH + CELL.x * BAG_COLUMNS + 3
+
+
+## Wrapped, tightly spaced detail text of a fixed width (also used by the shop).
+static func detail_label(text: String, font_size: int, color: Color, width: float) -> Label:
+	var label := _text(text, font_size, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = width
+	label.add_theme_constant_override("line_spacing", DETAIL_LINE_SPACING)
+	return label
+
+
 ## "vs Hard Hat: +5 armor -2 Agility", gains green and losses red (also used by the shop).
 static func compare_row(item: Item, worn: Item) -> Control:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 6)
-	row.add_child(_text("vs %s:" % (worn.name if worn else "empty slot"), 7, DIM))
+	row.add_child(_text("vs %s:" % (worn.name if worn else "empty slot"), 6, DIM))
 	var diff := item.compare_to(worn)
 	if diff.is_empty():
-		row.add_child(_text("no change", 7, DIM))
+		row.add_child(_text("no change", 6, DIM))
 	for m in diff:
-		row.add_child(_text(ModifierText.describe(m), 7, GAIN if m.value > 0.0 else LOSS))
+		row.add_child(_text(ModifierText.describe(m), 6, GAIN if m.value > 0.0 else LOSS))
 	return row
 
 

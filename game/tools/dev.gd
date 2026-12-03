@@ -7,7 +7,7 @@ extends SceneTree
 ## Commands:
 ##   setup            import the project (first run after cloning, and after adding class_name scripts)
 ##   test             unit tests
-##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena, season, classes
+##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena, season, classes, gravemark
 ##                    (default: all)
 ##   ci               setup + test + every smoke suite (what CI runs)
 ##   bench [N]        difficulty benchmark: the bot plays N full seasons (default 3) and prints the
@@ -35,6 +35,9 @@ const SMOKE_SUITES := {
 	# Three bots with one class each (skills, mana, items and level-up offers all exercised).
 	"classes": [["--smoke-test", "--seed=21", "--players=3", "--floors=2", "--class=fighter,pyromancer,hunter"], 600.0,
 		"\\[smoke\\] result=descended .*floors=2 .*casts=[1-9]\\d* .*classes=fighter,pyromancer,hunter"],
+	# Gravemark (M4): dark floors with lamps, pack leaders, HR reps raising ghouls from depth 2.
+	"gravemark": [["--smoke-test", "--seed=13", "--floors=3", "--org=gravemark", "--class=hunter", "--bailouts=2"], 600.0,
+		"\\[smoke\\] result=descended .*floors=3"],
 }
 
 

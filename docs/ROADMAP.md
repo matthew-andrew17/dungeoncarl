@@ -33,7 +33,7 @@ What changed after reviewing the first draft, and why:
 | M1 | One Floor ✅ | Procedural floor generation | Seeded Sewers floor: rooms, corridors, prefabs, enemies, drops, stairs; same seed gives the same floor (see M1 plan) |
 | M2 | Run Loop ✅ | Floors chain into a run | 5-floor mini-season with strike timer, **XP and levels (v0)**, Green Room shop, death/victory screens, suspend/resume (see M2 plan) |
 | M3 | Builds ✅ | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
-| M4 | The Show | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
+| M4 | The Show ✅ | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
 | M5 | Meta | Long-term goal | Profile save, Residuals, The Lot hub, retirement creates an NPC + 2 facilities, unlock pool |
 | M6 | Vertical Slice | Quality bar | Act 1 (3 floors + boss) with final art for one biome, audio, juice; external playtest |
 | M7 | Local Co-op | Couch play | 2–4 players, shared camera, per-player HUD, revives, enemy scaling by player count |
@@ -401,7 +401,7 @@ bailouts) are tweaks for later. Notes and responses:
 
 ## M3 — Builds (detailed plan)
 
-**Status: done (2026-12-03).** `dev.gd -- ci` passes: 106 unit tests (after the sixth playtest pass) and all six bot smoke suites (floor, floors3,
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 109 unit tests (after the Skill Tree tab) and all six bot smoke suites (floor, floors3,
 coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
 floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
 `dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
@@ -416,11 +416,11 @@ items keep pace with enemy scaling), and kit DPS ranks Fighter > Hunter ≈ Pyro
 | Classes | Fighter (longsword; Cleave, Dramatic Entrance, War Cry), Pyromancer (fire bolt; Fireball, Flame Nova, Fire Wall), Hunter (shortbow with draw; Volley, Bear Trap). Unclassed contestant: folding chair only (the grenade was its kit until the M3 playtest). Each class equips its own starting weapon. Generic: Grenade, Remote Charge, Remote Viewing, Hydration Break. |
 | Casting Call | `OrgDefinition.casting_call_floor` (Velocorp: 2). On arrival each human gets a non-closable class picker (one at a time); bots take their preferred class. Saved with the run. |
 | Level-up offers | Banked picks; L / L3 opens a `CardPicker` with 3 cards (Human: 4): new skill, skill rank, or a perk (`Perks`); since the fourth playtest each level also banks 2 attribute points, spent on attribute cards after the pick (attribute cards used to be in the offer). Slows time to 15% in single player (paused before the M3 playtest); locks only that player's input in co-op. |
-| Items and loot | 29 bases (each weapon base has an **attack speed**, ×0.7–×1.25), 16 affixes, rarities Common–Legendary (0–5 affixes), 7 equipment slots, a 12-slot bag, smart loot (40% weighting toward your class), class weapon affinity (+10% damage). Drops from enemies, elites, bosses, chests and crates. System AI names, a description per base and a per-item System AI **appraisal** line. **Special ammo** for bows (4 types, limited rounds; X cycles). |
-| Inventory and Character pages | Pause menu → Inventory (I / K): equipment, bag grid, item details with a vs-worn comparison, wear / take off / sell (50% away from the Concierge). Character: attributes, derived stats, skills with ranks and **Up / Down / Remove** editing, a **skill book** of known but unslotted skills, perks, a gear summary. "Next contestant" cycles players. **Field Guide** (B): Skills, Armory and Bestiary tabs. |
+| Items and loot | 29 bases (each weapon base has an **attack speed**, ×0.7–×1.25), 16 affixes, rarities Common–Legendary (0–5 affixes), 7 equipment slots, a 12-slot bag, smart loot (40% weighting toward your class), class weapon affinity (+10% damage). Drops from enemies, elites, bosses, chests and crates. System AI names, a description per base and a per-item System AI **appraisal** quote, signed by a System AI department. **Special ammo** for bows (4 types, limited rounds; X cycles). |
+| Inventory and Character pages | Pause menu → Inventory (I / K): equipment, bag grid, item details with a vs-worn comparison, wear / take off / sell (50% away from the Concierge). Character: attributes, derived stats, skills with ranks and **Up / Down / Remove** editing, a **skill book** of known but unslotted skills, perks, a gear summary. "Next contestant" cycles players. **Field Guide** (B): Skills, Skill Tree (discovered on the first level-up), Armory and Bestiary tabs. |
 | Validators | Races, classes, skills (per-delivery params, breakpoint ranks), items (incl. attack speed range) and affixes (known stats), ammo, org `casting_call_floor`. |
 | BalanceSim | Pure-logic DPS/EHP estimate per class kit vs. each enemy and depth; `dev.gd -- balance N`. |
-| Tooling | `--race`, `--class=a,b,c`, `--items=N`, `--ranks=N`, `--ammo=N`, `--perf=N`, `--title`, `--open=inventory|character|guide|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|level_up` (menu screenshots; screenshots now work while paused). |
+| Tooling | `--race`, `--class=a,b,c`, `--items=N`, `--ranks=N`, `--ammo=N`, `--perf=N`, `--title`, `--open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|level_up` (menu screenshots; screenshots now work while paused). |
 
 Decisions and deviations:
 - **Species on the title screen, class at the Casting Call**: all three classes are offered (no rolled offer yet).
@@ -468,7 +468,7 @@ Bench after the pass (`dev.gd -- bench 3`, Fighter bot, 3/3 seasons won):
 | 4 | 109 s | 56 | 7 → 5.3 | — → 162 |
 | 5 | 143 s | 183 | 8 → 6.0 | ~363 → 243 |
 
-The bot rushes floors, so a human earns more gold and XP than this. `ci` (106 unit tests after the sixth playtest pass, six smoke suites) passes.
+The bot rushes floors, so a human earns more gold and XP than this. `ci` (109 unit tests after the Skill Tree tab, six smoke suites) passes.
 
 Known leftovers (small, tracked here rather than in a milestone):
 - Shop gear stock re-rolls when a Green Room save is reloaded (a minor reroll exploit; fix with the M5 profile save).
@@ -516,7 +516,7 @@ Known leftovers (small, tracked here rather than in a milestone):
 |---|---|---|
 | The class shouldn't lock the attack type: a Fighter with a bow shoots arrows; classes give bonuses; maybe only the Ranger charges shots | **The weapon picks the attack** (`ItemBaseDefinition.basic_attack`: chairs slam, swords slash, hammers bludgeon, staves zap, bows and crossbows shoot, no weapon = fists). A class adds **signature attacks** for its families (`ClassDefinition.signature_attacks`): Fighter sword → Longsword (rank-3 spin), Pyromancer staff → Fire Bolt, Hunter bow → Shortbow, the **only draw-and-charge shot**. Plus the existing +10% weapon-affinity damage. One shared **weapon training** rank applies to every weapon attack, so swapping weapons never loses progress. | ✅ |
 | New level gives both a skill and stat points, Diablo 2 style | Each level banks **one card pick** (new skill / rank / perk) **and 2 attribute points**. The level-up picker shows the cards first, then five attribute cards (each pick spends a point; the class main attribute is highlighted); the Character page has +MIG/+AGI/... buttons too. Attribute cards left the offer pool, and class growth per level was roughly halved to pay for the points. | ✅ |
-| Class progression tree as well as general skills; classify skills by type | Skills have a **category** (Weapon attack, Combat, Magic, Ranged, Utility, Movement) and optional **requirements** (`requires` + `requires_rank`): Cleave → Dramatic Entrance → War Cry; Fireball → Flame Nova → Fire Wall; Volley rank 2 → Bear Trap. Cards only offer skills whose requirement is met. The Field Guide groups skills into known, the class tree and general skills, with category and requirement. | ✅ (a visual tree screen is M6 UI) |
+| Class progression tree as well as general skills; classify skills by type | Skills have a **category** (Weapon attack, Combat, Magic, Ranged, Utility, Movement) and optional **requirements** (`requires` + `requires_rank`): Cleave → Dramatic Entrance → War Cry; Fireball → Flame Nova → Fire Wall; Volley → Bear Trap (rank 2 until the seventh playtest). Cards only offer skills whose requirement is met. The Field Guide groups skills into known, the class tree and general skills, with category and requirement. | ✅ (text Skill Tree tab added 2026-12-10; a graphical tree is M6 UI) |
 | A roll pressed mid-attack should queue | The dodge press is **buffered for 0.4 s** and goes off the moment it can (after the swing's active frames, after a cast, or when the cooldown ends). | ✅ |
 | Roll / dodge / dash should be a skill, upgradable by class | The dodge is a **movement skill** chosen by the class (`dodge_skill`) and ranked by level-up cards: **Dodge Roll** (unclassed; r3 shorter cooldown, r5 longer i-frames), **Shoulder Check** (Fighter: hits and knocks back what you roll through; r3 roots, r5 harder and more often), **Blink** (Pyromancer: silent short teleport; r3 further, r5 fiery arrival blast), **Tumble** (Hunter: r3 the next shot is fully drawn, r5 more often). | ✅ |
 | Skill tree vs Vampire Survivors-style progression by season type; pets and minions; Naruto-like and Super Saiyan classes; show-runners satirising media; quests; hype meter + finisher; cruder subclasses (low blow, Street Farter) | Planned: see design §4 "Progression by series format", "Minions and pets", "Class concepts backlog", §3 "What each show-runner satirises", §6 "Hype and finishers" and §8 "Quests". Indexed in the idea backlog below. | 📝 planned |
@@ -542,6 +542,59 @@ Known leftovers (small, tracked here rather than in a milestone):
 | Mana regen a little overpowered; the Pyromancer's main attack should use some mana | Base regen 1.5 → **1.0** mana/s, Intellect +0.08 → **+0.05** per point. **Fire Bolt costs 1 mana** a shot; with an empty pool the staff falls back to its plain Staff Zap, so you're never disarmed. The validator allows a mana cost only on non-bow projectile signatures, and the balance sim weights Fire Bolt by the share of shots regen can pay for. | ✅ |
 | Enemy levelling: each mob type has a single set of stats | Every pack rolls a **level** around the floor's depth (depth −1 / ±0 / ±0 / +1, minimum 1, deterministic per seed). The org's difficulty ramp scales health and damage by that level, the name tag reads "Lv 4 Unpaid Intern" (orange above the floor, grey below), and XP is ±25% per level of difference. Bosses (and their summons) use the floor's level. | ✅ |
 | Start with 0 bailouts; bailouts should cost more | Velocorp gives **0** Sponsor Bailouts. Bailout insurance in the Green Room costs **120 + 25 per depth** (was 60 + 10); you can hold at most 2. (The floor smoke suite now runs seed 43 with `--bailouts=2`, a new dev option: the unclassed bot sometimes loses a floor-1 fight and used to spend the old free bailout.) | ✅ |
+
+### Seventh M3 playtest (2026-12-09, ammo, item text, shop)
+
+| Feedback | Response | Status |
+|---|---|---|
+| Need to be able to inspect special ammo | Hover or focus a quiver button (inventory page) to see the ammo's name in its colour, how many rounds you hold, whether it's loaded, its effect line and the System AI's description. Click / A still loads it. The quiver now wraps instead of widening the panel. | ✅ |
+| Enemy level should show in the large health bar | The target frame reads "LV 4 Unpaid Intern" (level coloured by the gap, like the name tag), and the boss bar title is prefixed "LV N". | ✅ |
+| Smaller inventory text, tighter line spacing | Item detail text is one size smaller (name 8, header 6, stats 7, flavour 6) with line spacing 0, in the inventory and the Concierge. | ✅ |
+| Quote on its own line, with an author | Item text is now: attack, speed and description; the appraisal quote on its own line; then "- The System AI, <department>" (Loss Prevention, Office of Mild Regret, ...), stable per item. | ✅ |
+| Concierge view box still resizes when hovering items | Cause: the Buy row's unclipped item name (and unwrapped detail labels) set the panel's minimum width. Names are now clipped, and all detail text wraps at a fixed width. Checked by stepping through every Gear and Sell row: the panel stays 456 px wide. | ✅ |
+| Spike trap skill doesn't seem to spawn | Floor spike traps still spawn (about 2.6 per floor at depth 1, rising to about 20 at depth 4). The Hunter's **Bear Trap** skill needed Volley **rank 2** before it was offered; it now needs only Volley (rank 1), which the Hunter starts with. | ✅ |
+| Need a skill tree to see where everything becomes available (fine as a notebook page, hidden until discovered) | New **Skill Tree** tab in the Field Guide (`SkillTree` lays it out, pure and tested). It unlocks on your first level-up, with a Notebook entry "The Skill Org Chart". It lists your class first, then the general skills, then every other class. Each class shows its source (Casting Call floor), weapon signatures, dodge, starting skill and unlock chain, with indented children and "needs X rank N". Rows show your status (yours at rank N / available now on cards or as a license / locked) and every rank breakpoint. A skill stays ??? until you've held it, been offered it on a level-up card, seen it at the Casting Call or seen its license (`FieldNotes.skills`, persistent). `--open=guide_tree` unlocks it for screenshots. | ✅ (graphical tree M6) |
+| Fire arrow animation doesn't seem to be there | Ammo has a new `trail` look: Flaming Arrows get a flickering flame head and an ember trail, Glue-Tipped drip green, Bodkin Points leave a silver streak, Party-Poppers trail confetti. | ✅ (check in play) |
+
+## M4 — The Show (detailed plan)
+
+**Status: done (2026-12-10).** `dev.gd -- ci` passes: 125 unit tests (including the new `test_show.gd`) and all seven
+bot smoke suites. The new `gravemark` suite runs a Hunter bot for 3 dark floors. The smoke result line now also prints
+`show=ghouls/allies/boxes/finishers` counters, so the M4 systems can be seen working at runtime.
+
+| Piece | As built |
+|---|---|
+| Orgs | Second org **Gravemark Pictures** (prestige drama, show-runner "Auteur Viktor Gravemark"): 6 floors, darkness 0.6, elite chance 50%, fewer and tougher enemies (budget ×0.8, HP ×1.4, damage ×1.2), XP ×1.2, longer strike timer. Velocorp stays the fast, loot-heavy default. Picked on the title screen (Show row) or with `--org=velocorp\|gravemark`. |
+| Darkness | `LightMap` (`systems/vision`): per-tile light from the org's darkness, room lamps and the Green Room. Dark tiles shrink the vision radius of players **and** enemies, so dark rooms allow stealth. Lamps are drawn props with a warm glow; the screen gets a darkness overlay. |
+| Pack behaviours | Some packs get an elite **leader** ("..., Team Lead", crown marker, +30% damage; pack mates get a gold ring) with an **aura** (+20% damage, +15% speed for members within 110 px). **Morale v0**: when a pack of 3+ loses 60% of its members, or its leader, survivors may **flee** for 3 s (never bosses or elites). Killing a fleeing enemy is worth extra hype. |
+| Ghouls | **Inhuman Resources Rep** (`Generator`, a slow ranged enemy in Sewers packs from depth 2): every 4.5 s it raises the nearest corpse it can see within 160 px (max 4 ghouls), with a beam telegraph. Fire and blast deaths rise as fast, fragile **Crispy Rehires**; everything else as slow **Rehired Interns**. Ghouls are always aggressive, give 1 XP and drop no gold or items. |
+| Hype meter | `HypeMeter` per player, 0–100: kills, low-HP kills, crits, ambushes, trap kills, leader and fleeing kills, close dodges, secrets and bosses add hype; quick kill streaks add a bonus. After a 3 s grace it decays to a floor of 10. Five tiers: Background Noise, Mildly Trending, Water-Cooler Talk, Must-See TV, VIRAL. HUD bar under the player panel. |
+| Finisher | At VIRAL the HUD reads FINISHER [H] (pad L3). The finisher spends all hype on a 120 px blast that scales with level, with a title card ("SEASON FINALE!"). A finisher that kills 5+ awards a Silver box. Bots use it too. |
+| Voices and barks | `BarkBook` loads `data/barks/*.json` (System AI, Velocorp, Gravemark): each bark has an event, cooldown, spice level and lines. The `Announcer` routes System AI text to its usual toast, and show-runner lines to a red **ON AIR** banner with the speaker's name and org. Bark files are checked by a validator. **Commentary** setting (Options → Sound): Mild (family hour) / Snarky / Uncensored (crude). |
+| Loot boxes | `LootBox`: 5 tiers (Bronze Participation Box → Legendary). Sources: Bronze for one-off and career achievements, Gold for a boss kill, Silver for a big finisher, patron favour tiers (tier N → up to Platinum). At Must-See hype (75+) the award is upgraded one tier; Legendary only comes from that upgrade. Boxes bank on the player and open in the Green Room (**Loot Boxes** tab) with a reveal animation (press again to skip): gold, potions, items and sometimes ammo. |
+| Patrons | `PatronDefinition` with likes, dislikes, favour thresholds (15/40/80) and a power per tier. **Chef Grimtooth** likes fire, blast, trap, boss kills and finishers, hates potions; powers: damage, max HP, damage. **The Algorithm** likes ambushes, crits, sneak, leader and fleeing kills and finishers, hates bailouts and dawdling in the Green Room; powers: crit, attack speed, cooldown recovery. Sign one (free) in the Green Room **Sponsors** tab; favour toasts show on the HUD. Validated. |
+| Ally | First ally AI: the Hunter's **Trash Panda Handler** skill (needs Bear Trap) summons a raccoon for 14 s that stays leashed to you, bites visible enemies near you, and credits kills to its owner. Rank 3: two raccoons; rank 5: 20 s. Allies can't be targeted or killed in v0. |
+| Achievements | 8 new run tiers (leader kills, panics caused, ghoul kills, boxes, finishers, dark floors), 3 career tiers and 6 one-offs (Viral, Ratings Bonanza, Legendary Unboxing, Brand Deal, Brand Ambassador, No Lights No Problem). |
+| Tooling | `--org=`, `--open=shop_boxes\|shop_sponsors\|shop_unbox` (adds 3 boxes and hype), `dev.gd -- smoke gravemark`. |
+
+Decisions and deviations:
+- **Only one-off and career achievements award boxes.** A box for every run tier was far too much gold. A bot season now earns about 8 boxes (achievements, Gone Viral, the boss, Renewed).
+- **Show-runners only talk about the show** (ratings, sponsors, production notes); the System AI keeps world, item and skill text.
+- **Allies are untargeted and immortal** in v0; enemy targeting of allies comes with M8 pets and minions.
+- **Ghouls give no loot**, so a generator can't be farmed.
+- **Hype was toned down after the bot screenshots**: a floor-1 bot hit VIRAL in about 35 s (kill +2, streak bonus +1).
+- Deferred: ~50 total achievements (now ~45), boxes upgradable by Fame (M5), more patrons (M8), finisher animation and feel (M6).
+
+M4 exit-review playtest questions:
+1. Hype: does it build and decay at a good pace? Is reaching VIRAL rare enough to feel special?
+2. Is the finisher satisfying? Is H / L3 a good binding?
+3. Loot boxes: too many or too few? Is the reveal fun, and are the contents worth it?
+4. Are the two patrons understandable (what they like, what favour does)? Does signing one change how you play?
+5. Gravemark: is the darkness too dark, or about right? Is stealth in dark rooms noticeable?
+6. Are ghouls and the Inhuman Resources Rep readable? Do you kill the Rep first?
+7. Do pack leaders and fleeing enemies read clearly?
+8. Hunter: is the Trash Panda useful or just cute?
+9. Is the ON AIR banner well placed, and is the Commentary level right (Mild / Snarky / Uncensored)?
 
 ---
 
@@ -658,7 +711,8 @@ Done. See the detailed plan above. Original scope:
 - **Title screen**: painted key art, an animated logo, a short "cold open" from the show, a music sting and
   menu SFX. The M3 menu layout stays (Continue / New Season / Species / Quit; add Settings).
 - **Pause menu and inventory art** (second M3 playtest): a styled pause screen, and a **paper-doll** equipment
-  layout (slots placed on a body figure) in place of the equipment list.
+  layout (slots placed on a body figure) in place of the equipment list, and a **graphical Skill Tree**
+  (nodes and connectors) in place of the M3 text tab.
 - Audio pass (SFX, 2 music tracks, announcer VO placeholder or TTS).
 - External playtest with 5+ people. **Go/no-go gate before content breadth.**
 

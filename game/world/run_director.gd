@@ -82,6 +82,7 @@ func _ready() -> void:
 	EventBus.player_died.connect(func(_p: Node) -> void: run.add_stat("deaths"))
 	EventBus.bailout_used.connect(func(_p: Node) -> void: run.add_stat("bailouts_used"))
 	EventBus.potion_used.connect(func(_p: Node) -> void: run.add_stat("potions_used"))
+	EventBus.finisher_used.connect(func(_p: Node, _k: int) -> void: run.add_stat("finishers"))
 	EventBus.item_found.connect(func(_p: Node, _item: Item, result: String) -> void:
 		if result != "full":
 			run.add_stat("items_found"))
@@ -96,7 +97,12 @@ func _ready() -> void:
 		_grant_party_xp(SECRET_XP))
 	EventBus.stairs_used.connect(_on_stairs_used)
 	EventBus.green_room_entered.connect(_on_green_room_entered)
-	EventBus.achievement_unlocked.connect(func(_t: String, _d: String) -> void: _grant_party_xp(ACHIEVEMENT_XP))
+	EventBus.achievement_unlocked.connect(func(title: String, _d: String) -> void:
+		_grant_party_xp(ACHIEVEMENT_XP)
+		if not Achievements.earns_box(title):
+			return
+		for p in PlayerRegistry.get_players():
+			ShowTracker.award_box(p as PlayerCharacter, LootBox.Tier.BRONZE, title))
 	if run.checkpoint.spawn == "start":
 		_save("stairs")
 
@@ -153,6 +159,10 @@ func _open_casting_call(pc: PlayerCharacter) -> void:
 		var start := GameContent.skill(c.starting_skill)
 		var basic := GameContent.skill(c.starting_attack(GameContent.item_bases()))
 		var dodge := GameContent.skill(c.dodge_skill)
+		if FieldNotes.active:
+			for s: SkillDefinition in [start, basic, dodge]:
+				if s:
+					FieldNotes.active.record_skill(s.id)
 		cards.append({"title": c.display_name.to_upper(), "color": c.accent,
 			"text": "%s\n\nAttack: %s\nSkill: %s\nDodge: %s\nMain: %s" % [c.role_text, basic.display_name, start.display_name,
 				dodge.display_name if dodge else "Dodge Roll",
@@ -399,6 +409,72 @@ func buy_ammo(player: PlayerCharacter, id: StringName) -> String:
 		FieldNotes.active.record_item(id)
 	run.add_stat("items_bought")
 	EventBus.build_changed.emit(player)
+	return ""
+
+
+# --- Loot boxes and sponsors (M4) ---
+
+## Gold paid instead of a special ammo bundle to a contestant whose weapon doesn't use ammo.
+const AMMO_BUNDLE_GOLD := 15
+
+
+## Opens one of the contestant's banked boxes of this tier and hands out what's inside: gold (org
+## loot multiplier), potions up to the carry limits (extras become gold), ammo bundles (gold if the
+## weapon fires none), items into the bag (dropped at their feet if it's full). Returns the contents
+## with "ammo_lines" and "notes" filled in, or {} if there's no such box.
+func open_box(player: PlayerCharacter, tier: int) -> Dictionary:
+	var at := player.boxes.find(tier)
+	if at < 0:
+		return {}
+	player.boxes.remove_at(at)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run.run_seed if run else 0, plan.depth, "box", run.stats.get("boxes_opened", 0) if run else 0, tier])
+	var families: Array = []
+	for f in player.build.class_def().weapon_families:
+		families.append(f)
+	var contents := LootBox.open(tier, rng, plan.depth, GameContent.item_bases().values(),
+		GameContent.affixes().values(), families, org.rarity_bonus)
+	contents.gold = roundi(int(contents.gold) * org.loot_mult)
+	var notes: Array[String] = []
+	var potion_max := int(ShopCatalog.find("potion").max)
+	var mana_max := int(ShopCatalog.find("mana_potion").max)
+	var spare := maxi(0, player.potions + int(contents.potions) - potion_max) + maxi(0, player.mana_potions + int(contents.mana_potions) - mana_max)
+	player.potions = mini(potion_max, player.potions + int(contents.potions))
+	player.mana_potions = mini(mana_max, player.mana_potions + int(contents.mana_potions))
+	if spare > 0:
+		contents.gold += spare * 10
+		notes.append("%d potion%s over the limit, refunded as $%d" % [spare, "" if spare == 1 else "s", spare * 10])
+	var ammo_lines: Array[String] = []
+	var ammo_defs := GameContent.ammo_list()
+	for i in int(contents.ammo):
+		if player.uses_ammo() and not ammo_defs.is_empty():
+			var def: AmmoDefinition = ammo_defs[rng.randi() % ammo_defs.size()]
+			player.collect_ammo(def.id, def.bundle)
+			ammo_lines.append("%d %s" % [def.bundle, def.display_name])
+		else:
+			contents.gold += AMMO_BUNDLE_GOLD
+			ammo_lines.append("ammo you can't use, refunded as $%d" % AMMO_BUNDLE_GOLD)
+	contents.ammo_lines = ammo_lines
+	for item: Item in contents.items:
+		if player.take_item(item) == "full":
+			world.add_child(Pickup.new().setup_item(item, player.global_position + Vector2(rng.randf_range(-16, 16), 12), rng))
+			notes.append("%s didn't fit in your bag; it's on the floor" % item.name)
+	player.gold += int(contents.gold)
+	contents.notes = notes
+	run.add_stat("boxes_opened")
+	run.add_stat("gold", int(contents.gold))
+	EventBus.loot_box_opened.emit(player, tier, contents)
+	EventBus.build_changed.emit(player)
+	return contents
+
+
+## Signs a patron at the Green Room terminal; "" on success, else why not.
+func sign_patron(player: PlayerCharacter, id: StringName) -> String:
+	if player.patron == id:
+		return "You're already signed with them. They've noticed. They're watching."
+	if not ShowTracker.sign_patron(player, id):
+		return "That sponsor doesn't exist. Or has been cancelled. Same thing."
+	run.add_stat("patrons_signed")
 	return ""
 
 

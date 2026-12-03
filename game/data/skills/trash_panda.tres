@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"trash_panda"
+display_name = "Trash Panda Handler"
+description = "Whistle up a raccoon on a short-term contract. It bites whatever you're fighting, trots at heel otherwise and clocks off when the contract runs out. Its kills are yours (so is its paperwork). Monsters ignore it, mostly out of embarrassment."
+tags = PackedStringArray("summon", "ally")
+delivery = &"summon"
+category = &"utility"
+requires = &"bear_trap"
+requires_rank = 1
+scaling = &"agility"
+cooldown = 22.0
+damage = 6.0
+params = {"duration": 14.0, "speed": 115.0, "bite_radius": 10.0, "interval": 0.8, "count": 1}
+breakpoints = {3: {"count": 2}, 5: {"duration": 20.0}}
+breakpoint_text = {3: "two pandas (a union).", 5: "contracts run 20 seconds."}
+color = Color(0.62, 0.62, 0.68, 1)

@@ -23,6 +23,10 @@ extends Resource
 @export var price: int = 20
 @export var per_depth: int = 3
 @export var color: Color = Color.WHITE
+## How the shot looks in flight (see SkillProjectile): "", fire, glue, steel or confetti.
+@export var trail: StringName = &""
+
+const TRAILS: Array[StringName] = [&"", &"fire", &"glue", &"steel", &"confetti"]
 
 
 func short_effect() -> String:
@@ -52,6 +56,8 @@ func validate() -> PackedStringArray:
 	for key: Variant in status:
 		if not ["burn_dps", "burn_time", "slow", "slow_time"].has(str(key)):
 			errors.append("%s: unknown status key '%s'" % [who, key])
+	if not TRAILS.has(trail):
+		errors.append("%s: unknown trail '%s'" % [who, trail])
 	if short_effect() == "":
 		errors.append("%s: does nothing special; plain arrows are free" % who)
 	return errors

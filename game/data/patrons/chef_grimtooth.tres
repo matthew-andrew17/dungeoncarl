@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="PatronDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/patron_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"chef_grimtooth"
+display_name = "Chef Grimtooth"
+title = "Celebrity Chef, Three Michelin Skulls"
+description = "Host of 'Hell's Scullery'. Believes every monster is an ingredient and every contestant is a garnish. Loves things cooked: fire and explosions. Hates convenience food, which includes your potions."
+color = Color(1, 0.55, 0.25, 1)
+likes = {
+&"boss_kill": 6,
+&"finisher": 4,
+&"kill_blast": 2,
+&"kill_fire": 2,
+&"trap_kill": 2
+}
+dislikes = {
+&"kill_frost": 1,
+&"potion": 4
+}
+tier_thresholds = PackedInt32Array(15, 40, 80)
+tier_powers = PackedStringArray("damage +6%", "max_health +15", "damage +10%")
+tier_power_text = PackedStringArray("Seasoned: +6% damage.", "Hearty: +15 max health.", "Signature Dish: +10% more damage.")
+like_lines = PackedStringArray("Grimtooth: \"Now THAT is a sear.\"", "Grimtooth: \"Crispy on the outside. Screaming on the inside. Perfection.\"", "Grimtooth: \"Plate it. PLATE IT.\"", "Grimtooth: \"That's going on the menu.\"")
+dislike_lines = PackedStringArray("Grimtooth: \"A potion? Did you also bring a microwave?\"", "Grimtooth: \"Frozen. Like a supermarket dinner. Disgraceful.\"", "Grimtooth: \"My nan drinks potions. My nan is dead.\"")
+signed_line = "Grimtooth: \"Welcome to my kitchen. Cook something or BE something cooked.\""
