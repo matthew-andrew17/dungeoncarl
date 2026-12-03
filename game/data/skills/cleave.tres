@@ -9,6 +9,7 @@ display_name = "Cleave"
 description = "A wide, heavy swing that hits everything in front of you and shoves it back. Subtle as a tax audit."
 tags = PackedStringArray("melee")
 delivery = &"strike"
+category = &"combat"
 scaling = &"might"
 mana_cost = 12.0
 cooldown = 2.5

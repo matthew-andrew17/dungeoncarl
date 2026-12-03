@@ -1,15 +1,17 @@
 class_name LevelUpOffers
 extends RefCounted
-## Level-up cards (pure; unit tested). Each banked level offers a few cards: a new skill, a rank on
-## one you know, +2 to an attribute (weighted toward your class), or a perk. Pick one.
-## Cards are plain dictionaries ({type, id, amount}) so the open offer can be saved.
+## Level-up cards (pure; unit tested). Each banked level offers a few cards: a new skill (class
+## tree or generic), a rank on one you know (including weapon training and your dodge), or a perk.
+## Pick one. Attribute points come separately every level (CharacterBuild.STAT_POINTS_PER_LEVEL),
+## Diablo 2 style. Cards are plain dictionaries ({type, id, amount}) so the open offer can be saved;
+## "attribute" cards from older saves still apply.
 
 const BASE_CARDS := 3
 const ATTRIBUTE_POINTS := 2
 ## At most this many cards of one type per offer, so there's always a real choice.
 const MAX_PER_TYPE := 2
-const WEIGHTS := {"class_skill": 4.0, "generic_skill": 2.0, "rank": 3.0, "main_attribute": 3.0,
-	"attribute": 1.0, "perk": 1.5}
+const WEIGHTS := {"class_skill": 4.0, "generic_skill": 2.0, "rank": 3.0, "basic_rank": 2.0,
+	"dodge_rank": 1.0, "perk": 1.5}
 
 
 static func card_count(build: CharacterBuild) -> int:
@@ -22,14 +24,13 @@ static func candidates(build: CharacterBuild) -> Array[Dictionary]:
 	for s in build.learnable_skills():
 		out.append({"type": "skill", "id": String(s),
 			"weight": WEIGHTS.class_skill if pool.has(s) else WEIGHTS.generic_skill})
-	for s: StringName in build.skills:
+	var rankable: Array[StringName] = [build.basic_attack(), build.dodge_skill()]
+	rankable.append_array(build.skills.keys())
+	for s in rankable:
 		var def := GameContent.skill(s)
 		if def and build.rank(s) < def.max_rank:
-			out.append({"type": "rank", "id": String(s), "weight": WEIGHTS.rank})
-	var main := build.class_def().main_attribute()
-	for a in Attributes.ALL:
-		out.append({"type": "attribute", "id": String(a), "amount": ATTRIBUTE_POINTS,
-			"weight": WEIGHTS.main_attribute if a == main and build.has_class() else WEIGHTS.attribute})
+			var w: float = WEIGHTS.basic_rank if def.basic else (WEIGHTS.dodge_rank if def.is_movement() else WEIGHTS.rank)
+			out.append({"type": "rank", "id": String(s), "weight": w})
 	for p in Perks.ALL:
 		if build.perk_count(StringName(p.id)) < int(p.max):
 			out.append({"type": "perk", "id": String(p.id), "weight": WEIGHTS.perk})
@@ -87,16 +88,21 @@ static func describe(build: CharacterBuild, card: Dictionary) -> Dictionary:
 		"skill":
 			var def := GameContent.skill(id)
 			if def:
-				return {"title": "NEW: %s" % def.display_name, "text": "%s\n%s" % [def.description, def.summary(1)],
+				var kind := def.category_name() + (" (class)" if build.class_def().skill_pool.has(id) else "")
+				return {"title": "NEW: %s" % def.display_name, "text": "%s. %s\n%s" % [kind, def.description, def.summary(1)],
 					"color": def.color}
 		"rank":
 			var def := GameContent.skill(id)
 			if def:
 				var next := build.rank(id) + 1
 				var bp: String = def.breakpoint_text.get(next, "")
-				var line := "Rank %d: %s" % [next, bp] if bp != "" else "+%d%% damage. %s" % [roundi(def.rank_damage * 100.0), def.next_breakpoint(next)]
-				return {"title": "%s -> rank %d" % [def.display_name, next], "text": "%s\n%s" % [line.strip_edges(), def.summary(next)],
-					"color": def.color}
+				var gain := "+%d%% damage. " % roundi(def.rank_damage * 100.0) if def.rank_damage > 0.0 else ""
+				var line := "Rank %d: %s" % [next, bp] if bp != "" else gain + def.next_breakpoint(next)
+				var title := "%s -> rank %d" % [def.display_name, next]
+				if def.basic:
+					title = "Weapon training -> rank %d" % next
+					line = "Every weapon attack. Now: %s. %s" % [def.display_name, line]
+				return {"title": title, "text": "%s\n%s" % [line.strip_edges(), def.summary(next)], "color": def.color}
 		"attribute":
 			var label: String = ModifierText.LABELS.get(id, String(id))
 			return {"title": "+%d %s" % [int(card.get("amount", ATTRIBUTE_POINTS)), label],

@@ -9,5 +9,6 @@ display_name = "Hobby-Shop Shortbow"
 description = "Rated for ages 8 and up. You are, emotionally, eight."
 slot = &"weapon"
 family = &"bow"
+basic_attack = &"bow_shot"
 implicits = PackedStringArray("damage +6%", "crit_chance +0.02")
 color = Color(0.6, 0.45, 0.25, 1)

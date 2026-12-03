@@ -17,7 +17,13 @@ const DELIVERIES := {
 	&"trap": ["radius", "root_time", "lifetime", "max_range"],
 	&"remote_view": ["vision_radius", "duration", "max_range"],
 	&"remote_charge": ["radius", "max_range"],
+	&"dodge": ["speed", "duration", "iframes"],
 }
+## What kind of skill it is (Field Guide grouping, cards). "attack" = a weapon's basic attack,
+## "movement" = the dodge button (one per class, ranked like a skill, never slotted).
+const CATEGORIES := [&"attack", &"combat", &"magic", &"ranged", &"utility", &"movement"]
+const CATEGORY_NAMES := {&"attack": "Weapon attack", &"combat": "Combat", &"magic": "Magic",
+	&"ranged": "Ranged", &"utility": "Utility", &"movement": "Movement"}
 ## Deliveries that are held to aim at a spot and released to cast.
 const AIMED := [&"lob", &"zone", &"trap", &"remote_view", &"remote_charge"]
 const COMBO_STEP_KEYS := ["damage", "knockback", "windup", "active", "recovery", "lunge", "reach", "radius"]
@@ -34,6 +40,12 @@ const MAX_RANK := 5
 @export var basic: bool = false
 ## Open to every class (otherwise only via a class pool or kit).
 @export var generic: bool = false
+@export var category: StringName = &"combat"
+
+@export_group("Tree")
+## Class skill trees: offered only once this skill is known at requires_rank or better.
+@export var requires: StringName = &""
+@export var requires_rank: int = 1
 
 @export_group("Cost")
 @export var mana_cost: float = 0.0
@@ -59,6 +71,23 @@ const MAX_RANK := 5
 
 func is_aimed() -> bool:
 	return AIMED.has(delivery)
+
+
+func is_movement() -> bool:
+	return category == &"movement"
+
+
+func category_name() -> String:
+	return CATEGORY_NAMES.get(category, String(category))
+
+
+## "Requires Fireball rank 2" (or "").
+func requirement_text() -> String:
+	if requires == &"":
+		return ""
+	var req := GameContent.skill(requires)
+	var req_name := req.display_name if req else String(requires)
+	return "Requires %s" % req_name + (" rank %d" % requires_rank if requires_rank > 1 else "")
 
 
 func damage_factor(rank: int) -> float:
@@ -123,6 +152,14 @@ func validate() -> PackedStringArray:
 		errors.append("%s: skills need a mana_cost or a cooldown" % who)
 	if basic and generic:
 		errors.append("%s: a basic attack can't also be generic" % who)
+	if not CATEGORIES.has(category):
+		errors.append("%s: unknown category '%s' (known: %s)" % [who, category, CATEGORIES])
+	elif basic != (category == &"attack"):
+		errors.append("%s: basic attacks (and only they) use the 'attack' category" % who)
+	elif (category == &"movement") != (delivery == &"dodge"):
+		errors.append("%s: the 'movement' category is for dodge deliveries" % who)
+	if requires_rank < 1 or requires_rank > MAX_RANK:
+		errors.append("%s: requires_rank must be 1..%d" % [who, MAX_RANK])
 	if mana_cost < 0.0 or cooldown < 0.0 or damage < 0.0 or noise < 0.0 or rank_damage < 0.0:
 		errors.append("%s: costs, damage, noise and rank_damage can't be negative" % who)
 	if max_rank < 1 or max_rank > MAX_RANK:

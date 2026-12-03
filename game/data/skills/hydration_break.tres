@@ -9,6 +9,7 @@ display_name = "Hydration Break"
 description = "Takes a mandated hydration break mid-fight: heals 30% of max health over 4 seconds. Union rules. The monsters did not sign."
 tags = PackedStringArray("heal", "buff")
 delivery = &"buff"
+category = &"utility"
 scaling = &"vitality"
 generic = true
 cooldown = 18.0

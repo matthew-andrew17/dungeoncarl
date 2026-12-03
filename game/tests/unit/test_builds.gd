@@ -84,15 +84,64 @@ func test_class_pick_swaps_the_kit_and_keeps_ranks() -> void:
 	build.rank_up(&"folding_chair")
 	assert_true(build.set_class(&"fighter"))
 	assert_false(build.set_class(&"contestant"), "the unclassed kit can't be picked")
-	assert_eq(build.basic_attack(), &"longsword")
-	assert_false(build.knows(&"folding_chair"), "the chair is retired")
-	assert_eq(build.rank(&"longsword"), 2, "basic attack ranks carry over")
+	assert_eq(build.basic_attack(), &"longsword", "the Fighter's signature sword attack")
+	assert_eq(build.rank(&"longsword"), 2, "weapon training carries over to every weapon attack")
+	assert_eq(build.dodge_skill(), &"shoulder_check")
 	assert_eq(build.slots[0], &"cleave")
 	assert_eq(build.equipped(&"weapon").base, &"rusty_longsword", "the class weapon is worn")
 	assert_eq(build.bag.size(), 1, "the chair goes into the bag")
 	assert_true(build.learnable_skills().has(&"grenade"), "the grenade is a findable generic skill")
+	assert_true(build.learnable_skills().has(&"dramatic_entrance"))
+	assert_false(build.learnable_skills().has(&"war_cry"), "tree: War Cry needs Dramatic Entrance first")
+	assert_true(build.learn(&"dramatic_entrance"))
 	assert_true(build.learnable_skills().has(&"war_cry"))
 	assert_false(build.learnable_skills().has(&"fireball"), "other classes' skills aren't offered")
+
+
+func test_the_weapon_picks_the_attack_and_the_class_its_signature() -> void:
+	var fighter := CharacterBuild.create()
+	fighter.set_class(&"fighter")
+	_wield(fighter, &"hobby_bow")
+	assert_eq(fighter.basic_attack(), &"bow_shot", "a Fighter with a bow shoots arrows")
+	assert_false(GameContent.skill(&"bow_shot").params.has("charge_time"), "only the Hunter draws and charges")
+	_wield(fighter, &"claw_hammer")
+	assert_eq(fighter.basic_attack(), &"bludgeon", "no signature for blunt: the hammer's own attack")
+	fighter.unequip(&"weapon")
+	assert_eq(fighter.basic_attack(), GameContent.UNARMED, "no weapon: fists")
+	var hunter := CharacterBuild.create()
+	hunter.set_class(&"hunter")
+	assert_eq(hunter.basic_attack(), &"shortbow")
+	_wield(hunter, &"compound_bow")
+	assert_eq(hunter.basic_attack(), &"shortbow", "any bow gets the Hunter's draw shot")
+	_wield(hunter, &"mop_staff")
+	assert_eq(hunter.basic_attack(), &"staff_zap")
+	for c: StringName in [&"contestant", &"fighter", &"hunter", &"pyromancer"]:
+		var k := GameContent.classes()[c] as ClassDefinition
+		assert_true(GameContent.skill(k.dodge_skill).is_movement(), "%s dodge" % c)
+
+
+func test_each_level_banks_a_pick_and_attribute_points() -> void:
+	var build := CharacterBuild.create()
+	build.set_class(&"pyromancer")
+	build.on_level(3)
+	assert_eq([build.picks, build.stat_points], [2, 2 * CharacterBuild.STAT_POINTS_PER_LEVEL])
+	assert_true(build.has_level_up())
+	var before := int(build.trained.get(StatBlock.INTELLECT, 0))
+	assert_true(build.spend_stat(StatBlock.INTELLECT))
+	assert_false(build.spend_stat(&"luck"))
+	assert_eq(int(build.trained.get(StatBlock.INTELLECT, 0)), before + 1)
+	assert_false(LevelUpOffers.candidates(build).any(func(c: Dictionary) -> bool: return c.type == "attribute"),
+		"attributes come from points, not cards")
+	assert_true(LevelUpOffers.candidates(build).any(func(c: Dictionary) -> bool: return c.id == &"blink"),
+		"the class dodge ranks up through cards")
+	assert_true(build.rank_up(&"blink"))
+	assert_eq([build.dodge_rank, build.rank(&"blink"), build.rank(&"dodge_roll")], [2, 2, 0])
+	var copy := CharacterBuild.from_dict(JSON.parse_string(JSON.stringify(build.to_dict())))
+	assert_eq([copy.stat_points, copy.dodge_rank], [build.stat_points, 2])
+	var old := build.to_dict()
+	old.erase("basic_rank")
+	old.skills["fire_bolt"] = 3
+	assert_eq(CharacterBuild.from_dict(old).basic_rank, 3, "old saves move basic-attack ranks into weapon training")
 
 
 func test_build_stats_grow_with_level_and_class() -> void:
@@ -320,3 +369,8 @@ func test_class_kits_are_balanced_on_paper() -> void:
 		for id: StringName in [&"contestant", &"fighter", &"pyromancer", &"hunter"]:
 			var ttk := BalanceSim.time_to_kill(id, intern, depth, org)
 			assert_true(ttk > 0.3 and ttk < 3.0, "%s kills an intern at depth %d in %.2fs" % [id, depth, ttk])
+
+
+func _wield(build: CharacterBuild, base: StringName) -> void:
+	build.bag.append(LootRoller.make_basic(GameContent.item_bases()[base], 1))
+	build.equip_from_bag(build.bag.size() - 1)

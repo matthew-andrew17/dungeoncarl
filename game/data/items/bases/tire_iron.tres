@@ -9,6 +9,7 @@ display_name = "Tire Iron"
 description = "Removes lug nuts and arguments. Still smells of a roadside breakdown you weren't invited to."
 slot = &"weapon"
 family = &"blunt"
+basic_attack = &"bludgeon"
 implicits = PackedStringArray("damage +5%", "armor +1")
 attack_speed = 1.1
 color = Color(0.4, 0.4, 0.45, 1)

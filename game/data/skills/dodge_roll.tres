@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"dodge_roll"
+display_name = "Dodge Roll"
+description = "Fall over on purpose, in a direction. Briefly invulnerable, permanently undignified."
+tags = PackedStringArray("movement")
+delivery = &"dodge"
+category = &"movement"
+cooldown = 0.6
+rank_damage = 0.0
+params = {"speed": 280.0, "duration": 0.25, "iframes": 0.2}
+breakpoints = {3: {"cooldown_scale": 0.8}, 5: {"iframes": 0.25, "speed": 320.0}}
+breakpoint_text = {3: "20% shorter cooldown.", 5: "longer invulnerability and a faster roll."}
+color = Color(0.8, 0.75, 0.65, 1)

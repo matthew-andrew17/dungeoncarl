@@ -9,6 +9,7 @@ display_name = "Folding Chair"
 description = "Standard-issue contestant seating. Folds, unfolds, and connects with a skull in a way the warranty does not cover."
 slot = &"weapon"
 family = &"blunt"
+basic_attack = &"folding_chair"
 implicits = PackedStringArray("crit_multiplier +0.15")
 drops = false
 color = Color(0.6, 0.63, 0.65, 1)

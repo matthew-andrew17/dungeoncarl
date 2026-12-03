@@ -9,6 +9,7 @@ display_name = "Remote Charge"
 description = "Hold to aim, release (or left-click) to place a charge quietly. Press again to detonate. The only noise is the one that matters."
 tags = PackedStringArray("explosive", "silent")
 delivery = &"remote_charge"
+category = &"utility"
 scaling = &"might"
 generic = true
 cooldown = 8.0

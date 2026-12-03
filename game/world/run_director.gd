@@ -151,9 +151,11 @@ func _open_casting_call(pc: PlayerCharacter) -> void:
 	var cards: Array = []
 	for c: ClassDefinition in classes:
 		var start := GameContent.skill(c.starting_skill)
-		var basic := GameContent.skill(c.basic_attack)
+		var basic := GameContent.skill(c.starting_attack(GameContent.item_bases()))
+		var dodge := GameContent.skill(c.dodge_skill)
 		cards.append({"title": c.display_name.to_upper(), "color": c.accent,
-			"text": "%s\n\nAttack: %s\nSkill: %s\nMain: %s" % [c.role_text, basic.display_name, start.display_name,
+			"text": "%s\n\nAttack: %s\nSkill: %s\nDodge: %s\nMain: %s" % [c.role_text, basic.display_name, start.display_name,
+				dodge.display_name if dodge else "Dodge Roll",
 				ModifierText.LABELS.get(c.main_attribute(), String(c.main_attribute()))]})
 	var choose := func(i: int) -> bool:
 		pick_class(pc, (classes[i] as ClassDefinition).id)

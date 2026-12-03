@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"staff_zap"
+display_name = "Staff Zap"
+description = "Points the stick and hopes. A weak bolt of raw magic that even the untrained can fire; Pyromancers set theirs on fire, because of course they do."
+tags = PackedStringArray("spell", "ranged")
+delivery = &"projectile"
+scaling = &"intellect"
+basic = true
+category = &"attack"
+noise = 50.0
+damage = 10.0
+params = {"speed": 260.0, "range": 190.0, "radius": 5.0, "interval": 0.5, "damage_type": "arcane", "knockback": 40.0, "weapon": "staff"}
+color = Color(0.65, 0.55, 1, 1)

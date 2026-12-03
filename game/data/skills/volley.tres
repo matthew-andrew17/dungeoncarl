@@ -9,6 +9,7 @@ display_name = "Volley"
 description = "Looses a fan of arrows. Aim is optional; volume is the strategy."
 tags = PackedStringArray("ranged", "bow")
 delivery = &"projectile"
+category = &"ranged"
 scaling = &"agility"
 mana_cost = 14.0
 cooldown = 3.0

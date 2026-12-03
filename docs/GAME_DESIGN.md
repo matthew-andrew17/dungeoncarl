@@ -127,6 +127,18 @@ the same contestants, which is a natural source of show-runner satire.
 Open questions: how many formats ship at launch, whether retired roguelike characters can join a
 campaign series, and how co-op works for campaign saves.
 
+### What each show-runner satirises (plan, 2026-12-06)
+Each show-runner is a different kind of media, so their voices, rules and floor twists spoof different targets.
+The System AI stays the same administrator throughout.
+- **Velocorp**: cheap **reality TV**. Manufactured drama, confessional cams, "previously on" recaps that lie,
+  elimination twists. It rewards conflict over competence.
+- **Gravemark**: **prestige drama**. Character arcs, slow burns, a mandatory tragic backstory episode, and
+  awards-bait monologues. It rewards a "character-driven" narrative (keep one item all season, avenge a fallen ally).
+- **Sparkle Bloodsport**: **game shows and influencer streams**. Catchphrases, a studio audience, sponsored segments, likes.
+- **The Bureau**: **public-access and government TV**. Forms, hearings and procedural "content".
+- **Hungering Deep**: the **nature / survival documentary**. A narrator whispers about you as if you were wildlife.
+- **Apex**: **sports broadcasting**. Pundits, replays, stats overlays, betting odds on your death.
+
 ---
 
 ## 4. Characters & Builds
@@ -147,8 +159,8 @@ Derived: HP, Mana/Stamina, Armor, Evasion, Crit, Move Speed, Cooldown Reduction,
 - **Agility:** +0.5% crit and +2% attack speed per point. **Intellect:** +5 max mana and +0.08 mana/s.
   **Vitality:** +6 max HP. **Charisma:** 2% off shop prices (capped at 30% with other discounts) and +3%
   gold find.
-- Sources, in order: race spread, class bonus, class growth per level, trained points (level-up cards
-  give +2), perks, item affixes, and a +10% damage weapon-affinity bonus when the weapon's family suits
+- Sources, in order: race spread, class bonus, class growth per level (about 0.5 points in total), trained
+  points (**2 per level**, Diablo 2 style, spent on the level-up screen or Character page), perks, item affixes, and a +10% damage weapon-affinity bonus when the weapon's family suits
   the class. Resistances, evasion, pickup radius and luck are not in yet.
 
 ### Races (launch target: 8; expand to 15+)
@@ -179,6 +191,41 @@ is shared across classes so hybrid builds work).
 | Magic | Pyromancer, Frost Warden, Necromancer (minions), Hexer (curses/DoTs) |
 | Hybrid / joke-but-real | Influencer (summons fans to fight for you), Janitor (mop + traps + environment kills), Artificer (turrets, crafting), Chaos Knight (random effects) |
 
+*As built (M3, after the fourth playtest):* **the weapon decides the attack, the class decorates it.** Any
+class can use any weapon: each weapon base names its own attack (swords slash, hammers bludgeon, staves
+zap, bows shoot, nothing = fists). A class has **signature attacks** for its families (the Fighter's
+Longsword combo, the Pyromancer's Fire Bolt, the Hunter's Shortbow, the only shot you can draw and
+charge), the +10% affinity bonus, and its own **dodge skill**: Dodge Roll (unclassed), Shoulder Check
+(Fighter: hits what you roll through), Blink (Pyromancer: silent teleport), Tumble (Hunter: the next shot
+is fully drawn). Weapon training (one rank shared by all weapon attacks) and the dodge both rank up
+through level-up cards.
+
+#### Class concepts backlog (from playtests; content plan for M8)
+- **Shinobi** (Naruto spoof): a **substitution dash** that leaves a log in a puff of smoke. Enemies keep
+  attacking the spot you left for about a second (aggro goes to a decoy). Shadow-clone skills and a
+  run-with-arms-back sprint.
+- **Super Contestant** (Super Saiyan spoof): unarmed melee plus a **magic missile** volley; a charging
+  scream that takes several real seconds (and the System AI bills you for the airtime); hair changes
+  colour with each rank.
+- **Street Fighter** subclass of the Monk: special-move inputs, and a **low blow** (a kick in the balls) that
+  stuns most humanoids. The System AI files it under "legal, technically". Constructs and the
+  anatomically ambiguous are immune.
+- **Street Farter** (pun subclass): gas clouds as zones, a "crop duster" dash that leaves a trail,
+  and stealth penalties for obvious reasons.
+- Crude kits sit behind the **Broadcast Standards** filter (§6 Tone): the jokes get bleeped or censored, not
+  removed. Playtest them before committing; cut what's only funny once.
+
+#### Minions and pets (plan)
+- Allies are **actors with the player's faction**, reusing the enemy AI: perception, packs and
+  telegraphs, with a leash to their owner and a "follow / attack my target" stance. Their kills credit
+  the owner (XP, achievements); they never block player shots.
+- Sources: a class companion (the Hunter's pet: a feral raccoon in a vest), summons (Necromancer ghouls
+  raised from **corpses**, which are already recorded with their cause of death; the Influencer's fans),
+  turrets and deployables (Artificer), and shop **pets** (cosmetic plus a tiny perk).
+- Caps and upkeep: summons count against a minion cap; pets level with you; the System AI charges a
+  "companion processing fee".
+- First ally AI in M4 (alongside fear and leader auras); classes that depend on it come in M8.
+
 ### Experience & levels
 - **XP is per run** (roguelike reset). Permanent progress comes from Residuals/Fame and retirement (§8).
 - **Sources:** kills drop XP orbs (the magnet pickup collects them), plus bonus XP for floor clears,
@@ -191,7 +238,8 @@ is shared across classes so hybrid builds work).
     (XP ×1.0) the bench bot leaves floors 1–5 at levels 3, 4, 5, 5–6, 6. The pre-playtest curve (22 × 1.45ⁿ,
     XP ×1.25) reached level 8 and made the Pyromancer trivially strong.
 - **Each level grants** small automatic stat growth (from race/class data; flat before the Casting
-  Call) **plus a level-up offer** (see Skills). Unclassed contestants get generic offers (stat perks,
+  Call), **a level-up offer** (see Skills) **and 2 attribute points** (Diablo 2 style; since the fourth
+  M3 playtest). Unclassed contestants get generic offers (stat perks,
   folding-chair upgrades).
 - **Offers are banked, not forced:** a level-up queues a pick instead of pausing the game. Open the
   picker when it's safe (time slows in single player; no slowdown in co-op), or spend banked picks in
@@ -199,7 +247,8 @@ is shared across classes so hybrid builds work).
   - *As built (M3):* the picker (L / L3) **slows time to 15%** in single player (it paused until the M3
     playtest asked for slow time); your contestant holds still while you read. In co-op it doesn't slow
     anything; only that player's input is locked. Three cards (Humans see four): new skill, skill
-    rank, +2 main attribute, +2 other attribute, or a perk. Each card says what it does in the System AI's voice.
+    rank (including weapon training and the class dodge), or a perk. Then the picker shows five
+    attribute cards until the banked points are spent (the class main attribute is highlighted). Each card says what it does in the System AI's voice.
 - **Co-op:** XP from a kill goes to every living player nearby, in full. There's no splitting, so
   playing together never feels like a penalty.
 
@@ -210,9 +259,23 @@ is shared across classes so hybrid builds work).
 - **Skills and weapons have ranks.** Ranks raise damage, and at breakpoints they change behaviour (for
   example, a rank-3 grenade splits into cluster bomblets). Weapons upgrade the same way. Attributes scale
   the result (Might → physical hits, Intellect → spells), so higher levels mean higher stats and higher damage.
+- **Categories and trees (M3):** every skill has a category (Weapon attack, Combat, Magic, Ranged,
+  Utility, Movement) and may **require** another skill (at a rank). Class skills form a short tree
+  (Cleave → Dramatic Entrance → War Cry, Fireball → Flame Nova → Fire Wall, Volley r2 → Bear Trap); generic
+  skills (grenade, Remote Charge, Hydration Break, Remote Viewing...) are open to everyone.
 - Stealth and utility skills are a first-class family, for example **Remote Viewing** (silent; you see
   and target from the cast point) and a **Remote-Control Explosive** (quiet to place; noise only on
   detonation).
+
+#### Progression by series format (plan, 2026-12-06)
+Two ways to grow, using the same skills, categories and requirements:
+- **Roguelike seasons** (Velocorp, Apex...): **Vampire Survivors-style** rolled cards. They're fast, a bit
+  random and different every run. You build around what you're offered. This is what M3 ships.
+- **Campaign series** (classical RPG): a persistent **skill tree** per class plus general branches. Points
+  are chosen, not rolled; respecs cost gold at a trainer; trees are deeper (3 branches per class, as in §4
+  Classes). Attribute points work the same in both formats (2 per level).
+- Hybrids are org rules. The Bureau lets you fill in a form to reroll a card; Gravemark offers fewer cards
+  but lets you pick from the tree once per floor.
 
 ### Patrons (DCSS gods, reimagined as sponsors)
 In Green Rooms, sign a **sponsorship deal** with a patron: a celebrity, megacorp, or bored deity.
@@ -239,8 +302,9 @@ powers as your **favor** grows. Patrons are the main mid-run build-defining choi
 
 *As built (M3):* five rarities (Common to Legendary; 0/1/2/3/5 affixes; Celebrity uniques come later),
 seven slots (weapon, head, body, hands, feet, ring, amulet), 16 bases and 16 prefix/suffix affixes. Names
-come from affixes ("Nimble Steel-Toed Boots of Precision"). **Weapons are stat sticks:** the class decides
-the basic attack, and a weapon of a suited family adds +10% damage. Smart loot: 40% of drops pick a base from the party's weapon families. Items drop from enemies (6%), bosses (2, Rare+), chests (1–2) and
+come from affixes ("Nimble Steel-Toed Boots of Precision"). **The weapon decides the attack** (since the
+fourth M3 playtest; it was a stat stick before): each weapon base names its attack, the class may swap in
+its signature version for its families, and a weapon of a suited family adds +10% damage. Smart loot: 40% of drops pick a base from the party's weapon families. Items drop from enemies (6%), bosses (2, Rare+), chests (1–2) and
 crates (4%), and are never lost to a timer. A full 12-slot bag leaves them on the floor; bag items can be
 compared (green/red against what you wear), worn or sold on the pause menu's **Inventory** page (anywhere at
 50%, the System AI's buyback rate; the Green Room Concierge pays full value). Contestants start with melee
@@ -262,6 +326,17 @@ rolled items per floor (two weapons) at 4× their sell value.
   most of the humor. See **Voices** below for who says what.
 - **Ad breaks / sponsor messages:** occasional short in-world "commercials" between floors, skippable.
   These belong to the show-runners, not the System AI.
+
+### Hype and finishers (plan, 2026-12-06)
+- The **Hype meter** fills from stylish play (above). At full hype you can call a **finisher**, Hades-style:
+  a big screen-filling class move (the Fighter's slow-motion folding-chair piledriver, the Pyromancer's
+  "season finale" firestorm, the Hunter's arrow rain with replay cam). It also spikes viewers and
+  sponsor favour.
+- It's a show-runner feature: they demand it, title it and replay it. The System AI logs it as "a
+  statistically excessive use of force".
+- Rules: the finisher button glows when ready. Hype doesn't drain while you wait, so careful players can
+  bank it for a boss. In co-op it's per player, with a bonus **tag-team finisher** if two are ready together.
+- Lands with the Hype meter in M4; the finisher's camera and feel in M6.
 
 ### Voices
 Two distinct authors produce the game's text. Every line, name and description belongs to exactly one of them.
@@ -289,6 +364,8 @@ Rules of thumb:
 influencer culture, bureaucracy, and the player. Dark humor, gore gags, and crude jokes are all fine
 (rating target: Mature). The jokes should punch at systems and at the show, not at real-world groups.
 
+- **Crude is allowed**, e.g. a low-blow stun or a "Street Farter" subclass (§4 Class concepts). We test
+  each joke in playtests and keep what stays funny; the filter below bleeps rather than removes it.
 - **"Broadcast Standards" setting:** an in-world content filter that bleeps profanity and pixelates
   gore with a smug network logo. It's a joke and an accessibility option at the same time.
 - Bark lines are data, tagged with speaker and spice level. Show-runner lines are tuned per org; the System
@@ -384,6 +461,15 @@ This keeps every strong character meaningful and makes the hub a visible record 
 ### Other unlocks
 New races/classes in the Casting Call pool, new orgs, new biomes/special floors, Green Room upgrades,
 starting-loadout options, and an achievement codex.
+
+### Quests (plan, campaign series)
+- Campaign series (§3) get **quests**: NPC givers in towns and Green Rooms (often retired contestants),
+  multi-floor chains and choices that change later floors. Rewards include gear, cross-series keys for the
+  central thread, and unlocks.
+- The System AI issues them as tickets ("Ticket #4471: locate missing goat. Priority: low. Goat: angry");
+  show-runners add "story beats" that pay hype for drama.
+- Roguelike seasons keep only their quick version: the Bureau's contracts (§3) and floor side objectives.
+- Data-driven (`QuestDefinition`: steps as event conditions, the same event bus achievements use). M8+.
 
 ---
 
@@ -513,6 +599,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-03 | M3 playtest response: melee-only start (chair; grenade via level-up or license) and per-class starting weapons; Inventory page with compare; three-tab Concierge (services + licenses, rolled gear, selling; remote selling pays 50%); level-up picker slows time instead of pausing; aimed skills also fire on Attack; a clear title menu; perf pass (occlusion, fog, gold stacks). Rebalance: less gold and XP, tougher enemies, slower levels, trimmed class growth, mana as a real limit |
 | 2026-12-04 | Second M3 playtest response: attack speed is a weapon-base parameter (× the AGI attack-speed stat); limited special ammo for bows (data-driven `AmmoDefinition`, X cycles, Concierge bundles and drops, plain arrows unlimited); skills learned with full slots go to a skill book, and slots can be reordered and emptied; a three-tab Field Guide (Skills, Armory, Bestiary) with a persistent Armory; player-owned traps and charges are always visible to their owner (owner ring above the fog), and enemy debuffs show as visuals and pips; unaware enemies investigate nearby deaths even after silent kills; enemies leave corpses (inert, for later necromancy); 12 new item bases and per-item System AI appraisals. Paper-doll inventory and a styled pause screen are M6 art work. |
 | 2026-12-05 | Third M3 playtest response (controller): full default pad layout with START = pause on your own pad, a second unowned pad joins co-op; gamepad buttons are rebindable (Controls page and title Options), every Steam Deck button incl. back paddles; pad A/B drive all menus (A selects then acts, B steps back); right-stick tilt sets aimed-skill range; the co-op camera zooms out (to 0.5x) to keep everyone in frame and joiners spawn next to P1; hidden rooms are sealed in the fog until opened; secret walls break again; menus use fixed-size scroll viewports. |
+| 2026-12-06 | Fourth M3 playtest response (builds): the weapon picks the basic attack (any class can use any weapon) and classes add signature attacks per family (only the Hunter's bow draws and charges) plus their affinity bonus; one shared weapon-training rank. Diablo 2-style levels: one card pick plus 2 attribute points per level (attribute cards removed from offers, class growth roughly halved). Skills get categories and requirements (class trees). The dodge is a class movement skill (Roll / Shoulder Check / Blink / Tumble) ranked by cards, and a dodge pressed too early is buffered for 0.4 s. Planned: progression by series format (cards vs trees), minions and pets, hype finishers, quests, media satire per show-runner, cruder class concepts behind Broadcast Standards. |
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.

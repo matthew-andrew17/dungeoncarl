@@ -9,6 +9,7 @@ display_name = "Fire Bolt"
 description = "Throws a bolt of fire. The most basic spell there is, and still more than most contestants can spell."
 tags = PackedStringArray("spell", "fire", "ranged")
 delivery = &"projectile"
+category = &"attack"
 scaling = &"intellect"
 basic = true
 noise = 50.0

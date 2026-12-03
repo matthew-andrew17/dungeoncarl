@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"blink"
+display_name = "Blink"
+description = "Pyromancers skip the rolling: they simply stop being here and start being over there. Silent. Walls still apply; physics has a union too."
+tags = PackedStringArray("movement", "spell", "silent")
+delivery = &"dodge"
+scaling = &"intellect"
+category = &"movement"
+cooldown = 1.1
+damage = 10.0
+params = {"speed": 0.0, "duration": 0.12, "iframes": 0.15, "blink": 62.0, "damage_type": "fire"}
+breakpoints = {3: {"blink": 80.0}, 5: {"arrival_blast": 22.0, "burn_dps": 3.0, "burn_time": 2.0}}
+breakpoint_text = {3: "blinks further.", 5: "you arrive in a burst of flame."}
+color = Color(1, 0.55, 0.25, 1)

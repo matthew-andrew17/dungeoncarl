@@ -125,13 +125,26 @@ func test_build_validators_report_problems() -> void:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 	var klass := ClassDefinition.new()
 	klass.id = &"mime"
-	klass.basic_attack = &"invisible_box"
+	klass.signature_attacks = {&"mime": &"invisible_box"}
+	klass.dodge_skill = &"grenade"
 	klass.starting_skill = &"folding_chair"
 	klass.skill_pool = [&"grenade"]
 	klass.starting_weapon = &"hard_hat"
 	text = " | ".join(klass.validate(GameContent.skills(), GameContent.item_bases()))
-	for expected: String in ["basic_attack 'invisible_box'", "can't be a basic attack", "must be a class skill", "total growth",
+	for expected: String in ["signature attack 'invisible_box'", "is not a movement skill", "can't be a basic attack", "must be a class skill", "total growth",
 			"weapon_families", "starting_weapon 'hard_hat' is not a weapon"]:
+		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
+	var weapon := ItemBaseDefinition.new()
+	weapon.id = &"spork"
+	weapon.slot = &"weapon"
+	weapon.basic_attack = &"cleave"
+	text = " | ".join(weapon.validate(GameContent.skills()))
+	assert_true(text.contains("basic_attack 'cleave'"), text)
+	var tree := SkillDefinition.new()
+	tree.delivery = &"dodge"
+	tree.requires_rank = 7
+	text = " | ".join(tree.validate())
+	for expected: String in ["movement", "requires_rank"]:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 	var race := RaceDefinition.new()
 	race.id = &"demigod"

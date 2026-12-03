@@ -3,8 +3,9 @@ extends Actor
 ## A contestant. Consumes intents from its PlayerInput and never reads devices directly.
 ## Hurt is an overlay (flash + i-frames), not a state, so there is no stun-lock.
 ## What the attack button and the four skill slots do comes from the CharacterBuild (race, class,
-## skills, items); deliveries that move the body (combos, strikes, dashes, bow draws) are states
-## here, everything else goes through SkillCaster.
+## skills, items): the weapon picks the basic attack, the class its signature version and its dodge.
+## Deliveries that move the body (combos, strikes, dashes, dodges, bow draws) are states here,
+## everything else goes through SkillCaster.
 
 enum State { IDLE, MOVE, ATTACK, SKILL, DODGE, DEAD, AIM, DRAW, DASH }
 enum Phase { WINDUP, ACTIVE, RECOVERY }
@@ -18,14 +19,12 @@ const STICK_MIN_AIM := 40.0
 const WEAPON_LOOKS := {&"folding_chair": "chair", &"claw_hammer": "hammer", &"rusty_longsword": "sword",
 	&"mop_staff": "staff", &"hobby_bow": "bow", &"sword": "sword", &"blunt": "hammer", &"staff": "staff", &"bow": "bow"}
 ## Half-arc (radians) each weapon sweeps through a melee swing: heavy things swing wide.
-const SWING_ARCS := {"chair": 1.4, "hammer": 1.5, "sword": 1.1, "staff": 0.7, "bow": 0.5}
+const SWING_ARCS := {"chair": 1.4, "hammer": 1.5, "sword": 1.1, "staff": 0.7, "bow": 0.5, "fists": 0.5}
 const COMBO_WINDOW := 0.3
 const CHAIN_FROM_RECOVERY := 0.4
 const ATTACK_MOVE_FACTOR := 0.25
-const DODGE_DURATION := 0.25
-const DODGE_IFRAMES := 0.2
-const DODGE_COOLDOWN := 0.6
-const DODGE_SPEED := 280.0
+## A dodge pressed while it can't happen yet (mid-swing, mid-cast, on cooldown) waits this long.
+const DODGE_BUFFER := 0.4
 const SKILL_CAST_TIME := 0.15
 const AIM_MOVE_FACTOR := 0.45
 const DRAW_MOVE_FACTOR := 0.5
@@ -92,6 +91,11 @@ var _attack_spent := false
 var _swing_dir: Vector2 = Vector2.RIGHT
 var _state_time: float = 0.0
 var _dodge_dir: Vector2 = Vector2.RIGHT
+var _dodge_def: SkillDefinition
+var _dodge_params: Dictionary = {}
+var _dodge_buffer: float = 0.0
+## Tumble rank 3: the next bow shot within this many seconds is fully drawn.
+var _quickdraw: float = 0.0
 var _shot_timer: float = 0.0
 var _aim_slot: int = -1
 var _dash_def: SkillDefinition
@@ -172,6 +176,20 @@ func basic_def() -> SkillDefinition:
 
 func basic_params() -> Dictionary:
 	return basic_def().params_at(build.rank(build.basic_attack()))
+
+
+func dodge_def() -> SkillDefinition:
+	return GameContent.skill(build.dodge_skill())
+
+
+func dodge_params() -> Dictionary:
+	return dodge_def().params_at(build.dodge_rank)
+
+
+## Seconds between dodges for the class dodge at its rank (cooldown rate applies).
+func dodge_cooldown_total() -> float:
+	var def := dodge_def()
+	return cooldown_total(def) * float(dodge_params().get("cooldown_scale", 1.0))
 
 
 func slot_def(slot: int) -> SkillDefinition:
@@ -306,7 +324,20 @@ func choose_offer(index: int) -> bool:
 ## Re-derives stats after the build changed (offer, class, equipment). Keeps health and mana ratios.
 func refresh_build() -> void:
 	_apply_level_stats()
+	# A new weapon mid-swing or mid-draw: drop the old attack rather than finish it with the new one.
+	if (state == State.DRAW or (state == State.ATTACK and _attack_chains)) and _attack_def != basic_def():
+		melee_hitbox.deactivate()
+		_combo_window = 0.0
+		_set_state(State.IDLE)
 	EventBus.build_changed.emit(self)
+
+
+## Spends one banked attribute point (level-up screen, character page).
+func spend_stat_point(attribute: StringName) -> bool:
+	if not build.spend_stat(attribute):
+		return false
+	refresh_build()
+	return true
 
 
 func _apply_level_stats() -> void:
@@ -388,6 +419,8 @@ func _physics_process(delta: float) -> void:
 		_attack_spent = false
 	if input.attack_pressed and not safe and state != State.AIM:
 		_attack_buffer = ATTACK_BUFFER
+	if input.dodge_pressed and state != State.DEAD:
+		_dodge_buffer = DODGE_BUFFER
 	if state != State.DEAD:
 		if input.potion_pressed:
 			drink_potion()
@@ -431,6 +464,8 @@ func _tick_timers(delta: float) -> void:
 	_tick_flash(delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	_attack_buffer = maxf(0.0, _attack_buffer - delta)
+	_dodge_buffer = maxf(0.0, _dodge_buffer - delta)
+	_quickdraw = maxf(0.0, _quickdraw - delta)
 	_combo_window = maxf(0.0, _combo_window - delta)
 	_shot_timer = maxf(0.0, _shot_timer - delta)
 	_deny_timer = maxf(0.0, _deny_timer - delta)
@@ -467,8 +502,8 @@ func _process_free() -> Vector2:
 
 # --- Basic attack -----------------------------------------------------------------------------------
 
-## What the attack button does depends on the class: a melee combo, a shot every interval, or
-## (bows) hold to draw, release to loose.
+## What the attack button does depends on the weapon (and the class's signature attack for it): a
+## melee combo, a shot every interval, or (the Hunter's bow) hold to draw, release to loose.
 func _try_basic_attack() -> bool:
 	var def := basic_def()
 	var p := basic_params()
@@ -487,6 +522,9 @@ func _try_basic_attack() -> bool:
 				return false
 			_attack_buffer = 0.0
 			if p.has("charge_time"):
+				if _quickdraw > 0.0:
+					_loose_arrow()
+					return false
 				_set_state(State.DRAW)
 				return true
 			if def.tags.has("bow"):
@@ -563,7 +601,10 @@ func _process_draw() -> Vector2:
 func _loose_arrow() -> void:
 	var def := basic_def()
 	var p := basic_params()
-	var t := draw_charge() if _state_time >= MIN_DRAW else 0.0
+	var t := draw_charge() if state == State.DRAW and _state_time >= MIN_DRAW else 0.0
+	if _quickdraw > 0.0:
+		t = 1.0
+		_quickdraw = 0.0
 	var shot := p.duplicate()
 	shot.range = float(p.range) * lerpf(1.0, float(p.get("charge_range", 1.0)), t)
 	if t >= 1.0 and p.has("charged_pierce"):
@@ -793,29 +834,70 @@ func _refresh_pools() -> void:
 
 # --- Dodge, death, respawn --------------------------------------------------------------------------
 
+## The class dodge (a movement skill): roll, Shoulder Check (hits what it touches), Blink (silent
+## teleport) or Tumble. Pressed too early (mid-swing, mid-cast, on cooldown) it's buffered and goes
+## off as soon as it can.
 func _try_dodge() -> bool:
-	if not input.dodge_pressed or not can_dodge():
+	if _dodge_buffer <= 0.0 or not can_dodge():
 		return false
+	_dodge_buffer = 0.0
 	melee_hitbox.deactivate()
+	_dodge_def = dodge_def()
+	_dodge_params = dodge_params()
 	_dodge_dir = input.move.normalized() if input.move.length() > 0.1 else facing
-	dodge_cooldown = DODGE_COOLDOWN
+	dodge_cooldown = dodge_cooldown_total()
 	health.invulnerable = true
 	_set_state(State.DODGE)
 	if world:
-		world.add_child(Puff.new().setup(global_position, Color(0.8, 0.75, 0.65)))
+		world.add_child(Puff.new().setup(global_position, _dodge_def.color))
+	var p := _dodge_params
+	if p.has("blink"):
+		_blink(float(p.blink))
+	elif p.has("radius") and _dodge_def.damage > 0.0:
+		var spec := SkillCaster.make_spec(self, _dodge_def, p, float(p.damage))
+		if p.has("root_time"):
+			spec.status = {"root_time": float(p.root_time)}
+		melee_hitbox.position = Vector2(0, -6)
+		melee_hitbox.set_radius(float(p.radius))
+		melee_hitbox.activate(spec)
+	if _dodge_def.noise > 0.0:
+		EventBus.noise_emitted.emit(global_position, _dodge_def.noise, self)
 	EventBus.player_dodged.emit(self)
 	return true
 
 
+## Teleports up to `distance` along the dodge direction, stopping at walls and pits.
+func _blink(distance: float) -> void:
+	var motion := Tuning.iso(_dodge_dir * distance)
+	var hit := move_and_collide(motion, true)
+	global_position += hit.get_travel() if hit else motion
+	reset_physics_interpolation()
+	if world:
+		world.add_child(Puff.new().setup(global_position, _dodge_def.color))
+	if _dodge_params.has("arrival_blast") and world:
+		var spec := SkillCaster.make_spec(self, _dodge_def, _dodge_params, float(_dodge_params.damage))
+		world.add_child(Explosion.new().setup(Faction.PLAYER, global_position, float(_dodge_params.arrival_blast),
+			spec, _dodge_def.color))
+
+
 func _process_dodge() -> Vector2:
-	if _state_time >= DODGE_IFRAMES:
+	var p := _dodge_params
+	var duration := float(p.duration)
+	if _state_time >= float(p.iframes):
 		health.invulnerable = false
-	if _state_time >= DODGE_DURATION:
+	if _state_time >= duration:
 		health.invulnerable = false
+		melee_hitbox.deactivate()
+		if p.has("quickdraw") and uses_ammo():
+			_quickdraw = float(p.quickdraw)
+			if world:
+				world.add_child(FloatingText.new().setup(global_position + Vector2(0, -26), "READY", _dodge_def.color, 7, 0.6))
 		_set_state(State.IDLE)
 		return Vector2.ZERO
-	var t := _state_time / DODGE_DURATION
-	return _dodge_dir * DODGE_SPEED * lerpf(1.2, 0.6, t)
+	if p.has("blink"):
+		return Vector2.ZERO
+	var t := _state_time / duration
+	return _dodge_dir * float(p.speed) * lerpf(1.2, 0.6, t)
 
 
 func _on_died() -> void:
@@ -850,7 +932,7 @@ func respawn() -> void:
 func _set_state(new_state: State) -> void:
 	if state == new_state:
 		return
-	if state == State.DASH and new_state != State.IDLE:
+	if (state == State.DASH or state == State.DODGE) and new_state != State.IDLE:
 		melee_hitbox.deactivate()
 		health.invulnerable = false
 	state = new_state
@@ -964,6 +1046,11 @@ func _draw_weapon(height: float) -> void:
 			draw_rect(Rect2(12, -4, 4, 8), Color("9e9e9e"))
 			draw_rect(Rect2(12, -4, 4, 8), Color("616161"), false, 1.0)
 			draw_line(Vector2(12, 4), Vector2(10, 6), Color("616161"), 1.0)
+		"fists":
+			# Bare knuckles: a fist that jabs out on the active frames.
+			var jab := 6.0 if state == State.ATTACK and _phase == Phase.ACTIVE else 0.0
+			draw_circle(Vector2(5 + jab, 0), 2.5, Color("e0b48c"))
+			draw_arc(Vector2(5 + jab, 0), 2.5, 0.0, TAU, 8, Color("8d6e63"), 1.0)
 		_:
 			# The folding chair: the unclassed contestant's gimmick weapon.
 			draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))

@@ -401,7 +401,7 @@ bailouts) are tweaks for later. Notes and responses:
 
 ## M3 — Builds (detailed plan)
 
-**Status: done (2026-12-03).** `dev.gd -- ci` passes: 100 unit tests (after the third playtest pass) and all six bot smoke suites (floor, floors3,
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 102 unit tests (after the fourth playtest pass) and all six bot smoke suites (floor, floors3,
 coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
 floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
 `dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
@@ -415,7 +415,7 @@ items keep pace with enemy scaling), and kit DPS ranks Fighter > Hunter ≈ Pyro
 | Races | Human (+1 offer card), Hill Dwarf (+armor, +HP, −AGI), Goblin (+gold find, shop discount, −VIT). Picked on the title screen. |
 | Classes | Fighter (longsword; Cleave, Dramatic Entrance, War Cry), Pyromancer (fire bolt; Fireball, Flame Nova, Fire Wall), Hunter (shortbow with draw; Volley, Bear Trap). Unclassed contestant: folding chair only (the grenade was its kit until the M3 playtest). Each class equips its own starting weapon. Generic: Grenade, Remote Charge, Remote Viewing, Hydration Break. |
 | Casting Call | `OrgDefinition.casting_call_floor` (Velocorp: 2). On arrival each human gets a non-closable class picker (one at a time); bots take their preferred class. Saved with the run. |
-| Level-up offers | Banked picks; L / L3 opens a `CardPicker` with 3 cards (Human: 4): new skill, skill rank, attribute points (+2), or a perk (`Perks`). Slows time to 15% in single player (paused before the M3 playtest); locks only that player's input in co-op. |
+| Level-up offers | Banked picks; L / L3 opens a `CardPicker` with 3 cards (Human: 4): new skill, skill rank, or a perk (`Perks`); since the fourth playtest each level also banks 2 attribute points, spent on attribute cards after the pick (attribute cards used to be in the offer). Slows time to 15% in single player (paused before the M3 playtest); locks only that player's input in co-op. |
 | Items and loot | 29 bases (each weapon base has an **attack speed**, ×0.7–×1.25), 16 affixes, rarities Common–Legendary (0–5 affixes), 7 equipment slots, a 12-slot bag, smart loot (40% weighting toward your class), class weapon affinity (+10% damage). Drops from enemies, elites, bosses, chests and crates. System AI names, a description per base and a per-item System AI **appraisal** line. **Special ammo** for bows (4 types, limited rounds; X cycles). |
 | Inventory and Character pages | Pause menu → Inventory (I / K): equipment, bag grid, item details with a vs-worn comparison, wear / take off / sell (50% away from the Concierge). Character: attributes, derived stats, skills with ranks and **Up / Down / Remove** editing, a **skill book** of known but unslotted skills, perks, a gear summary. "Next contestant" cycles players. **Field Guide** (B): Skills, Armory and Bestiary tabs. |
 | Validators | Races, classes, skills (per-delivery params, breakpoint ranks), items (incl. attack speed range) and affixes (known stats), ammo, org `casting_call_floor`. |
@@ -468,7 +468,7 @@ Bench after the pass (`dev.gd -- bench 3`, Fighter bot, 3/3 seasons won):
 | 4 | 109 s | 56 | 7 → 5.3 | — → 162 |
 | 5 | 143 s | 183 | 8 → 6.0 | ~363 → 243 |
 
-The bot rushes floors, so a human earns more gold and XP than this. `ci` (100 unit tests after the third playtest pass, six smoke suites) passes.
+The bot rushes floors, so a human earns more gold and XP than this. `ci` (102 unit tests after the fourth playtest pass, six smoke suites) passes.
 
 Known leftovers (small, tracked here rather than in a milestone):
 - Shop gear stock re-rolls when a Green Room save is reloaded (a minor reroll exploit; fix with the M5 profile save).
@@ -510,6 +510,17 @@ Known leftovers (small, tracked here rather than in a milestone):
 | No good way to control range from a controller | **Right-stick tilt sets range** for aimed skills (a nudge is short, full tilt is maximum); the range holds briefly while the stick springs back, so releasing a charged throw keeps it. | ✅ |
 | Inventory / shop windows resize as text length changes | Item details and shop lists live in **fixed-size scroll viewports**; actions sit in their own row. | ✅ |
 
+### Fourth M3 playtest (2026-12-06, builds and classes)
+
+| Feedback | Response | Status |
+|---|---|---|
+| The class shouldn't lock the attack type: a Fighter with a bow shoots arrows; classes give bonuses; maybe only the Ranger charges shots | **The weapon picks the attack** (`ItemBaseDefinition.basic_attack`: chairs slam, swords slash, hammers bludgeon, staves zap, bows and crossbows shoot, no weapon = fists). A class adds **signature attacks** for its families (`ClassDefinition.signature_attacks`): Fighter sword → Longsword (rank-3 spin), Pyromancer staff → Fire Bolt, Hunter bow → Shortbow, the **only draw-and-charge shot**. Plus the existing +10% weapon-affinity damage. One shared **weapon training** rank applies to every weapon attack, so swapping weapons never loses progress. | ✅ |
+| New level gives both a skill and stat points, Diablo 2 style | Each level banks **one card pick** (new skill / rank / perk) **and 2 attribute points**. The level-up picker shows the cards first, then five attribute cards (each pick spends a point; the class main attribute is highlighted); the Character page has +MIG/+AGI/... buttons too. Attribute cards left the offer pool, and class growth per level was roughly halved to pay for the points. | ✅ |
+| Class progression tree as well as general skills; classify skills by type | Skills have a **category** (Weapon attack, Combat, Magic, Ranged, Utility, Movement) and optional **requirements** (`requires` + `requires_rank`): Cleave → Dramatic Entrance → War Cry; Fireball → Flame Nova → Fire Wall; Volley rank 2 → Bear Trap. Cards only offer skills whose requirement is met. The Field Guide groups skills into known, the class tree and general skills, with category and requirement. | ✅ (a visual tree screen is M6 UI) |
+| A roll pressed mid-attack should queue | The dodge press is **buffered for 0.4 s** and goes off the moment it can (after the swing's active frames, after a cast, or when the cooldown ends). | ✅ |
+| Roll / dodge / dash should be a skill, upgradable by class | The dodge is a **movement skill** chosen by the class (`dodge_skill`) and ranked by level-up cards: **Dodge Roll** (unclassed; r3 shorter cooldown, r5 longer i-frames), **Shoulder Check** (Fighter: hits and knocks back what you roll through; r3 roots, r5 harder and more often), **Blink** (Pyromancer: silent short teleport; r3 further, r5 fiery arrival blast), **Tumble** (Hunter: r3 the next shot is fully drawn, r5 more often). | ✅ |
+| Skill tree vs Vampire Survivors-style progression by season type; pets and minions; Naruto-like and Super Saiyan classes; show-runners satirising media; quests; hype meter + finisher; cruder subclasses (low blow, Street Farter) | Planned: see design §4 "Progression by series format", "Minions and pets", "Class concepts backlog", §3 "What each show-runner satirises", §6 "Hype and finishers" and §8 "Quests". Indexed in the idea backlog below. | 📝 planned |
+
 ---
 
 ## Idea backlog (2026-12-02)
@@ -533,6 +544,12 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 | **Beautiful pause screen** | M6 | From the second M3 playtest; the M3 pause menu is functional and reorganised |
 | **Necromancy / corpse magic** using the corpses enemies now leave | M4 (ghoul generator), M8 (player necromancy) | From the second M3 playtest. Corpses already record enemy id and killing damage type |
 | **Ammo for more weapons** (crossbow bolts, thrown weapons) | M8 (breadth) | From the second M3 playtest. M3 ammo is bow-only (X / D-pad left since the third M3 playtest) |
+| **Progression by series format**: roguelike seasons keep the Vampire Survivors-style card offers; campaign series use a persistent skill tree (same skills and categories, chosen not rolled) | M5 design spike, campaign series in M8 | From the fourth M3 playtest. Requirements and categories (M3) are the shared base |
+| **Minions and pets** (Hunter pet, Necromancer ghouls, Influencer fans) | M4 (first ally AI), M8 (classes) | From the fourth M3 playtest. Allies reuse the enemy AI with a player faction and a leash; see design §4 |
+| **Class concepts**: a Naruto-style substitution dash (enemies keep attacking where you were), a Super Saiyan spoof (magic missile + fists, a power-up scream), a Street Fighter subclass with a low-blow stun, a "Street Farter" pun subclass | M8 (content) | From the fourth M3 playtest. Crude kits sit behind the Broadcast Standards filter and get playtested; see design §4 |
+| **Show-runners satirise different media** (reality TV vs prestige drama vs nature docs vs game shows) | M4 (voices), M8 | From the fourth M3 playtest; see design §3 |
+| **Hype meter + finisher** (Hades-style call) | M4 (Hype), M6 (finisher feel) | From the fourth M3 playtest; see design §6 |
+| **Quests** | M8+ (campaign series) | From the fourth M3 playtest; the Bureau's contracts are the roguelike-format version |
 | **Crafting** | M8+ (full RPG mode) | Fits the classical-RPG series and Hungering Deep Media; materials from salvage; not in roguelike seasons at first |
 
 ## M1–M10 scope notes

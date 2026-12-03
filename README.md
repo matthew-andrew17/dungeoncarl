@@ -8,14 +8,15 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 - AI developers: [AGENTS.md](AGENTS.md)
 
 **Status:** M3: builds. Pick a **species** on the title screen (Human, Hill Dwarf, Goblin) and a **class** at the
-floor-2 **Casting Call** (Fighter, Pyromancer, Hunter). Five attributes, mana, 16 data-driven skills with ranks and
-behaviour breakpoints (incl. Remote Viewing and a Remote Charge), banked level-up cards, and loot: items with rarity
+floor-2 **Casting Call** (Fighter, Pyromancer, Hunter). Five attributes, mana, data-driven skills with ranks, behaviour
+breakpoints, categories and class trees (incl. Remote Viewing and a Remote Charge), weapon-driven attacks (any class can
+use any weapon; classes add signature attacks), a class dodge skill, banked level-up cards plus 2 attribute points per level, and loot: items with rarity
 and affixes, 7 equipment slots and a 12-slot bag, compared, worn or sold on the pause menu's Inventory page, plus a
 three-tab Green Room Concierge (services and skill licenses, rolled gear, selling). Everyone starts with melee only:
 the contestant swings a folding chair, and each class brings its own weapon. All of it runs on the M2
 loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
 shop, save point), Sponsor Bailouts, a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
-The first M3 playtest has been worked in (see the ROADMAP); next up is M4, the show.
+Four M3 playtests have been worked in (see the ROADMAP); next up is M4, the show.
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from
@@ -44,14 +45,14 @@ dodge / sneak / health potion / mana potion. The whole UI works from a controlle
 | Aim | Mouse | Right stick (else move direction) |
 | Range of aimed skills (grenade, fireball, bear trap...) | Mouse distance | Right-stick tilt: a nudge lobs short, full tilt reaches the maximum (it stays put while the stick springs back on release) |
 | Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
-| Basic attack: set by your class (folding-chair or longsword combo, fire bolts; the Hunter's bow: hold to draw, release to fire; range and damage grow with the draw; weapon **attack speed** changes the swing/draw rate). Hold to keep attacking | Left mouse / J | X |
+| Basic attack: set by your **weapon** (chair slam, sword slash, hammer bludgeon, staff zap, bow shot, fists with nothing equipped); your class swaps in its signature version for its weapons (Fighter: Longsword combo, Pyromancer: Fire Bolt, Hunter: Shortbow, hold to draw and release to fire, range and damage grow with the draw). Weapon **attack speed** changes the swing/draw rate. Hold to keep attacking | Left mouse / J | X |
 | Cycle special ammo (bows: flaming, bodkin, glue, party-popper; plain arrows are unlimited). Buy bundles from the Concierge or find them | X | D-pad left |
 | Skill 1-4 (shown in your panel with key, mana and cooldown). Aimed skills (grenade, fireball, fire wall, bear trap, Remote Viewing...): hold to aim with a preview, then release or press Attack to cast. Remote Charge: press to place, press again to detonate. Unclassed contestants start with no skills (the grenade comes from level-ups or a shop license) | Right mouse or Q / R / G / V | RB / Y / LB / RT |
-| Level up: open the card picker when the panel shows **UP!** (banked picks keep; time slows to 15% in single player) | L | D-pad right |
+| Level up: open the picker when the panel shows **UP!**: one card (new skill, rank, perk) then your 2 attribute points per level (also spendable on the Character page). Banked picks keep; time slows to 15% in single player | L | D-pad right |
 | Inventory: equipment, bag, item details with a vs-worn comparison, speed and the System AI's appraisal; wear / take off / sell (50% away from the Concierge); quiver row to load ammo. Click / A selects an item and jumps to its actions; B lets go. Double-click wears | I / K | View |
-| Field Guide: Skills (full details of every known skill), Armory (every item and ammo you've found) and Bestiary | B | R3 |
+| Field Guide: Skills (known skills incl. weapon attack and dodge, your class tree and general skills, with categories and requirements), Armory (every item and ammo you've found) and Bestiary | B | R3 |
 | Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage; you can aim and throw grenades while sneaking) | Ctrl / C (hold) | LT (hold) / L4 |
-| Dodge roll (i-frames) | Space / Shift | A / R4 |
+| Dodge: your class dodge skill (Roll, Fighter's Shoulder Check, Pyromancer's Blink, Hunter's Tumble; ranked by level-up cards). Pressed mid-swing or mid-cast it goes off as soon as it can | Space / Shift | A / R4 |
 | Drink a health / mana potion (bought in the Green Room) | F / T | D-pad up / down (R5 / L5) |
 | Use a Sponsor Bailout when dead (respawn at the floor start or the last Green Room) | Attack | Attack |
 | Join as another player (local co-op): START on a controller nobody is using yet. You appear next to your friend; the camera zooms out to keep everyone on screen | — | START (second pad) |

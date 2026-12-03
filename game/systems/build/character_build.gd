@@ -2,17 +2,27 @@ class_name CharacterBuild
 extends RefCounted
 ## Everything that makes one contestant's build (pure; unit tested; saved in the run record as
 ## "build"): race, class, skills and ranks, slotted skills, trained attributes, perks, banked
-## level-up picks, the open offer, and items. `apply_to` turns it into stat modifiers.
+## level-up picks and attribute points, the open offer, and items. `apply_to` turns it into stat
+## modifiers. The equipped weapon decides the basic attack (the class may swap in a signature
+## version); every weapon attack shares one rank (`basic_rank`), and the class dodge has its own.
 
 const SLOT_COUNT := 4
 const BAG_SIZE := 12
+## Diablo 2 style: every level banks one skill pick (cards) and this many attribute points.
+const STAT_POINTS_PER_LEVEL := 2
 ## Extra "increased" damage for a weapon of one of the class's families.
 const WEAPON_AFFINITY := "damage +10%"
 
 var race: StringName = GameContent.DEFAULT_RACE
 var klass: StringName = GameContent.UNCLASSED
-## skill id -> rank (includes the basic attack).
+## skill id -> rank for slottable skills (weapon attacks and the dodge rank separately below).
 var skills: Dictionary = {}
+## Rank of whatever weapon attack you're using ("weapon training").
+var basic_rank: int = 1
+## Rank of the class dodge.
+var dodge_rank: int = 1
+## Attribute points banked by levelling and not yet spent.
+var stat_points: int = 0
 ## Slotted skills (skill_1..skill_4); &"" is empty.
 var slots: Array[StringName] = [&"", &"", &"", &""]
 ## attribute -> points bought with level-up cards.
@@ -55,11 +65,32 @@ func has_class() -> bool:
 	return klass != GameContent.UNCLASSED
 
 
+## The attack button: the class's signature attack for the weapon's family, else the weapon's own
+## attack, else bare fists.
 func basic_attack() -> StringName:
-	return class_def().basic_attack
+	var weapon := equipped(&"weapon")
+	if weapon == null:
+		return GameContent.UNARMED
+	var sig := class_def().signature_for(weapon.family)
+	if sig != &"" and GameContent.skill(sig) != null:
+		return sig
+	var base := GameContent.item_bases().get(weapon.base) as ItemBaseDefinition
+	if base and GameContent.skill(base.basic_attack) != null:
+		return base.basic_attack
+	return GameContent.UNARMED
+
+
+func dodge_skill() -> StringName:
+	var id := class_def().dodge_skill
+	return id if GameContent.skill(id) != null else GameContent.DEFAULT_DODGE
 
 
 func rank(skill: StringName) -> int:
+	var def := GameContent.skill(skill)
+	if def and def.basic:
+		return basic_rank
+	if def and def.is_movement():
+		return dodge_rank if skill == dodge_skill() else 0
 	return int(skills.get(skill, 0))
 
 
@@ -71,24 +102,19 @@ func free_slot() -> int:
 	return slots.find(&"")
 
 
-## Picks a class at the Casting Call: swaps the basic attack, teaches the starting skill and hands
-## over the class weapon. Ranks already earned on the old basic attack carry over.
+## Picks a class at the Casting Call: teaches the starting skill, hands over the class weapon and
+## the class dodge. Weapon training and dodge ranks carry over.
 func set_class(id: StringName) -> bool:
 	var def := GameContent.classes().get(id) as ClassDefinition
 	if def == null or not def.selectable:
 		return false
-	var old_basic := basic_attack()
-	var carried := rank(old_basic)
-	skills.erase(old_basic)
 	klass = id
 	_grant_kit(def)
 	_grant_weapon(def)
-	skills[def.basic_attack] = maxi(rank(def.basic_attack), carried)
 	return true
 
 
 func _grant_kit(def: ClassDefinition) -> void:
-	skills[def.basic_attack] = maxi(1, rank(def.basic_attack))
 	if def.starting_skill == &"" or GameContent.skill(def.starting_skill) == null:
 		return
 	# Only a freshly granted skill is slotted, so a starting skill the player un-slotted stays off.
@@ -111,21 +137,33 @@ func _grant_weapon(def: ClassDefinition) -> void:
 		bag.append(old)
 
 
-## Skills the offers may teach: the class pool plus generic skills, not already known.
+## Skills the offers may teach: the class pool plus generic skills, not already known and with
+## their tree requirement met.
 func learnable_skills() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for s in class_def().skill_pool:
-		if not knows(s):
+		if not knows(s) and requirement_met(s):
 			out.append(s)
 	for s in GameContent.generic_skills():
-		if not knows(s) and not out.has(s):
+		if not knows(s) and not out.has(s) and requirement_met(s):
 			out.append(s)
 	return out
 
 
+func requirement_met(skill: StringName) -> bool:
+	var def := GameContent.skill(skill)
+	return def != null and (def.requires == &"" or rank(def.requires) >= def.requires_rank)
+
+
+## Slotted skills only (not weapon attacks or dodges).
+func is_slottable(skill: StringName) -> bool:
+	var def := GameContent.skill(skill)
+	return def != null and not def.basic and not def.is_movement()
+
+
 ## Learns a skill: into the first free slot, or the skill book (known, unslotted) when all are full.
 func learn(skill: StringName) -> bool:
-	if knows(skill) or GameContent.skill(skill) == null:
+	if knows(skill) or not is_slottable(skill):
 		return false
 	skills[skill] = 1
 	var free := free_slot()
@@ -138,7 +176,7 @@ func learn(skill: StringName) -> bool:
 func unslotted_skills() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for s: StringName in skills:
-		if s != basic_attack() and not slots.has(s) and GameContent.skill(s) != null:
+		if is_slottable(s) and not slots.has(s):
 			out.append(s)
 	out.sort()
 	return out
@@ -147,7 +185,7 @@ func unslotted_skills() -> Array[StringName]:
 ## Puts a known skill in a slot (index -1 = first free). A skill already slotted elsewhere trades
 ## places with whatever is in the target slot.
 func slot_skill(skill: StringName, index: int = -1) -> bool:
-	if not knows(skill) or skill == basic_attack():
+	if not knows(skill) or not is_slottable(skill):
 		return false
 	if index < 0:
 		index = free_slot()
@@ -181,12 +219,31 @@ func rank_up(skill: StringName) -> bool:
 	var def := GameContent.skill(skill)
 	if def == null or not knows(skill) or rank(skill) >= def.max_rank:
 		return false
-	skills[skill] = rank(skill) + 1
+	if def.basic:
+		basic_rank += 1
+	elif def.is_movement():
+		dodge_rank += 1
+	else:
+		skills[skill] = rank(skill) + 1
 	return true
 
 
 func train(attribute: StringName, amount: int) -> void:
 	trained[attribute] = int(trained.get(attribute, 0)) + amount
+
+
+## Spends one banked attribute point.
+func spend_stat(attribute: StringName) -> bool:
+	if stat_points <= 0 or not Attributes.ALL.has(attribute):
+		return false
+	train(attribute, 1)
+	stat_points -= 1
+	return true
+
+
+## Anything waiting on the level-up screen (a card pick or attribute points).
+func has_level_up() -> bool:
+	return picks > 0 or stat_points > 0
 
 
 func perk_count(id: StringName) -> int:
@@ -201,10 +258,12 @@ func add_perk(id: StringName) -> bool:
 	return true
 
 
-## Banks one pick per level gained. Returns how many were added.
+## Banks one pick and STAT_POINTS_PER_LEVEL attribute points per level gained. Returns how many
+## levels were added.
 func on_level(level: int) -> int:
 	var gained := maxi(0, level - levels_banked)
 	picks += gained
+	stat_points += gained * STAT_POINTS_PER_LEVEL
 	levels_banked = maxi(levels_banked, level)
 	return gained
 
@@ -392,6 +451,7 @@ func to_dict() -> Dictionary:
 		ammo_out[String(a)] = int(ammo[a])
 	return {"race": String(race), "class": String(klass), "skills": skill_out, "slots": slot_out,
 		"trained": trained_out, "perks": perk_out, "picks": picks, "levels_banked": levels_banked,
+		"basic_rank": basic_rank, "dodge_rank": dodge_rank, "stat_points": stat_points,
 		"offer": offer.duplicate(true), "equipment": eq, "bag": bag_out, "ammo": ammo_out,
 		"ammo_selected": String(ammo_selected)}
 
@@ -406,10 +466,19 @@ static func from_dict(d: Dictionary) -> CharacterBuild:
 	build.klass = StringName(str(d.get("class", GameContent.UNCLASSED)))
 	if not GameContent.classes().has(build.klass):
 		build.klass = GameContent.UNCLASSED
+	build.basic_rank = maxi(1, int(d.get("basic_rank", 1)))
+	build.dodge_rank = maxi(1, int(d.get("dodge_rank", 1)))
+	build.stat_points = maxi(0, int(d.get("stat_points", 0)))
 	var stored_skills: Dictionary = d.get("skills", {})
 	for s: Variant in stored_skills:
-		if GameContent.skill(StringName(str(s))) != null:
-			build.skills[StringName(str(s))] = int(stored_skills[s])
+		var def := GameContent.skill(StringName(str(s)))
+		if def == null:
+			continue
+		if def.basic:
+			# Saves from before weapon-driven attacks ranked the class basic attack as a skill.
+			build.basic_rank = maxi(build.basic_rank, int(stored_skills[s]))
+		elif not def.is_movement():
+			build.skills[def.id] = int(stored_skills[s])
 	var stored_slots: Array = d.get("slots", [])
 	for i in mini(SLOT_COUNT, stored_slots.size()):
 		var s := StringName(str(stored_slots[i]))

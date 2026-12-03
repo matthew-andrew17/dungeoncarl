@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sword_slash"
+display_name = "Sword"
+description = "Three cuts with the pointy end. Anyone can swing a sword; Fighters are trained to finish the combo with a spin and not with an apology."
+tags = PackedStringArray("melee")
+delivery = &"melee_combo"
+scaling = &"might"
+basic = true
+category = &"attack"
+noise = 110.0
+params = {"combo": [{"damage": 11, "knockback": 90, "windup": 0.1, "active": 0.1, "recovery": 0.16, "hitstop": 0.04, "shake": 0, "lunge": 120, "reach": 15, "radius": 17}, {"damage": 11, "knockback": 90, "windup": 0.1, "active": 0.1, "recovery": 0.16, "hitstop": 0.04, "shake": 0, "lunge": 120, "reach": 15, "radius": 17}, {"damage": 22, "knockback": 210, "windup": 0.12, "active": 0.12, "recovery": 0.28, "hitstop": 0.08, "shake": 2.5, "lunge": 180, "reach": 17, "radius": 20}], "weapon": "sword"}
+color = Color(0.78, 0.8, 0.86, 1)

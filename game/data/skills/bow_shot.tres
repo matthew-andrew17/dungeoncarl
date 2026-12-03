@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bow_shot"
+display_name = "Bow Shot"
+description = "Loose an arrow in roughly the right direction. Only Hunters are licensed to hold the string back for a heavy shot; everyone else just lets go."
+tags = PackedStringArray("ranged", "bow")
+delivery = &"projectile"
+scaling = &"agility"
+basic = true
+category = &"attack"
+damage = 11.0
+params = {"speed": 380.0, "range": 230.0, "radius": 4.0, "interval": 0.45, "ambush": 2.0, "knockback": 40.0, "weapon": "bow"}
+color = Color(0.72, 0.6, 0.4, 1)

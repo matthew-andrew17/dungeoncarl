@@ -93,8 +93,8 @@ func _ready() -> void:
 	EventBus.player_leveled.connect(func(p: Node, _level: int) -> void:
 		var pc := p as PlayerCharacter
 		if pc and pc.input.source != PlayerInput.Source.BOT and pc.build.picks == 1:
-			show_toast("LEVEL UP", "Press %s to pick an upgrade. Picks keep; I'm patient. Unlike the audience." % \
-				Keybinds.short_label(&"level_up"), Color(0.55, 1.0, 0.75)))
+			show_toast("LEVEL UP", "Press %s: one upgrade and %d attribute points. They keep; I'm patient. Unlike the audience." % \
+				[Keybinds.short_label(&"level_up"), CharacterBuild.STAT_POINTS_PER_LEVEL], Color(0.55, 1.0, 0.75)))
 	EventBus.item_found.connect(func(p: Node, item: Item, result: String) -> void:
 		var pc := p as PlayerCharacter
 		if pc == null or pc.input.source == PlayerInput.Source.BOT or result == "full":
@@ -104,20 +104,44 @@ func _ready() -> void:
 		show_toast("%s: %s" % [item.rarity_name().to_upper(), item.name], where, item.color()))
 
 
-## The level-up card picker for one contestant (a no-op without a banked pick or with a modal up).
+## The level-up picker for one contestant (a no-op with nothing banked or with a modal up). Diablo 2
+## style: each level is one card pick (skill / rank / perk), then attribute points spent one at a time
+## on the five attribute cards.
 func open_level_up(player: PlayerCharacter) -> void:
-	if player == null or player.build.picks <= 0 or get_tree().get_first_node_in_group("modal_prompt") != null:
+	if player == null or not player.build.has_level_up() or get_tree().get_first_node_in_group("modal_prompt") != null:
 		return
+	var b := player.build
 	var cards := func() -> Array:
 		var out: Array = []
-		for card: Dictionary in player.open_offer():
-			out.append(LevelUpOffers.describe(player.build, card))
+		if b.picks > 0:
+			for card: Dictionary in player.open_offer():
+				out.append(LevelUpOffers.describe(b, card))
+		elif b.stat_points > 0:
+			for attr: StringName in Attributes.ALL:
+				out.append(_attribute_card(player, attr))
 		return out
-	var subtitle := "P%d, pick one. %d banked. I curated these personally, which should worry you." % [
-		player.player_index + 1, player.build.picks]
-	var picker := CardPicker.new().setup(player, "LEVEL UP", subtitle, cards.call(), player.choose_offer, true, cards)
+	var choose := func(i: int) -> bool:
+		if b.picks > 0:
+			return player.choose_offer(i)
+		return i < Attributes.ALL.size() and player.spend_stat_point(Attributes.ALL[i])
+	var subtitle := func() -> String:
+		if b.picks > 0:
+			return "P%d, pick one (%d banked). I curated these personally, which should worry you." % [
+				player.player_index + 1, b.picks]
+		return "P%d, spend your attribute points: %d left. Choose wisely. Or don't; I get paid either way." % [
+			player.player_index + 1, b.stat_points]
+	var picker := CardPicker.new().setup(player, "LEVEL UP", subtitle.call(), cards.call(), choose, true, cards)
+	picker.subtitle_fn = subtitle
 	picker.slow_time = true
 	add_child(picker)
+
+
+func _attribute_card(player: PlayerCharacter, attr: StringName) -> Dictionary:
+	var now := roundi(player.stats.get_value(attr))
+	var label: String = ModifierText.LABELS.get(attr, String(attr))
+	var main := attr == player.build.class_def().main_attribute()
+	return {"title": "+1 %s" % label, "color": Color(1.0, 0.85, 0.45) if main else Color(0.75, 0.85, 1.0),
+		"text": "%d -> %d%s\n%s" % [now, now + 1, "  (class main)" if main else "", Attributes.BLURBS.get(attr, "")]}
 
 
 func show_toast(title: String, body: String, color: Color) -> void:

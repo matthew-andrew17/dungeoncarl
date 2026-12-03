@@ -162,21 +162,21 @@ func _worth_casting(player: PlayerCharacter, def: SkillDefinition, enemy: EnemyB
 	return false
 
 
-## Bots don't use menus: they take level-up cards (new skills first, then ranks, then attributes)
-## and wear anything that scores higher than what they have on.
+## Bots don't use menus: they take level-up cards (new skills first, then ranks), put attribute
+## points into the class's main attribute and wear anything that scores higher than what they have on.
 func _manage_build(player: PlayerCharacter) -> void:
 	var offer := player.open_offer()
 	if not offer.is_empty():
 		var best := 0
 		var best_score := -1
 		for i in offer.size():
-			var score: int = {"skill": 4, "rank": 3, "attribute": 2, "perk": 1}.get(str(offer[i].type), 0)
-			if str(offer[i].type) == "attribute" and StringName(str(offer[i].id)) == player.build.class_def().main_attribute():
-				score = 3
+			var score: int = {"skill": 4, "rank": 3, "perk": 1}.get(str(offer[i].type), 0)
 			if score > best_score:
 				best_score = score
 				best = i
 		player.choose_offer(best)
+	while player.build.stat_points > 0 and player.spend_stat_point(player.build.class_def().main_attribute()):
+		pass
 	var bag := player.build.bag
 	for i in bag.size():
 		var worn := player.build.equipped(bag[i].slot)

@@ -9,6 +9,7 @@ display_name = "Remote Viewing"
 description = "Hold to aim, release (or left-click) to plant a silent eye that sees around corners for a while. You can target what it sees. Peeping, but in the rules."
 tags = PackedStringArray("spell", "scouting", "silent")
 delivery = &"remote_view"
+category = &"magic"
 scaling = &"intellect"
 generic = true
 mana_cost = 15.0

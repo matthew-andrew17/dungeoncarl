@@ -9,6 +9,7 @@ display_name = "Compound Bow"
 description = "Pulleys, cams and a draw weight you'll lie about. The instructions are missing, much like your aim."
 slot = &"weapon"
 family = &"bow"
+basic_attack = &"bow_shot"
 implicits = PackedStringArray("damage +16%", "crit_chance +0.03")
 attack_speed = 0.9
 min_depth = 3

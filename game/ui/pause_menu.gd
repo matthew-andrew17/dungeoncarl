@@ -332,7 +332,17 @@ func _build_character_page() -> void:
 	if b.picks > 0:
 		_page_box.add_child(_text("%d level-up pick(s) banked: press %s in game." % [b.picks, Keybinds.short_label(&"level_up")],
 			8, Color(0.55, 1.0, 0.75)))
-	elif not b.has_class():
+	if b.stat_points > 0:
+		var row := HBoxContainer.new()
+		row.add_child(_text("%d attribute point(s):" % b.stat_points, 8, Color(0.55, 1.0, 0.75)))
+		for a: StringName in Attributes.ALL:
+			var plus := _button("+" + str(Attributes.SHORT[a]), 8)
+			plus.pressed.connect(func() -> void:
+				if pc.spend_stat_point(a):
+					_show_page("character"))
+			row.add_child(plus)
+		_page_box.add_child(row)
+	if not b.has_class():
 		_page_box.add_child(_text("Unclassed. The Casting Call comes on floor %d." % _casting_floor(), 8, DIM))
 
 	var s := pc.stats
@@ -445,23 +455,28 @@ func _build_skills_tab() -> void:
 		return
 	var b := pc.build
 	_page_box.add_child(_wrapped("Your licensed abilities, as filed with the System AI. Numbers are at your current rank and stats.", 8, Color(0.7, 0.7, 0.75)))
-	var known: Array[StringName] = [b.basic_attack()]
+	var known: Array[StringName] = [b.basic_attack(), b.dodge_skill()]
 	for s in b.slots:
 		if s != &"":
 			known.append(s)
 	known.append_array(b.unslotted_skills())
 	for id in known:
 		_skill_entry(pc, GameContent.skill(id), true)
-	var unknown: Array[StringName] = []
+	var tree: Array[StringName] = []
 	for id in b.class_def().skill_pool:
 		if not b.knows(id):
-			unknown.append(id)
+			tree.append(id)
+	var general: Array[StringName] = []
 	for id in GameContent.generic_skills():
-		if not b.knows(id) and not unknown.has(id):
-			unknown.append(id)
-	if not unknown.is_empty():
-		_page_box.add_child(_text("NOT YET LEARNED (level-up cards, licenses)", 9, GOLD))
-		for id in unknown:
+		if not b.knows(id) and not tree.has(id):
+			general.append(id)
+	if not tree.is_empty():
+		_page_box.add_child(_text("%s TREE, NOT YET LEARNED (level-up cards)" % b.class_def().display_name.to_upper(), 9, GOLD))
+		for id in tree:
+			_skill_entry(pc, GameContent.skill(id), false)
+	if not general.is_empty():
+		_page_box.add_child(_text("GENERAL SKILLS, NOT YET LEARNED (level-up cards, licenses)", 9, GOLD))
+		for id in general:
 			_skill_entry(pc, GameContent.skill(id), false)
 
 
@@ -472,14 +487,19 @@ func _skill_entry(pc: PlayerCharacter, def: SkillDefinition, known: bool) -> voi
 	var rank := maxi(1, b.rank(def.id))
 	var where := ""
 	if def.id == b.basic_attack():
-		where = "basic attack [%s]" % Keybinds.short_label(&"attack")
+		where = "from your weapon [%s]" % Keybinds.short_label(&"attack")
+	elif def.id == b.dodge_skill():
+		where = "your dodge [%s]" % Keybinds.short_label(&"dodge")
 	elif b.slots.has(def.id):
 		where = "slot %d [%s]" % [b.slots.find(def.id) + 1, Keybinds.short_label(StringName("skill_%d" % (b.slots.find(def.id) + 1)))]
 	elif known:
 		where = "skill book"
 	var head := "%s   rank %d/%d" % [def.display_name.to_upper(), b.rank(def.id), def.max_rank] if known else def.display_name.to_upper()
+	head += "   -   " + def.category_name()
 	if where != "":
 		head += "   -   " + where
+	elif not known and not b.requirement_met(def.id):
+		head += "   -   " + def.requirement_text()
 	_page_box.add_child(_text(head, 9, def.color if known else def.color.darkened(0.45)))
 	if not known:
 		_page_box.add_child(_wrapped(def.description, 8, DIM))

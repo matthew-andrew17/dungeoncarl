@@ -9,6 +9,7 @@ display_name = "Fireball"
 description = "A slow ball of fire that bursts on impact. Classic. Iconic. Covered by no insurance policy I administer."
 tags = PackedStringArray("spell", "fire", "ranged", "explosive")
 delivery = &"projectile"
+category = &"magic"
 scaling = &"intellect"
 mana_cost = 15.0
 cooldown = 1.0

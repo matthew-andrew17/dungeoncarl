@@ -9,6 +9,7 @@ display_name = "Sponsored Grenade"
 description = "Hold to aim (the range grows while held), release (or left-click) to throw. Silent until it isn't. The sponsor asks that you shout their name. Nobody does."
 tags = PackedStringArray("thrown", "explosive")
 delivery = &"lob"
+category = &"utility"
 scaling = &"might"
 generic = true
 cooldown = 4.0

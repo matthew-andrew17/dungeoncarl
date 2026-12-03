@@ -241,10 +241,14 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 			player.refresh_build()
 	if _options.has("ranks"):
 		var b := player.build
-		for s in b.class_def().skill_pool:
-			b.learn(s)
-		for s: StringName in b.skills.keys():
-			b.skills[s] = clampi(int(_options.ranks), 1, GameContent.skill(s).max_rank)
+		var r := int(_options.ranks)
+		for _pass in 2:  # twice: tree skills unlock once their requirement is ranked
+			for s in b.class_def().skill_pool:
+				b.learn(s)
+			for s: StringName in b.skills.keys():
+				b.skills[s] = clampi(r, 1, GameContent.skill(s).max_rank)
+		b.basic_rank = clampi(r, 1, 5)
+		b.dodge_rank = clampi(r, 1, 5)
 		player.refresh_build()
 	if _options.has("items"):
 		var rng := Rng.stream(&"debug_items")

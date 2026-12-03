@@ -9,6 +9,7 @@ display_name = "Longsword"
 description = "A real sword, for real people with real dental plans. Three cuts, the last one heavy. Rank 3 adds a spin."
 tags = PackedStringArray("melee")
 delivery = &"melee_combo"
+category = &"attack"
 scaling = &"might"
 basic = true
 noise = 110.0

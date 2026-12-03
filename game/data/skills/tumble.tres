@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"tumble"
+display_name = "Tumble"
+description = "A long, practised roll that ends with the bow already up. Hunters call it footwork; the System AI calls it showing off."
+tags = PackedStringArray("movement", "bow")
+delivery = &"dodge"
+category = &"movement"
+cooldown = 0.7
+rank_damage = 0.0
+params = {"speed": 300.0, "duration": 0.3, "iframes": 0.22}
+breakpoints = {3: {"quickdraw": 1.5}, 5: {"cooldown_scale": 0.75}}
+breakpoint_text = {3: "your next bow shot within 1.5s is fully drawn.", 5: "25% shorter cooldown."}
+color = Color(0.5, 0.8, 0.45, 1)

@@ -20,6 +20,8 @@ var cards: Array = []
 var on_choose: Callable
 ## Called after a successful pick; returns the next cards ([] closes the picker).
 var next_cards: Callable
+## Optional: returns the subtitle again after each pick (e.g. points left).
+var subtitle_fn: Callable
 var closable: bool = true
 ## Single player: slow the game down instead of pausing it.
 var slow_time: bool = false
@@ -29,6 +31,7 @@ var _slowed := false
 var _row: HBoxContainer
 var _title_label: Label
 var _sub_label: Label
+var _hint_label: Label
 var _panels: Array[PanelContainer] = []
 
 
@@ -68,12 +71,13 @@ func _ready() -> void:
 	_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_label.custom_minimum_size = Vector2(4 * (CARD_SIZE.x + 6), 0)
 	root.add_child(_sub_label)
+	_sub_label.custom_minimum_size.x = maxf(_sub_label.custom_minimum_size.x, cards.size() * (CARD_SIZE.x + 6))
 	_row = HBoxContainer.new()
 	_row.add_theme_constant_override("separation", 6)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(_row)
-	var hint := "1-%d / A-D: pick   E/Enter: choose   (pad: D-pad, A)" + ("   Esc / B: later" if closable else "")
-	root.add_child(_label(hint % maxi(1, cards.size()), 7, Color(0.6, 0.6, 0.65)))
+	_hint_label = _label("", 7, Color(0.6, 0.6, 0.65))
+	root.add_child(_hint_label)
 	root.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	root.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	root.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -85,6 +89,8 @@ func _build_cards() -> void:
 		p.queue_free()
 	_panels.clear()
 	_index = clampi(_index, 0, maxi(0, cards.size() - 1))
+	var hint := "1-%d / A-D: pick   E/Enter: choose   (pad: D-pad, A)" + ("   Esc / B: later" if closable else "")
+	_hint_label.text = hint % maxi(1, cards.size())
 	for i in cards.size():
 		var card: Dictionary = cards[i]
 		var panel := PanelContainer.new()
@@ -190,6 +196,8 @@ func _choose(index: int) -> void:
 	if cards.is_empty():
 		close()
 		return
+	if subtitle_fn.is_valid():
+		_sub_label.text = subtitle_fn.call()
 	_build_cards()
 
 

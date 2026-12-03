@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bludgeon"
+display_name = "Bludgeon"
+description = "Hit it with the heavy bit until it stops being a problem. Slow, wide, and extremely satisfying for the audience."
+tags = PackedStringArray("melee", "blunt")
+delivery = &"melee_combo"
+scaling = &"might"
+basic = true
+category = &"attack"
+noise = 120.0
+params = {"combo": [{"damage": 13, "knockback": 130, "windup": 0.13, "active": 0.1, "recovery": 0.2, "hitstop": 0.05, "shake": 1, "lunge": 110, "reach": 14, "radius": 18}, {"damage": 13, "knockback": 130, "windup": 0.13, "active": 0.1, "recovery": 0.2, "hitstop": 0.05, "shake": 1, "lunge": 110, "reach": 14, "radius": 18}, {"damage": 26, "knockback": 260, "windup": 0.16, "active": 0.12, "recovery": 0.32, "hitstop": 0.1, "shake": 3.5, "lunge": 170, "reach": 16, "radius": 22}], "weapon": "hammer"}
+color = Color(0.7, 0.68, 0.62, 1)

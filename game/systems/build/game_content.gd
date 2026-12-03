@@ -12,6 +12,9 @@ const AFFIX_DIR := "res://data/items/affixes"
 const AMMO_DIR := "res://data/ammo"
 const UNCLASSED := &"contestant"
 const DEFAULT_RACE := &"human"
+## Basic attack with no weapon equipped.
+const UNARMED := &"fists"
+const DEFAULT_DODGE := &"dodge_roll"
 
 static var _cache := {}
 
@@ -80,7 +83,7 @@ static func selectable_classes() -> Array:
 static func generic_skills() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for s: SkillDefinition in skills().values():
-		if s.generic:
+		if s.generic and not s.basic and not s.is_movement():
 			out.append(s.id)
 	out.sort()
 	return out

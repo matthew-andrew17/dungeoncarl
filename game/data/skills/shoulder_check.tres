@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"shoulder_check"
+display_name = "Shoulder Check"
+description = "A Fighter doesn't roll away from problems; a Fighter runs through them shoulder-first. Knocks aside whatever it hits."
+tags = PackedStringArray("movement", "melee")
+delivery = &"dodge"
+scaling = &"might"
+category = &"movement"
+cooldown = 0.8
+noise = 60.0
+damage = 6.0
+params = {"speed": 300.0, "duration": 0.25, "iframes": 0.2, "radius": 10.0, "knockback": 170.0}
+breakpoints = {3: {"root_time": 0.6}, 5: {"cooldown_scale": 0.75, "knockback": 240.0}}
+breakpoint_text = {3: "staggers what it hits (rooted 0.6s).", 5: "25% shorter cooldown and a harder shove."}
+color = Color(0.9, 0.35, 0.3, 1)

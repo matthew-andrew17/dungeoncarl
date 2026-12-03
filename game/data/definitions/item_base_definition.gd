@@ -13,6 +13,9 @@ extends Resource
 @export var implicits: PackedStringArray = []
 ## Weapons: how fast the basic attack swings or shoots (x1.0 normal; the ATTACK_SPEED stat multiplies it).
 @export_range(0.5, 1.6, 0.05) var attack_speed: float = 1.0
+## Weapons: the basic attack (a SkillDefinition marked basic) this weapon performs for anyone who
+## wields it. Classes can swap in a signature attack for a family (ClassDefinition.signature_attacks).
+@export var basic_attack: StringName = &""
 ## Doesn't drop above shallower depths than this.
 @export var min_depth: int = 1
 ## False for kit-only bases (class starting weapons nobody should find twice).
@@ -20,7 +23,8 @@ extends Resource
 @export var color: Color = Color.WHITE
 
 
-func validate() -> PackedStringArray:
+## skills (id -> SkillDefinition) also checks basic_attack when given.
+func validate(skills: Dictionary = {}) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var who := String(id) if id != &"" else resource_path
 	if id == &"" or display_name.strip_edges() == "" or description.strip_edges() == "":
@@ -37,6 +41,12 @@ func validate() -> PackedStringArray:
 		errors.append("%s: attack_speed must be 0.5-1.6" % who)
 	if slot != &"weapon" and not is_equal_approx(attack_speed, 1.0):
 		errors.append("%s: only weapons have an attack_speed" % who)
+	if slot == &"weapon" and not skills.is_empty():
+		var basic := skills.get(basic_attack) as SkillDefinition
+		if basic == null or not basic.basic:
+			errors.append("%s: basic_attack '%s' is not a basic attack skill" % [who, basic_attack])
+	if slot != &"weapon" and basic_attack != &"":
+		errors.append("%s: only weapons have a basic_attack" % who)
 	if min_depth < 1:
 		errors.append("%s: min_depth must be at least 1" % who)
 	return errors

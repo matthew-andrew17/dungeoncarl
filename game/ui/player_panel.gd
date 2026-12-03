@@ -57,13 +57,13 @@ func _draw() -> void:
 
 	for i in PlayerInput.SKILL_SLOTS:
 		_draw_slot(Rect2(26 + i * 25, 26, 23, 15), i, font)
-	_draw_cooldown(Rect2(26, 43, 98, 2), 1.0 - player.dodge_cooldown / PlayerCharacter.DODGE_COOLDOWN, Color(0.4, 0.7, 1.0))
+	_draw_cooldown(Rect2(26, 43, 98, 2), 1.0 - player.dodge_cooldown / maxf(0.05, player.dodge_cooldown_total()), Color(0.4, 0.7, 1.0))
 	draw_string(font, Vector2(26, 56), "$%d" % player.gold, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("f2c94c"))
 	draw_string(font, Vector2(58, 56), "HP%d" % player.potions, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(1.0, 0.5, 0.55))
 	draw_string(font, Vector2(78, 56), "MP%d" % player.mana_potions, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.5, 0.65, 1.0))
 	if player.bailouts >= 0:
 		draw_string(font, Vector2(98, 56), "BAIL%d" % player.bailouts, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.75, 0.85, 1.0))
-	if player.build.picks > 0:
+	if player.build.has_level_up():
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0)
 		var gold := Color(1.0, 0.85, 0.3, pulse)
 		draw_rect(Rect2(Vector2.ZERO, size), gold, false, 1.0)

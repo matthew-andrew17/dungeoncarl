@@ -9,6 +9,7 @@ display_name = "Shortbow"
 description = "Tap to loose an arrow; hold to draw (you slow down, the range ring grows) and release for a heavy shot. Arrows are quiet, and quiet is how ambushes happen."
 tags = PackedStringArray("ranged", "bow")
 delivery = &"projectile"
+category = &"attack"
 scaling = &"agility"
 basic = true
 damage = 12.0

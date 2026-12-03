@@ -9,6 +9,7 @@ display_name = "Folding Chair"
 description = "A three-hit combo with a folding chair. Not a weapon, legally. Neither, it turns out, are you."
 tags = PackedStringArray("melee")
 delivery = &"melee_combo"
+category = &"attack"
 scaling = &"might"
 basic = true
 noise = 110.0

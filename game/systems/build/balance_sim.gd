@@ -19,6 +19,8 @@ static func stats_for(class_id: StringName, level: int, race_id: StringName = Ga
 	var build := CharacterBuild.create(race_id)
 	if class_id != GameContent.UNCLASSED:
 		build.set_class(class_id)
+		# Level-up attribute points, all into the main attribute (what the bots do).
+		build.train(build.class_def().main_attribute(), (level - 1) * CharacterBuild.STAT_POINTS_PER_LEVEL)
 	var stats := StatBlock.new(CHARACTER.to_stats())
 	stats.replace_source(LevelCurve.SOURCE, CURVE.modifiers(level))
 	build.apply_to(stats, level)
