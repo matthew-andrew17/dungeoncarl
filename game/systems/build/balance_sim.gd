@@ -67,7 +67,14 @@ static func kit_dps(class_id: StringName, level: int, race_id: StringName = Game
 	var stats: StatBlock = s.stats
 	var build: CharacterBuild = s.build
 	var weapon := build.equipped(&"weapon")
-	var dps := basic_dps(GameContent.skill(build.basic_attack()), 1, stats, weapon.attack_speed if weapon else 1.0)
+	var speed := weapon.attack_speed if weapon else 1.0
+	var basic := GameContent.skill(build.basic_attack())
+	var dps := basic_dps(basic, 1, stats, speed)
+	if basic.mana_cost > 0.0:
+		# A mana-costing signature only keeps up as far as regeneration pays; the rest is the plain attack.
+		var shots := maxf(0.1, speed * stats.get_value(StatBlock.ATTACK_SPEED)) / float(basic.params.interval)
+		var paid := clampf(stats.get_value(StatBlock.MANA_REGEN) / (shots * basic.mana_cost), 0.0, 1.0)
+		dps = dps * paid + basic_dps(GameContent.skill(build.plain_attack()), 1, stats, speed) * (1.0 - paid)
 	for slot in build.slots:
 		if slot != &"":
 			dps += skill_dps(GameContent.skill(slot), build.rank(slot), stats)

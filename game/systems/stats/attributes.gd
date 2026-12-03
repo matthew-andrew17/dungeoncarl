@@ -11,7 +11,7 @@ const SHORT := {&"might": "MIG", &"agility": "AGI", &"intellect": "INT", &"vital
 const BLURBS := {
 	&"might": "+4% damage per point on Might skills (swings, throws, explosives). Lift with your back.",
 	&"agility": "+0.5% crit and +2% attack speed per point; +4% damage on Agility skills. Bend, don't break. Or do.",
-	&"intellect": "+5 max mana and +0.1 mana/s per point; +4% damage on Intellect skills. Rare in contestants.",
+	&"intellect": "+5 max mana and +0.05 mana/s per point; +4% damage on Intellect skills. Rare in contestants.",
 	&"vitality": "+6 max health per point. Being harder to kill is a personality, technically.",
 	&"charisma": "2% off shop prices (max 30%) and +3% gold find per point. Sponsors love a face.",
 }
@@ -21,7 +21,7 @@ const SKILL_SCALING := 0.04
 const AGILITY_CRIT := 0.005
 const AGILITY_ATTACK_SPEED := 0.02
 const INTELLECT_MANA := 5.0
-const INTELLECT_REGEN := 0.08
+const INTELLECT_REGEN := 0.05
 const VITALITY_HEALTH := 6.0
 const CHARISMA_DISCOUNT := 0.02
 const CHARISMA_GOLD := 0.03

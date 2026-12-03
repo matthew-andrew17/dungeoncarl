@@ -568,7 +568,9 @@ func _populate(depth: int) -> void:
 				continue
 			for e: Dictionary in enemies:
 				remaining -= biome.enemy_cost(e.kind)
-			_plan.packs.append({"id": pack_id, "room": r, "anchor": anchor, "enemies": enemies})
+			# Hashed, not drawn from _rng, so levels never shift the rest of the floor.
+			var level := EnemyLevel.roll(depth, hash("%d:%d" % [_rng.seed, pack_id]))
+			_plan.packs.append({"id": pack_id, "room": r, "anchor": anchor, "enemies": enemies, "level": level})
 			pack_id += 1
 	_plan.budget_spent = _plan.budget - remaining
 

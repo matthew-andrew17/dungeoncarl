@@ -146,8 +146,10 @@ func validate() -> PackedStringArray:
 				errors.append("%s: %s delivery needs param '%s'" % [who, delivery, key])
 	if scaling != &"" and not Attributes.ALL.has(scaling):
 		errors.append("%s: scaling '%s' is not an attribute" % [who, scaling])
-	if basic and (mana_cost > 0.0 or cooldown > 0.0):
-		errors.append("%s: basic attacks are free (no mana_cost or cooldown)" % who)
+	if basic and cooldown > 0.0:
+		errors.append("%s: basic attacks have no cooldown" % who)
+	if basic and mana_cost > 0.0 and (delivery != &"projectile" or tags.has("bow")):
+		errors.append("%s: only a non-bow projectile basic attack (a spell signature) may cost mana" % who)
 	if not basic and mana_cost <= 0.0 and cooldown <= 0.0:
 		errors.append("%s: skills need a mana_cost or a cooldown" % who)
 	if basic and generic:

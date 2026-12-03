@@ -43,6 +43,9 @@ var fog_visibility: float = 1.0
 var spawn_key: String = ""
 ## Outgoing damage multiplier from the season's difficulty ramp.
 var damage_scale: float = 1.0
+## Enemy level (0 = unlevelled, e.g. arena waves) and its gap to the floor's depth (see EnemyLevel).
+var level: int = 0
+var level_gap: int = 0
 
 var _state_time: float = 0.0
 var _attack_cooldown: float = 0.0
@@ -99,6 +102,16 @@ func was_seen() -> bool:
 
 func is_searching() -> bool:
 	return target == null and _search_time > 0.0
+
+
+func set_level(p_level: int, p_gap: int) -> void:
+	level = p_level
+	level_gap = p_gap
+
+
+## "Lv 4 Unpaid Intern" (just the name when unlevelled).
+func title() -> String:
+	return ("Lv %d %s" % [level, definition.display_name]) if level > 0 else definition.display_name
 
 
 ## Difficulty ramp (call after the enemy is in the tree): more health and harder hits per depth.

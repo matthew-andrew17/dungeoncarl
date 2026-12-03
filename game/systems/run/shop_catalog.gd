@@ -14,7 +14,7 @@ const ITEMS: Array[Dictionary] = [
 		"text": "Restores all health, right now. The medic went to a weekend course. Most of one."},
 	{"id": "extension", "name": "Contractual Extension", "base": 15, "per_depth": 3, "max": 0,
 		"text": "+60 seconds on the strike timer. The crew is paid by the hour; I am not."},
-	{"id": "insurance", "name": "Bailout Insurance", "base": 60, "per_depth": 10, "max": 2,
+	{"id": "insurance", "name": "Bailout Insurance", "base": 120, "per_depth": 25, "max": 2,
 		"text": "+1 Sponsor Bailout: one more revive when you inevitably die. Premiums are non-refundable."},
 ]
 const POTION_HEAL := 0.5

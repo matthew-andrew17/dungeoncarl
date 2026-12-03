@@ -74,7 +74,14 @@ func basic_attack() -> StringName:
 	var sig := class_def().signature_for(weapon.family)
 	if sig != &"" and GameContent.skill(sig) != null:
 		return sig
-	var base := GameContent.item_bases().get(weapon.base) as ItemBaseDefinition
+	return plain_attack()
+
+
+## The weapon's own attack, ignoring class signatures (fists with nothing equipped). A signature
+## that costs mana falls back to this when the mana runs out.
+func plain_attack() -> StringName:
+	var weapon := equipped(&"weapon")
+	var base := GameContent.item_bases().get(weapon.base) as ItemBaseDefinition if weapon else null
 	if base and GameContent.skill(base.basic_attack) != null:
 		return base.basic_attack
 	return GameContent.UNARMED

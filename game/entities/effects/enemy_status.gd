@@ -52,11 +52,11 @@ func _draw() -> void:
 	draw_rect(Rect2(origin, Vector2(BAR_SIZE.x * k, BAR_SIZE.y)), Color(0.95, 0.25, 0.2))
 	if focused:
 		var font := ThemeDB.fallback_font
-		var text := _enemy.definition.display_name
+		var text := _enemy.title()
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
 		var pos := Vector2(-width * 0.5, top - 3.0)
 		draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, 2, Color.BLACK)
-		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(1.0, 0.85, 0.75))
+		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, EnemyLevel.tag_color(_enemy.level_gap))
 
 
 ## Body effects for each active status; returns the active ids for the pips.

@@ -235,6 +235,11 @@ func _build_controls_page() -> void:
 # --- Settings ---
 
 func _build_settings_page() -> void:
+	for id: String in ["sound", "video"]:
+		var panel := SettingsPanel.new()
+		panel.section = id
+		panel.status.connect(func(text: String) -> void: _status.text = text)
+		_page_box.add_child(panel)
 	var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
 	_page_box.add_child(_text("ADMIN SETTINGS", 9, GOLD))
 	if fog == null:

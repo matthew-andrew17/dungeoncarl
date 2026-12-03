@@ -401,7 +401,7 @@ bailouts) are tweaks for later. Notes and responses:
 
 ## M3 — Builds (detailed plan)
 
-**Status: done (2026-12-03).** `dev.gd -- ci` passes: 103 unit tests (after the fifth playtest pass) and all six bot smoke suites (floor, floors3,
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 106 unit tests (after the sixth playtest pass) and all six bot smoke suites (floor, floors3,
 coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
 floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
 `dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
@@ -468,7 +468,7 @@ Bench after the pass (`dev.gd -- bench 3`, Fighter bot, 3/3 seasons won):
 | 4 | 109 s | 56 | 7 → 5.3 | — → 162 |
 | 5 | 143 s | 183 | 8 → 6.0 | ~363 → 243 |
 
-The bot rushes floors, so a human earns more gold and XP than this. `ci` (103 unit tests after the fifth playtest pass, six smoke suites) passes.
+The bot rushes floors, so a human earns more gold and XP than this. `ci` (106 unit tests after the sixth playtest pass, six smoke suites) passes.
 
 Known leftovers (small, tracked here rather than in a milestone):
 - Shop gear stock re-rolls when a Green Room save is reloaded (a minor reroll exploit; fix with the M5 profile save).
@@ -531,7 +531,17 @@ Known leftovers (small, tracked here rather than in a milestone):
 | Weapon text should say what the weapon does | Item details start with the attack: "Attack: Bow Shot (ranged shot).", or with your class's version: "Attack: Shortbow (ranged shot, hold to draw) (Hunter signature).". The Armory lists each weapon's attack too. | ✅ |
 | Other attacks should queue like the roll, not ignore input | **Skill presses are buffered for 0.4 s** like the dodge: pressed mid-swing, mid-roll, mid-cast or in the last moments of a cooldown, the skill goes off as soon as it can (and can cut a swing's recovery short). Only a press that can't happen in time (a long cooldown, no mana) complains. The attack buffer grew from 0.2 to 0.35 s, so a tap between shots or during a cast still fires. | ✅ |
 | Grenade rank-3 split should have its own animation and timing | The three **bomblets hop out** of the first blast on their own short arcs (blinking fuses, landing markers) and go off **0.4 / 0.5 / 0.6 s later**, each with half the damage and a smaller blast. | ✅ |
-| Non-hunters shouldn't charge: anything above a basic weapon attack is earned or class-specific | Already true for weapons (only the Hunter's Shortbow signature draws); now **enforced by the data validator**: a weapon base's own asic_attack must be plain (no charge_time, no breakpoints). Charging and rank breakpoints live only in class signatures and earned skills (e.g. the grenade's longer throw when held). | ✅ |
+| Non-hunters shouldn't charge: anything above a basic weapon attack is earned or class-specific | Already true for weapons (only the Hunter's Shortbow signature draws); now **enforced by the data validator**: a weapon base's own `basic_attack` must be plain (no charge_time, no breakpoints). Charging and rank breakpoints live only in class signatures and earned skills (e.g. the grenade's longer throw when held). | ✅ |
+
+### Sixth M3 playtest (2026-12-08, options, mana, enemy levels)
+
+| Feedback | Response | Status |
+|---|---|---|
+| Start screen options: Sound, Video, Controls tabs | Title **Options** now has three tabs (Q / E or LB / RB to switch). **Sound**: master, music and effects volume, mute (stored and applied to audio buses; the game has no sounds yet). **Video**: window mode (fullscreen / borderless / windowed), VSync, pixel-perfect scaling, screen shake (0–150%), hit-stop. **Controls**: the rebinding grid. Saved to `user://settings.cfg`; Sound and Video also sit on the pause menu's Settings page. | ✅ |
+| Strike timer too long | Velocorp's strike timer is 360 s + 20 s per depth (was 480 + 30), so about **5 minutes on floor 1** after the ×0.85 rush multiplier (was about 6 m 50 s). | ✅ (re-check in play) |
+| Mana regen a little overpowered; the Pyromancer's main attack should use some mana | Base regen 1.5 → **1.0** mana/s, Intellect +0.08 → **+0.05** per point. **Fire Bolt costs 1 mana** a shot; with an empty pool the staff falls back to its plain Staff Zap, so you're never disarmed. The validator allows a mana cost only on non-bow projectile signatures, and the balance sim weights Fire Bolt by the share of shots regen can pay for. | ✅ |
+| Enemy levelling: each mob type has a single set of stats | Every pack rolls a **level** around the floor's depth (depth −1 / ±0 / ±0 / +1, minimum 1, deterministic per seed). The org's difficulty ramp scales health and damage by that level, the name tag reads "Lv 4 Unpaid Intern" (orange above the floor, grey below), and XP is ±25% per level of difference. Bosses (and their summons) use the floor's level. | ✅ |
+| Start with 0 bailouts; bailouts should cost more | Velocorp gives **0** Sponsor Bailouts. Bailout insurance in the Green Room costs **120 + 25 per depth** (was 60 + 10); you can hold at most 2. (The floor smoke suite now runs seed 43 with `--bailouts=2`, a new dev option: the unclassed bot sometimes loses a floor-1 fight and used to spend the old free bailout.) | ✅ |
 
 ---
 

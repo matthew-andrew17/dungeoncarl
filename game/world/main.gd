@@ -16,6 +16,7 @@ extends Node2D
 ##   --items=N         each new contestant starts with N random items (inventory testing)
 ##   --ranks=N         each new contestant learns its class's whole skill pool, every skill at rank N
 ##                     (skills past the four slots go to the skill book)
+##   --bailouts=N      every contestant starts the season with N Sponsor Bailouts (default: the org's, 0)
 ##   --ammo=N          each new contestant gets N rounds of every special ammo, the first one loaded
 ##   --debug           start with the F3 debug overlay and hitboxes on
 ##   --genview         start with the F6 generation visualizer on
@@ -272,6 +273,8 @@ func _spawn_point(index: int) -> Vector2:
 func _new_run(p_seed: int, p_depth: int) -> void:
 	RunState.current = RunState.create(p_seed, ORG)
 	RunState.current.persist = not _is_automated()
+	if _options.has("bailouts"):
+		RunState.current.default_bailouts = maxi(0, int(_options.bailouts))
 	RunState.current.begin_floor(p_depth)
 	ProgressTracker.start_run()
 

@@ -36,7 +36,8 @@ extends Resource
 @export_group("Difficulty ramp")
 @export var enemy_health_mult: float = 1.0
 @export var enemy_damage_mult: float = 1.0
-## Extra enemy health / damage per depth beyond the first (0.15 = +15% per floor).
+## Extra enemy health / damage per level beyond the first (0.15 = +15% per level). An enemy's level is
+## the floor's depth give or take one (EnemyLevel), so this is also the per-floor ramp on average.
 @export var health_per_depth: float = 0.15
 @export var damage_per_depth: float = 0.08
 

@@ -143,6 +143,13 @@ func test_build_validators_report_problems() -> void:
 	weapon.basic_attack = &"shortbow"
 	text = " | ".join(weapon.validate(GameContent.skills()))
 	assert_true(text.contains("must be plain"), "only a class signature may charge: " + text)
+	var mana_swing := (GameContent.skill(&"cleave") as SkillDefinition).duplicate() as SkillDefinition
+	mana_swing.id = &"mana_swing"
+	mana_swing.basic = true
+	mana_swing.cooldown = 0.0
+	mana_swing.mana_cost = 2.0
+	text = " | ".join(mana_swing.validate())
+	assert_true(text.contains("may cost mana"), "only spell signatures cost mana: " + text)
 	var tree := SkillDefinition.new()
 	tree.delivery = &"dodge"
 	tree.requires_rank = 7

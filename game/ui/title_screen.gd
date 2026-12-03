@@ -34,6 +34,10 @@ var _shot_path := ""
 var _shot_frames := 0
 var _options: PanelContainer
 var _options_panel: ControlsPanel
+var _options_pages := {}
+var _options_tabs := {}
+var _options_tab := "sound"
+const OPTION_TABS: Array[String] = ["sound", "video", "controls"]
 var _options_status: Label
 
 
@@ -44,7 +48,10 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_shot_path = arg.trim_prefix("--screenshot=")
-		if arg == "--open=options":
+		if arg.begins_with("--open=options"):
+			var tab := arg.trim_prefix("--open=options").trim_prefix("_")
+			if OPTION_TABS.has(tab):
+				_options_tab = tab
 			_open_options.call_deferred()
 
 	var head := VBoxContainer.new()
@@ -219,7 +226,7 @@ func _info_race() -> void:
 
 
 func _info_options() -> void:
-	_show_info("OPTIONS", "Rebind keys and gamepad buttons (Steam Deck back paddles included). The same page is under Controls in the pause menu. Changes save immediately.")
+	_show_info("OPTIONS", "Sound (volumes, mute), Video (window mode, VSync, pixel-perfect scaling, screen shake, hit-stop) and Controls (rebind keys and gamepad buttons, Steam Deck back paddles included). Sound and video are also on the pause menu's Settings page, controls on its Controls page. Changes save immediately.")
 
 
 func _info_quit() -> void:
@@ -243,20 +250,40 @@ func _open_options() -> void:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
 		_options.add_child(box)
-		box.add_child(_label("OPTIONS: CONTROLS", 14, GOLD))
+		box.add_child(_label("OPTIONS", 14, GOLD))
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 6)
+		box.add_child(tabs)
+		for id: String in OPTION_TABS:
+			var tab := Button.new()
+			tab.text = id.capitalize()
+			tab.custom_minimum_size = Vector2(80, 0)
+			tab.add_theme_font_size_override("font_size", 9)
+			tab.pressed.connect(_show_options_tab.bind(id))
+			tabs.add_child(tab)
+			_options_tabs[id] = tab
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(504, 262)
+		scroll.custom_minimum_size = Vector2(504, 240)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		scroll.follow_focus = true
 		box.add_child(scroll)
+		var pages := VBoxContainer.new()
+		scroll.add_child(pages)
+		_options_status = _label("", 8, GOLD)
+		for id: String in ["sound", "video"]:
+			var panel := SettingsPanel.new()
+			panel.section = id
+			panel.status.connect(func(text: String) -> void: _options_status.text = text)
+			pages.add_child(panel)
+			_options_pages[id] = panel
 		_options_panel = ControlsPanel.new()
 		_options_panel.show_admin = false
-		scroll.add_child(_options_panel)
-		_options_status = _label("", 8, GOLD)
+		pages.add_child(_options_panel)
+		_options_pages["controls"] = _options_panel
 		_options_panel.status.connect(func(text: String) -> void: _options_status.text = text)
 		var back := Button.new()
-		back.text = "Back (Esc / B)"
+		back.text = "Back (Esc / B)   Tabs: Q / E, LB / RB"
 		back.add_theme_font_size_override("font_size", 9)
 		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		back.pressed.connect(_close_options)
@@ -268,7 +295,19 @@ func _open_options() -> void:
 	_options.show()
 	for b in _buttons:
 		b.focus_mode = Control.FOCUS_NONE
-	_options_panel.focus_first.call_deferred()
+	_show_options_tab(_options_tab)
+
+
+func _show_options_tab(id: String) -> void:
+	if _options_panel.is_capturing():
+		return
+	_options_tab = id
+	for key: String in _options_pages:
+		(_options_pages[key] as Control).visible = key == id
+		var tab := _options_tabs[key] as Button
+		tab.add_theme_color_override("font_color", GOLD if key == id else Color(0.75, 0.75, 0.8))
+	_options_status.text = ""
+	_options_pages[id].focus_first.call_deferred()
 
 
 func _close_options() -> void:
@@ -291,6 +330,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if back and event.is_pressed():
 			get_viewport().set_input_as_handled()
 			_close_options()
+			return
+		var step := 0
+		if event is InputEventKey and event.is_pressed() and not event.is_echo():
+			step = {KEY_Q: -1, KEY_E: 1}.get((event as InputEventKey).keycode, 0)
+		elif event is InputEventJoypadButton and event.is_pressed():
+			step = {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}.get((event as InputEventJoypadButton).button_index, 0)
+		if step != 0 and not _options_panel.is_capturing():
+			get_viewport().set_input_as_handled()
+			_show_options_tab(OPTION_TABS[wrapi(OPTION_TABS.find(_options_tab) + step, 0, OPTION_TABS.size())])
 		return
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton

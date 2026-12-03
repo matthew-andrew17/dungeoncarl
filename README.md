@@ -15,8 +15,8 @@ and affixes, 7 equipment slots and a 12-slot bag, compared, worn or sold on the 
 three-tab Green Room Concierge (services and skill licenses, rolled gear, selling). Everyone starts with melee only:
 the contestant swings a folding chair, and each class brings its own weapon. All of it runs on the M2
 loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
-shop, save point), Sponsor Bailouts, a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
-Four M3 playtests have been worked in (see the ROADMAP); next up is M4, the show.
+shop, save point), Sponsor Bailouts (none to start; insurance is sold in the Green Room), enemy packs with levels around the floor's depth ("Lv 3 Unpaid Intern"), a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
+Six M3 playtests have been worked in (see the ROADMAP); next up is M4, the show.
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from
@@ -59,7 +59,7 @@ dodge / sneak / health potion / mana potion. The whole UI works from a controlle
 | Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal (tabs: Services, Gear, Sell; mouse, or Q/E tabs, W/S pick, Enter buy, Esc leave; pad: LB/RB tabs, A on a Gear row jumps to Buy, B steps back, START leaves) | E / Enter | B |
 | Map: corner radar / full map | Tab / M | L3 / Touchpad |
 | Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Quit to Title, Exit Game. The page scrolls to follow the selection; right stick scrolls text pages. B inside a page returns to the sidebar, B on the sidebar resumes | Esc | START (on your own pad) |
-| Title screen: Continue, New Season (asks before replacing a save), Species, Options (control rebinding), Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, B, LB / RB |
+| Title screen: Continue, New Season (asks before replacing a save), Species, Options (Sound / Video / Controls tabs; Q / E or LB / RB switch), Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, B, LB / RB |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
@@ -86,7 +86,7 @@ Game options (after `--`): `--seed=N` (run seed; skips the title screen), `--dep
 `--bot`, `--lazy-bot` (the bot ignores telegraphs), `--players=N`, `--debug`, `--genview`,
 `--fog=hybrid|los|radius|off`, `--vision=PX`, `--smoke-test`, `--floors=N`, `--race=human|hill_dwarf|goblin`,
 `--class=fighter,pyromancer,hunter` (contestant i gets class i from the start), `--items=N` (start with N random items),
-`--ranks=N` (learn the whole class skill pool at rank N), `--perf=N` (print frame stats every second, quit after N s),
+`--ranks=N` (learn the whole class skill pool at rank N), `--bailouts=N` (start the season with N Sponsor Bailouts), `--perf=N` (print frame stats every second, quit after N s),
 `--title` (go to the title screen), `--screenshot=PATH --screenshot-frames=N` (works while paused) and
 `--open=inventory|character|shop|shop_gear|shop_sell|level_up` (opens that UI before the shot).
 Automated runs (bots, smoke tests, screenshots) never write the run save or the bestiary/notebook file.

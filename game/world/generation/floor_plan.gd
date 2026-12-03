@@ -28,7 +28,7 @@ var boss: Dictionary = {}
 var doors: Array[Array] = []
 ## Cracked walls hiding a room: each an Array[Vector2i] of adjacent '%' cells, smashed together.
 var secrets: Array[Array] = []
-## [{id: int, room: int, anchor: Vector2i, enemies: [{kind: StringName, cell: Vector2i}]}]
+## [{id: int, room: int, anchor: Vector2i, level: int (EnemyLevel), enemies: [{kind: StringName, cell: Vector2i}]}]
 var packs: Array[Dictionary] = []
 ## [{kind: StringName, cell: Vector2i}] with kind in crate / chest / trap.
 var props: Array[Dictionary] = []

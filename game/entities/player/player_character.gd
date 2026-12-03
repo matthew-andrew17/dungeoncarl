@@ -174,12 +174,17 @@ func is_sneaking() -> bool:
 
 # --- Build queries --------------------------------------------------------------------------------
 
+## The attack button right now: a signature attack that costs mana (Fire Bolt) falls back to the
+## weapon's plain attack (Staff Zap) while you can't pay for it.
 func basic_def() -> SkillDefinition:
-	return GameContent.skill(build.basic_attack())
+	var def := GameContent.skill(build.basic_attack())
+	if def.mana_cost > 0.0 and mana != null and not mana.can_spend(def.mana_cost):
+		return GameContent.skill(build.plain_attack())
+	return def
 
 
 func basic_params() -> Dictionary:
-	return basic_def().params_at(build.rank(build.basic_attack()))
+	return basic_def().params_at(build.basic_rank)
 
 
 func dodge_def() -> SkillDefinition:
@@ -545,6 +550,7 @@ func _try_basic_attack() -> bool:
 					EventBus.noise_emitted.emit(global_position, def.noise, self)
 			else:
 				SkillCaster.cast(self, def, build.rank(def.id), Vector2.ZERO)
+			mana.spend(def.mana_cost)
 			_shot_timer = float(p.interval) / _attack_speed_stat()
 			return false
 	return false

@@ -293,3 +293,18 @@ func _cells_of(cells: Array) -> Dictionary:
 	for c: Vector2i in cells:
 		out[c] = true
 	return out
+
+
+func test_packs_roll_deterministic_levels_around_the_depth() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	var a := gen.generate(3, 77)
+	var b := FloorGenerator.new(_sewers()).generate(3, 77)
+	assert_eq(a.packs.map(func(p: Dictionary) -> int: return p.level), b.packs.map(func(p: Dictionary) -> int: return p.level))
+	var seen := {}
+	for s in 30:
+		for pack in gen.generate(3, s).packs:
+			assert_true(absi(int(pack.level) - 3) <= 1, "pack level within one of the depth")
+			seen[int(pack.level)] = true
+	assert_eq(seen.size(), 3, "weaker, even and tougher packs all appear")
+	for pack in gen.generate(1, 5).packs:
+		assert_true(int(pack.level) >= 1, "never below level 1")

@@ -115,6 +115,11 @@ func test_the_weapon_picks_the_attack_and_the_class_its_signature() -> void:
 	assert_eq(hunter.basic_attack(), &"shortbow", "any bow gets the Hunter's draw shot")
 	_wield(hunter, &"mop_staff")
 	assert_eq(hunter.basic_attack(), &"staff_zap")
+	var pyro := CharacterBuild.create()
+	pyro.set_class(&"pyromancer")
+	assert_eq(pyro.basic_attack(), &"fire_bolt")
+	assert_true(GameContent.skill(&"fire_bolt").mana_cost > 0.0, "the Fire Bolt signature costs mana")
+	assert_eq(pyro.plain_attack(), &"staff_zap", "out of mana, the staff's own zap")
 	for c: StringName in [&"contestant", &"fighter", &"hunter", &"pyromancer"]:
 		var k := GameContent.classes()[c] as ClassDefinition
 		assert_true(GameContent.skill(k.dodge_skill).is_movement(), "%s dodge" % c)

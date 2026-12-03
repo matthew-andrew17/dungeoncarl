@@ -1,0 +1,167 @@
+class_name SettingsPanel
+extends VBoxContainer
+## Sound or video settings rows (section "sound" / "video"), used by the title screen's Options tabs
+## and the pause menu's Settings page. Every row is buttons, so mouse, keyboard and gamepad all work:
+## "-" / "+" step a value, a toggle flips, a cycle button steps through choices. Saves immediately.
+
+signal status(text: String)
+
+const GOLD := Color(1.0, 0.85, 0.3)
+const DIM := Color(0.55, 0.55, 0.6)
+const TEXT := Color(0.9, 0.9, 1.0)
+const NAME_WIDTH := 150.0
+const WINDOW_LABELS := {"fullscreen": "Fullscreen", "borderless": "Borderless window", "windowed": "Windowed"}
+
+var section := "sound"
+## Key of the button to refocus after a rebuild.
+var _refocus := ""
+var _buttons := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_theme_constant_override("separation", 4)
+	_build()
+
+
+func focus_first() -> void:
+	for child in get_children():
+		var b := _first_button(child)
+		if b:
+			b.grab_focus()
+			return
+
+
+func _first_button(node: Node) -> Button:
+	if node is Button:
+		return node
+	for child in node.get_children():
+		var b := _first_button(child)
+		if b:
+			return b
+	return null
+
+
+func _build() -> void:
+	for child in get_children():
+		child.free()
+	_buttons.clear()
+	if section == "sound":
+		add_child(_text("SOUND", 9, GOLD))
+		_stepper("master_volume", "Master volume", Settings.VOLUME_STEP)
+		_stepper("music_volume", "Music", Settings.VOLUME_STEP)
+		_stepper("sfx_volume", "Effects", Settings.VOLUME_STEP)
+		_toggle("mute", "Mute everything")
+		add_child(_wrapped("The show has no sound yet. The System AI is still negotiating the royalties, and " +
+			"losing. Your levels are kept for when it gives in.", 7, DIM))
+	else:
+		add_child(_text("VIDEO", 9, GOLD))
+		_cycle("window_mode", "Window", Settings.WINDOW_MODES, WINDOW_LABELS)
+		_toggle("vsync", "VSync")
+		_toggle("pixel_perfect", "Pixel-perfect scaling")
+		_stepper("screen_shake", "Screen shake", Settings.SHAKE_STEP, 1.5)
+		_toggle("hitstop", "Hit-stop (freeze on big hits)")
+		add_child(_wrapped("Pixel-perfect keeps every pixel square (may leave a border); off fills the screen. " +
+			"Screen shake 0% turns it off.", 7, DIM))
+	var reset := _button("Reset %s to defaults" % section, 8)
+	reset.pressed.connect(func() -> void:
+		for key: String in _keys():
+			Settings.set_value(key, Settings.DEFAULTS[key])
+		status.emit("%s settings reset." % section.capitalize())
+		_rebuild("reset"))
+	_buttons["reset"] = reset
+	add_child(reset)
+	if _refocus != "" and _buttons.has(_refocus):
+		(_buttons[_refocus] as Button).grab_focus.call_deferred()
+	_refocus = ""
+
+
+func _keys() -> Array[String]:
+	if section == "sound":
+		return ["master_volume", "music_volume", "sfx_volume", "mute"]
+	return ["window_mode", "vsync", "pixel_perfect", "screen_shake", "hitstop"]
+
+
+func _rebuild(focus_key: String) -> void:
+	_refocus = focus_key
+	_build.call_deferred()
+
+
+func _row(label: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var name_label := _text(label, 8, TEXT)
+	name_label.custom_minimum_size = Vector2(NAME_WIDTH, 0)
+	row.add_child(name_label)
+	add_child(row)
+	return row
+
+
+func _stepper(key: String, label: String, step: float, top: float = 1.0) -> void:
+	var row := _row(label)
+	var value := float(Settings.get_value(key))
+	for dir: float in [-1.0, 1.0]:
+		var b := _button("-" if dir < 0.0 else "+", 8)
+		b.custom_minimum_size = Vector2(20, 0)
+		b.pressed.connect(func() -> void:
+			Settings.set_value(key, clampf(value + step * dir, 0.0, top))
+			status.emit("%s: %s" % [label, Settings.percent(float(Settings.get_value(key)))])
+			_rebuild(key + str(dir)))
+		_buttons[key + str(dir)] = b
+		row.add_child(b)
+		if dir < 0.0:
+			var shown := _text(Settings.percent(value), 8, GOLD)
+			shown.custom_minimum_size = Vector2(36, 0)
+			shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			row.add_child(shown)
+
+
+func _toggle(key: String, label: String) -> void:
+	var row := _row(label)
+	var on := bool(Settings.get_value(key))
+	var b := _button("On" if on else "Off", 8)
+	b.custom_minimum_size = Vector2(60, 0)
+	b.add_theme_color_override("font_color", GOLD if on else DIM)
+	b.pressed.connect(func() -> void:
+		Settings.set_value(key, not on)
+		status.emit("%s: %s" % [label, "off" if on else "on"])
+		_rebuild(key))
+	_buttons[key] = b
+	row.add_child(b)
+
+
+func _cycle(key: String, label: String, options: Array[String], labels: Dictionary) -> void:
+	var row := _row(label)
+	var current := String(Settings.get_value(key))
+	var b := _button(String(labels.get(current, current)), 8)
+	b.custom_minimum_size = Vector2(120, 0)
+	b.pressed.connect(func() -> void:
+		var next := options[(options.find(current) + 1) % options.size()]
+		Settings.set_value(key, next)
+		status.emit("%s: %s" % [label, labels.get(next, next)])
+		_rebuild(key))
+	_buttons[key] = b
+	row.add_child(b)
+
+
+func _button(label: String, font_size: int) -> Button:
+	var b := Button.new()
+	b.text = label
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", font_size)
+	return b
+
+
+func _wrapped(text: String, font_size: int, color: Color) -> Label:
+	var label := _text(text, font_size, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(390, 0)
+	return label
+
+
+func _text(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label

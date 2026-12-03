@@ -2,7 +2,8 @@ class_name FloorBuilder
 ## Scene side of generation: turns a FloorPlan into nodes (the map itself is built by ArenaMap).
 ## Kept separate from FloorGenerator so generation stays pure and testable.
 ##
-## The org (optional) applies the season's per-depth difficulty ramp to every enemy. A resumed
+## The org (optional) applies the season's difficulty ramp to every enemy by its level (each pack
+## rolls one around the depth, see EnemyLevel; the boss is the floor's level). A resumed
 ## checkpoint skips enemies and props that were already dealt with (by spawn key / "x,y" cell key).
 
 
@@ -44,6 +45,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			wall.queue_free()
 	for pack in plan.packs:
 		var members: Array = pack.enemies
+		var level := int(pack.get("level", plan.depth))
 		for i in members.size():
 			var e: Dictionary = members[i]
 			var key := "%d:%d" % [pack.id, i]
@@ -57,13 +59,16 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			enemy.pack_id = pack.id
 			enemy.spawn_key = key
 			world.add_child(enemy)
-			enemy.scale_for_depth(health_scale, damage_scale)
+			enemy.set_level(level, level - plan.depth)
+			if org:
+				enemy.scale_for_depth(org.enemy_health_scale(level), org.enemy_damage_scale(level))
 	if not plan.boss.is_empty() and biome.boss and not dead.has("boss"):
 		var boss := EnemyFactory.create(biome.boss, world, map, map.cell_to_world(plan.boss.cell)) as Boss
 		boss.spawn_key = "boss"
 		boss.minion_def = biome.enemies.get(&"grunt") as EnemyDefinition
 		boss.minion_scale = Vector2(health_scale, damage_scale)
 		world.add_child(boss)
+		boss.set_level(plan.depth, 0)
 		boss.scale_for_depth(health_scale, damage_scale)
 		stairs.locked_by = boss
 		out.boss = boss

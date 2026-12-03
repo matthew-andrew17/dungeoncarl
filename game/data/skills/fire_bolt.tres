@@ -6,12 +6,13 @@
 script = ExtResource("1_def")
 id = &"fire_bolt"
 display_name = "Fire Bolt"
-description = "Throws a bolt of fire. The most basic spell there is, and still more than most contestants can spell."
+description = "Throws a bolt of fire. The most basic spell there is, and still more than most contestants can spell. Costs a sliver of mana; when you're out, the staff goes back to zapping."
 tags = PackedStringArray("spell", "fire", "ranged")
 delivery = &"projectile"
 category = &"attack"
 scaling = &"intellect"
 basic = true
+mana_cost = 1.0
 noise = 50.0
 damage = 13.0
 params = {"speed": 300.0, "range": 230.0, "radius": 5.0, "interval": 0.42, "damage_type": "fire", "knockback": 50.0, "weapon": "staff"}

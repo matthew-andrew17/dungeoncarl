@@ -9,13 +9,15 @@ const HITSTOP_TIME_SCALE := 0.05
 var base_time_scale := 1.0
 ## Extra slow motion on top of base_time_scale (level-up picker); 1.0 = off.
 var slow_motion := 1.0
-var reduce_shake := false
+## Screen-shake strength (Settings > Video; 0 = off).
+var shake_scale := 1.0
 var hitstop_enabled := true
 var _hitstop_until_msec := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Settings.apply()
 
 
 func hitstop(duration: float) -> void:
@@ -26,10 +28,9 @@ func hitstop(duration: float) -> void:
 
 
 func shake(strength: float, duration: float = 0.15) -> void:
+	strength *= shake_scale
 	if strength <= 0.0:
 		return
-	if reduce_shake:
-		strength *= 0.3
 	shake_requested.emit(strength, duration)
 
 

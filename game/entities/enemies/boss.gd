@@ -169,6 +169,7 @@ func _spawn_minion(spot: Vector2) -> void:
 		return
 	var minion := EnemyFactory.create(minion_def, world, map, spot)
 	minion.always_aggro = true
+	minion.set_level(level, level_gap)
 	world.add_child(minion)
 	minion.scale_for_depth(minion_scale.x, minion_scale.y)
 	_minions.append(minion)
