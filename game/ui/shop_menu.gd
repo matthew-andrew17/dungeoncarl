@@ -127,15 +127,26 @@ func _build_services() -> void:
 		_body.add_child(b)
 	var licenses := director.licenses_for(player)
 	if not licenses.is_empty():
-		_body.add_child(_label("SKILL LICENSES  (learn a skill into a free slot)", 8, GOLD))
+		_body.add_child(_label("SKILL LICENSES  (into a free slot, else your skill book)", 8, GOLD))
 	for skill in licenses:
 		var b := _row("License: %s" % skill.display_name, director.license_price(player), skill.color)
 		b.pressed.connect(func() -> void:
 			var error := director.buy_license(player, skill.id)
-			_status.text = error if error != "" else "Licensed: %s. It's in your skill bar. Try not to hurt yourself." % skill.display_name
+			_status.text = error if error != "" else "Licensed: %s. Check your skill bar, or the skill book if the bar's full. Try not to hurt yourself." % skill.display_name
 			_rebuild_keep_focus(b))
 		_hover_text(b, "%s  %s" % [skill.description, skill.summary(1)])
 		_body.add_child(b)
+	if player.uses_ammo():
+		_body.add_child(_label("SPECIAL AMMO  (X cycles what's loaded; plain arrows are free)", 8, GOLD))
+		for ammo: AmmoDefinition in GameContent.ammo_list():
+			var b := _row("%s x%d  (have %d)" % [ammo.display_name, ammo.bundle, player.build.ammo_count(ammo.id)],
+				director.ammo_price(ammo, player), ammo.color)
+			b.pressed.connect(func() -> void:
+				var error := director.buy_ammo(player, ammo.id)
+				_status.text = error if error != "" else "Bought %d %s. Point the sharp end away from me." % [ammo.bundle, ammo.display_name]
+				_rebuild_keep_focus(b))
+			_hover_text(b, "%s  %s" % [ammo.short_effect(), ammo.description])
+			_body.add_child(b)
 	_detail = VBoxContainer.new()
 	_detail.custom_minimum_size.y = 26
 	_body.add_child(_detail)
@@ -178,6 +189,7 @@ func _show_gear_detail() -> void:
 		return
 	_detail.add_child(_label(item.name, 9, item.color()))
 	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
+	_detail.add_child(_wrapped(item.flavor_text(), 7, Color(0.75, 0.75, 0.8)))
 	_detail.add_child(InventoryPanel.compare_row(item, player.build.equipped(item.slot)))
 	var price := director.gear_price(item, player)
 	var buy := _button("Buy $%d" % price, GOLD if player.gold >= price else Color(0.9, 0.5, 0.45), Vector2(70, 14))

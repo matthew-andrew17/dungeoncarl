@@ -62,7 +62,7 @@ static func cast(player: PlayerCharacter, def: SkillDefinition, rank: int, targe
 		&"zone":
 			var spec := make_spec(player, def, p, float(p.damage))
 			spec.knockback = 0.0
-			world.add_child(SkillZone.new().setup(Faction.PLAYER, target, zone_offsets(player, target, p),
+			SkillZone.ground_layer(world).add_child(SkillZone.new().setup(Faction.PLAYER, target, zone_offsets(player, target, p),
 				float(p.radius), float(p.duration), float(p.tick), spec, def.color))
 		&"trap":
 			var spec := make_spec(player, def, p, float(p.damage))
@@ -82,7 +82,32 @@ static func cast(player: PlayerCharacter, def: SkillDefinition, rank: int, targe
 	return true
 
 
-## Fires `count` shots fanned over `spread` radians around a direction.
+## Spends a round of the contestant's loaded special ammo on a basic shot, if it fits this skill (its
+## tag), and folds its effects into the shot params and spec. Returns the ammo used, or null.
+static func apply_ammo(player: PlayerCharacter, def: SkillDefinition, shot: Dictionary, spec: DamageSpec) -> AmmoDefinition:
+	var loaded := player.build.loaded_ammo()
+	if loaded == null or not def.tags.has(String(loaded.tag)):
+		return null
+	var ammo := player.build.use_ammo()
+	spec.amount *= ammo.damage_mult
+	shot["pierce"] = int(shot.get("pierce", 0)) + ammo.pierce
+	if not ammo.status.is_empty():
+		var status := spec.status.duplicate()
+		for key: Variant in ammo.status:
+			status[str(key)] = float(ammo.status[key])
+		spec.status = status
+	if ammo.explode_radius > 0.0:
+		shot["explode_radius"] = ammo.explode_radius
+		shot["explosion_noise"] = ammo.explosion_noise
+	shot["color"] = ammo.color
+	if player.build.ammo_count(ammo.id) <= 0 and player.world:
+		player.world.add_child(FloatingText.new().setup(player.global_position + Vector2(0, -28),
+			"OUT OF %s" % ammo.display_name.to_upper(), Color(1.0, 0.6, 0.4), 8, 1.0))
+	return ammo
+
+
+## Fires `count` shots fanned over `spread` radians around a direction. A "color" param (special
+## ammo) overrides the skill's colour.
 static func fire_projectiles(player: PlayerCharacter, def: SkillDefinition, p: Dictionary, spec: DamageSpec,
 		direction: Vector2) -> void:
 	var count := maxi(1, int(p.get("count", 1)))
@@ -94,7 +119,7 @@ static func fire_projectiles(player: PlayerCharacter, def: SkillDefinition, p: D
 		var angle := 0.0 if count == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (count - 1))
 		var dir := direction.rotated(angle)
 		player.world.add_child(SkillProjectile.new().setup(Faction.PLAYER, player.global_position + dir * MUZZLE,
-			dir, spec, shot, def.color))
+			dir, spec, shot, shot.get("color", def.color)))
 
 
 ## Circle centers for a zone, relative to its target: a line across the aim if it has a "length".

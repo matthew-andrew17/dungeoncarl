@@ -94,6 +94,8 @@ func rebuild() -> void:
 		_wire(cell, {"kind": "bag", "key": i})
 		grid.add_child(cell)
 	bag_box.add_child(_text("+ = better than what you wear (by rarity and depth)", 7, DIM))
+	if player.uses_ammo() or not b.ammo.is_empty():
+		bag_box.add_child(_quiver())
 
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -110,6 +112,30 @@ func rebuild() -> void:
 	_show_detail()
 	if had_focus and _selected_button:
 		_selected_button.grab_focus.call_deferred()
+
+
+## Special ammo: one button per type (plus plain arrows); the gold one is loaded.
+func _quiver() -> Control:
+	var b := player.build
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	row.add_child(_text("QUIVER [%s]" % Keybinds.short_label(&"ammo"), 7, GOLD))
+	var choices: Array = [[&"", "Plain", Color(0.85, 0.8, 0.7)]]
+	for def: AmmoDefinition in GameContent.ammo_list():
+		if b.ammo_count(def.id) > 0:
+			choices.append([def.id, "%s %d" % [def.display_name.get_slice(" ", 0), b.ammo_count(def.id)], def.color])
+	for c: Array in choices:
+		var button := _action_button(("> " if b.ammo_selected == c[0] else "") + str(c[1]))
+		button.add_theme_color_override("font_color", c[2])
+		button.add_theme_font_size_override("font_size", 7)
+		button.custom_minimum_size = Vector2(0, 12)
+		button.clip_text = false
+		button.pressed.connect(func() -> void:
+			b.select_ammo(c[0])
+			EventBus.build_changed.emit(player)
+			rebuild())
+		row.add_child(button)
+	return row
 
 
 ## Focus for keyboard / gamepad users arriving at the panel.
@@ -192,6 +218,7 @@ func _show_detail() -> void:
 		header += "  -  class weapon (+10% damage)"
 	_detail.add_child(_text(header, 7, Color(0.75, 0.75, 0.85)))
 	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
+	_detail.add_child(_wrapped(item.flavor_text(), 7, Color(0.75, 0.75, 0.8)))
 	if sel.kind == "bag":
 		_detail.add_child(compare_row(item, worn))
 	_detail.add_child(_actions(sel, item))

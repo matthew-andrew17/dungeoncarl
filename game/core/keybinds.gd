@@ -23,7 +23,9 @@ const ACTIONS := [
 	[&"potion", "Drink a health potion", ["key:%d" % KEY_F, ""]],
 	[&"mana_potion", "Drink a mana potion", ["key:%d" % KEY_T, ""]],
 	[&"level_up", "Level up (spend a pick)", ["key:%d" % KEY_L, ""]],
+	[&"ammo", "Cycle special ammo (bows)", ["key:%d" % KEY_X, ""]],
 	[&"character", "Character & inventory", ["key:%d" % KEY_I, "key:%d" % KEY_K]],
+	[&"guide", "Field Guide (skills, armory, bestiary)", ["key:%d" % KEY_B, ""]],
 	[&"map", "Map (big / small)", ["key:%d" % KEY_TAB, "key:%d" % KEY_M]],
 ]
 const RESERVED := [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_PAGEUP, KEY_PAGEDOWN]

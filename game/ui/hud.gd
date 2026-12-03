@@ -221,6 +221,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pause_menu.open_character()
 		get_tree().paused = true
 		return
+	if not get_tree().paused and Keybinds.matches(&"guide", event) and not _pause_menu.is_capturing():
+		open_pause_page("guide")
+		return
 	match key.keycode:
 		KEY_ESCAPE:
 			get_tree().paused = not get_tree().paused

@@ -106,7 +106,7 @@ func _finish() -> void:
 			var burn := DamageSpec.new(zone_dps * SkillZone.DEFAULT_TICK, 0.0)
 			burn.damage_type = spec.damage_type
 			burn.source = spec.source
-			parent.add_child(SkillZone.new().setup(faction, global_position, PackedVector2Array([Vector2.ZERO]),
+			SkillZone.ground_layer(parent).add_child(SkillZone.new().setup(faction, global_position, PackedVector2Array([Vector2.ZERO]),
 				explode_radius * 0.8, zone_time, SkillZone.DEFAULT_TICK, burn, color))
 	else:
 		parent.add_child(Puff.new().setup(global_position + Vector2(0, -HEIGHT), color))

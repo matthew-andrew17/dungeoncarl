@@ -9,6 +9,8 @@ const HEALTH := &"health"
 ## XP is shared: every living contestant nearby gets the full amount (PlayerCharacter.collect_pickup).
 const XP := &"xp"
 const ITEM := &"item"
+## A bundle of special ammo (AmmoDefinition id in ammo_id, rounds in amount).
+const AMMO := &"ammo"
 const BAG_FULL_RETRY := 2.0
 const MAGNET_RADIUS := 40.0
 const XP_MAGNET_RADIUS := 80.0
@@ -24,6 +26,7 @@ const GOLD_PER_STACK := 4
 var kind: StringName = GOLD
 var amount: int = 1
 var item: Item
+var ammo_id: StringName = &""
 var _retry := 0.0
 var _velocity := Vector2.ZERO
 var _age := 0.0
@@ -57,6 +60,12 @@ func setup_item(p_item: Item, p_position: Vector2, rng: RandomNumberGenerator) -
 	return self
 
 
+func setup_ammo(id: StringName, rounds: int, p_position: Vector2, rng: RandomNumberGenerator) -> Pickup:
+	setup(AMMO, rounds, p_position, rng)
+	ammo_id = id
+	return self
+
+
 func _physics_process(delta: float) -> void:
 	_age += delta
 	var lifetime := _lifetime()
@@ -79,7 +88,10 @@ func _physics_process(delta: float) -> void:
 			var to_player := player.global_position - global_position
 			var dist := to_player.length()
 			if dist <= COLLECT_RADIUS:
-				player.collect_pickup(kind, amount)
+				if kind == AMMO:
+					player.collect_ammo(ammo_id, amount)
+				else:
+					player.collect_pickup(kind, amount)
 				queue_free()
 				return
 			var magnet := XP_MAGNET_RADIUS if kind == XP else MAGNET_RADIUS
@@ -122,6 +134,8 @@ func _draw() -> void:
 		_draw_item(center)
 	elif kind == GOLD:
 		_draw_gold(center)
+	elif kind == AMMO:
+		_draw_ammo(center)
 	elif kind == XP:
 		var s := 2.0 + minf(2.0, amount * 0.4)
 		var gem := PackedVector2Array([center + Vector2(0, -s), center + Vector2(s * 0.7, 0), center + Vector2(0, s), center + Vector2(-s * 0.7, 0)])
@@ -131,6 +145,17 @@ func _draw() -> void:
 		draw_circle(center, 3.5, Color(0.9, 0.15, 0.2))
 		draw_rect(Rect2(center + Vector2(-0.5, -2.0), Vector2(1, 4)), Color.WHITE)
 		draw_rect(Rect2(center + Vector2(-2.0, -0.5), Vector2(4, 1)), Color.WHITE)
+
+
+## Three crossed arrows tinted by the ammo type.
+func _draw_ammo(center: Vector2) -> void:
+	var def := GameContent.ammo_def(ammo_id)
+	var col := def.color if def else Color.WHITE
+	for i in 3:
+		var x := (i - 1) * 2.0
+		draw_line(center + Vector2(x - 1.5, 3), center + Vector2(x + 1.5, -3), Color(0.75, 0.6, 0.4), 1.0)
+		draw_rect(Rect2(center + Vector2(x + 1.0, -4.5), Vector2(1.5, 1.5)), col)
+	draw_line(center + Vector2(-3.5, 1), center + Vector2(3.5, 1), col.darkened(0.3), 1.0)
 
 
 ## One coin, or a small pile that grows with the stack.

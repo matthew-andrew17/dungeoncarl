@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"class_ring"
+display_name = "Class Ring (Not Yours)"
+description = "From a school you didn't attend, class of a year before you were born. It fits better than your degree."
+slot = &"ring"
+family = &"jewelry"
+implicits = PackedStringArray("might +1", "intellect +1")
+color = Color(0.75, 0.2, 0.25, 1)

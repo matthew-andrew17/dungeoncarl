@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"tire_iron"
+display_name = "Tire Iron"
+description = "Removes lug nuts and arguments. Still smells of a roadside breakdown you weren't invited to."
+slot = &"weapon"
+family = &"blunt"
+implicits = PackedStringArray("damage +5%", "armor +1")
+attack_speed = 1.1
+color = Color(0.4, 0.4, 0.45, 1)

@@ -1,7 +1,8 @@
 class_name FieldNotes
 extends RefCounted
 ## The contestant's persistent notes across runs: the bestiary (species seen and killed), the
-## notebook (hazards and props discovered) and career achievements. Saved as JSON under user://.
+## notebook (hazards and props discovered), the armory (item bases and ammo found) and career
+## achievements. Saved as JSON under user://.
 ## Pure apart from file IO, so it is unit tested with a temporary path.
 
 const DEFAULT_PATH := "user://field_notes.json"
@@ -28,6 +29,8 @@ var persist := true
 var bestiary: Dictionary = {}
 ## notebook id -> times discovered
 var discoveries: Dictionary = {}
+## item base or ammo id -> times found (the Field Guide's Armory page)
+var armory: Dictionary = {}
 var career := AchievementBook.new()
 
 
@@ -68,8 +71,21 @@ func record_discovery(id: String) -> bool:
 	return first
 
 
+## Returns true the first time this item base (or ammo type) is found.
+func record_item(id: StringName) -> bool:
+	var key := String(id)
+	var first := not armory.has(key)
+	armory[key] = int(armory.get(key, 0)) + 1
+	return first
+
+
+func has_found(id: StringName) -> bool:
+	return armory.has(String(id))
+
+
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "bestiary": bestiary, "discoveries": discoveries, "career": career.to_dict()}
+	return {"version": VERSION, "bestiary": bestiary, "discoveries": discoveries, "armory": armory,
+		"career": career.to_dict()}
 
 
 static func from_dict(data: Dictionary) -> FieldNotes:
@@ -81,6 +97,9 @@ static func from_dict(data: Dictionary) -> FieldNotes:
 	var raw_disc: Dictionary = data.get("discoveries", {})
 	for key: Variant in raw_disc:
 		notes.discoveries[str(key)] = int(raw_disc[key])
+	var raw_armory: Dictionary = data.get("armory", {})
+	for key: Variant in raw_armory:
+		notes.armory[str(key)] = int(raw_armory[key])
 	notes.career = AchievementBook.from_dict(data.get("career", {}))
 	return notes
 

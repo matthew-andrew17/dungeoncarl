@@ -401,7 +401,7 @@ bailouts) are tweaks for later. Notes and responses:
 
 ## M3 — Builds (detailed plan)
 
-**Status: done (2026-12-03).** `dev.gd -- ci` passes: 95 unit tests and all six bot smoke suites (floor, floors3,
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 97 unit tests and all six bot smoke suites (floor, floors3,
 coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
 floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
 `dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
@@ -416,11 +416,11 @@ items keep pace with enemy scaling), and kit DPS ranks Fighter > Hunter ≈ Pyro
 | Classes | Fighter (longsword; Cleave, Dramatic Entrance, War Cry), Pyromancer (fire bolt; Fireball, Flame Nova, Fire Wall), Hunter (shortbow with draw; Volley, Bear Trap). Unclassed contestant: folding chair only (the grenade was its kit until the M3 playtest). Each class equips its own starting weapon. Generic: Grenade, Remote Charge, Remote Viewing, Hydration Break. |
 | Casting Call | `OrgDefinition.casting_call_floor` (Velocorp: 2). On arrival each human gets a non-closable class picker (one at a time); bots take their preferred class. Saved with the run. |
 | Level-up offers | Banked picks; L / L3 opens a `CardPicker` with 3 cards (Human: 4): new skill, skill rank, attribute points (+2), or a perk (`Perks`). Slows time to 15% in single player (paused before the M3 playtest); locks only that player's input in co-op. |
-| Items and loot | 16 bases, 16 affixes, rarities Common–Legendary (0–5 affixes), 7 equipment slots, a 12-slot bag, smart loot (40% weighting toward your class), class weapon affinity (+10% damage). Drops from enemies, elites, bosses, chests and crates. System AI names and flavour text. |
-| Inventory and Character pages | Pause menu → Inventory (I / K): equipment, bag grid, item details with a vs-worn comparison, wear / take off / sell (50% away from the Concierge). Character: attributes, derived stats, skills with ranks, perks, a gear summary. "Next contestant" cycles players. |
-| Validators | Races, classes, skills (per-delivery params, breakpoint ranks), items and affixes (known stats), org `casting_call_floor`. |
+| Items and loot | 29 bases (each weapon base has an **attack speed**, ×0.7–×1.25), 16 affixes, rarities Common–Legendary (0–5 affixes), 7 equipment slots, a 12-slot bag, smart loot (40% weighting toward your class), class weapon affinity (+10% damage). Drops from enemies, elites, bosses, chests and crates. System AI names, a description per base and a per-item System AI **appraisal** line. **Special ammo** for bows (4 types, limited rounds; X cycles). |
+| Inventory and Character pages | Pause menu → Inventory (I / K): equipment, bag grid, item details with a vs-worn comparison, wear / take off / sell (50% away from the Concierge). Character: attributes, derived stats, skills with ranks and **Up / Down / Remove** editing, a **skill book** of known but unslotted skills, perks, a gear summary. "Next contestant" cycles players. **Field Guide** (B): Skills, Armory and Bestiary tabs. |
+| Validators | Races, classes, skills (per-delivery params, breakpoint ranks), items (incl. attack speed range) and affixes (known stats), ammo, org `casting_call_floor`. |
 | BalanceSim | Pure-logic DPS/EHP estimate per class kit vs. each enemy and depth; `dev.gd -- balance N`. |
-| Tooling | `--race`, `--class=a,b,c`, `--items=N`, `--ranks=N`, `--perf=N`, `--title`, `--open=inventory|character|shop|shop_gear|shop_sell|level_up` (menu screenshots; screenshots now work while paused). |
+| Tooling | `--race`, `--class=a,b,c`, `--items=N`, `--ranks=N`, `--ammo=N`, `--perf=N`, `--title`, `--open=inventory|character|guide|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|level_up` (menu screenshots; screenshots now work while paused). |
 
 Decisions and deviations:
 - **Species on the title screen, class at the Casting Call**: all three classes are offered (no rolled offer yet).
@@ -468,12 +468,28 @@ Bench after the pass (`dev.gd -- bench 3`, Fighter bot, 3/3 seasons won):
 | 4 | 109 s | 56 | 7 → 5.3 | — → 162 |
 | 5 | 143 s | 183 | 8 → 6.0 | ~363 → 243 |
 
-The bot rushes floors, so a human earns more gold and XP than this. `ci` (95 unit tests, six smoke suites) passes.
+The bot rushes floors, so a human earns more gold and XP than this. `ci` (97 unit tests after the second playtest pass, six smoke suites) passes.
 
 Known leftovers (small, tracked here rather than in a milestone):
 - Shop gear stock re-rolls when a Green Room save is reloaded (a minor reroll exploit; fix with the M5 profile save).
 - Only the Pyromancer has been playtested since the rebalance; Fighter and Hunter tuning waits on the next playtest.
 - Manual doors (M8) and weapon art and attack patterns (M6) are scheduled, not built.
+
+### Second M3 playtest (2026-12-04)
+
+| Feedback | Response | Status |
+|---|---|---|
+| Pause screen better; ultimately beautiful | Reorganised: the old Bestiary entry became a three-tab **Field Guide** (B), and the Character page gained skill editing. Visual art for the pause screen is scheduled with the M6 art pass. | ✅ (art M6) |
+| Attack speed should be a weapon parameter | `ItemBaseDefinition.attack_speed` (0.5–1.6, validated; 1.0 for non-weapons), copied onto each `Item` and saved. Basic attack speed = weapon speed × the ATTACK_SPEED stat (AGI); the Hunter's bow draw scales with it too. Item details show "Speed x0.70 (Sluggish)" … "(Frantic)". BalanceSim uses it. | ✅ |
+| Special ammo for ranged weapons, limited in number | `AmmoDefinition` data (`data/ammo`): Flaming Arrows (burn), Bodkin Points (×1.25, pierce 2), Glue-Tipped Arrows (slow), Party-Popper Arrows (small loud explosion). Applies to bow basic attacks (tap and drawn shots); plain arrows stay unlimited. **X** cycles the loaded type; the HUD shows it and the count; the Inventory page has a quiver row. Sources: Concierge Services (bundles), chests (35%) and enemies (6%, half bundles), only while someone uses a bow. Saved with the build. | ✅ |
+| Inventory mapped to a body shape | Deferred to the art pass: a paper-doll equipment layout replaces the equipment column in **M6**. | 📋 M6 |
+| Armory / skill book / bestiary, one menu with 3 pages; see skill info after equipping | **Field Guide** with **Skills** (every known skill with description, your actual damage and cooldown, scaling, noise, rank summary, where it's slotted; unlearned class and generic skills dimmed), **Armory** (every item base and ammo type you've found, persistent in FieldNotes, with family, speed, implicits and description) and **Bestiary**. | ✅ |
+| Must see where a bear trap is and when a mob is stuck in a debuff | Traps and Remote Charges now draw above the floor (they were hidden under the tiles) with a faint rotating **owner ring** above the fog; a sprung trap stays shut for its root time. Enemies show **status visuals** (shackles for root, falling chevrons for slow, flames for burn) and **status pips** above the health bar that drain, even when the bar is hidden. Ground zones (fire wall, burning ground) render on the floor-decal layer. | ✅ |
+| All attacks visible to the player even if mobs can't see them | As above: player-owned objects are never drawn under the floor and carry the owner ring. | ✅ |
+| Swap skill ordering; remove/de-equip skills | Character page: Up / Down / Remove per slot and Equip from the skill book. Learning a skill with full slots no longer blocks: it goes to the skill book (level-up cards and licenses keep offering skills). | ✅ |
+| A nearby mob dying should make others investigate, even after a silent kill | On death, unaware enemies within 160 px that can see the spot (or are within 48 px through a wall) go and **search the death point**. Bow kills are quiet but not invisible. | ✅ |
+| Corpses (for future necromancy) | Enemies leave a **corpse** (group `corpses`) on the floor-decal layer with their id, damage type of the killing blow and size; the splat is tinted by damage type. Capped at 60 per floor. No gameplay yet; necromancy and ghoul generators use them later. | ✅ (gameplay M4/M8) |
+| Sarcastic, funny item text | 12 new item bases (Bootleg Katana, Tire Iron, Sledgehammer, Selfie-Stick Staff, Compound Bow, Repo-Man Crossbow, Cardboard Armor, Bike Helmet, Socks With Sandals, Rubber Dish Gloves, Participation Medal, Class Ring) with System AI descriptions, plus a per-item **appraisal** quip by rarity. | ✅ |
 
 ---
 
@@ -494,6 +510,10 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 | **Manual doors** (interact to open/close; lock, bar, peek) alongside the Green Room auto-doors | M8 (with stealth) | From the M3 playtest. Doors as sight and noise blockers you control; campaign series can lock them with keys |
 | **Weapon looks and attack patterns** per family (chair slams, sword arcs, staff jabs, bow draws) | M6 (art), M8 (breadth) | From the M3 playtest. M3 has a drawn placeholder per weapon and per-weapon swing arcs |
 | **Beautiful title screen**: key art, animated logo, a show "cold open", music sting | M6 | From the M3 playtest. The M3 title is a clear menu with a drawn backdrop |
+| **Paper-doll equipment** (inventory mapped to a body shape) | M6 | From the second M3 playtest; replaces the equipment column with a figure |
+| **Beautiful pause screen** | M6 | From the second M3 playtest; the M3 pause menu is functional and reorganised |
+| **Necromancy / corpse magic** using the corpses enemies now leave | M4 (ghoul generator), M8 (player necromancy) | From the second M3 playtest. Corpses already record enemy id and killing damage type |
+| **Ammo for more weapons** (crossbow bolts, thrown weapons) and a gamepad ammo button | M7 (pad), M8 (breadth) | From the second M3 playtest. M3 ammo is bow-only and keyboard-only (X) |
 | **Crafting** | M8+ (full RPG mode) | Fits the classical-RPG series and Hungering Deep Media; materials from salvage; not in roguelike seasons at first |
 
 ## M1–M10 scope notes
@@ -579,6 +599,8 @@ Done. See the detailed plan above. Original scope:
   patterns and animations (chair overhead slam, sword arc combo, hammer wind-up, staff jab, bow draw).
 - **Title screen**: painted key art, an animated logo, a short "cold open" from the show, a music sting and
   menu SFX. The M3 menu layout stays (Continue / New Season / Species / Quit; add Settings).
+- **Pause menu and inventory art** (second M3 playtest): a styled pause screen, and a **paper-doll** equipment
+  layout (slots placed on a body figure) in place of the equipment list.
 - Audio pass (SFX, 2 music tracks, announcer VO placeholder or TTS).
 - External playtest with 5+ people. **Go/no-go gate before content breadth.**
 
@@ -586,6 +608,7 @@ Done. See the detailed plan above. Original scope:
 - 2–4 local players (drop in/out), shared camera with leash, per-player HUD panels.
 - Downed/revive mechanic, enemy HP/count scaling per player, per-player instanced loot.
 - Co-op-specific hype bonuses (synergy kills, "friendly fire incidents" as jokes).
+- A gamepad binding for cycling special ammo (keyboard X only in M3; the pad has no free button yet).
 
 ### M8 — Content
 - Acts 2–4 biomes, special floors (Cooking Show, Dating Show, Game Show), side branches.

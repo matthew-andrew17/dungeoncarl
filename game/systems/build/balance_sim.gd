@@ -31,8 +31,9 @@ static func hit_damage(def: SkillDefinition, rank: int, base_damage: float, stat
 	return base_damage * def.damage_factor(rank) * stats.get_value(StatBlock.DAMAGE) * Attributes.scaling(stats, def.scaling) * crit
 
 
-static func basic_dps(def: SkillDefinition, rank: int, stats: StatBlock) -> float:
-	var speed := maxf(0.1, stats.get_value(StatBlock.ATTACK_SPEED))
+## weapon_speed: the equipped weapon's attack_speed (PlayerCharacter.basic_attack_speed does the same).
+static func basic_dps(def: SkillDefinition, rank: int, stats: StatBlock, weapon_speed: float = 1.0) -> float:
+	var speed := maxf(0.1, weapon_speed * stats.get_value(StatBlock.ATTACK_SPEED))
 	var p := def.params_at(rank)
 	match def.delivery:
 		&"melee_combo":
@@ -63,7 +64,8 @@ static func kit_dps(class_id: StringName, level: int, race_id: StringName = Game
 	var s := stats_for(class_id, level, race_id)
 	var stats: StatBlock = s.stats
 	var build: CharacterBuild = s.build
-	var dps := basic_dps(GameContent.skill(build.basic_attack()), 1, stats)
+	var weapon := build.equipped(&"weapon")
+	var dps := basic_dps(GameContent.skill(build.basic_attack()), 1, stats, weapon.attack_speed if weapon else 1.0)
 	for slot in build.slots:
 		if slot != &"":
 			dps += skill_dps(GameContent.skill(slot), build.rank(slot), stats)

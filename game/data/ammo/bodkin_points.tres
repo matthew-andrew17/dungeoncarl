@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AmmoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/ammo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bodkin_points"
+display_name = "Bodkin Points"
+description = "Narrow, mean and historically accurate, which is more than I can say for you. Punches through the first idiot and keeps going."
+damage_mult = 1.25
+pierce = 2
+bundle = 12
+price = 24
+color = Color(0.8, 0.85, 0.95, 1)

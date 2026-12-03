@@ -1,7 +1,8 @@
 class_name SkillTrap
 extends Node2D
 ## A contestant's trap (Bear Trap): arms after a moment, then the first enemy to step in takes its
-## damage and is rooted (the spec's status). Silent; expires after `lifetime`.
+## damage and is rooted (the spec's status). Silent; expires after `lifetime`. A sprung trap stays shut
+## on its victim for the whole root, and an OwnedMarker shows it to its owner through the fog.
 
 const ARM_TIME := 0.4
 const SNAP_SHOW := 0.5
@@ -25,8 +26,8 @@ func setup(p_position: Vector2, p_radius: float, p_lifetime: float, p_spec: Dama
 
 
 func _ready() -> void:
-	z_index = -1
 	add_to_group("player_traps")
+	add_child(OwnedMarker.new().setup(radius * 0.6, color))
 	_hitbox = Hitbox.new()
 	_hitbox.name = "Hitbox"
 	add_child(_hitbox)
@@ -40,10 +41,16 @@ func is_sprung() -> bool:
 	return _sprung_at >= 0.0
 
 
+## How long a sprung trap stays shut: the root it applied (at least a brief snap).
+func hold_time() -> float:
+	var root := float(spec.status.get("root_time", 0.0)) if spec else 0.0
+	return maxf(SNAP_SHOW, root)
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	if is_sprung():
-		if _t - _sprung_at >= SNAP_SHOW:
+		if _t - _sprung_at >= hold_time():
 			queue_free()
 	elif _t >= lifetime:
 		queue_free()
@@ -63,6 +70,9 @@ func _on_sprung(_hurtbox: Hurtbox, _result: DamageResult) -> void:
 func _draw() -> void:
 	var armed := _t >= ARM_TIME
 	var alpha := 1.0 if armed else 0.5
+	if is_sprung():
+		# Fade out over the last moment of the hold.
+		alpha = clampf((hold_time() - (_t - _sprung_at)) / 0.3, 0.0, 1.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 20, Color(color, 0.35 * alpha), 1.0)
 	draw_set_transform(Vector2.ZERO)

@@ -204,7 +204,8 @@ func aiming_def() -> SkillDefinition:
 func draw_charge() -> float:
 	if state != State.DRAW:
 		return 0.0
-	return clampf(_state_time / maxf(0.05, float(basic_params().get("charge_time", 1.0))), 0.0, 1.0)
+	var draw_time := float(basic_params().get("charge_time", 1.0)) / basic_attack_speed()
+	return clampf(_state_time / maxf(0.05, draw_time), 0.0, 1.0)
 
 
 func draw_range() -> float:
@@ -393,6 +394,8 @@ func _physics_process(delta: float) -> void:
 			drink_mana_potion()
 		if input.level_up_pressed:
 			EventBus.level_up_requested.emit(self)
+		if input.ammo_pressed:
+			cycle_ammo()
 
 	var move_velocity := Vector2.ZERO
 	match state:
@@ -485,14 +488,60 @@ func _try_basic_attack() -> bool:
 			if p.has("charge_time"):
 				_set_state(State.DRAW)
 				return true
-			SkillCaster.cast(self, def, build.rank(def.id), Vector2.ZERO)
+			if def.tags.has("bow"):
+				var shot := p.duplicate()
+				var spec := SkillCaster.make_spec(self, def, p, float(p.damage))
+				SkillCaster.apply_ammo(self, def, shot, spec)
+				SkillCaster.fire_projectiles(self, def, shot, spec, facing)
+				if def.noise > 0.0:
+					EventBus.noise_emitted.emit(global_position, def.noise, self)
+			else:
+				SkillCaster.cast(self, def, build.rank(def.id), Vector2.ZERO)
 			_shot_timer = float(p.interval) / _attack_speed_stat()
 			return false
 	return false
 
 
+## Loads the next special ammo you hold (the "ammo" key).
+func cycle_ammo() -> void:
+	build.cycle_ammo()
+	var def := build.loaded_ammo()
+	if world:
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28),
+			def.display_name if def else "Plain arrows", def.color if def else Color(0.85, 0.8, 0.7), 8, 0.9))
+	EventBus.build_changed.emit(self)
+
+
+## True when the basic attack fires something special ammo fits (bows, for now).
+func uses_ammo() -> bool:
+	var def := GameContent.skill(build.basic_attack())
+	return def != null and def.tags.has("bow")
+
+
+func collect_ammo(id: StringName, rounds: int) -> void:
+	var def := GameContent.ammo_def(id)
+	if def == null:
+		return
+	build.add_ammo(id, rounds)
+	if build.ammo_selected == &"" and uses_ammo():
+		build.select_ammo(id)
+	if FieldNotes.active:
+		FieldNotes.active.record_item(id)
+	if world:
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28),
+			"+%d %s" % [rounds, def.display_name], def.color, 8, 1.0))
+	EventBus.build_changed.emit(self)
+
+
 func _attack_speed_stat() -> float:
-	return maxf(0.1, stats.get_value(StatBlock.ATTACK_SPEED))
+	return basic_attack_speed()
+
+
+## Basic attack speed: the weapon's own speed times the ATTACK_SPEED stat.
+func basic_attack_speed() -> float:
+	var weapon := build.equipped(&"weapon")
+	var weapon_speed := weapon.attack_speed if weapon else 1.0
+	return maxf(0.1, weapon_speed * stats.get_value(StatBlock.ATTACK_SPEED))
 
 
 func _process_draw() -> Vector2:
@@ -519,6 +568,7 @@ func _loose_arrow() -> void:
 	if t >= 1.0 and p.has("charged_pierce"):
 		shot.pierce = int(p.charged_pierce)
 	var spec := SkillCaster.make_spec(self, def, p, float(p.damage) * lerpf(1.0, float(p.get("charge_damage", 1.0)), t))
+	SkillCaster.apply_ammo(self, def, shot, spec)
 	SkillCaster.fire_projectiles(self, def, shot, spec, facing)
 	_shot_timer = float(p.interval) / _attack_speed_stat()
 	if def.noise > 0.0:

@@ -39,6 +39,7 @@ func _ready() -> void:
 		_count(&"floors")
 		_discover("stairwell"))
 	EventBus.enemy_seen.connect(_on_enemy_seen)
+	EventBus.item_found.connect(func(_p: Node, item: Item, _r: String) -> void: notes.record_item(item.base))
 	EventBus.wave_started.connect(func(_i: int, _t: int) -> void: _damage_taken_this_wave = false)
 	EventBus.wave_cleared.connect(func(i: int, _t: int) -> void:
 		if not _damage_taken_this_wave and i > 1:
@@ -107,7 +108,7 @@ func _on_enemy_seen(node: Node) -> void:
 	if enemy == null:
 		return
 	if notes.record_seen(enemy.definition.id, enemy.definition.display_name):
-		EventBus.announcer_line.emit("New bestiary entry: %s. It's in your notes (Esc), assuming you read." % enemy.definition.display_name)
+		EventBus.announcer_line.emit("New bestiary entry: %s. It's in your Field Guide (%s), assuming you read." % [enemy.definition.display_name, Keybinds.short_label(&"guide")])
 		_count(&"species")
 
 

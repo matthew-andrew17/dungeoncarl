@@ -11,6 +11,20 @@ const RARITY_NAMES := ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 const RARITY_COLORS: Array[Color] = [Color("c8c8c8"), Color("6fdc6f"), Color("5fa8ff"), Color("c77dff"), Color("ffb347")]
 ## Random affixes per rarity.
 const AFFIX_COUNT := [0, 1, 2, 3, 5]
+## The System AI's appraisal, by rarity.
+const APPRAISALS := [
+	["Appraised value: sentimental, and only to you.", "Mass-produced in a facility I won't name. Rhymes with 'your fault'.",
+		"It's an item. Technically. Legally. Barely.", "Previous owner: deceased. Cause: this, probably.",
+		"Smells faintly of the last contestant's optimism."],
+	["Slightly better than nothing, which is your usual benchmark.", "Someone enchanted this, lost interest, and left.",
+		"A modest upgrade. Like you, but with ambition.", "It glows a little. Don't lick it."],
+	["Rare! The viewers will assume you bought it.", "Genuinely useful. I've flagged it for review.",
+		"Rare enough to be stolen from you in a later floor. Probably by me.", "This was meant for a better contestant. They died. Enjoy."],
+	["Epic. My legal team has questions about how you got this.", "The sponsors want it back. I told them to wait; you won't be using it long.",
+		"It hums. That's either magic or a recall notice."],
+	["Legendary. I'm required by contract to sound impressed. Wow.", "One of a kind. I checked. I tried to delete the others; it didn't take.",
+		"Do not die holding this. The paperwork is unbearable."],
+]
 
 var base: StringName = &""
 var slot: StringName = &"weapon"
@@ -21,6 +35,8 @@ var name: String = ""
 var mods: PackedStringArray = []
 ## Depth it dropped at (sell price, comparisons).
 var item_level: int = 1
+## Weapons: basic attack speed multiplier from the base (1.0 = normal).
+var attack_speed: float = 1.0
 
 
 func modifiers(source: StringName) -> Array[Modifier]:
@@ -42,6 +58,45 @@ func color() -> Color:
 ## Rough worth for auto-equip and comparisons: rarity first, then depth.
 func score() -> float:
 	return rarity * 10.0 + item_level * 2.0 + mods.size()
+
+
+## "Speed x0.85 (Slow)" for weapons, "" for everything else.
+func speed_text() -> String:
+	if slot != &"weapon":
+		return ""
+	var word := "Normal"
+	if attack_speed <= 0.8:
+		word = "Sluggish"
+	elif attack_speed < 0.95:
+		word = "Slow"
+	elif attack_speed >= 1.25:
+		word = "Frantic"
+	elif attack_speed > 1.05:
+		word = "Fast"
+	return "Speed x%.2f (%s)" % [attack_speed, word]
+
+
+## The base's System AI description ("" if the base is gone from the data).
+func description() -> String:
+	var def := GameContent.item_bases().get(base) as ItemBaseDefinition
+	return def.description if def else ""
+
+
+## A System AI one-liner on this particular copy: picked by rarity, stable for the same item.
+func appraisal() -> String:
+	var lines: Array = APPRAISALS[clampi(rarity, 0, 4)]
+	return lines[absi(hash(name + "|".join(mods))) % lines.size()]
+
+
+## Speed (weapons), the base description and the appraisal on one line, for item details.
+func flavor_text() -> String:
+	var bits := PackedStringArray()
+	if speed_text() != "":
+		bits.append(speed_text() + ".")
+	if description() != "":
+		bits.append(description())
+	bits.append("\"" + appraisal() + "\"")
+	return " ".join(bits)
 
 
 func describe_lines() -> PackedStringArray:
@@ -73,7 +128,7 @@ func compare_to(other: Item) -> Array[Modifier]:
 
 func to_dict() -> Dictionary:
 	return {"base": String(base), "slot": String(slot), "family": String(family), "rarity": rarity,
-		"name": name, "mods": Array(mods), "level": item_level}
+		"name": name, "mods": Array(mods), "level": item_level, "speed": attack_speed}
 
 
 static func from_dict(d: Dictionary) -> Item:
@@ -85,4 +140,6 @@ static func from_dict(d: Dictionary) -> Item:
 	item.name = str(d.get("name", "Unlabelled Thing"))
 	item.mods = PackedStringArray(d.get("mods", []))
 	item.item_level = maxi(1, int(d.get("level", 1)))
+	var def := GameContent.item_bases().get(item.base) as ItemBaseDefinition
+	item.attack_speed = float(d.get("speed", def.attack_speed if def else 1.0))
 	return item

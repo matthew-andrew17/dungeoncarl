@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sledgehammer"
+display_name = "Demolition Sledgehammer"
+description = "For load-bearing walls and enemies who are basically drywall. Slow. So is your landlord, and look how much damage he does."
+slot = &"weapon"
+family = &"blunt"
+implicits = PackedStringArray("damage +22%", "crit_multiplier +0.2")
+attack_speed = 0.7
+min_depth = 2
+color = Color(0.55, 0.5, 0.45, 1)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"cardboard_armor"
+display_name = "Cardboard Armor"
+description = "Box, tape, and abs drawn on in marker. Rated to stop one (1) strongly worded email. Lightweight, at least."
+slot = &"body"
+family = &"armor"
+implicits = PackedStringArray("armor +3", "move_speed +4%")
+color = Color(0.7, 0.55, 0.35, 1)

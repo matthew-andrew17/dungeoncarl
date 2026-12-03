@@ -103,6 +103,9 @@ func test_all_build_content_is_valid() -> void:
 			"some item base fills %s" % slot)
 	for a: AffixDefinition in GameContent.affixes().values():
 		assert_eq(a.validate(), PackedStringArray(), String(a.id))
+	assert_true(GameContent.ammo().size() >= 3, "found ammo types")
+	for ammo: AmmoDefinition in GameContent.ammo_list():
+		assert_eq(ammo.validate(), PackedStringArray(), String(ammo.id))
 	assert_eq(Perks.validate(), PackedStringArray(), "perks")
 	# Every selectable class's weapon family can actually drop.
 	for c: ClassDefinition in GameContent.selectable_classes():

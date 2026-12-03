@@ -28,6 +28,10 @@ var offer: Array = []
 ## slot -> Item.
 var equipment: Dictionary = {}
 var bag: Array[Item] = []
+## Special ammo: id -> rounds left. Plain arrows (&"") are free and never run out.
+var ammo: Dictionary = {}
+## The ammo the next bow shot uses (&"" = plain).
+var ammo_selected: StringName = &""
 
 
 static func create(p_race: StringName = GameContent.DEFAULT_RACE) -> CharacterBuild:
@@ -87,12 +91,9 @@ func _grant_kit(def: ClassDefinition) -> void:
 	skills[def.basic_attack] = maxi(1, rank(def.basic_attack))
 	if def.starting_skill == &"" or GameContent.skill(def.starting_skill) == null:
 		return
+	# Only a freshly granted skill is slotted, so a starting skill the player un-slotted stays off.
 	if not knows(def.starting_skill):
-		skills[def.starting_skill] = 1
-	if not slots.has(def.starting_skill):
-		var free := free_slot()
-		if free >= 0:
-			slots[free] = def.starting_skill
+		learn(def.starting_skill)
 
 
 ## Wears a plain copy of the class weapon; the old weapon goes into the bag. With a full bag the
@@ -122,12 +123,57 @@ func learnable_skills() -> Array[StringName]:
 	return out
 
 
+## Learns a skill: into the first free slot, or the skill book (known, unslotted) when all are full.
 func learn(skill: StringName) -> bool:
-	var free := free_slot()
-	if knows(skill) or free < 0 or GameContent.skill(skill) == null:
+	if knows(skill) or GameContent.skill(skill) == null:
 		return false
 	skills[skill] = 1
-	slots[free] = skill
+	var free := free_slot()
+	if free >= 0:
+		slots[free] = skill
+	return true
+
+
+## Known skills that can go in a slot but aren't in one (the skill book), sorted by id.
+func unslotted_skills() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for s: StringName in skills:
+		if s != basic_attack() and not slots.has(s) and GameContent.skill(s) != null:
+			out.append(s)
+	out.sort()
+	return out
+
+
+## Puts a known skill in a slot (index -1 = first free). A skill already slotted elsewhere trades
+## places with whatever is in the target slot.
+func slot_skill(skill: StringName, index: int = -1) -> bool:
+	if not knows(skill) or skill == basic_attack():
+		return false
+	if index < 0:
+		index = free_slot()
+	if index < 0 or index >= SLOT_COUNT:
+		return false
+	var from := slots.find(skill)
+	if from >= 0:
+		return swap_slots(from, index)
+	slots[index] = skill
+	return true
+
+
+func swap_slots(a: int, b: int) -> bool:
+	if a < 0 or b < 0 or a >= SLOT_COUNT or b >= SLOT_COUNT:
+		return false
+	var held := slots[a]
+	slots[a] = slots[b]
+	slots[b] = held
+	return true
+
+
+## Empties a slot; the skill stays known in the skill book.
+func unslot(index: int) -> bool:
+	if index < 0 or index >= SLOT_COUNT or slots[index] == &"":
+		return false
+	slots[index] = &""
 	return true
 
 
@@ -230,6 +276,53 @@ func sell_from_bag(index: int) -> int:
 	return item.sell_value()
 
 
+# --- Ammo --------------------------------------------------------------------------------------
+
+func ammo_count(id: StringName) -> int:
+	return int(ammo.get(id, 0))
+
+
+func add_ammo(id: StringName, rounds: int) -> void:
+	if GameContent.ammo().has(id) and rounds > 0:
+		ammo[id] = ammo_count(id) + rounds
+
+
+## The loaded special ammo, or null for plain arrows (also when the loaded kind ran out).
+func loaded_ammo() -> AmmoDefinition:
+	if ammo_selected == &"" or ammo_count(ammo_selected) <= 0:
+		return null
+	return GameContent.ammo().get(ammo_selected) as AmmoDefinition
+
+
+## Spends one round of the loaded ammo and returns it (null = a plain arrow, nothing spent).
+func use_ammo() -> AmmoDefinition:
+	var def := loaded_ammo()
+	if def:
+		ammo[def.id] = ammo_count(def.id) - 1
+		if ammo_count(def.id) <= 0:
+			ammo.erase(def.id)
+			ammo_selected = &""
+	return def
+
+
+## Loads the next kind you hold any of, wrapping through plain arrows. Returns the new selection.
+func cycle_ammo() -> StringName:
+	var order: Array[StringName] = [&""]
+	for def: AmmoDefinition in GameContent.ammo_list():
+		if ammo_count(def.id) > 0:
+			order.append(def.id)
+	var at := order.find(ammo_selected)
+	ammo_selected = order[(at + 1) % order.size()]
+	return ammo_selected
+
+
+func select_ammo(id: StringName) -> bool:
+	if id != &"" and ammo_count(id) <= 0:
+		return false
+	ammo_selected = id
+	return true
+
+
 func weapon_affinity() -> bool:
 	var weapon := equipped(&"weapon")
 	return weapon != null and class_def().weapon_families.has(weapon.family)
@@ -294,9 +387,13 @@ func to_dict() -> Dictionary:
 	var slot_out: Array = []
 	for s in slots:
 		slot_out.append(String(s))
+	var ammo_out := {}
+	for a: StringName in ammo:
+		ammo_out[String(a)] = int(ammo[a])
 	return {"race": String(race), "class": String(klass), "skills": skill_out, "slots": slot_out,
 		"trained": trained_out, "perks": perk_out, "picks": picks, "levels_banked": levels_banked,
-		"offer": offer.duplicate(true), "equipment": eq, "bag": bag_out}
+		"offer": offer.duplicate(true), "equipment": eq, "bag": bag_out, "ammo": ammo_out,
+		"ammo_selected": String(ammo_selected)}
 
 
 static func from_dict(d: Dictionary) -> CharacterBuild:
@@ -336,6 +433,10 @@ static func from_dict(d: Dictionary) -> CharacterBuild:
 		build.equipment[StringName(str(slot))] = Item.from_dict(stored_eq[slot])
 	for item_d: Variant in d.get("bag", []):
 		build.bag.append(Item.from_dict(item_d))
+	var stored_ammo: Dictionary = d.get("ammo", {})
+	for a: Variant in stored_ammo:
+		build.add_ammo(StringName(str(a)), int(stored_ammo[a]))
+	build.select_ammo(StringName(str(d.get("ammo_selected", ""))))
 	# Old saves or retuned data: make sure the class kit is intact.
 	build._grant_kit(build.class_def())
 	return build

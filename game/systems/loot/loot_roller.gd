@@ -51,6 +51,7 @@ static func make_basic(base: ItemBaseDefinition, depth: int = 1) -> Item:
 	item.rarity = Item.Rarity.COMMON
 	item.mods = base.implicits.duplicate()
 	item.name = base.display_name
+	item.attack_speed = base.attack_speed
 	return item
 
 
@@ -66,6 +67,7 @@ static func roll(rng: RandomNumberGenerator, depth: int, bases: Array, affixes: 
 	item.item_level = maxi(1, depth)
 	item.rarity = roll_rarity(rng, depth, bonus, min_rarity)
 	item.mods = base.implicits.duplicate()
+	item.attack_speed = base.attack_speed
 	var want: int = Item.AFFIX_COUNT[item.rarity]
 	var prefix_label := ""
 	var suffix_label := ""

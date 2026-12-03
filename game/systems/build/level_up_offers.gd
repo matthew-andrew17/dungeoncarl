@@ -19,10 +19,9 @@ static func card_count(build: CharacterBuild) -> int:
 static func candidates(build: CharacterBuild) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var pool := build.class_def().skill_pool
-	if build.free_slot() >= 0:
-		for s in build.learnable_skills():
-			out.append({"type": "skill", "id": String(s),
-				"weight": WEIGHTS.class_skill if pool.has(s) else WEIGHTS.generic_skill})
+	for s in build.learnable_skills():
+		out.append({"type": "skill", "id": String(s),
+			"weight": WEIGHTS.class_skill if pool.has(s) else WEIGHTS.generic_skill})
 	for s: StringName in build.skills:
 		var def := GameContent.skill(s)
 		if def and build.rank(s) < def.max_rank:

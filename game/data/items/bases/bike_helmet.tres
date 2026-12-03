@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemBaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/item_base_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"bike_helmet"
+display_name = "Child's Bike Helmet"
+description = "Certified for impacts up to fifteen miles an hour. Monsters are faster. Wear it anyway; it's the law somewhere."
+slot = &"head"
+family = &"armor"
+implicits = PackedStringArray("armor +3", "max_health +6")
+color = Color(0.9, 0.3, 0.6, 1)

@@ -54,7 +54,7 @@ game/
   core/       autoloads: EventBus (all gameplay events), PlayerRegistry (no global player!), Rng (named seeded streams),
               GameFeel, DebugFlags; constants (Layers, Faction, Tuning); Keybinds (rebindable keyboard/mouse,
               user://keybinds.cfg)
-  data/       content as Resources (.tres): races, classes, skills, items/bases, items/affixes, enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
+  data/       content as Resources (.tres): races, classes, skills, items/bases, items/affixes, ammo, enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
               orgs (show-runner season rules: multipliers + difficulty ramp), progression (level curves)
   systems/    pure-ish logic: stats (StatBlock/Modifier, Attributes, ResourcePool for mana, ModifierText "armor +4"),
               build (GameContent loads all build data; CharacterBuild = race + class + skills/ranks + slots + perks +
@@ -120,7 +120,8 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New skill | `data/skills/<id>.tres` (`SkillDefinition`): `delivery` (one of `SkillDefinition.DELIVERIES`: projectile, lob, nova, zone, trap, strike, dash, buff, melee_combo, remote_view, remote_charge), `scaling` attribute, `mana_cost`/`cooldown`, `damage`, `params` (delivery-specific, read in `SkillCaster`) and rank `breakpoints` (params merged in at that rank) with `breakpoint_text`. Add it to a class's `skill_pool` or set `generic`. The validator checks params per delivery; `dev.gd -- balance` shows the effect. A new delivery = a branch in `SkillCaster.cast` (plus a node in `entities/skills/` if needed), `BotBrain._worth_casting` and the aim guide in `PlayerCharacter`. |
 | New race | `data/races/<id>.tres` (`RaceDefinition`): attribute spread, `modifiers` (`ModifierText` strings), `passive_text`, `skin_color`/`height`. It appears on the title screen automatically. |
 | New class | `data/classes/<id>.tres` (`ClassDefinition`): `basic_attack` (a `basic` skill), `starting_skill`, `skill_pool`, `weapon_families`, attribute bonus/growth, `accent`, `role_text`. It appears at the Casting Call automatically; check `dev.gd -- balance` and add it to the `classes` smoke suite. |
-| New item base / affix | `data/items/bases/<id>.tres` (slot, family, implicit mods, min depth) or `data/items/affixes/<id>.tres` (prefix/suffix, slots, tiers of `ModifierText`). The System AI writes the names. Stats must be ones `ModifierText.is_known_stat` knows. |
+| New ammo type | `data/ammo/<id>.tres` (`AmmoDefinition`): `tag` (the basic-attack skill tag it fits, `bow` today), damage multiplier, pierce, `status` (burn_dps/burn_time, slow/slow_time, root_time), explosion, bundle size and price. `SkillCaster.apply_ammo` merges it into the shot; shop, drops, quiver UI and the Armory pick it up automatically. |
+| New item base / affix | `data/items/bases/<id>.tres` (slot, family, implicit mods, min depth, `attack_speed` for weapons 0.5–1.6, a System AI `description`) or `data/items/affixes/<id>.tres` (prefix/suffix, slots, tiers of `ModifierText`). The System AI writes the names. Stats must be ones `ModifierText.is_known_stat` knows. |
 | New perk | A row in `Perks.ALL` (System AI text). |
 | New stat | A constant on `StatBlock`, a base in `CharacterDefinition.to_stats`, a label in `ModifierText.LABELS`, and the code that **reads** it (a stat nobody reads does nothing; `gold_find` was silently ignored until M3 shipped). |
 | New shop item | A row in `ShopCatalog.ITEMS` (System AI text) and a `match` branch in `RunDirector.buy`. Gear stock (`ShopCatalog.roll_stock`, seeded per floor) and skill licenses (generic skills) need no code. |
@@ -158,6 +159,13 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
   (`PlayerInput.menu_lock`). Queue them; the Casting Call opens one player at a time.
 - **Time scale goes through `GameFeel`:** `base_time_scale` × `slow_motion`, with hit-stop on top. Don't set
   `Engine.time_scale` directly or hit-stop will undo it.
+- **Draw order:** the World node is y-sorted and the tile map draws under it, so `z_index = -1` on a world child
+  hides it *under the floor*. Ground effects (zones, corpses) go on the `FloorDecals` layer via
+  `SkillZone.ground_layer(world)`. Player-owned objects that enemies can't see (traps, Remote Charges) add an
+  `OwnedMarker` child, which draws above the fog (z 6) so the player always knows where they are.
+- **Corpses** (group `corpses`) are left by every enemy, with `enemy_id` and the killing `damage_type`; capped
+  per floor. They're inert for now, reserved for ghoul generators and necromancy.
+- **StringName `<` isn't alphabetical.** Sort ids with `String(a) < String(b)`.
 - The `season` smoke suite is the slowest (~3 min) and depends on bot skill; if a balance change breaks it,
   check `dev.gd -- bench` before loosening the assertion.
 

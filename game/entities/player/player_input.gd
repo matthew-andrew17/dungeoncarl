@@ -31,6 +31,7 @@ var interact_pressed: bool = false
 var potion_pressed: bool = false
 var mana_potion_pressed: bool = false
 var level_up_pressed: bool = false
+var ammo_pressed: bool = false
 var sneak_held: bool = false
 ## True when aim_distance comes from a pointer (mouse, bot) rather than a stick.
 var aim_is_pointer: bool = false
@@ -54,12 +55,12 @@ static func blank_raw() -> Dictionary:
 	return {"move": Vector2.ZERO, "aim": Vector2.ZERO, "aim_distance": STICK_AIM_DISTANCE,
 		"attack": false, "skill_1": false, "skill_2": false, "skill_3": false, "skill_4": false,
 		"dodge": false, "interact": false, "sneak": false, "potion": false, "mana_potion": false,
-		"level_up": false, "pointer": false}
+		"level_up": false, "ammo": false, "pointer": false}
 
 
 static func _any_button(raw: Dictionary) -> bool:
 	for key: String in ["attack", "skill_1", "skill_2", "skill_3", "skill_4", "dodge", "interact", "sneak",
-			"potion", "mana_potion", "level_up"]:
+			"potion", "mana_potion", "level_up", "ammo"]:
 		if raw[key]:
 			return true
 	return false
@@ -99,7 +100,7 @@ func poll(owner_node: Node2D, delta: float) -> void:
 func _apply(raw: Dictionary) -> void:
 	if menu_lock:
 		for key: String in ["attack", "skill_1", "skill_2", "skill_3", "skill_4", "dodge", "interact",
-				"potion", "mana_potion", "level_up"]:
+				"potion", "mana_potion", "level_up", "ammo"]:
 			_edge(StringName(key), raw[key])
 		move = Vector2.ZERO
 		attack_held = false
@@ -110,6 +111,7 @@ func _apply(raw: Dictionary) -> void:
 		potion_pressed = false
 		mana_potion_pressed = false
 		level_up_pressed = false
+		ammo_pressed = false
 		for i in SKILL_SLOTS:
 			skill_held[i] = false
 			skill_pressed[i] = false
@@ -135,6 +137,7 @@ func _apply(raw: Dictionary) -> void:
 	potion_pressed = _edge(&"potion", raw.potion)
 	mana_potion_pressed = _edge(&"mana_potion", raw.mana_potion)
 	level_up_pressed = _edge(&"level_up", raw.level_up)
+	ammo_pressed = _edge(&"ammo", raw.ammo)
 
 
 func _edge(action: StringName, state: bool) -> bool:
@@ -164,6 +167,7 @@ func _read_kbm(owner_node: Node2D, raw: Dictionary) -> void:
 	raw.potion = Keybinds.is_pressed(&"potion", mouse)
 	raw.mana_potion = Keybinds.is_pressed(&"mana_potion", mouse)
 	raw.level_up = Keybinds.is_pressed(&"level_up", mouse)
+	raw.ammo = Keybinds.is_pressed(&"ammo", mouse)
 
 
 func _read_pad(pad: int, raw: Dictionary) -> void:

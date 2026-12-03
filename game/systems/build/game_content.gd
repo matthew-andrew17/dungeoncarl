@@ -1,6 +1,6 @@
 class_name GameContent
 extends RefCounted
-## Loads the build data (races, classes, skills, item bases, affixes) from their folders once and
+## Loads the build data (races, classes, skills, item bases, affixes, ammo) from their folders once and
 ## hands out lookups. Pure (no autoloads), so tests and validators use it too. Adding a .tres to a
 ## folder is all it takes to add content.
 
@@ -9,6 +9,7 @@ const CLASS_DIR := "res://data/classes"
 const SKILL_DIR := "res://data/skills"
 const ITEM_DIR := "res://data/items/bases"
 const AFFIX_DIR := "res://data/items/affixes"
+const AMMO_DIR := "res://data/ammo"
 const UNCLASSED := &"contestant"
 const DEFAULT_RACE := &"human"
 
@@ -33,6 +34,21 @@ static func item_bases() -> Dictionary:
 
 static func affixes() -> Dictionary:
 	return _load(AFFIX_DIR)
+
+
+static func ammo() -> Dictionary:
+	return _load(AMMO_DIR)
+
+
+static func ammo_def(id: StringName) -> AmmoDefinition:
+	return ammo().get(id) as AmmoDefinition
+
+
+## Ammo types in id order.
+static func ammo_list() -> Array:
+	var list: Array = ammo().values()
+	list.sort_custom(func(a: AmmoDefinition, b: AmmoDefinition) -> bool: return String(a.id) < String(b.id))
+	return list
 
 
 static func race(id: StringName) -> RaceDefinition:

@@ -139,15 +139,67 @@ func test_level_up_offers_are_varied_and_apply() -> void:
 	assert_false(LevelUpOffers.apply(build, {"type": "attribute", "id": "luck"}))
 
 
-func test_full_slots_stop_new_skill_cards() -> void:
+func test_full_slots_learn_into_the_skill_book_and_slots_can_be_edited() -> void:
 	var build := CharacterBuild.create()
 	build.set_class(&"fighter")
-	build.learn(&"grenade")
-	build.learn(&"war_cry")
-	build.learn(&"dramatic_entrance")
+	for s: StringName in [&"grenade", &"war_cry", &"dramatic_entrance"]:
+		build.learn(s)
 	assert_eq(build.free_slot(), -1)
-	for c in LevelUpOffers.candidates(build):
-		assert_true(c.type != "skill", "no new-skill cards with full slots")
+	assert_true(LevelUpOffers.candidates(build).any(func(c: Dictionary) -> bool: return c.type == "skill"),
+		"full slots still offer new skills")
+	var extra: StringName = build.learnable_skills()[0]
+	assert_true(build.learn(extra))
+	assert_false(build.slots.has(extra), "learned into the book")
+	assert_eq(build.unslotted_skills(), [extra])
+	var first := build.slots[0]
+	assert_true(build.swap_slots(0, 3))
+	assert_eq(build.slots[3], first)
+	assert_true(build.unslot(3))
+	assert_true(build.unslotted_skills().has(first))
+	assert_true(build.slot_skill(extra, 3))
+	var displaced := build.slots[0]
+	assert_true(build.slot_skill(extra, 0), "moving a slotted skill swaps")
+	assert_eq([build.slots[0], build.slots[3]], [extra, displaced])
+	assert_false(build.slot_skill(build.basic_attack()), "the basic attack never goes in a slot")
+	assert_false(build.slots.has(first))
+	var copy := CharacterBuild.from_dict(JSON.parse_string(JSON.stringify(build.to_dict())))
+	assert_eq(copy.slots, build.slots, "an un-slotted starting skill stays un-slotted after a reload")
+
+
+func test_special_ammo_is_spent_cycled_and_saved() -> void:
+	var build := CharacterBuild.create()
+	assert_true(build.use_ammo() == null, "plain arrows by default")
+	build.add_ammo(&"flaming_arrows", 2)
+	build.add_ammo(&"bodkin_points", 1)
+	build.add_ammo(&"no_such_ammo", 5)
+	assert_false(build.ammo.has(&"no_such_ammo"))
+	assert_eq(build.cycle_ammo(), &"bodkin_points", "cycles in id order")
+	assert_eq(build.cycle_ammo(), &"flaming_arrows")
+	assert_eq(build.cycle_ammo(), &"", "then back to plain")
+	assert_true(build.select_ammo(&"flaming_arrows"))
+	var copy := CharacterBuild.from_dict(JSON.parse_string(JSON.stringify(build.to_dict())))
+	assert_eq([copy.ammo_selected, copy.ammo_count(&"flaming_arrows")], [&"flaming_arrows", 2], "quiver survives a save")
+	assert_eq(build.use_ammo().id, &"flaming_arrows")
+	assert_eq(build.use_ammo().id, &"flaming_arrows")
+	assert_eq(build.ammo_selected, &"", "the last round unloads itself")
+	assert_true(build.use_ammo() == null)
+	assert_false(build.select_ammo(&"flaming_arrows"), "can't load an empty type")
+
+
+func test_weapon_attack_speed_comes_from_the_base_and_saves() -> void:
+	var bases := GameContent.item_bases()
+	var slow := LootRoller.make_basic(bases[&"sledgehammer"], 1)
+	var fast := LootRoller.make_basic(bases[&"bootleg_katana"], 1)
+	assert_true(slow.attack_speed < 1.0)
+	assert_true(fast.attack_speed > 1.0)
+	assert_true(slow.speed_text().contains("Sluggish"), slow.speed_text())
+	assert_eq(LootRoller.make_basic(bases[&"hard_hat"], 1).speed_text(), "", "armour has no speed")
+	assert_eq(Item.from_dict(JSON.parse_string(JSON.stringify(fast.to_dict()))).attack_speed, fast.attack_speed)
+	var old := fast.to_dict()
+	old.erase("speed")
+	assert_eq(Item.from_dict(old).attack_speed, fast.attack_speed, "old saves fall back to the base speed")
+	assert_false(fast.appraisal().is_empty())
+	assert_eq(fast.appraisal(), Item.from_dict(fast.to_dict()).appraisal(), "the same item gets the same quip")
 
 
 func test_build_round_trips_through_a_dictionary() -> void:

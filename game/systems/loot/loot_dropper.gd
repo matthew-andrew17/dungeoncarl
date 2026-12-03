@@ -14,6 +14,9 @@ static var xp_mult := 1.0
 ## Current floor (item level and rarity shift).
 static var depth := 1
 const BOSS_ITEMS := 2
+## Special ammo only drops while some contestant's basic attack can use it.
+const AMMO_DROP_CHANCE := 0.06
+const CHEST_AMMO_CHANCE := 0.35
 
 var world: Node2D
 
@@ -45,6 +48,24 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 		drop_items(world, pos, rng, BOSS_ITEMS, Item.Rarity.RARE)
 	elif rng.randf() < def.item_drop_chance:
 		drop_items(world, pos, rng, 1)
+	maybe_drop_ammo(world, pos, AMMO_DROP_CHANCE, 0.5)
+
+
+## Drops a bundle (share of a full one) of random special ammo with probability chance, if anyone can
+## use it. Its own RNG stream so ammo never shifts the rest of the loot.
+static func maybe_drop_ammo(p_world: Node2D, pos: Vector2, chance: float, share: float = 1.0) -> void:
+	var anyone := false
+	for p in PlayerRegistry.get_players():
+		anyone = anyone or (p as PlayerCharacter).uses_ammo()
+	var rng := Rng.stream(&"ammo")
+	if not anyone or p_world == null or rng.randf() >= chance:
+		return
+	var list := GameContent.ammo_list()
+	if list.is_empty():
+		return
+	var def: AmmoDefinition = list[rng.randi() % list.size()]
+	var rounds := maxi(1, roundi(def.bundle * share))
+	p_world.add_child.call_deferred(Pickup.new().setup_ammo(def.id, rounds, pos, rng))
 
 
 ## Rolls `count` items at a spot. Smart loot leans toward the weapon families of the classes in play.

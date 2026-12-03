@@ -23,6 +23,9 @@ const SEARCH_TIME := 6.0
 const SEARCH_NOTICE_FACTOR := 1.5
 const SEARCH_SPEED_FACTOR := 0.8
 const SIGHT_MASK := Layers.WORLD | Layers.SIGHT
+## A death is never quite silent: unaware enemies this close that can see the spot (or are right
+## next to it) go and look, even after a silent kill. They don't wake; they search.
+const INVESTIGATE_RADIUS := 160.0
 
 var definition: EnemyDefinition
 var world: Node2D
@@ -53,6 +56,7 @@ var _wander_time: float = 0.0
 var _seen_reported := false
 var _last_seen := Vector2.INF
 var _search_time := 0.0
+var _last_damage_type: StringName = &"physical"
 
 
 func setup(p_definition: EnemyDefinition, p_world: Node2D, p_map: ArenaMap, p_position: Vector2) -> void:
@@ -150,7 +154,16 @@ func _on_noise(position_: Vector2, radius: float, source: Node) -> void:
 
 func _on_damaged(result: DamageResult) -> void:
 	super(result)
+	_last_damage_type = result.damage_type
 	alert()
+
+
+## Goes to look at a spot (a fresh death) without waking: the "?" search, then back home.
+func investigate(point: Vector2) -> void:
+	if target != null or always_aggro or not is_alive():
+		return
+	_last_seen = point
+	_search_time = SEARCH_TIME
 
 
 func is_telegraphing() -> bool:
@@ -173,6 +186,7 @@ func _physics_process(delta: float) -> void:
 		modulate.a = (1.0 - k) * fog_visibility
 		scale = Vector2(1.0 + k * 0.4, 1.0 - k * 0.6)
 		if k >= 1.0:
+			Corpse.spawn(self, _last_damage_type)
 			queue_free()
 		return
 
@@ -333,6 +347,18 @@ func _on_died() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	hurtbox.set_deferred("monitorable", false)
+	_alert_witnesses()
+
+
+func _alert_witnesses() -> void:
+	var here := global_position
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var mate := node as EnemyBase
+		if mate == null or not is_instance_valid(mate) or mate.target != null:
+			continue
+		var d := mate.global_position.distance_to(here)
+		if d <= INVESTIGATE_RADIUS and (d <= NOISE_THROUGH_WALLS or mate.can_see(here)):
+			mate.investigate(here)
 
 
 # --- Hooks for subclasses ---

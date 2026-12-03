@@ -39,10 +39,12 @@ press the new key or mouse button); they're saved to `user://keybinds.cfg`. Game
 | Move | WASD / arrows | Left stick / D-pad |
 | Aim | Mouse | Right stick (else move direction) |
 | Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
-| Basic attack: set by your class (folding-chair or longsword combo, fire bolts; the Hunter's bow: hold to draw, release to fire; range and damage grow with the draw). Hold to keep attacking | Left mouse / J | X |
+| Basic attack: set by your class (folding-chair or longsword combo, fire bolts; the Hunter's bow: hold to draw, release to fire; range and damage grow with the draw; weapon **attack speed** changes the swing/draw rate). Hold to keep attacking | Left mouse / J | X |
+| Cycle special ammo (bows: flaming, bodkin, glue, party-popper; plain arrows are unlimited). Buy bundles from the Concierge or find them | X | — |
 | Skill 1-4 (shown in your panel with key, mana and cooldown). Aimed skills (grenade, fireball, fire wall, bear trap, Remote Viewing...): hold to aim with a preview, then release or press Attack to cast. Remote Charge: press to place, press again to detonate. Unclassed contestants start with no skills (the grenade comes from level-ups or a shop license) | Right mouse or Q / R / G / V | RB / Y / LB / RT |
 | Level up: open the card picker when the panel shows **UP!** (banked picks keep; time slows to 15% in single player) | L | L3 |
-| Inventory: equipment, bag, item details with a vs-worn comparison; wear / take off / sell (50% away from the Concierge). Double-click wears | I / K | (pause menu) |
+| Inventory: equipment, bag, item details with a vs-worn comparison, speed and the System AI's appraisal; wear / take off / sell (50% away from the Concierge); quiver row to load ammo. Double-click wears | I / K | (pause menu) |
+| Field Guide: Skills (full details of every known skill), Armory (every item and ammo you've found) and Bestiary | B | (pause menu) |
 | Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage; you can aim and throw grenades while sneaking) | Ctrl / C (hold) | Left trigger (hold) |
 | Dodge roll (i-frames) | Space / Shift | A |
 | Drink a health / mana potion (bought in the Green Room) | F / T | Back / R3 |
@@ -50,7 +52,7 @@ press the new key or mouse button); they're saved to `user://keybinds.cfg`. Game
 | Join as another player (local co-op) | — | START |
 | Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal (tabs: Services, Gear, Sell; mouse, or Q/E tabs, W/S pick, Enter buy, Esc leave) | E / Enter | B (LB/RB tabs) |
 | Map: corner radar / full map | Tab / M | — |
-| Pause menu: Resume, Inventory, Character, Controls (rebinding), Bestiary, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
+| Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
 | Title screen: Continue, New Season (asks before replacing a save), Species, Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, LB / RB |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |

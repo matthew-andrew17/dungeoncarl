@@ -1,11 +1,12 @@
 class_name PlayerPanel
 extends Control
 ## One player's HUD panel: HP, mana, level + XP, the four skill slots, dodge, gold, potions,
-## Sponsor Bailouts and a LEVEL UP prompt while a pick is banked.
+## Sponsor Bailouts and a LEVEL UP prompt while a pick is banked. Bow users get an extra quiver line.
 ## One per player (co-op ready).
 
 const PANEL_SIZE := Vector2(132, 60)
 const LEVEL_FLASH := 1.2
+const AMMO_ROW := 8.0
 
 var player: PlayerCharacter
 var _flash := 0.0
@@ -22,6 +23,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
+	if is_instance_valid(player):
+		size.y = PANEL_SIZE.y + (AMMO_ROW if player.uses_ammo() else 0.0)
 	queue_redraw()
 
 
@@ -66,6 +69,11 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), gold, false, 1.0)
 		draw_string(font, Vector2(4, 34), "UP!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, gold)
 		draw_string(font, Vector2(4, 43), "[%s]" % Keybinds.short_label(&"level_up"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, gold)
+	if player.uses_ammo():
+		var ammo := player.build.loaded_ammo()
+		var text := "%s x%d" % [ammo.display_name, player.build.ammo_count(ammo.id)] if ammo else "Plain arrows"
+		draw_string(font, Vector2(26, 64), "%s  [%s]" % [text, Keybinds.short_label(&"ammo")], HORIZONTAL_ALIGNMENT_LEFT, -1, 6,
+			ammo.color if ammo else Color(0.85, 0.8, 0.7))
 	if player.safe:
 		draw_string(font, Vector2(4, 56), "SAFE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.5, 1.0, 0.65))
 

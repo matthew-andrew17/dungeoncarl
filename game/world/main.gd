@@ -15,6 +15,8 @@ extends Node2D
 ##   --class=A,B,..    give contestant i class i (cycling) from the start instead of at the Casting Call
 ##   --items=N         each new contestant starts with N random items (inventory testing)
 ##   --ranks=N         each new contestant learns its class's whole skill pool, every skill at rank N
+##                     (skills past the four slots go to the skill book)
+##   --ammo=N          each new contestant gets N rounds of every special ammo, the first one loaded
 ##   --debug           start with the F3 debug overlay and hitboxes on
 ##   --genview         start with the F6 generation visualizer on
 ##   --fog=MODE        fog of war: hybrid (default on floors: line of sight + a short see-around-corners
@@ -25,8 +27,8 @@ extends Node2D
 ##                     wave is cleared. Exit 1 on timeout.
 ##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit (works while paused)
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
-##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory" or "character"
-##                     (pause menu pages), "shop" / "shop_gear" / "shop_sell" (the Concierge, +$400) or "level_up" (grants XP, opens the picker)
+##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
+##                     "guide", "guide_armory" or "guide_bestiary" (pause menu pages), "shop" / "shop_gear" / "shop_sell" (the Concierge, +$400) or "level_up" (grants XP, opens the picker)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -248,6 +250,10 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 			var item := LootRoller.roll(rng, depth, GameContent.item_bases().values(), GameContent.affixes().values())
 			if item:
 				player.take_item(item)
+	if _options.has("ammo"):
+		for def: AmmoDefinition in GameContent.ammo_list():
+			player.build.add_ammo(def.id, int(_options.ammo))
+		player.build.cycle_ammo()
 	return player
 
 
@@ -352,7 +358,7 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"inventory", "character":
+			"inventory", "character", "guide", "guide_skills", "guide_armory", "guide_bestiary":
 				var hud := get_tree().get_first_node_in_group("hud") as Hud
 				if hud:
 					hud.open_pause_page(str(_options.open))

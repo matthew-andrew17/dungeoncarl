@@ -10,4 +10,5 @@ description = "For nails, and for things that are not nails but should be."
 slot = &"weapon"
 family = &"blunt"
 implicits = PackedStringArray("damage +6%", "crit_multiplier +0.1")
+attack_speed = 0.9
 color = Color(0.6, 0.6, 0.65, 1)

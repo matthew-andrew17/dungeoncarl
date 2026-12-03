@@ -68,6 +68,7 @@ func _on_broken() -> void:
 	Pickup.spawn_gold(world, LootDropper.scaled_gold(coins), global_position, rng)
 	if kind == CHEST:
 		LootDropper.drop_items(world, global_position, rng, rng.randi_range(1, 2))
+		LootDropper.maybe_drop_ammo(world, global_position, LootDropper.CHEST_AMMO_CHANCE)
 	elif rng.randf() < CRATE_ITEM_CHANCE:
 		LootDropper.drop_items(world, global_position, rng, 1)
 	if kind == CHEST or rng.randf() < 0.1:

@@ -1,7 +1,7 @@
 class_name RemoteCharge
 extends Node2D
 ## A placed charge (Remote Charge): silent until its owner presses the skill again. The explosion is
-## the only noise it ever makes.
+## the only noise it ever makes. An OwnedMarker keeps it visible to its owner through the fog.
 
 var spec: DamageSpec
 var radius: float = 44.0
@@ -20,8 +20,8 @@ func setup(p_position: Vector2, p_radius: float, p_noise: float, p_spec: DamageS
 
 
 func _ready() -> void:
-	z_index = -1
 	add_to_group("remote_charges")
+	add_child(OwnedMarker.new().setup(radius * 0.3, color))
 
 
 func detonate() -> void:

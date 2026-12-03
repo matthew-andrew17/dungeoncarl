@@ -12,6 +12,8 @@ const PAGE_HEIGHT := 262.0
 const CONFIRM_TIME := 3.0
 const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
+const SKILL_LABEL_WIDTH := 250.0
+const GUIDE_TABS := [["skills", "Skills"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Selling from the pause menu pays this share; the Green Room Concierge pays in full.
 const REMOTE_SELL_RATE := 0.5
 ## Fixed (not rebindable) keys: [action, keyboard, gamepad].
@@ -56,6 +58,7 @@ var _confirm_id := ""
 var _confirm_left := 0.0
 ## Whose sheet the Character page shows.
 var _char_index := 0
+var _guide_tab := "skills"
 
 
 func _ready() -> void:
@@ -87,7 +90,7 @@ func _ready() -> void:
 		{"id": "inventory", "label": "Inventory", "page": true},
 		{"id": "character", "label": "Character", "page": true},
 		{"id": "controls", "label": "Controls", "page": true},
-		{"id": "bestiary", "label": "Bestiary", "page": true},
+		{"id": "guide", "label": "Field Guide", "page": true},
 		{"id": "notebook", "label": "Notebook", "page": true},
 		{"id": "settings", "label": "Settings", "page": true},
 		{"id": "new_season", "label": "New Season", "confirm": "Abandon this run and start over?"},
@@ -225,7 +228,7 @@ func _show_page(id: String) -> void:
 		"inventory": _build_inventory_page()
 		"character": _build_character_page()
 		"controls": _build_controls_page()
-		"bestiary": _build_bestiary_page()
+		"guide": _build_guide_page()
 		"notebook": _build_notebook_page()
 		"settings": _build_settings_page()
 	_restore_scroll.call_deferred(keep_scroll)
@@ -347,7 +350,11 @@ func open_character() -> void:
 
 
 ## Selects a page for the next time the menu shows (it rebuilds when the game pauses).
+## "guide_armory" etc. open the Field Guide on that tab.
 func open_page(id: String) -> void:
+	if id.begins_with("guide_"):
+		_guide_tab = id.trim_prefix("guide_")
+		id = "guide"
 	_page = id
 
 
@@ -427,12 +434,38 @@ func _build_character_page() -> void:
 	for i in b.slots.size():
 		var def := pc.slot_def(i)
 		var key := Keybinds.short_label(StringName("skill_%d" % (i + 1)))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		_page_box.add_child(row)
 		if def == null:
-			_page_box.add_child(_text("[%s] -- empty --" % key, 8, DIM))
+			var empty := _text("[%s] -- empty --" % key, 8, DIM)
+			empty.custom_minimum_size = Vector2(SKILL_LABEL_WIDTH, 0)
+			row.add_child(empty)
 			continue
-		_page_box.add_child(_text("[%s] %s  rank %d/%d  -  %d mana, %.1fs" % [key, def.display_name, b.rank(def.id), def.max_rank,
-			int(def.mana_cost), pc.cooldown_total(def)], 8, def.color))
+		var label := _text("[%s] %s  rank %d/%d  -  %d mana, %.1fs" % [key, def.display_name, b.rank(def.id), def.max_rank,
+			int(def.mana_cost), pc.cooldown_total(def)], 8, def.color)
+		label.custom_minimum_size = Vector2(SKILL_LABEL_WIDTH, 0)
+		row.add_child(label)
+		_slot_action(row, pc, "Up", i > 0, func() -> bool: return b.swap_slots(i, i - 1))
+		_slot_action(row, pc, "Down", i < b.slots.size() - 1, func() -> bool: return b.swap_slots(i, i + 1))
+		_slot_action(row, pc, "Remove", true, func() -> bool: return b.unslot(i))
 		_page_box.add_child(_wrapped("      " + def.summary(b.rank(def.id)), 7, Color(0.8, 0.8, 0.85)))
+	var book := b.unslotted_skills()
+	if not book.is_empty():
+		_page_box.add_child(_text("SKILL BOOK (known, not slotted)", 9, GOLD))
+		for id in book:
+			var def := GameContent.skill(id)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 3)
+			_page_box.add_child(row)
+			var label := _text("%s  rank %d/%d  -  %d mana" % [def.display_name, b.rank(id), def.max_rank, int(def.mana_cost)],
+				8, def.color.darkened(0.15))
+			label.custom_minimum_size = Vector2(SKILL_LABEL_WIDTH, 0)
+			row.add_child(label)
+			_slot_action(row, pc, "Equip" if b.free_slot() >= 0 else "Equip (slots full)", b.free_slot() >= 0,
+				func() -> bool: return b.slot_skill(id))
+	_page_box.add_child(_wrapped("Reorder with Up / Down; Remove sends a skill to the skill book (still known, ranks kept). Full details in the Field Guide.",
+		7, DIM))
 	if not b.perks.is_empty():
 		var perk_names := PackedStringArray()
 		for id: StringName in b.perks:
@@ -449,14 +482,158 @@ func _build_character_page() -> void:
 		", ".join(worn) if not worn.is_empty() else "nothing", b.bag.size(), CharacterBuild.BAG_SIZE,
 		Keybinds.short_label(&"character")], 8, Color(0.85, 0.85, 0.9)))
 
+## A small button on a skill row: runs the edit, then re-derives the build and redraws the page.
+func _slot_action(row: HBoxContainer, pc: PlayerCharacter, label: String, enabled: bool, edit: Callable) -> void:
+	var b := _button(label, 7)
+	b.disabled = not enabled
+	b.pressed.connect(func() -> void:
+		if edit.call():
+			pc.refresh_build()
+		_show_page(_page))
+	row.add_child(b)
+
+
 func _casting_floor() -> int:
 	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
 	return director.org.casting_call_floor if director else 2
 
 
-# --- Bestiary and notebook ---
+# --- Field Guide (skills, armory, bestiary) and notebook ---
 
-func _build_bestiary_page() -> void:
+func _build_guide_page() -> void:
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 4)
+	_page_box.add_child(tabs)
+	for tab: Array in GUIDE_TABS:
+		var b := _button(tab[1], 9)
+		b.add_theme_color_override("font_color", GOLD if _guide_tab == tab[0] else Color.WHITE)
+		b.pressed.connect(func() -> void:
+			_guide_tab = tab[0]
+			_show_page("guide"))
+		tabs.add_child(b)
+	match _guide_tab:
+		"armory": _build_armory_tab()
+		"bestiary": _build_bestiary_tab()
+		_: _build_skills_tab()
+
+
+func _build_skills_tab() -> void:
+	var pc := _character_player()
+	if pc == null:
+		_page_box.add_child(_text("No contestants. Bleak.", 9, DIM))
+		return
+	var b := pc.build
+	_page_box.add_child(_wrapped("Your licensed abilities, as filed with the System AI. Numbers are at your current rank and stats.", 8, Color(0.7, 0.7, 0.75)))
+	var known: Array[StringName] = [b.basic_attack()]
+	for s in b.slots:
+		if s != &"":
+			known.append(s)
+	known.append_array(b.unslotted_skills())
+	for id in known:
+		_skill_entry(pc, GameContent.skill(id), true)
+	var unknown: Array[StringName] = []
+	for id in b.class_def().skill_pool:
+		if not b.knows(id):
+			unknown.append(id)
+	for id in GameContent.generic_skills():
+		if not b.knows(id) and not unknown.has(id):
+			unknown.append(id)
+	if not unknown.is_empty():
+		_page_box.add_child(_text("NOT YET LEARNED (level-up cards, licenses)", 9, GOLD))
+		for id in unknown:
+			_skill_entry(pc, GameContent.skill(id), false)
+
+
+func _skill_entry(pc: PlayerCharacter, def: SkillDefinition, known: bool) -> void:
+	if def == null:
+		return
+	var b := pc.build
+	var rank := maxi(1, b.rank(def.id))
+	var where := ""
+	if def.id == b.basic_attack():
+		where = "basic attack [%s]" % Keybinds.short_label(&"attack")
+	elif b.slots.has(def.id):
+		where = "slot %d [%s]" % [b.slots.find(def.id) + 1, Keybinds.short_label(StringName("skill_%d" % (b.slots.find(def.id) + 1)))]
+	elif known:
+		where = "skill book"
+	var head := "%s   rank %d/%d" % [def.display_name.to_upper(), b.rank(def.id), def.max_rank] if known else def.display_name.to_upper()
+	if where != "":
+		head += "   -   " + where
+	_page_box.add_child(_text(head, 9, def.color if known else def.color.darkened(0.45)))
+	if not known:
+		_page_box.add_child(_wrapped(def.description, 8, DIM))
+		return
+	_page_box.add_child(_wrapped(def.description, 8, Color.WHITE))
+	var facts := PackedStringArray()
+	if def.cooldown > 0.0:
+		facts.append("your cooldown %.1fs" % pc.cooldown_total(def))
+	if def.damage > 0.0:
+		var p := def.params_at(rank)
+		var spec := SkillCaster.make_spec(pc, def, p, float(p.damage))
+		facts.append("~%d damage per hit for you" % roundi(spec.amount))
+	if def.scaling != &"":
+		facts.append("scales with " + str(Attributes.SHORT.get(def.scaling, def.scaling)))
+	if def.noise > 0.0:
+		facts.append("noise %d px" % int(def.noise))
+	if not facts.is_empty():
+		_page_box.add_child(_text("   ".join(facts), 8, Color(0.75, 0.85, 1.0)))
+	_page_box.add_child(_wrapped(def.summary(rank), 7, Color(0.8, 0.8, 0.85)))
+
+
+func _build_armory_tab() -> void:
+	var notes := FieldNotes.active
+	var pc := _character_player()
+	if notes and pc:
+		# Class kit and anything carried counts as found, even if it never dropped.
+		var carried: Array[StringName] = []
+		for item: Item in pc.build.equipment.values():
+			carried.append(item.base)
+		for item: Item in pc.build.bag:
+			carried.append(item.base)
+		for id: Variant in pc.build.ammo:
+			carried.append(StringName(str(id)))
+		for id in carried:
+			if not notes.has_found(id):
+				notes.record_item(id)
+	_page_box.add_child(_wrapped("Every piece of equipment you've touched, catalogued so I can bill you for it later. Entries persist between runs.", 8, Color(0.7, 0.7, 0.75)))
+	var bases: Array = GameContent.item_bases().values()
+	bases.sort_custom(func(a: ItemBaseDefinition, c: ItemBaseDefinition) -> bool:
+		var sa := Item.SLOTS.find(a.slot)
+		var sc := Item.SLOTS.find(c.slot)
+		return sa < sc if sa != sc else a.display_name < c.display_name)
+	var found := 0
+	var heading := &""
+	for def: ItemBaseDefinition in bases:
+		if def.slot != heading:
+			heading = def.slot
+			_page_box.add_child(_text(String(Item.SLOT_LABELS[def.slot]).to_upper(), 9, GOLD))
+		if notes == null or not notes.has_found(def.id):
+			_page_box.add_child(_text("??? - not yet found%s" % ("" if def.drops else " (class kit)"), 8, Color(0.5, 0.5, 0.55)))
+			continue
+		found += 1
+		var line := "%s   (%s)" % [def.display_name, def.family]
+		if def.slot == &"weapon":
+			var probe := Item.new()
+			probe.slot = def.slot
+			probe.attack_speed = def.attack_speed
+			line += "   " + probe.speed_text()
+		_page_box.add_child(_text(line, 8, def.color.lightened(0.3)))
+		var mods := PackedStringArray()
+		for m in def.implicits:
+			mods.append(ModifierText.describe_text(m))
+		_page_box.add_child(_wrapped("%s  -  %s" % [", ".join(mods), def.description], 7, Color(0.85, 0.85, 0.9)))
+	_page_box.add_child(_text("SPECIAL AMMO", 9, GOLD))
+	for ammo: AmmoDefinition in GameContent.ammo_list():
+		if notes == null or not notes.has_found(ammo.id):
+			_page_box.add_child(_text("??? - not yet found", 8, Color(0.5, 0.5, 0.55)))
+			continue
+		found += 1
+		_page_box.add_child(_text("%s   %s" % [ammo.display_name, ammo.short_effect()], 8, ammo.color))
+		_page_box.add_child(_wrapped(ammo.description, 7, Color(0.85, 0.85, 0.9)))
+	_page_box.add_child(_text("Catalogued %d / %d." % [found, bases.size() + GameContent.ammo().size()], 8, DIM))
+
+
+func _build_bestiary_tab() -> void:
 	var notes := FieldNotes.active
 	_page_box.add_child(_wrapped("Compiled by the System AI from your many poor decisions. Entries persist between runs.", 8, Color(0.7, 0.7, 0.75)))
 	for def in roster:

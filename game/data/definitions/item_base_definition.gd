@@ -11,6 +11,8 @@ extends Resource
 @export var family: StringName = &""
 ## ModifierText strings every copy has.
 @export var implicits: PackedStringArray = []
+## Weapons: how fast the basic attack swings or shoots (x1.0 normal; the ATTACK_SPEED stat multiplies it).
+@export_range(0.5, 1.6, 0.05) var attack_speed: float = 1.0
 ## Doesn't drop above shallower depths than this.
 @export var min_depth: int = 1
 ## False for kit-only bases (class starting weapons nobody should find twice).
@@ -31,6 +33,10 @@ func validate() -> PackedStringArray:
 		errors.append("%s: needs at least one implicit modifier" % who)
 	for bad in ModifierText.invalid(implicits):
 		errors.append("%s: bad implicit '%s'" % [who, bad])
+	if slot == &"weapon" and (attack_speed < 0.5 or attack_speed > 1.6):
+		errors.append("%s: attack_speed must be 0.5-1.6" % who)
+	if slot != &"weapon" and not is_equal_approx(attack_speed, 1.0):
+		errors.append("%s: only weapons have an attack_speed" % who)
 	if min_depth < 1:
 		errors.append("%s: min_depth must be at least 1" % who)
 	return errors

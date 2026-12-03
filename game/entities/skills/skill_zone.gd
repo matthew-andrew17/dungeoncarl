@@ -17,6 +17,12 @@ var _tick_t: float = 0.0
 var _hitbox: Hitbox
 
 
+## Ground effects live on the FloorDecals layer (above the floor, under bodies) when there is one.
+static func ground_layer(world: Node) -> Node:
+	var decals := world.get_parent().get_node_or_null("FloorDecals") if world and world.get_parent() else null
+	return decals if decals else world
+
+
 func setup(p_faction: int, p_center: Vector2, p_offsets: PackedVector2Array, p_radius: float, p_duration: float,
 		p_tick: float, p_spec: DamageSpec, p_color: Color) -> SkillZone:
 	faction = p_faction
@@ -31,7 +37,6 @@ func setup(p_faction: int, p_center: Vector2, p_offsets: PackedVector2Array, p_r
 
 
 func _ready() -> void:
-	z_index = -1
 	_hitbox = Hitbox.new()
 	_hitbox.name = "Hitbox"
 	add_child(_hitbox)

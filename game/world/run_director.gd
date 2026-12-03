@@ -364,8 +364,6 @@ func buy_gear(player: PlayerCharacter, item: Item) -> String:
 func buy_license(player: PlayerCharacter, skill: StringName) -> String:
 	if player.build.knows(skill):
 		return "You already hold that license. I don't do refunds or duplicates."
-	if player.build.free_slot() < 0:
-		return "No free skill slot. Your brain is at capacity, which explains a lot."
 	var cost := license_price(player)
 	if player.gold < cost:
 		return "Insufficient funds. Have you considered being richer?"
@@ -374,6 +372,31 @@ func buy_license(player: PlayerCharacter, skill: StringName) -> String:
 	player.gold -= cost
 	player.refresh_build()
 	run.add_stat("items_bought")
+	return ""
+
+
+func ammo_price(def: AmmoDefinition, player: PlayerCharacter = null) -> int:
+	return ShopCatalog.price({"base": def.price, "per_depth": def.per_depth}, plan.depth, _price_mult(player))
+
+
+## One bundle of special ammo; it goes in the quiver and is loaded if nothing else is.
+func buy_ammo(player: PlayerCharacter, id: StringName) -> String:
+	var def := GameContent.ammo_def(id)
+	if def == null:
+		return "Never heard of it. And I've heard of everything."
+	if not player.uses_ammo():
+		return "Your basic attack doesn't fire arrows. Buying a quiver won't change that."
+	var cost := ammo_price(def, player)
+	if player.gold < cost:
+		return "Insufficient funds. Have you considered being richer?"
+	player.gold -= cost
+	player.build.add_ammo(id, def.bundle)
+	if player.build.ammo_selected == &"":
+		player.build.select_ammo(id)
+	if FieldNotes.active:
+		FieldNotes.active.record_item(id)
+	run.add_stat("items_bought")
+	EventBus.build_changed.emit(player)
 	return ""
 
 

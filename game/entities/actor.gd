@@ -102,6 +102,18 @@ func is_slowed() -> bool:
 	return _slow_time > 0.0
 
 
+## Seconds left on a status (&"burn", &"slow" or &"root"); 0 when it isn't active.
+func status_time(status: StringName) -> float:
+	match status:
+		&"burn":
+			return maxf(0.0, _burn_time)
+		&"slow":
+			return _slow_time
+		&"root":
+			return _root_time
+	return 0.0
+
+
 func _tick_status(delta: float) -> void:
 	if _burn_time <= 0.0 and _slow_time <= 0.0 and _root_time <= 0.0:
 		return

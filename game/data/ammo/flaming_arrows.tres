@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AmmoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/ammo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"flaming_arrows"
+display_name = "Flaming Arrows"
+description = "Dipped in something the label calls 'accelerant' and my lawyers call 'evidence'. Sets things on fire. Including, once, the archer."
+status = {"burn_dps": 5.0, "burn_time": 3.0}
+bundle = 12
+price = 20
+color = Color(1, 0.5, 0.15, 1)
