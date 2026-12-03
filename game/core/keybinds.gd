@@ -1,39 +1,73 @@
 class_name Keybinds
 extends RefCounted
-## Rebindable keyboard + mouse controls (two slots per action), persisted to user://keybinds.cfg.
-## Bindings are strings: "key:<physical keycode>" or "mouse:<button index>"; "" is an empty slot.
-## Gamepad buttons are fixed for now. Esc (pause) and the F-key admin tools are never rebindable.
+## Rebindable controls, persisted to user://keybinds.cfg: two keyboard/mouse slots and two gamepad
+## slots per action. Keyboard bindings are "key:<physical keycode>" or "mouse:<button index>"; gamepad
+## bindings are "pad:<JoyButton>" or "axis:<JoyAxis>" (a trigger pulled past halfway); "" is empty.
+## Never rebindable: Esc and Start (pause), the F-key admin tools, the sticks (move / aim) and menu
+## navigation (D-pad / left stick, A confirm, B back). Defaults cover every Steam Deck button
+## (back grips L4/L5/R4/R5 = SDL paddles, touchpad click).
 
 const SLOTS := 2
 const DEFAULT_PATH := "user://keybinds.cfg"
-## [action, label, defaults]. Order is the order shown in the pause menu.
+## [action, label, key defaults, pad defaults]. Order is the order shown in the controls page.
 const ACTIONS := [
-	[&"move_up", "Move up", ["key:%d" % KEY_W, "key:%d" % KEY_UP]],
-	[&"move_down", "Move down", ["key:%d" % KEY_S, "key:%d" % KEY_DOWN]],
-	[&"move_left", "Move left", ["key:%d" % KEY_A, "key:%d" % KEY_LEFT]],
-	[&"move_right", "Move right", ["key:%d" % KEY_D, "key:%d" % KEY_RIGHT]],
-	[&"attack", "Basic attack (hold; bows: hold to draw)", ["mouse:%d" % MOUSE_BUTTON_LEFT, "key:%d" % KEY_J]],
-	[&"skill_1", "Skill 1 (aimed skills: hold, then release or attack)", ["mouse:%d" % MOUSE_BUTTON_RIGHT, "key:%d" % KEY_Q]],
-	[&"skill_2", "Skill 2", ["key:%d" % KEY_R, ""]],
-	[&"skill_3", "Skill 3", ["key:%d" % KEY_G, ""]],
-	[&"skill_4", "Skill 4", ["key:%d" % KEY_V, ""]],
-	[&"dodge", "Dodge roll", ["key:%d" % KEY_SPACE, "key:%d" % KEY_SHIFT]],
-	[&"sneak", "Sneak (hold)", ["key:%d" % KEY_CTRL, "key:%d" % KEY_C]],
-	[&"interact", "Stairs / shop / interact", ["key:%d" % KEY_E, "key:%d" % KEY_ENTER]],
-	[&"potion", "Drink a health potion", ["key:%d" % KEY_F, ""]],
-	[&"mana_potion", "Drink a mana potion", ["key:%d" % KEY_T, ""]],
-	[&"level_up", "Level up (spend a pick)", ["key:%d" % KEY_L, ""]],
-	[&"ammo", "Cycle special ammo (bows)", ["key:%d" % KEY_X, ""]],
-	[&"character", "Character & inventory", ["key:%d" % KEY_I, "key:%d" % KEY_K]],
-	[&"guide", "Field Guide (skills, armory, bestiary)", ["key:%d" % KEY_B, ""]],
-	[&"map", "Map (big / small)", ["key:%d" % KEY_TAB, "key:%d" % KEY_M]],
+	[&"move_up", "Move up", ["key:%d" % KEY_W, "key:%d" % KEY_UP], ["", ""]],
+	[&"move_down", "Move down", ["key:%d" % KEY_S, "key:%d" % KEY_DOWN], ["", ""]],
+	[&"move_left", "Move left", ["key:%d" % KEY_A, "key:%d" % KEY_LEFT], ["", ""]],
+	[&"move_right", "Move right", ["key:%d" % KEY_D, "key:%d" % KEY_RIGHT], ["", ""]],
+	[&"attack", "Basic attack (hold; bows: hold to draw)", ["mouse:%d" % MOUSE_BUTTON_LEFT, "key:%d" % KEY_J], ["pad:%d" % JOY_BUTTON_X, ""]],
+	[&"skill_1", "Skill 1 (aimed skills: hold, then release or attack)", ["mouse:%d" % MOUSE_BUTTON_RIGHT, "key:%d" % KEY_Q], ["pad:%d" % JOY_BUTTON_RIGHT_SHOULDER, ""]],
+	[&"skill_2", "Skill 2", ["key:%d" % KEY_R, ""], ["pad:%d" % JOY_BUTTON_Y, ""]],
+	[&"skill_3", "Skill 3", ["key:%d" % KEY_G, ""], ["pad:%d" % JOY_BUTTON_LEFT_SHOULDER, ""]],
+	[&"skill_4", "Skill 4", ["key:%d" % KEY_V, ""], ["axis:%d" % JOY_AXIS_TRIGGER_RIGHT, ""]],
+	[&"dodge", "Dodge roll", ["key:%d" % KEY_SPACE, "key:%d" % KEY_SHIFT], ["pad:%d" % JOY_BUTTON_A, "pad:%d" % JOY_BUTTON_PADDLE1]],
+	[&"sneak", "Sneak (hold)", ["key:%d" % KEY_CTRL, "key:%d" % KEY_C], ["axis:%d" % JOY_AXIS_TRIGGER_LEFT, "pad:%d" % JOY_BUTTON_PADDLE2]],
+	[&"interact", "Stairs / shop / interact", ["key:%d" % KEY_E, "key:%d" % KEY_ENTER], ["pad:%d" % JOY_BUTTON_B, ""]],
+	[&"potion", "Drink a health potion", ["key:%d" % KEY_F, ""], ["pad:%d" % JOY_BUTTON_DPAD_UP, "pad:%d" % JOY_BUTTON_PADDLE3]],
+	[&"mana_potion", "Drink a mana potion", ["key:%d" % KEY_T, ""], ["pad:%d" % JOY_BUTTON_DPAD_DOWN, "pad:%d" % JOY_BUTTON_PADDLE4]],
+	[&"level_up", "Level up (spend a pick)", ["key:%d" % KEY_L, ""], ["pad:%d" % JOY_BUTTON_DPAD_RIGHT, ""]],
+	[&"ammo", "Cycle special ammo (bows)", ["key:%d" % KEY_X, ""], ["pad:%d" % JOY_BUTTON_DPAD_LEFT, ""]],
+	[&"character", "Character & inventory", ["key:%d" % KEY_I, "key:%d" % KEY_K], ["pad:%d" % JOY_BUTTON_BACK, ""]],
+	[&"guide", "Field Guide (skills, armory, bestiary)", ["key:%d" % KEY_B, ""], ["pad:%d" % JOY_BUTTON_RIGHT_STICK, ""]],
+	[&"map", "Map (big / small)", ["key:%d" % KEY_TAB, "key:%d" % KEY_M], ["pad:%d" % JOY_BUTTON_LEFT_STICK, "pad:%d" % JOY_BUTTON_TOUCHPAD]],
 ]
 const RESERVED := [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_PAGEUP, KEY_PAGEDOWN]
+## Start pauses; Guide belongs to the OS / Steam.
+const RESERVED_PAD := [JOY_BUTTON_START, JOY_BUTTON_GUIDE]
+## Triggers count as pressed past this.
+const TRIGGER_THRESHOLD := 0.5
+## Button names, Xbox layout with the Steam Deck name where it differs.
+const PAD_NAMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_BACK: "View", JOY_BUTTON_GUIDE: "Guide", JOY_BUTTON_START: "Menu",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB",
+	JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_DPAD_UP: "D-Up", JOY_BUTTON_DPAD_DOWN: "D-Down",
+	JOY_BUTTON_DPAD_LEFT: "D-Left", JOY_BUTTON_DPAD_RIGHT: "D-Right", JOY_BUTTON_MISC1: "Share",
+	JOY_BUTTON_PADDLE1: "R4", JOY_BUTTON_PADDLE2: "L4", JOY_BUTTON_PADDLE3: "R5", JOY_BUTTON_PADDLE4: "L5",
+	JOY_BUTTON_TOUCHPAD: "Touchpad",
+}
+const AXIS_NAMES := {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT"}
 
 ## Where bindings are saved; empty disables saving (tests).
 static var path := DEFAULT_PATH
 static var _binds := {}
+static var _pad := {}
 static var _loaded := false
+
+
+## Godot's default UI actions have no gamepad confirm / back: add A and B so focused buttons press
+## with A and menus can go back with B. Safe to call more than once.
+static func install_ui_actions() -> void:
+	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var has := false
+		for e in InputMap.action_get_events(pair[0]):
+			if e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == pair[1]:
+				has = true
+		if not has:
+			var ev := InputEventJoypadButton.new()
+			ev.button_index = pair[1]
+			ev.device = -1
+			InputMap.action_add_event(pair[0], ev)
 
 
 static func actions() -> Array[StringName]:
@@ -57,9 +91,21 @@ static func defaults(action: StringName) -> PackedStringArray:
 	return PackedStringArray(["", ""])
 
 
+static func pad_defaults(action: StringName) -> PackedStringArray:
+	for a: Array in ACTIONS:
+		if a[0] == action:
+			return PackedStringArray(a[3])
+	return PackedStringArray(["", ""])
+
+
 static func bindings(action: StringName) -> PackedStringArray:
 	_ensure_loaded()
 	return _binds.get(action, PackedStringArray(["", ""]))
+
+
+static func pad_bindings(action: StringName) -> PackedStringArray:
+	_ensure_loaded()
+	return _pad.get(action, PackedStringArray(["", ""]))
 
 
 static func is_pressed(action: StringName, include_mouse: bool = true) -> bool:
@@ -73,12 +119,25 @@ static func is_pressed(action: StringName, include_mouse: bool = true) -> bool:
 	return false
 
 
-## True if a press event triggers the action (for _unhandled_input handlers).
+static func is_pad_pressed(action: StringName, device: int) -> bool:
+	for code in pad_bindings(action):
+		if code.begins_with("pad:"):
+			if Input.is_joy_button_pressed(device, int(code.substr(4)) as JoyButton):
+				return true
+		elif code.begins_with("axis:"):
+			if Input.get_joy_axis(device, int(code.substr(5)) as JoyAxis) > TRIGGER_THRESHOLD:
+				return true
+	return false
+
+
+## True if a press event triggers the action (for _unhandled_input handlers): keys, mouse and pad buttons.
 static func matches(action: StringName, event: InputEvent) -> bool:
 	if event is InputEventKey and (event as InputEventKey).echo:
 		return false
 	if not event.is_pressed():
 		return false
+	if event is InputEventJoypadButton:
+		return pad_bindings(action).has(pad_code_for_event(event))
 	var code := code_for_event(event)
 	return code != "" and bindings(action).has(code)
 
@@ -96,34 +155,56 @@ static func code_for_event(event: InputEvent) -> String:
 	return ""
 
 
+## Binding string for a gamepad button press or a trigger pulled past halfway, else "".
+static func pad_code_for_event(event: InputEvent) -> String:
+	var button := event as InputEventJoypadButton
+	if button and button.pressed:
+		return "pad:%d" % button.button_index
+	var motion := event as InputEventJoypadMotion
+	if motion and AXIS_NAMES.has(motion.axis) and motion.axis_value > TRIGGER_THRESHOLD:
+		return "axis:%d" % motion.axis
+	return ""
+
+
 static func is_reserved(code: String) -> bool:
+	if code.begins_with("pad:"):
+		return int(code.substr(4)) in RESERVED_PAD
 	return code.begins_with("key:") and int(code.substr(4)) in RESERVED
 
 
-## Binds a slot. The same input is removed from every other slot, so one press never means two things.
-## Returns false (and changes nothing) for reserved keys.
-static func set_binding(action: StringName, slot: int, code: String) -> bool:
+static func is_pad_code(code: String) -> bool:
+	return code.begins_with("pad:") or code.begins_with("axis:")
+
+
+## Binds a slot (keyboard codes go to the key slots, pad codes to the pad slots). The same input is
+## removed from every other slot, so one press never means two things. Returns false (and changes
+## nothing) for reserved inputs.
+static func set_binding(action: StringName, slot: int, code: String, pad: bool = false) -> bool:
 	_ensure_loaded()
-	if is_reserved(code) or slot < 0 or slot >= SLOTS or not _binds.has(action):
+	pad = pad or is_pad_code(code)
+	var table: Dictionary = _pad if pad else _binds
+	if is_reserved(code) or slot < 0 or slot >= SLOTS or not table.has(action):
 		return false
 	if code != "":
-		for other: StringName in _binds:
-			var list: PackedStringArray = _binds[other]
+		for other: StringName in table:
+			var list: PackedStringArray = table[other]
 			for i in list.size():
 				if list[i] == code:
 					list[i] = ""
-			_binds[other] = list
-	var mine: PackedStringArray = _binds[action]
+			table[other] = list
+	var mine: PackedStringArray = table[action]
 	mine[slot] = code
-	_binds[action] = mine
+	table[action] = mine
 	save()
 	return true
 
 
 static func reset_defaults() -> void:
 	_binds.clear()
+	_pad.clear()
 	for a in actions():
 		_binds[a] = defaults(a)
+		_pad[a] = pad_defaults(a)
 	_loaded = true
 	save()
 
@@ -145,6 +226,14 @@ static func short_label(action: StringName) -> String:
 	return "unbound"
 
 
+static func pad_label(action: StringName) -> String:
+	var names := PackedStringArray()
+	for code in pad_bindings(action):
+		if code != "":
+			names.append(code_label(code))
+	return " / ".join(names) if not names.is_empty() else "-"
+
+
 static func code_label(code: String) -> String:
 	if code.begins_with("key:"):
 		return OS.get_keycode_string(int(code.substr(4)) as Key)
@@ -155,6 +244,12 @@ static func code_label(code: String) -> String:
 			MOUSE_BUTTON_MIDDLE: return "MMB"
 			MOUSE_BUTTON_XBUTTON1: return "Mouse 4"
 			MOUSE_BUTTON_XBUTTON2: return "Mouse 5"
+	if code.begins_with("pad:"):
+		var b := int(code.substr(4))
+		return PAD_NAMES.get(b, "Pad %d" % b)
+	if code.begins_with("axis:"):
+		var a := int(code.substr(5))
+		return AXIS_NAMES.get(a, "Axis %d" % a)
 	return "-"
 
 
@@ -164,22 +259,29 @@ static func save() -> void:
 	var cfg := ConfigFile.new()
 	for a: StringName in _binds:
 		cfg.set_value("bindings", String(a), Array(_binds[a]))
+	for a: StringName in _pad:
+		cfg.set_value("pad", String(a), Array(_pad[a]))
 	cfg.save(path)
 
 
 ## Reloads from disk (missing or malformed entries fall back to defaults).
 static func load_bindings() -> void:
 	_binds.clear()
+	_pad.clear()
 	var cfg := ConfigFile.new()
 	var ok := path != "" and cfg.load(path) == OK
 	for a in actions():
-		var list := defaults(a)
-		if ok and cfg.has_section_key("bindings", String(a)):
-			var stored: Variant = cfg.get_value("bindings", String(a))
-			if stored is Array and (stored as Array).size() == SLOTS:
-				list = PackedStringArray(stored)
-		_binds[a] = list
+		_binds[a] = _stored(cfg, ok, "bindings", a, defaults(a))
+		_pad[a] = _stored(cfg, ok, "pad", a, pad_defaults(a))
 	_loaded = true
+
+
+static func _stored(cfg: ConfigFile, ok: bool, section: String, action: StringName, fallback: PackedStringArray) -> PackedStringArray:
+	if ok and cfg.has_section_key(section, String(action)):
+		var stored: Variant = cfg.get_value(section, String(action))
+		if stored is Array and (stored as Array).size() == SLOTS:
+			return PackedStringArray(stored)
+	return fallback
 
 
 static func _ensure_loaded() -> void:

@@ -32,14 +32,20 @@ var _confirm_new := false
 var _time := 0.0
 var _shot_path := ""
 var _shot_frames := 0
+var _options: PanelContainer
+var _options_panel: ControlsPanel
+var _options_status: Label
 
 
 func _ready() -> void:
+	Keybinds.install_ui_actions()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_saved = RunState.load_from() if RunState.has_save() else null
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_shot_path = arg.trim_prefix("--screenshot=")
+		if arg == "--open=options":
+			_open_options.call_deferred()
 
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
@@ -59,6 +65,7 @@ func _ready() -> void:
 	_new_button = _add_button(menu, "New Season", Color(1.0, 0.95, 0.7), _new_season, _info_new)
 	_race_button = _add_button(menu, "", Color(0.75, 0.9, 1.0), _cycle_race.bind(1), _info_race)
 	_race_button.gui_input.connect(_on_race_input)
+	_add_button(menu, "Options", Color(0.85, 0.8, 1.0), _open_options, _info_options)
 	_add_button(menu, "Quit", Color(0.75, 0.75, 0.8), get_tree().quit, _info_quit)
 	_status = _label("", 8, Color(1.0, 0.6, 0.4))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -88,7 +95,7 @@ func _ready() -> void:
 	var line := _label(SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, Color(0.75, 0.85, 1.0))
 	line.position = Vector2(MENU_X, 330)
 	add_child(line)
-	var hint := _label("Mouse, or W/S + Enter.  A/D: species.  Esc: quit.  Pad: D-pad, A, LB/RB.", 7, DIM)
+	var hint := _label("Mouse, or W/S + Enter.  A/D: species.  Esc: quit.  Pad: D-pad, A, LB/RB species, Y continue.", 7, DIM)
 	hint.position = Vector2(MENU_X, 344)
 	add_child(hint)
 
@@ -211,13 +218,79 @@ func _info_race() -> void:
 		race.description, race.passive_text, race.might, race.agility, race.intellect, race.vitality, race.charisma])
 
 
+func _info_options() -> void:
+	_show_info("OPTIONS", "Rebind keys and gamepad buttons (Steam Deck back paddles included). The same page is under Controls in the pause menu. Changes save immediately.")
+
+
 func _info_quit() -> void:
 	_show_info("QUIT", "Leave the dungeon. The dungeon will not leave you. Progress saves at every floor start and Green Room visit.")
+
+
+# --- Options overlay ---
+
+func _open_options() -> void:
+	if _options == null:
+		_options = PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.04, 0.03, 0.08, 1.0)
+		style.border_color = GOLD
+		style.set_border_width_all(1)
+		style.set_content_margin_all(8)
+		_options.add_theme_stylebox_override("panel", style)
+		_options.position = Vector2(60, 12)
+		_options.custom_minimum_size = Vector2(520, 336)
+		add_child(_options)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		_options.add_child(box)
+		box.add_child(_label("OPTIONS: CONTROLS", 14, GOLD))
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(504, 262)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus = true
+		box.add_child(scroll)
+		_options_panel = ControlsPanel.new()
+		_options_panel.show_admin = false
+		scroll.add_child(_options_panel)
+		_options_status = _label("", 8, GOLD)
+		_options_panel.status.connect(func(text: String) -> void: _options_status.text = text)
+		var back := Button.new()
+		back.text = "Back (Esc / B)"
+		back.add_theme_font_size_override("font_size", 9)
+		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		back.pressed.connect(_close_options)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		row.add_child(back)
+		row.add_child(_options_status)
+		box.add_child(row)
+	_options.show()
+	for b in _buttons:
+		b.focus_mode = Control.FOCUS_NONE
+	_options_panel.focus_first.call_deferred()
+
+
+func _close_options() -> void:
+	if _options == null or _options_panel.is_capturing():
+		return
+	_options.hide()
+	_options_status.text = ""
+	for b in _buttons:
+		b.focus_mode = Control.FOCUS_ALL
+		if b.text == "Options":
+			b.grab_focus()
 
 
 # --- Input ---
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _options and _options.visible:
+		var back := (event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE) \
+			or (event is InputEventJoypadButton and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B)
+		if back and event.is_pressed():
+			get_viewport().set_input_as_handled()
+			_close_options()
+		return
 	var key := event as InputEventKey
 	var pad := event as InputEventJoypadButton
 	var action := ""

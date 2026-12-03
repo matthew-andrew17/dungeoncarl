@@ -116,3 +116,16 @@ func test_set_opaque_toggles_sight_through_a_cell() -> void:
 	grid.set_opaque(Vector2i(3, 1), false)
 	_see_from(grid, Vector2i(1, 1), 10.0)
 	assert_true(grid.is_visible(Vector2i(5, 1)), "opened again")
+
+
+func test_sealed_cells_stay_unseen_until_unsealed() -> void:
+	var grid := _make_grid(["..#.."])
+	grid.mode = VisionGrid.Mode.HYBRID
+	grid.near_radius = 10.0
+	grid.set_sealed(Vector2i(3, 0), true)
+	_see_from(grid, Vector2i(1, 0), 10.0)
+	assert_false(grid.is_explored(Vector2i(3, 0)), "peripheral vision does not reveal a hidden room")
+	assert_true(grid.is_visible(Vector2i(4, 0)), "unsealed cells behind it still follow the mode")
+	grid.set_sealed(Vector2i(3, 0), false)
+	_see_from(grid, Vector2i(1, 0), 10.0)
+	assert_true(grid.is_visible(Vector2i(3, 0)), "visible once the wall is broken")

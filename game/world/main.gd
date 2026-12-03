@@ -28,7 +28,7 @@ extends Node2D
 ##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit (works while paused)
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
-##                     "guide", "guide_armory" or "guide_bestiary" (pause menu pages), "shop" / "shop_gear" / "shop_sell" (the Concierge, +$400) or "level_up" (grants XP, opens the picker)
+##                     "controls", "guide", "guide_armory" or "guide_bestiary" (pause menu pages), "shop" / "shop_gear" / "shop_sell" (the Concierge, +$400) or "level_up" (grants XP, opens the picker)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -65,6 +65,7 @@ var _perf := {"t": 0.0, "frames": 0, "worst": 0.0, "total": 0.0}
 
 
 func _ready() -> void:
+	Keybinds.install_ui_actions()
 	_parse_args()
 	GameFeel.reset()
 	EventBus.skill_cast.connect(func(_p: Node, _id: StringName) -> void: _casts += 1)
@@ -149,6 +150,7 @@ func _ready() -> void:
 	fog.build(map, _fog_mode(), float(_options.get("vision", FogOfWar.DEFAULT_VISION_RADIUS)))
 	var built := {}
 	if plan:
+		fog.seal_hidden_rooms(plan)
 		built = FloorBuilder.populate(plan, BIOME, map, world, decals, ORG, run.checkpoint)
 		if run.checkpoint.spawn == "green_room":
 			fog.restore_explored(RunState.unpack_bytes(run.checkpoint.fog))
@@ -358,7 +360,7 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"inventory", "character", "guide", "guide_skills", "guide_armory", "guide_bestiary":
+			"inventory", "character", "controls", "guide", "guide_skills", "guide_armory", "guide_bestiary":
 				var hud := get_tree().get_first_node_in_group("hud") as Hud
 				if hud:
 					hud.open_pause_page(str(_options.open))
@@ -385,22 +387,46 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo and key.keycode == KEY_F2:
 		spawn_player(PlayerInput.Source.BOT)
-	var pad := event as InputEventJoypadButton
-	if pad and pad.pressed and pad.button_index == JOY_BUTTON_START and get_tree().get_first_node_in_group("modal_prompt") == null:
-		_join_gamepad(pad.device)
 
 
-## Drop-in local co-op: a pad pressing START gets its own player; P1 keeps keyboard+mouse.
-func _join_gamepad(device: int) -> void:
+## True if a player already reads this gamepad (its START then pauses instead of joining).
+func owns_device(device: int) -> bool:
 	for p in PlayerRegistry.get_players():
 		var pc := p as PlayerCharacter
-		if pc.input.source == PlayerInput.Source.GAMEPAD and pc.input.device == device:
-			return
+		if pc.input.device == device and pc.input.source in [PlayerInput.Source.GAMEPAD, PlayerInput.Source.ANY]:
+			return true
+	return false
+
+
+## Drop-in local co-op: START on a pad nobody uses yet adds a player beside P1. A P1 who was on the
+## pad keeps it; one on keyboard and mouse keeps those.
+func join_gamepad(device: int) -> PlayerCharacter:
+	if owns_device(device):
+		return null
 	for p in PlayerRegistry.get_players():
 		var pc := p as PlayerCharacter
 		if pc.input.source == PlayerInput.Source.ANY:
-			pc.input.source = PlayerInput.Source.KEYBOARD_MOUSE
-	spawn_player(PlayerInput.Source.GAMEPAD, device)
+			pc.input.source = PlayerInput.Source.GAMEPAD if pc.input.is_using_gamepad() else PlayerInput.Source.KEYBOARD_MOUSE
+	var anchor := PlayerRegistry.get_alive_players()
+	var joined := spawn_player(PlayerInput.Source.GAMEPAD, device)
+	if joined and not anchor.is_empty():
+		joined.global_position = spawn_near(anchor[0].global_position)
+		joined.reset_physics_interpolation()
+	return joined
+
+
+## A free floor spot close to a position (drop-in players appear next to their friend).
+func spawn_near(pos: Vector2) -> Vector2:
+	var origin := map.world_to_cell(pos)
+	for r in range(1, 6):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := origin + Vector2i(dx, dy)
+				if map.layout.is_walkable(c):
+					return map.cell_to_world(c)
+	return pos
 
 
 func _on_player_died(_p: Node) -> void:

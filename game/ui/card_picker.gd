@@ -72,7 +72,7 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 6)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(_row)
-	var hint := "1-%d / A-D: pick   E/Enter: choose   (pad: D-pad, A)" + ("   Esc: later" if closable else "")
+	var hint := "1-%d / A-D: pick   E/Enter: choose   (pad: D-pad, A)" + ("   Esc / B: later" if closable else "")
 	root.add_child(_label(hint % maxi(1, cards.size()), 7, Color(0.6, 0.6, 0.65)))
 	root.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	root.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -165,7 +165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_LEFT: action = "left"
 			JOY_BUTTON_DPAD_RIGHT: action = "right"
 			JOY_BUTTON_A: action = "choose"
-			JOY_BUTTON_B, JOY_BUTTON_LEFT_STICK: action = "close"
+			JOY_BUTTON_B: action = "close"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()

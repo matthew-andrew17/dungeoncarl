@@ -12,6 +12,8 @@ enum Phase { WINDUP, ACTIVE, RECOVERY }
 const COLORS: Array[Color] = [Color("3fc1c9"), Color("f5a623"), Color("c77dff"), Color("7ed957")]
 const CHARACTER: CharacterDefinition = preload("res://data/characters/contestant.tres")
 const ATTACK_BUFFER := 0.2
+## Shortest gamepad aim distance (stick barely tilted) for aimed skills without a min_range.
+const STICK_MIN_AIM := 40.0
 ## Item base or family -> held-weapon drawing (see weapon_look).
 const WEAPON_LOOKS := {&"folding_chair": "chair", &"claw_hammer": "hammer", &"rusty_longsword": "sword",
 	&"mop_staff": "staff", &"hobby_bow": "bow", &"sword": "sword", &"blunt": "hammer", &"staff": "staff", &"bow": "bow"}
@@ -235,11 +237,10 @@ func aim_target() -> Vector2:
 	var distance := reach
 	if input.aim_is_pointer:
 		distance = clampf(input.aim_distance, float(p.get("min_range", 0.0)), reach)
-	elif p.has("charged_range"):
-		var t := inverse_lerp(float(p.max_range), float(p.charged_range), reach)
-		distance = lerpf(minf(PlayerInput.STICK_AIM_DISTANCE, reach), float(p.charged_range), t)
 	else:
-		distance = minf(PlayerInput.STICK_AIM_DISTANCE, reach)
+		# Gamepad: right-stick tilt picks the distance between the minimum and the current reach.
+		var near := minf(maxf(float(p.get("min_range", 0.0)), STICK_MIN_AIM), reach)
+		distance = lerpf(near, reach, input.stick_reach)
 	return global_position + facing * distance
 
 

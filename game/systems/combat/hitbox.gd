@@ -77,7 +77,12 @@ func _is_covered(hurtbox: Hurtbox) -> bool:
 		return false
 	var target := hurtbox.get_parent() as Node2D
 	var target_pos := target.global_position if target else hurtbox.global_position
-	var query := PhysicsRayQueryParameters2D.create(knockback_origin(), target_pos, occluder_mask)
+	var exclude: Array[RID] = []
+	# Solid targets (cracked walls) would count as their own cover: aim at the struck cell, ignore their body.
+	if target and target.has_method("cover_exclusions"):
+		exclude = target.cover_exclusions()
+		target_pos = hurtbox.global_position + Vector2(0, 6)
+	var query := PhysicsRayQueryParameters2D.create(knockback_origin(), target_pos, occluder_mask, exclude)
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 

@@ -3,13 +3,16 @@ extends VBoxContainer
 ## Equipment and bag for one contestant: the worn slots on the left, the bag as a 4x3 grid on the
 ## right, and a detail box below with the selected item's stats, what wearing it would change, and
 ## the actions (Wear / Take off / Sell). Used by the pause menu's Inventory page and the Green Room
-## shop's Sell tab. Hover previews an item; click (or keyboard / gamepad focus) selects it;
-## double-click wears or takes off. Rebuilding only redraws this panel, so the page never scrolls.
+## shop's Sell tab. Hover or focus previews an item; click / A selects it and moves focus to its
+## actions; B (gamepad) deselects and returns to the item. Double-click wears or takes off. The
+## detail text scrolls inside a fixed box, so the layout never jumps as you move between items.
+## Rebuilding only redraws this panel, so the page never scrolls.
 
 const SLOT_WIDTH := 150.0
 const CELL := Vector2(62, 30)
 const BAG_COLUMNS := 4
-const DETAIL_HEIGHT := 92.0
+const DETAIL_HEIGHT := 64.0
+const ACTION_HEIGHT := 14.0
 const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
 const GAIN := Color(0.5, 1.0, 0.55)
@@ -29,6 +32,8 @@ var allow_equip := true
 var _selected := {}
 var _preview := {}
 var _detail: VBoxContainer
+var _detail_scroll: ScrollContainer
+var _action_row: HBoxContainer
 var _selected_button: Button
 
 
@@ -104,11 +109,22 @@ func rebuild() -> void:
 	style.set_border_width_all(1)
 	style.set_content_margin_all(4)
 	panel.add_theme_stylebox_override("panel", style)
-	panel.custom_minimum_size = Vector2(0, DETAIL_HEIGHT)
 	add_child(panel)
+	var detail_box := VBoxContainer.new()
+	detail_box.add_theme_constant_override("separation", 2)
+	panel.add_child(detail_box)
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.custom_minimum_size = Vector2(0, DETAIL_HEIGHT)
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_box.add_child(_detail_scroll)
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 1)
-	panel.add_child(_detail)
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_scroll.add_child(_detail)
+	_action_row = HBoxContainer.new()
+	_action_row.add_theme_constant_override("separation", 4)
+	_action_row.custom_minimum_size = Vector2(0, ACTION_HEIGHT)
+	detail_box.add_child(_action_row)
 	_show_detail()
 	if had_focus and _selected_button:
 		_selected_button.grab_focus.call_deferred()
@@ -174,12 +190,19 @@ func _validate_selection() -> void:
 func _wire(button: Button, sel: Dictionary) -> void:
 	if sel == _selected:
 		_selected_button = button
+	button.set_meta(&"sel", sel)
 	button.pressed.connect(func() -> void:
 		_selected = sel
-		_show_detail())
+		_preview = {}
+		_show_detail()
+		_focus_first_action())
 	button.focus_entered.connect(func() -> void:
-		_selected = sel
+		_preview = sel
 		_show_detail())
+	button.focus_exited.connect(func() -> void:
+		if _preview == sel:
+			_preview = {}
+			_show_detail())
 	button.mouse_entered.connect(func() -> void:
 		_preview = sel
 		_show_detail())
@@ -197,15 +220,50 @@ func _wire(button: Button, sel: Dictionary) -> void:
 				_take_off())
 
 
+## Gamepad B with an item selected: drop the selection and return focus to that item. Uses _input
+## because pad / key events only reach the focused control's gui_input, they don't bubble up.
+func _input(event: InputEvent) -> void:
+	var pad := event as InputEventJoypadButton
+	if pad == null or not pad.pressed or pad.button_index != JOY_BUTTON_B or _selected.is_empty():
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if not is_visible_in_tree() or focus == null or not is_ancestor_of(focus):
+		return
+	get_viewport().set_input_as_handled()
+	var cell := _button_for(_selected)
+	_selected = {}
+	_show_detail()
+	if cell:
+		cell.grab_focus()
+
+
+func _button_for(sel: Dictionary) -> Button:
+	for b in find_children("*", "Button", true, false):
+		if b.has_meta(&"sel") and b.get_meta(&"sel") == sel:
+			return b
+	return null
+
+
+func _focus_first_action() -> void:
+	for child in _action_row.get_children():
+		var b := child as Button
+		if b and not b.disabled:
+			b.grab_focus()
+			return
+
+
 func _show_detail() -> void:
-	if _detail == null:
+	if not is_instance_valid(_detail):
 		return
 	for child in _detail.get_children():
 		child.free()
+	for child in _action_row.get_children():
+		child.free()
+	_detail_scroll.scroll_vertical = 0
 	var sel := _preview if not _preview.is_empty() else _selected
 	var item := _item_for(sel)
 	if item == null:
-		_detail.add_child(_wrapped("Pick an item to inspect it. Double-click wears or takes off. " +
+		_detail.add_child(_wrapped("Pick an item to inspect it: click or A selects, B lets go. Double-click wears or takes off. " +
 			"New finds wear themselves if the slot is empty.", 8, DIM))
 		return
 	var b := player.build
@@ -221,7 +279,10 @@ func _show_detail() -> void:
 	_detail.add_child(_wrapped(item.flavor_text(), 7, Color(0.75, 0.75, 0.8)))
 	if sel.kind == "bag":
 		_detail.add_child(compare_row(item, worn))
-	_detail.add_child(_actions(sel, item))
+	if sel == _selected:
+		_actions(sel, item, _action_row)
+	else:
+		_action_row.add_child(_text("Click / A to select for Wear, Take off or Sell.", 7, DIM))
 
 
 ## "vs Hard Hat: +5 armor -2 Agility", gains green and losses red (also used by the shop).
@@ -237,9 +298,7 @@ static func compare_row(item: Item, worn: Item) -> Control:
 	return row
 
 
-func _actions(sel: Dictionary, item: Item) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+func _actions(sel: Dictionary, item: Item, row: HBoxContainer) -> void:
 	if sel.kind == "bag":
 		if allow_equip:
 			var wear := _action_button("Wear")
@@ -254,7 +313,6 @@ func _actions(sel: Dictionary, item: Item) -> Control:
 		row.add_child(off)
 	if sell_rate < 1.0 and sel.kind == "bag":
 		row.add_child(_text("Remote buyback: %d%%. The Concierge pays full price." % roundi(sell_rate * 100.0), 7, DIM))
-	return row
 
 
 func sale_price(item: Item) -> int:
@@ -366,5 +424,5 @@ static func _text(text: String, font_size: int, color: Color) -> Label:
 func _wrapped(text: String, font_size: int, color: Color) -> Label:
 	var label := _text(text, font_size, color)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = SLOT_WIDTH + 8 + CELL.x * BAG_COLUMNS + 9
+	label.custom_minimum_size.x = SLOT_WIDTH + CELL.x * BAG_COLUMNS + 3
 	return label

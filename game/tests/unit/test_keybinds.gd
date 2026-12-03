@@ -46,3 +46,30 @@ func test_clearing_a_slot_and_reset() -> void:
 	assert_eq(Keybinds.short_label(&"attack"), "J")
 	Keybinds.reset_defaults()
 	assert_eq(Keybinds.bindings(&"attack"), Keybinds.defaults(&"attack"))
+
+
+func test_pad_bindings_rebind_and_steal_within_the_pad_table() -> void:
+	_fresh()
+	var x := "pad:%d" % JOY_BUTTON_X
+	assert_true(Keybinds.pad_bindings(&"attack").has(x))
+	assert_true(Keybinds.set_binding(&"dodge", 1, x))
+	assert_eq(Keybinds.pad_bindings(&"dodge")[1], x)
+	assert_false(Keybinds.pad_bindings(&"attack").has(x), "one button never triggers two actions")
+	assert_eq(Keybinds.bindings(&"attack"), Keybinds.defaults(&"attack"), "keyboard slots untouched")
+	assert_false(Keybinds.set_binding(&"dodge", 0, "pad:%d" % JOY_BUTTON_START), "START is reserved for pause / join")
+
+
+func test_pad_events_match_buttons_and_triggers() -> void:
+	_fresh()
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_BACK
+	b.pressed = true
+	assert_true(Keybinds.matches(&"character", b))
+	assert_false(Keybinds.matches(&"attack", b))
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	trigger.axis_value = 0.9
+	assert_eq(Keybinds.pad_code_for_event(trigger), "axis:%d" % JOY_AXIS_TRIGGER_RIGHT)
+	assert_eq(Keybinds.code_label("axis:%d" % JOY_AXIS_TRIGGER_RIGHT), "RT")
+	trigger.axis_value = 0.2
+	assert_eq(Keybinds.pad_code_for_event(trigger), "", "a light touch isn't a bind")

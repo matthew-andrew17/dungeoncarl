@@ -4,10 +4,16 @@ extends CanvasLayer
 ## licenses; one click buys), Gear (this floor's rolled stock; pick, compare with what you wear,
 ## then Buy) and Sell (the inventory panel; the Concierge pays full value). Pauses the game (co-op
 ## shopping without a pause comes with M7). Mouse throughout; keyboard: Q/E tabs, W/S or arrows to
-## pick, Enter / Space to press, Esc / Tab to leave. Gamepad: LB/RB tabs, D-pad, A, B.
+## pick, Enter / Space to press, Esc / Tab to leave. Gamepad: LB/RB tabs, D-pad, A presses (on a Gear
+## row it jumps to Buy), B steps back (Buy -> row) or leaves. Lists and details scroll inside fixed
+## boxes, so the window never changes size while you browse.
 
 const WIDTH := 440.0
 const BODY_HEIGHT := 196.0
+const LIST_HEIGHT := 112.0
+const DETAIL_HEIGHT := 82.0
+const STATUS_HEIGHT := 22.0
+const ROW_WIDTH := WIDTH - 12.0
 const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
 const ACCENT := Color(0.5, 1.0, 0.65)
@@ -25,7 +31,11 @@ var director: RunDirector
 var _tab := "services"
 var _tab_buttons := {}
 var _body: VBoxContainer
+## The current tab's rows (inside a scroll box that follows focus).
+var _rows: VBoxContainer
 var _detail: VBoxContainer
+var _buy_row: HBoxContainer
+var _buy_button: Button
 var _status: Label
 var _gold: Label
 var _gear_pick: Item
@@ -77,8 +87,10 @@ func _ready() -> void:
 	_body.custom_minimum_size.y = BODY_HEIGHT
 	box.add_child(_body)
 	_status = _wrapped("", 8, Color(1.0, 0.75, 0.4))
+	_status.custom_minimum_size.y = STATUS_HEIGHT
+	_status.max_lines_visible = 2
 	box.add_child(_status)
-	box.add_child(_label("Click, or Q/E: tabs   W/S: pick   Enter: buy   Esc: leave   (pad: LB/RB, D-pad, A, B)", 7,
+	box.add_child(_label("Click, or Q/E: tabs   W/S: pick   Enter: buy   Esc: leave   (pad: LB/RB tabs, D-pad, A, B back, START leave)", 7,
 		Color(0.6, 0.65, 0.6), HORIZONTAL_ALIGNMENT_CENTER))
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -97,6 +109,11 @@ func _show_tab(id: String) -> void:
 	for child in _body.get_children():
 		child.free()
 	_detail = null
+	_rows = null
+	_buy_row = null
+	_buy_button = null
+	if id != "sell":
+		_build_frame(id == "gear")
 	match id:
 		"services": _build_services()
 		"gear": _build_gear()
@@ -113,6 +130,30 @@ func _refresh_gold() -> void:
 		maxi(0, player.bailouts), player.build.bag.size(), CharacterBuild.BAG_SIZE]
 
 
+## Fixed layout for the list tabs: scrolling rows, then (Gear) a Buy row, then scrolling detail.
+func _build_frame(with_buy: bool) -> void:
+	var list := ScrollContainer.new()
+	list.custom_minimum_size = Vector2(WIDTH, LIST_HEIGHT if with_buy else LIST_HEIGHT + 24.0)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.follow_focus = true
+	_body.add_child(list)
+	_rows = VBoxContainer.new()
+	_rows.add_theme_constant_override("separation", 2)
+	list.add_child(_rows)
+	if with_buy:
+		_buy_row = HBoxContainer.new()
+		_buy_row.custom_minimum_size.y = 15
+		_buy_row.add_theme_constant_override("separation", 6)
+		_body.add_child(_buy_row)
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.custom_minimum_size = Vector2(WIDTH, DETAIL_HEIGHT - (17.0 if with_buy else 24.0))
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(detail_scroll)
+	_detail = VBoxContainer.new()
+	_detail.add_theme_constant_override("separation", 1)
+	detail_scroll.add_child(_detail)
+
+
 # --- Services and licenses ---
 
 func _build_services() -> void:
@@ -124,10 +165,10 @@ func _build_services() -> void:
 			_status.text = error if error != "" else "Purchased: %s. No refunds." % item.name
 			_rebuild_keep_focus(b))
 		_hover_text(b, String(item.text))
-		_body.add_child(b)
+		_rows.add_child(b)
 	var licenses := director.licenses_for(player)
 	if not licenses.is_empty():
-		_body.add_child(_label("SKILL LICENSES  (into a free slot, else your skill book)", 8, GOLD))
+		_rows.add_child(_label("SKILL LICENSES  (into a free slot, else your skill book)", 8, GOLD))
 	for skill in licenses:
 		var b := _row("License: %s" % skill.display_name, director.license_price(player), skill.color)
 		b.pressed.connect(func() -> void:
@@ -135,9 +176,9 @@ func _build_services() -> void:
 			_status.text = error if error != "" else "Licensed: %s. Check your skill bar, or the skill book if the bar's full. Try not to hurt yourself." % skill.display_name
 			_rebuild_keep_focus(b))
 		_hover_text(b, "%s  %s" % [skill.description, skill.summary(1)])
-		_body.add_child(b)
+		_rows.add_child(b)
 	if player.uses_ammo():
-		_body.add_child(_label("SPECIAL AMMO  (X cycles what's loaded; plain arrows are free)", 8, GOLD))
+		_rows.add_child(_label("SPECIAL AMMO  (%s cycles what's loaded; plain arrows are free)" % Keybinds.short_label(&"ammo"), 8, GOLD))
 		for ammo: AmmoDefinition in GameContent.ammo_list():
 			var b := _row("%s x%d  (have %d)" % [ammo.display_name, ammo.bundle, player.build.ammo_count(ammo.id)],
 				director.ammo_price(ammo, player), ammo.color)
@@ -146,10 +187,7 @@ func _build_services() -> void:
 				_status.text = error if error != "" else "Bought %d %s. Point the sharp end away from me." % [ammo.bundle, ammo.display_name]
 				_rebuild_keep_focus(b))
 			_hover_text(b, "%s  %s" % [ammo.short_effect(), ammo.description])
-			_body.add_child(b)
-	_detail = VBoxContainer.new()
-	_detail.custom_minimum_size.y = 26
-	_body.add_child(_detail)
+			_rows.add_child(b)
 	_set_detail_text("Hover or pick something to read the small print. One click buys.")
 
 
@@ -158,22 +196,22 @@ func _build_services() -> void:
 func _build_gear() -> void:
 	var stock := director.shop_stock()
 	if stock.is_empty():
-		_body.add_child(_label("Sold out. You bought the lot. I'm almost impressed.", 8, DIM))
+		_rows.add_child(_label("Sold out. You bought the lot. I'm almost impressed.", 8, DIM))
 	if _gear_pick and not stock.has(_gear_pick):
 		_gear_pick = null
 	for item in stock:
 		var b := _row("%s  (%s %s)" % [item.name, item.rarity_name(), Item.SLOT_LABELS[item.slot]],
 			director.gear_price(item, player), item.color())
+		b.set_meta(&"item", item)
 		b.pressed.connect(func() -> void:
 			_gear_pick = item
-			_show_gear_detail())
+			_show_gear_detail()
+			if _buy_button:
+				_buy_button.grab_focus())
 		b.focus_entered.connect(func() -> void:
 			_gear_pick = item
 			_show_gear_detail())
-		_body.add_child(b)
-	_detail = VBoxContainer.new()
-	_detail.add_theme_constant_override("separation", 1)
-	_body.add_child(_detail)
+		_rows.add_child(b)
 	_show_gear_detail()
 
 
@@ -182,17 +220,20 @@ func _show_gear_detail() -> void:
 		return
 	for child in _detail.get_children():
 		child.free()
+	for child in _buy_row.get_children():
+		child.free()
+	_buy_button = null
 	var item := _gear_pick
 	if item == null:
 		_detail.add_child(_wrapped("Pick an item to compare it with what you wear. Restocked every floor; " +
 			"everything is final sale.", 8, DIM))
 		return
-	_detail.add_child(_label(item.name, 9, item.color()))
 	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
 	_detail.add_child(_wrapped(item.flavor_text(), 7, Color(0.75, 0.75, 0.8)))
 	_detail.add_child(InventoryPanel.compare_row(item, player.build.equipped(item.slot)))
 	var price := director.gear_price(item, player)
 	var buy := _button("Buy $%d" % price, GOLD if player.gold >= price else Color(0.9, 0.5, 0.45), Vector2(70, 14))
+	_buy_button = buy
 	buy.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	buy.pressed.connect(func() -> void:
 		var error := director.buy_gear(player, item)
@@ -202,7 +243,9 @@ func _show_gear_detail() -> void:
 			_show_tab.call_deferred("gear")
 		else:
 			_refresh_gold())
-	_detail.add_child(buy)
+	_buy_row.add_child(buy)
+	_buy_row.add_child(_label(item.name, 9, item.color()))
+	_buy_row.add_child(_label("(B: back to the list)", 7, DIM))
 
 
 # --- Sell ---
@@ -231,7 +274,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match pad.button_index:
 			JOY_BUTTON_LEFT_SHOULDER: action = "prev_tab"
 			JOY_BUTTON_RIGHT_SHOULDER: action = "next_tab"
-			JOY_BUTTON_B, JOY_BUTTON_START: action = "close"
+			JOY_BUTTON_B: action = "back"
+			JOY_BUTTON_START: action = "close"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
@@ -246,6 +290,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		"down":
 			if focus and focus.find_next_valid_focus():
 				focus.find_next_valid_focus().grab_focus()
+		"back":
+			if is_instance_valid(_buy_button) and focus == _buy_button:
+				for row in _rows.get_children():
+					if row.has_meta(&"item") and row.get_meta(&"item") == _gear_pick:
+						(row as Button).grab_focus()
+				return
+			close()
 		"close":
 			close()
 
@@ -270,12 +321,12 @@ func _rebuild_keep_focus(pressed: Button) -> void:
 	_refresh_gold()
 	(func() -> void:
 		_show_tab(_tab)
-		if index < _body.get_child_count() and _body.get_child(index) is Button:
-			(_body.get_child(index) as Button).grab_focus()).call_deferred()
+		if _rows and index < _rows.get_child_count() and _rows.get_child(index) is Button:
+			(_rows.get_child(index) as Button).grab_focus()).call_deferred()
 
 
 func _row(text: String, price: int, color: Color) -> Button:
-	return _button("%s  -  $%d" % [text, price], color if player.gold >= price else color.darkened(0.45), Vector2(WIDTH, 13))
+	return _button("%s  -  $%d" % [text, price], color if player.gold >= price else color.darkened(0.45), Vector2(ROW_WIDTH, 13))
 
 
 func _hover_text(b: Button, text: String) -> void:
@@ -309,5 +360,5 @@ func _label(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIG
 func _wrapped(text: String, font_size: int, color: Color) -> Label:
 	var label := _label(text, font_size, color)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(WIDTH, 0)
+	label.custom_minimum_size = Vector2(ROW_WIDTH, 0)
 	return label

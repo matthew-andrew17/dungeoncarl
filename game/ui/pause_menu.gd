@@ -4,44 +4,19 @@ extends PanelContainer
 ## Sidebar: Resume, Inventory (equipment and bag: compare, wear, take off, sell at the remote
 ## buyback rate), Character (stats and skills), Controls (rebindable keys), Bestiary, Notebook,
 ## Settings, New Season, Quit to Title, Exit Game. Works with mouse, keyboard (arrows / Enter) and gamepad (D-pad / A).
-## Destructive entries ask for a second press. Rebinding: click a slot, press the new key or mouse
-## button (Esc cancels, Backspace clears the slot).
+## Destructive entries ask for a second press. Controls rebinding lives in ControlsPanel. Gamepad: B
+## inside a page goes back to the sidebar, B on the sidebar (or START) resumes.
 
 const PAGE_WIDTH := 420.0
 const PAGE_HEIGHT := 262.0
 const CONFIRM_TIME := 3.0
+const STICK_SCROLL_SPEED := 420.0
 const GOLD := Color(1.0, 0.85, 0.3)
 const DIM := Color(0.55, 0.55, 0.6)
 const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Selling from the pause menu pays this share; the Green Room Concierge pays in full.
 const REMOTE_SELL_RATE := 0.5
-## Fixed (not rebindable) keys: [action, keyboard, gamepad].
-const FIXED_CONTROLS := [
-	["Aim", "Mouse", "Right stick"],
-	["Move (gamepad)", "-", "Left stick / D-pad"],
-	["Inspect enemy", "Hover / hit it", "Hit it"],
-	["Use a Sponsor Bailout when dead", "Attack", "Attack"],
-	["Join as new player", "-", "START"],
-	["Pause menu", "Esc", "-"],
-]
-const ADMIN_CONTROLS := [
-	["Debug overlay", "F3"],
-	["Add bot player", "F2"],
-	["Cycle fog mode", "F4"],
-	["Fog radius +/-", "PgUp / PgDn"],
-	["New floor (Shift: same seed)", "F5"],
-	["Generation view / Type seed", "F6 / F7"],
-	["Skip to next floor", "F8"],
-]
-## Gamepad buttons per rebindable action (fixed for now).
-const PAD := {
-	&"move_up": "Left stick / D-pad", &"move_down": "Left stick / D-pad", &"move_left": "Left stick / D-pad",
-	&"move_right": "Left stick / D-pad", &"attack": "X", &"skill_1": "RB", &"skill_2": "Y", &"skill_3": "LB",
-	&"skill_4": "RT", &"dodge": "A", &"sneak": "LT (hold)", &"interact": "B", &"potion": "Back",
-	&"mana_potion": "R3", &"level_up": "L3", &"character": "-", &"map": "-",
-}
-
 ## Enemy types for the bestiary page.
 var roster: Array[EnemyDefinition] = []
 var _sections: Array[Dictionary] = []
@@ -51,9 +26,7 @@ var _scroll: ScrollContainer
 var _info: Label
 var _status: Label
 var _buttons := {}
-## [action, slot] while waiting for a key press to rebind; empty otherwise.
-var _capture: Array = []
-var _capture_button: Button
+var _controls: ControlsPanel
 var _confirm_id := ""
 var _confirm_left := 0.0
 ## Whose sheet the Character page shows.
@@ -108,6 +81,7 @@ func _ready() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.custom_minimum_size = Vector2(PAGE_WIDTH + 12, PAGE_HEIGHT)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
 	row.add_child(_scroll)
 	_page_box = VBoxContainer.new()
 	_page_box.add_theme_constant_override("separation", 3)
@@ -118,12 +92,13 @@ func _ready() -> void:
 
 
 func is_capturing() -> bool:
-	return not _capture.is_empty()
+	return is_instance_valid(_controls) and _controls.is_capturing()
 
 
 func _on_visibility_changed() -> void:
 	if not visible:
-		_cancel_capture()
+		if is_instance_valid(_controls):
+			_controls.cancel_capture()
 		_confirm_id = ""
 		return
 	_refresh_info()
@@ -134,6 +109,7 @@ func _on_visibility_changed() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	_stick_scroll(delta)
 	if _confirm_left > 0.0:
 		_confirm_left -= delta
 		if _confirm_left <= 0.0:
@@ -142,25 +118,35 @@ func _process(delta: float) -> void:
 			_refresh_labels()
 
 
-func _input(event: InputEvent) -> void:
-	if not visible or _capture.is_empty():
+## Right stick scrolls the page (for text-only pages where nothing takes focus).
+func _stick_scroll(delta: float) -> void:
+	var y := 0.0
+	for device in Input.get_connected_joypads():
+		var v := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
+		if absf(v) > absf(y):
+			y = v
+	if absf(y) > PlayerInput.DEADZONE:
+		_scroll.scroll_vertical += int(y * STICK_SCROLL_SPEED * delta)
+
+
+func resume() -> void:
+	if is_capturing():
 		return
-	var key := event as InputEventKey
-	if key and key.pressed and not key.echo:
-		if key.keycode == KEY_ESCAPE:
-			_cancel_capture()
-		elif key.keycode == KEY_BACKSPACE or key.keycode == KEY_DELETE:
-			_bind("")
-		else:
-			_bind(Keybinds.code_for_event(event))
-		get_viewport().set_input_as_handled()
+	PlayerInput.block_mouse_until_release()
+	get_tree().paused = false
+
+
+## Gamepad B: from inside a page back to its sidebar entry; from the sidebar, resume.
+func _unhandled_input(event: InputEvent) -> void:
+	var pad := event as InputEventJoypadButton
+	if not visible or pad == null or not pad.pressed or pad.button_index != JOY_BUTTON_B or is_capturing():
 		return
-	var mouse := event as InputEventMouseButton
-	if mouse and mouse.pressed:
-		var code := Keybinds.code_for_event(event)
-		if code != "":
-			_bind(code)
-			get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus and _scroll.is_ancestor_of(focus) and _buttons.has(_page):
+		(_buttons[_page] as Button).grab_focus()
+	else:
+		resume()
 
 
 func _on_section(id: String) -> void:
@@ -182,8 +168,7 @@ func _on_section(id: String) -> void:
 	var scene := get_tree().current_scene
 	match id:
 		"resume":
-			PlayerInput.block_mouse_until_release()
-			get_tree().paused = false
+			resume()
 		"new_season":
 			if scene.has_method("restart_run"):
 				scene.restart_run()
@@ -220,7 +205,7 @@ func _show_page(id: String) -> void:
 	# Rebuilding the page you're on (after a click) keeps your place; a new page starts at the top.
 	var keep_scroll := _scroll.scroll_vertical if id == _page else 0
 	_page = id
-	_cancel_capture()
+	_controls = null
 	_refresh_labels()
 	for child in _page_box.get_children():
 		child.free()
@@ -241,73 +226,9 @@ func _restore_scroll(value: int) -> void:
 # --- Controls (rebinding) ---
 
 func _build_controls_page() -> void:
-	_page_box.add_child(_wrapped("Click a key to rebind it, then press the new key or mouse button. Esc cancels, Backspace clears. Saved automatically.", 8, Color(0.7, 0.7, 0.75)))
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 1)
-	_page_box.add_child(grid)
-	for heading: String in ["Action", "Key", "Alt key", "Gamepad"]:
-		grid.add_child(_text(heading, 9, GOLD))
-	for action in Keybinds.actions():
-		grid.add_child(_text(Keybinds.action_label(action), 8, Color(0.9, 0.9, 1.0)))
-		var codes := Keybinds.bindings(action)
-		for slot in Keybinds.SLOTS:
-			var b := _button(Keybinds.code_label(codes[slot]) if codes[slot] != "" else "-", 8)
-			b.custom_minimum_size = Vector2(58, 0)
-			b.pressed.connect(_start_capture.bind(action, slot, b))
-			grid.add_child(b)
-		grid.add_child(_text(PAD.get(action, "-"), 8, DIM))
-	for row: Array in FIXED_CONTROLS:
-		grid.add_child(_text(row[0], 8, Color(0.9, 0.9, 1.0)))
-		grid.add_child(_text(row[1], 8, DIM))
-		grid.add_child(_text("", 8, DIM))
-		grid.add_child(_text(row[2], 8, DIM))
-	var reset := _button("Reset to defaults", 8)
-	reset.pressed.connect(func() -> void:
-		Keybinds.reset_defaults()
-		_status.text = "Controls reset. Your muscle memory is your own problem."
-		_show_page("controls"))
-	_page_box.add_child(reset)
-	_page_box.add_child(_text("ADMIN / DEBUG (fixed)", 9, GOLD))
-	var admin := GridContainer.new()
-	admin.columns = 2
-	admin.add_theme_constant_override("h_separation", 14)
-	_page_box.add_child(admin)
-	for row: Array in ADMIN_CONTROLS:
-		admin.add_child(_text(row[0], 8, Color(0.9, 0.9, 1.0)))
-		admin.add_child(_text(row[1], 8, DIM))
-
-
-func _start_capture(action: StringName, slot: int, button: Button) -> void:
-	_cancel_capture()
-	_capture = [action, slot]
-	_capture_button = button
-	button.text = "press..."
-	_status.text = "Press a key or mouse button for '%s' (Esc cancels, Backspace clears)." % Keybinds.action_label(action)
-
-
-func _bind(code: String) -> void:
-	if _capture.is_empty():
-		return
-	if code != "" and Keybinds.is_reserved(code):
-		_status.text = "%s is reserved. Pick something else." % Keybinds.code_label(code)
-		return
-	var action: StringName = _capture[0]
-	Keybinds.set_binding(action, int(_capture[1]), code)
-	_status.text = "%s: %s" % [Keybinds.action_label(action), Keybinds.label(action)]
-	_capture = []
-	_capture_button = null
-	_show_page.call_deferred("controls")
-
-
-func _cancel_capture() -> void:
-	if _capture.is_empty():
-		return
-	_capture = []
-	if is_instance_valid(_capture_button):
-		_show_page.call_deferred("controls")
-	_capture_button = null
+	_controls = ControlsPanel.new()
+	_controls.status.connect(func(text: String) -> void: _status.text = text)
+	_page_box.add_child(_controls)
 
 
 # --- Settings ---

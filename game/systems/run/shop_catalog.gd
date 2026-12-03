@@ -7,9 +7,9 @@ extends RefCounted
 ## max: the most a contestant can hold (0 = no limit / instant service).
 const ITEMS: Array[Dictionary] = [
 	{"id": "potion", "name": "Sponsored Health Potion", "base": 12, "per_depth": 2, "max": 3,
-		"text": "Restores 50% health. Drink with F / Back. Tastes of regret and a brand partnership."},
+		"text": "Restores 50% health. Drink with F / D-pad up. Tastes of regret and a brand partnership."},
 	{"id": "mana_potion", "name": "Off-Brand Mana Potion", "base": 10, "per_depth": 2, "max": 3,
-		"text": "Restores 60% mana. Drink with T / R3. Blue raspberry, allegedly. Raspberries aren't blue."},
+		"text": "Restores 60% mana. Drink with T / D-pad down. Blue raspberry, allegedly. Raspberries aren't blue."},
 	{"id": "patch_up", "name": "Full-Service Patch-Up", "base": 10, "per_depth": 4, "max": 0,
 		"text": "Restores all health, right now. The medic went to a weekend course. Most of one."},
 	{"id": "extension", "name": "Contractual Extension", "base": 15, "per_depth": 3, "max": 0,

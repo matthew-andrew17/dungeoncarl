@@ -52,8 +52,8 @@ flag, the game opens the title screen (new season / continue). In-game admin key
 ```
 game/
   core/       autoloads: EventBus (all gameplay events), PlayerRegistry (no global player!), Rng (named seeded streams),
-              GameFeel, DebugFlags; constants (Layers, Faction, Tuning); Keybinds (rebindable keyboard/mouse,
-              user://keybinds.cfg)
+              GameFeel, DebugFlags; constants (Layers, Faction, Tuning); Keybinds (rebindable keyboard/mouse
+              and gamepad, user://keybinds.cfg; install_ui_actions adds pad A/B to ui_accept/ui_cancel)
   data/       content as Resources (.tres): races, classes, skills, items/bases, items/affixes, ammo, enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
               orgs (show-runner season rules: multipliers + difficulty ramp), progression (level curves)
   systems/    pure-ish logic: stats (StatBlock/Modifier, Attributes, ResourcePool for mana, ModifierText "armor +4"),
@@ -128,7 +128,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | Tuning XP / difficulty | `data/progression/contestant_curve.tres`, the org's ramp fields, enemy `xp_value`. Check with the `season` smoke suite (asserts the level band) and `dev.gd -- bench`. |
 | New run-state field | Add it to `RunState` (`to_dict`/`from_dict`, keep old saves loading or bump `VERSION`) and to `test_run_loop.gd`. |
 | New class_name script | Run `dev.gd -- setup` afterwards or other scripts won't resolve it. |
-| New player action | Add it to `Keybinds.ACTIONS` (label + two default bindings), read it in `PlayerInput._read_kbm` / `_read_pad` as an intent, and add its gamepad label to `PauseMenu.PAD`. Prompts should use `Keybinds.short_label(action)`, never a hard-coded key. |
+| New player action | Add it to `Keybinds.ACTIONS` (label, two key defaults, two pad defaults; Start and Guide are reserved), read it in `PlayerInput._read_kbm` (`Keybinds.is_pressed`) / `_read_pad` (`Keybinds.is_pad_pressed`) as an intent. `ControlsPanel` (pause menu and title Options) picks it up automatically. Prompts should use `Keybinds.short_label(action)` / `pad_label`, never a hard-coded key. |
 | New terrain char | `ArenaLayout` legend (`+` door: walkable, listed in `door_cells`; `%` cracked wall: a wall until `open_cell`, but `is_passable` for reachability). Keep `FloorPlan.validate`, `ArenaMap.build`, the minimap colour and `FogOfWar` opacity in sync. |
 
 ## 6. Pitfalls we have hit
@@ -165,6 +165,17 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
   `OwnedMarker` child, which draws above the fog (z 6) so the player always knows where they are.
 - **Corpses** (group `corpses`) are left by every enemy, with `enemy_id` and the killing `damage_type`; capped
   per floor. They're inert for now, reserved for ghoul generators and necromancy.
+- **Gamepad and key events go only to the focused Control's `gui_input`; they don't bubble to parents.**
+  Container-level handling (B to deselect, B back to the sidebar) uses `_input` plus a focus-ancestor check.
+  Scroll lists that need to track the selection set `follow_focus = true`; long text goes in a fixed-size
+  ScrollContainer so the layout doesn't resize as the selection changes.
+- **Cover rays hit the target's own collider** if it's a wall-like body (secret walls). Targets that are also
+  cover expose `cover_exclusions()`; `Hitbox._is_covered` skips those RIDs.
+- **Hidden rooms are sealed in the fog** (`FogOfWar.seal_hidden_rooms`, `VisionGrid.set_sealed`) until a secret
+  wall opens (`unseal_near`); line of sight alone won't reveal them.
+- **Pad 0 belongs to an ANY-device P1**, so co-op needs a second pad; START on an unowned pad joins
+  (`Main.join_gamepad`), START on your own pad pauses.
+- **Some files are CRLF.** Scripted string replacements with LF needles fail silently; normalise first.
 - **StringName `<` isn't alphabetical.** Sort ids with `String(a) < String(b)`.
 - The `season` smoke suite is the slowest (~3 min) and depends on bot skill; if a balance change breaks it,
   check `dev.gd -- bench` before loosening the assertion.

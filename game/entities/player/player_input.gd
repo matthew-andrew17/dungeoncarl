@@ -7,6 +7,11 @@ enum Source { ANY, KEYBOARD_MOUSE, GAMEPAD, BOT }
 
 const DEADZONE := 0.25
 const STICK_AIM_DISTANCE := 90.0
+## Right-stick deflection sets how far aimed skills reach (stick_reach 0..1); this much tilt is "full".
+const STICK_FULL_TILT := 0.9
+## stick_reach falls at most this fast per second, so letting the stick spring back to centre
+## (on release) barely shortens the throw.
+const STICK_REACH_FALL := 2.5
 const SKILL_SLOTS := 4
 
 var source: Source = Source.ANY
@@ -21,6 +26,8 @@ var menu_lock: bool = false
 var move: Vector2 = Vector2.ZERO
 var aim: Vector2 = Vector2.RIGHT
 var aim_distance: float = STICK_AIM_DISTANCE
+## Gamepad range control: 0 = an aimed skill's minimum range, 1 = its full reach.
+var stick_reach: float = 0.6
 var attack_held: bool = false
 var attack_pressed: bool = false
 ## Per skill slot (skill_1..skill_4).
@@ -55,7 +62,7 @@ static func blank_raw() -> Dictionary:
 	return {"move": Vector2.ZERO, "aim": Vector2.ZERO, "aim_distance": STICK_AIM_DISTANCE,
 		"attack": false, "skill_1": false, "skill_2": false, "skill_3": false, "skill_4": false,
 		"dodge": false, "interact": false, "sneak": false, "potion": false, "mana_potion": false,
-		"level_up": false, "ammo": false, "pointer": false}
+		"level_up": false, "ammo": false, "pointer": false, "reach": -1.0}
 
 
 static func _any_button(raw: Dictionary) -> bool:
@@ -94,10 +101,10 @@ func poll(owner_node: Node2D, delta: float) -> void:
 				raw = pad
 	if source == Source.GAMEPAD or (source == Source.ANY and _using_gamepad):
 		_read_pad_menu(device)
-	_apply(raw)
+	_apply(raw, delta)
 
 
-func _apply(raw: Dictionary) -> void:
+func _apply(raw: Dictionary, delta: float = 0.0) -> void:
 	if menu_lock:
 		for key: String in ["attack", "skill_1", "skill_2", "skill_3", "skill_4", "dodge", "interact",
 				"potion", "mana_potion", "level_up", "ammo"]:
@@ -125,6 +132,9 @@ func _apply(raw: Dictionary) -> void:
 	elif move.length() > 0.1 and (_using_gamepad or source == Source.GAMEPAD):
 		aim = move.normalized()
 	aim_is_pointer = raw.pointer
+	var reach: float = raw.reach
+	if reach >= 0.0:
+		stick_reach = reach if reach > stick_reach else move_toward(stick_reach, reach, STICK_REACH_FALL * delta)
 	attack_held = raw.attack
 	sneak_held = raw.sneak
 	attack_pressed = _edge(&"attack", raw.attack)
@@ -174,25 +184,17 @@ func _read_pad(pad: int, raw: Dictionary) -> void:
 	var stick := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
 	if stick.length() < DEADZONE:
 		stick = Vector2.ZERO
-	var dpad := Vector2(
-		float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_LEFT)),
-		float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_UP)))
-	raw.move = stick if stick != Vector2.ZERO else dpad
+	var buttons := Vector2(float(Keybinds.is_pad_pressed(&"move_right", pad)) - float(Keybinds.is_pad_pressed(&"move_left", pad)),
+		float(Keybinds.is_pad_pressed(&"move_down", pad)) - float(Keybinds.is_pad_pressed(&"move_up", pad)))
+	raw.move = stick if stick != Vector2.ZERO else buttons
 	var right := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
-	raw.aim = right if right.length() >= DEADZONE else Vector2.ZERO
+	if right.length() >= DEADZONE:
+		raw.aim = right
+		raw.reach = clampf(inverse_lerp(DEADZONE, STICK_FULL_TILT, right.length()), 0.0, 1.0)
 	raw.aim_distance = STICK_AIM_DISTANCE
-	raw.attack = Input.is_joy_button_pressed(pad, JOY_BUTTON_X)
-	raw.skill_1 = Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER)
-	raw.skill_2 = Input.is_joy_button_pressed(pad, JOY_BUTTON_Y)
-	raw.skill_3 = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_SHOULDER)
-	raw.skill_4 = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.5
-	raw.dodge = Input.is_joy_button_pressed(pad, JOY_BUTTON_A)
-	raw.interact = Input.is_joy_button_pressed(pad, JOY_BUTTON_B)
-	raw.sneak = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.5
-	raw.potion = Input.is_joy_button_pressed(pad, JOY_BUTTON_BACK)
-	raw.mana_potion = Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_STICK)
-	raw.level_up = Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_STICK)
-
+	for key: String in ["attack", "skill_1", "skill_2", "skill_3", "skill_4", "dodge", "interact", "sneak",
+			"potion", "mana_potion", "level_up", "ammo"]:
+		raw[key] = Keybinds.is_pad_pressed(StringName(key), pad)
 
 func _read_pad_menu(pad: int) -> void:
 	var x := Input.get_joy_axis(pad, JOY_AXIS_LEFT_X)
@@ -208,3 +210,8 @@ func _read_pad_menu(pad: int) -> void:
 ## True on the frame a pad menu button goes down (menus call this once per frame per button).
 func pad_menu_pressed(button: String) -> bool:
 	return _edge(StringName("menu_" + button), bool(pad_menu.get(button, false)))
+
+
+## ANY-source players: true while the gamepad is the device in use.
+func is_using_gamepad() -> bool:
+	return source == Source.GAMEPAD or (source == Source.ANY and _using_gamepad)

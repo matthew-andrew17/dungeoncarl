@@ -67,6 +67,11 @@ func _process(delta: float) -> void:
 			queue_redraw()
 
 
+## The hitbox cover check ignores this wall's own body (otherwise it shields itself).
+func cover_exclusions() -> Array[RID]:
+	return [_body.get_rid()]
+
+
 ## Smashed: open the cells for good (also used when resuming a checkpoint where it was already broken).
 func open_cells(with_effects: bool) -> void:
 	var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
@@ -79,6 +84,8 @@ func open_cells(with_effects: bool) -> void:
 			minimap.refresh_cell(c)
 		if with_effects:
 			world.add_child.call_deferred(Puff.new().setup(map.cell_to_world(c), Color("8a7a6a")))
+	if fog:
+		fog.unseal_near(cells)
 	_body.collision_layer = 0
 
 

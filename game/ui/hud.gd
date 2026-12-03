@@ -212,6 +212,9 @@ func open_pause_page(id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		_pad_input(event as InputEventJoypadButton)
+		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
@@ -232,6 +235,32 @@ func _unhandled_input(event: InputEvent) -> void:
 				var scene := get_tree().current_scene
 				if scene.has_method("restart_run"):
 					scene.restart_run()
+
+
+## START pauses / resumes for a pad that already plays, and joins a new player from any other pad.
+## The character and guide buttons open their pages.
+func _pad_input(pad: InputEventJoypadButton) -> void:
+	if not pad.pressed or get_tree().get_first_node_in_group("modal_prompt") != null or _pause_menu.is_capturing():
+		return
+	var scene := get_tree().current_scene
+	if pad.button_index == JOY_BUTTON_START:
+		get_viewport().set_input_as_handled()
+		if get_tree().paused:
+			_pause_menu.resume()
+		elif scene.has_method("owns_device") and not scene.owns_device(pad.device):
+			scene.join_gamepad(pad.device)
+		else:
+			get_tree().paused = true
+		return
+	if get_tree().paused:
+		return
+	if Keybinds.matches(&"character", pad):
+		get_viewport().set_input_as_handled()
+		_pause_menu.open_character()
+		get_tree().paused = true
+	elif Keybinds.matches(&"guide", pad):
+		get_viewport().set_input_as_handled()
+		open_pause_page("guide")
 
 
 func _on_arena_cleared() -> void:

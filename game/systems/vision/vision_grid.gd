@@ -27,6 +27,9 @@ var _centers: PackedVector2Array
 var _opaque: PackedByteArray
 ## Indices that were VISIBLE after the last update (so they can be demoted cheaply).
 var _visible := PackedInt32Array()
+## Sealed cells (hidden rooms) are never visible, whatever the mode or radius, until unsealed.
+var _sealed := PackedByteArray()
+var _sealed_count := 0
 
 
 ## centers[y * width + x] is the world position of each cell; opaque cells block sight in LINE_OF_SIGHT mode.
@@ -67,6 +70,21 @@ func is_opaque(cell: Vector2i) -> bool:
 func set_opaque(cell: Vector2i, opaque: bool) -> void:
 	if in_bounds(cell):
 		_opaque[index(cell)] = 1 if opaque else 0
+
+
+func set_sealed(cell: Vector2i, sealed: bool) -> void:
+	if not in_bounds(cell):
+		return
+	if _sealed.is_empty():
+		_sealed.resize(width * height)
+	var i := index(cell)
+	if (_sealed[i] != 0) != sealed:
+		_sealed[i] = 1 if sealed else 0
+		_sealed_count += 1 if sealed else -1
+
+
+func is_sealed(cell: Vector2i) -> bool:
+	return in_bounds(cell) and not _sealed.is_empty() and _sealed[index(cell)] != 0
 
 
 ## Explored memory for run saves: 1 for every cell seen at least once, else 0.
@@ -116,6 +134,10 @@ func update(viewer_positions: PackedVector2Array, viewer_cells: Array[Vector2i],
 					_scan_radius(now_visible, vc, vp, minf(near_radius, r), reach)
 				continue
 			_scan_radius(now_visible, vc, vp, r, reach)
+	if _sealed_count > 0 and mode != Mode.OFF:
+		for i: int in now_visible.keys():
+			if _sealed[i] != 0:
+				now_visible.erase(i)
 	last_changed = PackedInt32Array()
 	for i in _visible:
 		if not now_visible.has(i):

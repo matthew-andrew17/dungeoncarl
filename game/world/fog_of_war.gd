@@ -99,6 +99,8 @@ var _fade_acc := 0.0
 var _bounds := Rect2()
 var _wall_image: Image
 var _wall_texture: ImageTexture
+## Hidden rooms still sealed: [{rect: Rect2i, cells: Array[Vector2i]}].
+var _sealed_rooms: Array[Dictionary] = []
 
 
 func build(p_map: ArenaMap, mode: VisionGrid.Mode = VisionGrid.Mode.RADIUS, radius: float = DEFAULT_VISION_RADIUS) -> void:
@@ -192,6 +194,35 @@ func restore_explored(mask: PackedByteArray) -> void:
 	if grid.restore_explored(mask):
 		_refresh_grid()
 		_alpha_snap()
+
+
+## Hidden rooms stay unseen (even to peripheral and radius vision) until their cracked wall breaks.
+func seal_hidden_rooms(plan: FloorPlan) -> void:
+	for room: Dictionary in plan.rooms:
+		if not room.get("hidden", false):
+			continue
+		var rect: Rect2i = room.rect
+		var cells: Array[Vector2i] = []
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var c := Vector2i(x, y)
+				if not map.layout.is_secret(c):
+					cells.append(c)
+					grid.set_sealed(c, true)
+		_sealed_rooms.append({"rect": rect, "cells": cells})
+	_refresh_grid()
+
+
+## A cracked wall opened: unseal the hidden room it leads into.
+func unseal_near(opened: Array[Vector2i]) -> void:
+	for room: Dictionary in _sealed_rooms.duplicate():
+		var area := (room.rect as Rect2i).grow(3)
+		if not opened.any(func(c: Vector2i) -> bool: return area.has_point(c)):
+			continue
+		for c: Vector2i in room.cells:
+			grid.set_sealed(c, false)
+		_sealed_rooms.erase(room)
+	_refresh_grid()
 
 
 ## A door opened or closed: sight through the cell changes at once.

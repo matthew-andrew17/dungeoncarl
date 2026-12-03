@@ -393,7 +393,7 @@ bailouts) are tweaks for later. Notes and responses:
 | Hidden rooms and destructible walls | 75% of floors whose vault is a dead end hide it behind a **cracked wall** (`%` cells, `SecretWall`): hairline cracks, 30 HP, smashed by melee or grenade. A hidden vault has no guards and 2 extra crates. Finding one gives +10 XP, a System AI bark, a notebook entry and new achievements (`secrets` counter: Wall Whisperer, Urban Explorer, career Load-Bearing Suspicion). Smashed walls persist in the run checkpoint. | ✅ |
 | Mobs visible on the minimap before they are discovered | The minimap only shows enemies you've actually seen: hunting ones you've seen before stay as red dots in the fog; everything else only while visible. | ✅ |
 | Minimap movement clunky; maybe upsample | Rewritten: real pixel diamonds at 1/4 world scale (8×4 per cell, previously 4×1 runs at 1/8), drawn at half size, so it's sharper. It follows the party continuously instead of jumping a cell at a time, and repaints only cells whose fog state changed. | ✅ |
-| Needs a key-mapping interface | `Keybinds` (`core/keybinds.gd`): two keyboard/mouse slots per action, saved to `user://keybinds.cfg`. Rebinding an input removes it from any other action. Esc and the F-key admin tools are reserved. Rebind from the pause menu's **Controls** page (click a slot, press a key or mouse button; Esc cancels, Backspace clears; there's also Reset to defaults). World prompts show the current binding. Gamepad buttons are still fixed. | ✅ (gamepad rebinding later) |
+| Needs a key-mapping interface | `Keybinds` (`core/keybinds.gd`): two keyboard/mouse slots per action, saved to `user://keybinds.cfg`. Rebinding an input removes it from any other action. Esc and the F-key admin tools are reserved. Rebind from the pause menu's **Controls** page (click a slot, press a key or mouse button; Esc cancels, Backspace clears; there's also Reset to defaults). World prompts show the current binding. Gamepad buttons became rebindable after the third M3 playtest. | ✅ |
 | Pause menu needs work and organisation; need to be able to exit | New `PauseMenu`: a header with floor, level and play time, plus a sidebar (Resume, Controls, Bestiary, Notebook, Settings, New Season, Quit to Title, **Exit Game**). Works with mouse, keyboard and gamepad. Destructive entries need a second press. **Settings** holds the admin fog mode and vision radius. The old R/T shortcuts are gone. | ✅ |
 | Will need a mana system for spells and a stat system for progression and levelling | Planned into M3 (see below): a **resource** framework (mana first) and **attributes** (STR/DEX/INT-style) that classes, races, items and level-ups feed. | ✅ M3 (Might/Agility/Intellect/Vitality/Charisma; mana pool) |
 
@@ -401,7 +401,7 @@ bailouts) are tweaks for later. Notes and responses:
 
 ## M3 — Builds (detailed plan)
 
-**Status: done (2026-12-03).** `dev.gd -- ci` passes: 97 unit tests and all six bot smoke suites (floor, floors3,
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 100 unit tests (after the third playtest pass) and all six bot smoke suites (floor, floors3,
 coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
 floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
 `dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
@@ -468,7 +468,7 @@ Bench after the pass (`dev.gd -- bench 3`, Fighter bot, 3/3 seasons won):
 | 4 | 109 s | 56 | 7 → 5.3 | — → 162 |
 | 5 | 143 s | 183 | 8 → 6.0 | ~363 → 243 |
 
-The bot rushes floors, so a human earns more gold and XP than this. `ci` (97 unit tests after the second playtest pass, six smoke suites) passes.
+The bot rushes floors, so a human earns more gold and XP than this. `ci` (100 unit tests after the third playtest pass, six smoke suites) passes.
 
 Known leftovers (small, tracked here rather than in a milestone):
 - Shop gear stock re-rolls when a Green Room save is reloaded (a minor reroll exploit; fix with the M5 profile save).
@@ -490,6 +490,25 @@ Known leftovers (small, tracked here rather than in a milestone):
 | A nearby mob dying should make others investigate, even after a silent kill | On death, unaware enemies within 160 px that can see the spot (or are within 48 px through a wall) go and **search the death point**. Bow kills are quiet but not invisible. | ✅ |
 | Corpses (for future necromancy) | Enemies leave a **corpse** (group `corpses`) on the floor-decal layer with their id, damage type of the killing blow and size; the splat is tinted by damage type. Capped at 60 per floor. No gameplay yet; necromancy and ghoul generators use them later. | ✅ (gameplay M4/M8) |
 | Sarcastic, funny item text | 12 new item bases (Bootleg Katana, Tire Iron, Sledgehammer, Selfie-Stick Staff, Compound Bow, Repo-Man Crossbow, Cardboard Armor, Bike Helmet, Socks With Sandals, Rubber Dish Gloves, Participation Medal, Class Ring) with System AI descriptions, plus a per-item **appraisal** quip by rarity. | ✅ |
+
+### Third M3 playtest (2026-12-05, controller focus)
+
+| Feedback | Response | Status |
+|---|---|---|
+| Can see inside hidden rooms before they are opened | Hidden-room cells are **sealed** in the fog (`VisionGrid.set_sealed`) and stay unseen until a secret wall next to them opens (`FogOfWar.unseal_near`). Fog OFF (admin) still shows everything. | ✅ |
+| Walls to secret areas no longer break | Cover rays were hitting the wall's own collider, so every hit counted as blocked. Targets that are also cover expose `cover_exclusions()` and `Hitbox` skips them. | ✅ |
+| Controller has no default pause; needs better default mappings | **START** pauses (and resumes) on your own pad; a full default layout: X attack, RB / Y / LB / RT skills, A dodge, LT sneak, B interact, D-pad potions / level-up / ammo, View character, R3 Field Guide, L3 map. D-pad is no longer movement. | ✅ |
+| Change controller button mappings | The Controls page has two pad columns per action; select a slot and press a button or trigger. Saved to `user://keybinds.cfg`. START and Guide are reserved. | ✅ |
+| Fully control the interface from a controller | Pad A / B are added to `ui_accept` / `ui_cancel`; every menu is focus-navigable. B steps back (page → sidebar → resume; Buy → row → close shop). | ✅ |
+| Support for all Steam Deck buttons | Every SDL button can be bound, including the four back paddles (R4 / L4 / R5 / L5, defaulting to dodge / sneak / potions), the touchpad (map) and both triggers. | ✅ |
+| Pause menu scroll should follow the selection | `follow_focus` on the page scroll; the right stick scrolls long text pages. | ✅ |
+| Options from the start menu, especially controller config | Title **Options** opens the same Controls panel (without admin rows). | ✅ |
+| A doesn't select / buy in the shop | A on a stock row buys; on a Gear row it jumps to **Buy** (A again buys, B goes back). | ✅ |
+| START shouldn't start co-op on the pad already in use | START on the pad P1 is using pauses; only a second, unowned pad joins. | ✅ |
+| Co-op camera framed the midpoint so neither player was visible; P2 should spawn near P1 | The camera **zooms out** (down to 0.5×) to keep all players in frame, and zooms back in as they regroup. A joiner spawns on the nearest open cell next to P1. | ✅ |
+| Inventory menu hierarchy on gamepad | A on an item selects it and focuses its first action (Wear / Take off / Sell); A performs it; B lets go and returns to the item. Focus previews an item without selecting it. | ✅ |
+| No good way to control range from a controller | **Right-stick tilt sets range** for aimed skills (a nudge is short, full tilt is maximum); the range holds briefly while the stick springs back, so releasing a charged throw keeps it. | ✅ |
+| Inventory / shop windows resize as text length changes | Item details and shop lists live in **fixed-size scroll viewports**; actions sit in their own row. | ✅ |
 
 ---
 
@@ -513,7 +532,7 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 | **Paper-doll equipment** (inventory mapped to a body shape) | M6 | From the second M3 playtest; replaces the equipment column with a figure |
 | **Beautiful pause screen** | M6 | From the second M3 playtest; the M3 pause menu is functional and reorganised |
 | **Necromancy / corpse magic** using the corpses enemies now leave | M4 (ghoul generator), M8 (player necromancy) | From the second M3 playtest. Corpses already record enemy id and killing damage type |
-| **Ammo for more weapons** (crossbow bolts, thrown weapons) and a gamepad ammo button | M7 (pad), M8 (breadth) | From the second M3 playtest. M3 ammo is bow-only and keyboard-only (X) |
+| **Ammo for more weapons** (crossbow bolts, thrown weapons) | M8 (breadth) | From the second M3 playtest. M3 ammo is bow-only (X / D-pad left since the third M3 playtest) |
 | **Crafting** | M8+ (full RPG mode) | Fits the classical-RPG series and Hungering Deep Media; materials from salvage; not in roguelike seasons at first |
 
 ## M1–M10 scope notes

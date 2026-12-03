@@ -31,29 +31,34 @@ The title screen starts a new season or continues the saved one. The game saves 
 the first time you enter a floor's Green Room; quitting (Esc, then Quit to Title or Exit Game) resumes from the last save.
 
 ## Controls
-Defaults below. Keyboard and mouse controls are rebindable from the pause menu (**Esc → Controls**: click a slot,
-press the new key or mouse button); they're saved to `user://keybinds.cfg`. Gamepad buttons are fixed for now.
+Defaults below. Keys, mouse buttons **and gamepad buttons** are rebindable from the pause menu (**Esc / START →
+Controls**) or the title screen (**Options**): select a slot (click or A), then press the new key / mouse button
+(key slots) or gamepad button / trigger (pad slots). Esc / START cancel, Backspace clears. Saved to
+`user://keybinds.cfg`. Every Steam Deck button can be bound; the back paddles (R4 / L4 / R5 / L5) default to
+dodge / sneak / health potion / mana potion. The whole UI works from a controller: D-pad (or left stick) to move,
+**A** to select / press, **B** to step back, **LB / RB** to switch tabs.
 
 | Action | Keyboard + mouse | Gamepad |
 |---|---|---|
-| Move | WASD / arrows | Left stick / D-pad |
+| Move | WASD / arrows | Left stick |
 | Aim | Mouse | Right stick (else move direction) |
+| Range of aimed skills (grenade, fireball, bear trap...) | Mouse distance | Right-stick tilt: a nudge lobs short, full tilt reaches the maximum (it stays put while the stick springs back on release) |
 | Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
 | Basic attack: set by your class (folding-chair or longsword combo, fire bolts; the Hunter's bow: hold to draw, release to fire; range and damage grow with the draw; weapon **attack speed** changes the swing/draw rate). Hold to keep attacking | Left mouse / J | X |
-| Cycle special ammo (bows: flaming, bodkin, glue, party-popper; plain arrows are unlimited). Buy bundles from the Concierge or find them | X | — |
+| Cycle special ammo (bows: flaming, bodkin, glue, party-popper; plain arrows are unlimited). Buy bundles from the Concierge or find them | X | D-pad left |
 | Skill 1-4 (shown in your panel with key, mana and cooldown). Aimed skills (grenade, fireball, fire wall, bear trap, Remote Viewing...): hold to aim with a preview, then release or press Attack to cast. Remote Charge: press to place, press again to detonate. Unclassed contestants start with no skills (the grenade comes from level-ups or a shop license) | Right mouse or Q / R / G / V | RB / Y / LB / RT |
-| Level up: open the card picker when the panel shows **UP!** (banked picks keep; time slows to 15% in single player) | L | L3 |
-| Inventory: equipment, bag, item details with a vs-worn comparison, speed and the System AI's appraisal; wear / take off / sell (50% away from the Concierge); quiver row to load ammo. Double-click wears | I / K | (pause menu) |
-| Field Guide: Skills (full details of every known skill), Armory (every item and ammo you've found) and Bestiary | B | (pause menu) |
-| Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage; you can aim and throw grenades while sneaking) | Ctrl / C (hold) | Left trigger (hold) |
-| Dodge roll (i-frames) | Space / Shift | A |
-| Drink a health / mana potion (bought in the Green Room) | F / T | Back / R3 |
+| Level up: open the card picker when the panel shows **UP!** (banked picks keep; time slows to 15% in single player) | L | D-pad right |
+| Inventory: equipment, bag, item details with a vs-worn comparison, speed and the System AI's appraisal; wear / take off / sell (50% away from the Concierge); quiver row to load ammo. Click / A selects an item and jumps to its actions; B lets go. Double-click wears | I / K | View |
+| Field Guide: Skills (full details of every known skill), Armory (every item and ammo you've found) and Bestiary | B | R3 |
+| Sneak (slow; enemies notice you at 40% range; unaware enemies take 2.5× melee damage; you can aim and throw grenades while sneaking) | Ctrl / C (hold) | LT (hold) / L4 |
+| Dodge roll (i-frames) | Space / Shift | A / R4 |
+| Drink a health / mana potion (bought in the Green Room) | F / T | D-pad up / down (R5 / L5) |
 | Use a Sponsor Bailout when dead (respawn at the floor start or the last Green Room) | Attack | Attack |
-| Join as another player (local co-op) | — | START |
-| Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal (tabs: Services, Gear, Sell; mouse, or Q/E tabs, W/S pick, Enter buy, Esc leave) | E / Enter | B (LB/RB tabs) |
-| Map: corner radar / full map | Tab / M | — |
-| Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Quit to Title, Exit Game | Esc | — |
-| Title screen: Continue, New Season (asks before replacing a save), Species, Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, LB / RB |
+| Join as another player (local co-op): START on a controller nobody is using yet. You appear next to your friend; the camera zooms out to keep everyone on screen | — | START (second pad) |
+| Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal (tabs: Services, Gear, Sell; mouse, or Q/E tabs, W/S pick, Enter buy, Esc leave; pad: LB/RB tabs, A on a Gear row jumps to Buy, B steps back, START leaves) | E / Enter | B |
+| Map: corner radar / full map | Tab / M | L3 / Touchpad |
+| Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Quit to Title, Exit Game. The page scrolls to follow the selection; right stick scrolls text pages. B inside a page returns to the sidebar, B on the sidebar resumes | Esc | START (on your own pad) |
+| Title screen: Continue, New Season (asks before replacing a save), Species, Options (control rebinding), Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, B, LB / RB |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
