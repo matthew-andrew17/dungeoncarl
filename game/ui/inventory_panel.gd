@@ -116,6 +116,7 @@ func rebuild() -> void:
 	_detail_scroll = ScrollContainer.new()
 	_detail_scroll.custom_minimum_size = Vector2(0, DETAIL_HEIGHT)
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	detail_box.add_child(_detail_scroll)
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 1)
@@ -276,7 +277,7 @@ func _show_detail() -> void:
 		header += "  -  class weapon (+10% damage)"
 	_detail.add_child(_text(header, 7, Color(0.75, 0.75, 0.85)))
 	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
-	_detail.add_child(_wrapped(item.flavor_text(), 7, Color(0.75, 0.75, 0.8)))
+	_detail.add_child(_wrapped(item.flavor_text(b.class_def()), 7, Color(0.75, 0.75, 0.8)))
 	if sel.kind == "bag":
 		_detail.add_child(compare_row(item, worn))
 	if sel == _selected:

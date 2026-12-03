@@ -88,9 +88,34 @@ func appraisal() -> String:
 	return lines[absi(hash(name + "|".join(mods))) % lines.size()]
 
 
-## Speed (weapons), the base description and the appraisal on one line, for item details.
-func flavor_text() -> String:
+## What a weapon's attack button does: "Attack: Sword (melee combo).", plus the class's signature
+## version when klass has one for this family. "" for non-weapons.
+func attack_text(klass: ClassDefinition = null) -> String:
+	if slot != &"weapon":
+		return ""
+	var def := GameContent.item_bases().get(base) as ItemBaseDefinition
+	var text := "Attack: %s." % Item.attack_label(GameContent.skill(def.basic_attack if def else &""))
+	var sig := klass.signature_for(family) if klass else &""
+	if sig != &"":
+		text = "Attack: %s (%s signature)." % [Item.attack_label(GameContent.skill(sig)), klass.display_name]
+	return text
+
+
+## "Sword (melee combo)", "Shortbow (ranged shot, hold to draw)".
+static func attack_label(skill: SkillDefinition) -> String:
+	if skill == null:
+		return "Fists (melee combo)"
+	var kind: String = {&"melee_combo": "melee combo", &"projectile": "ranged shot"}.get(skill.delivery, String(skill.delivery))
+	if skill.params.has("charge_time"):
+		kind += ", hold to draw"
+	return "%s (%s)" % [skill.display_name, kind]
+
+
+## Attack (weapons), speed, the base description and the appraisal on one line, for item details.
+func flavor_text(klass: ClassDefinition = null) -> String:
 	var bits := PackedStringArray()
+	if attack_text(klass) != "":
+		bits.append(attack_text(klass))
 	if speed_text() != "":
 		bits.append(speed_text() + ".")
 	if description() != "":

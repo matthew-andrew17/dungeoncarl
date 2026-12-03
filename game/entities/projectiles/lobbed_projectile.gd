@@ -18,8 +18,14 @@ var spec: DamageSpec
 var color: Color = Color.GREEN
 ## Noise of the landing explosion (contestant throws only; 0 = silent).
 var noise: float = 0.0
-## Extra bomblets scattered around the landing point (Sponsored Grenade rank 3).
+## Extra bomblets scattered around the landing point (Sponsored Grenade rank 3): each one hops out of
+## the first blast on its own short arc and goes off a beat later, staggered, so the follow-up reads.
 var cluster: int = 0
+## True for one of those bomblets (drawn smaller, with a blinking fuse).
+var bomblet: bool = false
+const BOMBLET_FLIGHT := 0.4
+const BOMBLET_STAGGER := 0.1
+const BOMBLET_SPREAD := 1.4
 var _t: float = 0.0
 
 
@@ -92,11 +98,14 @@ func _explode() -> void:
 		small.crit_chance = spec.crit_chance
 		small.crit_multiplier = spec.crit_multiplier
 		small.source = spec.source
-		var space := get_world_2d().direct_space_state
 		for i in cluster:
-			var offset := Vector2.from_angle(TAU * i / cluster + 0.4) * radius * 0.9
-			var spot := LobbedProjectile.impact_point(space, target, target + offset)
-			parent.add_child(Explosion.new().setup(faction, spot, radius * 0.55, small, color.lightened(0.2)))
+			var offset := Vector2.from_angle(TAU * i / cluster + 0.4) * radius * BOMBLET_SPREAD
+			var hop := LobbedProjectile.new().setup(faction, target, target + offset,
+				BOMBLET_FLIGHT + BOMBLET_STAGGER * i, radius * 0.55, small, color.lightened(0.2))
+			hop.arc_height = 18.0
+			hop.noise = noise * 0.5
+			hop.bomblet = true
+			parent.add_child(hop)
 	queue_free()
 
 
@@ -107,7 +116,13 @@ func _draw() -> void:
 	draw_arc(marker, radius, 0.0, TAU, 28, Color(color, 0.9), 1.0)
 	var height := 4.0 * arc_height * _t * (1.0 - _t)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 3.0, Color(0, 0, 0, 0.35))
+	draw_circle(Vector2.ZERO, 2.0 if bomblet else 3.0, Color(0, 0, 0, 0.35))
 	draw_set_transform(Vector2.ZERO)
+	if bomblet:
+		var body := Vector2(0, -height - 3.0)
+		draw_circle(body, 2.0, color.darkened(0.3))
+		var blink := int(_t * 10.0) % 2 == 0
+		draw_circle(body + Vector2(1, -2), 1.0, Color(1, 0.95, 0.5) if blink else Color(1, 0.4, 0.2))
+		return
 	draw_circle(Vector2(0, -height - 4.0), 3.0, color)
 	draw_circle(Vector2(-1, -height - 5.0), 1.0, Color(1, 1, 1, 0.8))

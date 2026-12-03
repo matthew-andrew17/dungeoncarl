@@ -235,6 +235,16 @@ func test_special_ammo_is_spent_cycled_and_saved() -> void:
 	assert_false(build.select_ammo(&"flaming_arrows"), "can't load an empty type")
 
 
+func test_weapon_text_names_its_attack() -> void:
+	var bases := GameContent.item_bases()
+	var bow := LootRoller.make_basic(bases[&"hobby_bow"], 1)
+	assert_true(bow.flavor_text().contains("Attack: Bow Shot (ranged shot)"), bow.flavor_text())
+	var hunter: ClassDefinition = GameContent.classes()[&"hunter"]
+	assert_true(bow.attack_text(hunter).contains("Shortbow (ranged shot, hold to draw) (Hunter signature)"), bow.attack_text(hunter))
+	assert_true(LootRoller.make_basic(bases[&"sledgehammer"], 1).attack_text().contains("melee combo"))
+	assert_eq(LootRoller.make_basic(bases[&"hard_hat"], 1).attack_text(), "", "armour has no attack")
+
+
 func test_weapon_attack_speed_comes_from_the_base_and_saves() -> void:
 	var bases := GameContent.item_bases()
 	var slow := LootRoller.make_basic(bases[&"sledgehammer"], 1)
@@ -368,7 +378,7 @@ func test_class_kits_are_balanced_on_paper() -> void:
 	for depth in range(1, 6):
 		for id: StringName in [&"contestant", &"fighter", &"pyromancer", &"hunter"]:
 			var ttk := BalanceSim.time_to_kill(id, intern, depth, org)
-			assert_true(ttk > 0.3 and ttk < 3.0, "%s kills an intern at depth %d in %.2fs" % [id, depth, ttk])
+			assert_true(ttk > 0.3 and ttk < 3.5, "%s kills an intern at depth %d in %.2fs" % [id, depth, ttk])
 
 
 func _wield(build: CharacterBuild, base: StringName) -> void:

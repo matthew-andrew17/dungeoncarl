@@ -247,6 +247,7 @@ func _open_options() -> void:
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(504, 262)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		scroll.follow_focus = true
 		box.add_child(scroll)
 		_options_panel = ControlsPanel.new()

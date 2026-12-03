@@ -135,6 +135,7 @@ func _build_frame(with_buy: bool) -> void:
 	var list := ScrollContainer.new()
 	list.custom_minimum_size = Vector2(WIDTH, LIST_HEIGHT if with_buy else LIST_HEIGHT + 24.0)
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	list.follow_focus = true
 	_body.add_child(list)
 	_rows = VBoxContainer.new()
@@ -148,6 +149,7 @@ func _build_frame(with_buy: bool) -> void:
 	var detail_scroll := ScrollContainer.new()
 	detail_scroll.custom_minimum_size = Vector2(WIDTH, DETAIL_HEIGHT - (17.0 if with_buy else 24.0))
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	_body.add_child(detail_scroll)
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 1)
@@ -229,7 +231,7 @@ func _show_gear_detail() -> void:
 			"everything is final sale.", 8, DIM))
 		return
 	_detail.add_child(_wrapped(", ".join(item.describe_lines()), 8, Color.WHITE))
-	_detail.add_child(_wrapped(item.flavor_text(), 7, Color(0.75, 0.75, 0.8)))
+	_detail.add_child(_wrapped(item.flavor_text(player.build.class_def()), 7, Color(0.75, 0.75, 0.8)))
 	_detail.add_child(InventoryPanel.compare_row(item, player.build.equipped(item.slot)))
 	var price := director.gear_price(item, player)
 	var buy := _button("Buy $%d" % price, GOLD if player.gold >= price else Color(0.9, 0.5, 0.45), Vector2(70, 14))

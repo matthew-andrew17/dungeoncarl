@@ -12,7 +12,8 @@ enum Phase { WINDUP, ACTIVE, RECOVERY }
 
 const COLORS: Array[Color] = [Color("3fc1c9"), Color("f5a623"), Color("c77dff"), Color("7ed957")]
 const CHARACTER: CharacterDefinition = preload("res://data/characters/contestant.tres")
-const ATTACK_BUFFER := 0.2
+## An attack pressed between shots or mid-cast waits this long instead of being dropped.
+const ATTACK_BUFFER := 0.35
 ## Shortest gamepad aim distance (stick barely tilted) for aimed skills without a min_range.
 const STICK_MIN_AIM := 40.0
 ## Item base or family -> held-weapon drawing (see weapon_look).
@@ -25,6 +26,8 @@ const CHAIN_FROM_RECOVERY := 0.4
 const ATTACK_MOVE_FACTOR := 0.25
 ## A dodge pressed while it can't happen yet (mid-swing, mid-cast, on cooldown) waits this long.
 const DODGE_BUFFER := 0.4
+## Same for a skill press (mid-swing, mid-roll, or a cooldown about to end); only longer waits complain.
+const SKILL_BUFFER := 0.4
 const SKILL_CAST_TIME := 0.15
 const AIM_MOVE_FACTOR := 0.45
 const DRAW_MOVE_FACTOR := 0.5
@@ -94,6 +97,7 @@ var _dodge_dir: Vector2 = Vector2.RIGHT
 var _dodge_def: SkillDefinition
 var _dodge_params: Dictionary = {}
 var _dodge_buffer: float = 0.0
+var _skill_buffer: Array[float] = []
 ## Tumble rank 3: the next bow shot within this many seconds is fully drawn.
 var _quickdraw: float = 0.0
 var _shot_timer: float = 0.0
@@ -421,6 +425,10 @@ func _physics_process(delta: float) -> void:
 		_attack_buffer = ATTACK_BUFFER
 	if input.dodge_pressed and state != State.DEAD:
 		_dodge_buffer = DODGE_BUFFER
+	_skill_buffer.resize(PlayerInput.SKILL_SLOTS)
+	for i in PlayerInput.SKILL_SLOTS:
+		if input.skill_pressed[i] and state != State.DEAD and not (state == State.AIM and i == _aim_slot):
+			_skill_buffer[i] = SKILL_BUFFER
 	if state != State.DEAD:
 		if input.potion_pressed:
 			drink_potion()
@@ -465,6 +473,8 @@ func _tick_timers(delta: float) -> void:
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	_attack_buffer = maxf(0.0, _attack_buffer - delta)
 	_dodge_buffer = maxf(0.0, _dodge_buffer - delta)
+	for i in _skill_buffer.size():
+		_skill_buffer[i] = maxf(0.0, _skill_buffer[i] - delta)
 	_quickdraw = maxf(0.0, _quickdraw - delta)
 	_combo_window = maxf(0.0, _combo_window - delta)
 	_shot_timer = maxf(0.0, _shot_timer - delta)
@@ -490,9 +500,8 @@ func _process_free() -> Vector2:
 	if _try_dodge():
 		return Vector2.ZERO
 	if not safe:
-		for i in PlayerInput.SKILL_SLOTS:
-			if input.skill_pressed[i] and _try_skill(i):
-				return Vector2.ZERO
+		if _try_buffered_skill():
+			return Vector2.ZERO
 		if _attack_buffer > 0.0 or (input.attack_held and not _attack_spent):
 			if _try_basic_attack():
 				return Vector2.ZERO
@@ -658,6 +667,9 @@ func _process_attack(delta: float) -> Vector2:
 		Phase.RECOVERY:
 			if _try_dodge():
 				return Vector2.ZERO
+			if not safe and _try_buffered_skill():
+				melee_hitbox.deactivate()
+				return Vector2.ZERO
 			if _attack_chains:
 				var wants_next := _attack_buffer > 0.0 or input.attack_held
 				if wants_next and _combo_index < _combo.size() - 1 and _phase_time >= float(step.recovery) * CHAIN_FROM_RECOVERY:
@@ -680,6 +692,28 @@ func _activate_melee(step: Dictionary) -> void:
 
 
 # --- Skills -----------------------------------------------------------------------------------------
+
+## Casts the first skill whose press is still buffered and can go now. A press that can't (no mana,
+## or a cooldown longer than the buffer) complains once and is dropped; a short wait stays queued.
+func _try_buffered_skill() -> bool:
+	for i in _skill_buffer.size():
+		if _skill_buffer[i] <= 0.0:
+			continue
+		var def := slot_def(i)
+		if def == null:
+			_skill_buffer[i] = 0.0
+			continue
+		var castable := can_cast(def) or (def.delivery == &"remote_charge" and has_charge_out(def.id))
+		if not castable:
+			if cooldown_left(def.id) > _skill_buffer[i] or (cooldown_left(def.id) <= 0.0 and not mana.can_spend(def.mana_cost)):
+				_skill_buffer[i] = 0.0
+				_deny(def)
+			continue
+		_skill_buffer[i] = 0.0
+		if _try_skill(i):
+			return true
+	return false
+
 
 func _try_skill(slot: int) -> bool:
 	var def := slot_def(slot)

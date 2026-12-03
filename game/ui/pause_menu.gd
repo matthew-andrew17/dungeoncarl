@@ -81,6 +81,7 @@ func _ready() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.custom_minimum_size = Vector2(PAGE_WIDTH + 12, PAGE_HEIGHT)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	_scroll.follow_focus = true
 	row.add_child(_scroll)
 	_page_box = VBoxContainer.new()
@@ -557,7 +558,7 @@ func _build_armory_tab() -> void:
 			var probe := Item.new()
 			probe.slot = def.slot
 			probe.attack_speed = def.attack_speed
-			line += "   " + probe.speed_text()
+			line += "   " + probe.speed_text() + "   " + Item.attack_label(GameContent.skill(def.basic_attack))
 		_page_box.add_child(_text(line, 8, def.color.lightened(0.3)))
 		var mods := PackedStringArray()
 		for m in def.implicits:

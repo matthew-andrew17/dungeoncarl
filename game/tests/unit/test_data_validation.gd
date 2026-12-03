@@ -140,6 +140,9 @@ func test_build_validators_report_problems() -> void:
 	weapon.basic_attack = &"cleave"
 	text = " | ".join(weapon.validate(GameContent.skills()))
 	assert_true(text.contains("basic_attack 'cleave'"), text)
+	weapon.basic_attack = &"shortbow"
+	text = " | ".join(weapon.validate(GameContent.skills()))
+	assert_true(text.contains("must be plain"), "only a class signature may charge: " + text)
 	var tree := SkillDefinition.new()
 	tree.delivery = &"dodge"
 	tree.requires_rank = 7

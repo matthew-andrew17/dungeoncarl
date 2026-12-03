@@ -45,6 +45,9 @@ func validate(skills: Dictionary = {}) -> PackedStringArray:
 		var basic := skills.get(basic_attack) as SkillDefinition
 		if basic == null or not basic.basic:
 			errors.append("%s: basic_attack '%s' is not a basic attack skill" % [who, basic_attack])
+		elif basic.params.has("charge_time") or not basic.breakpoints.is_empty():
+			# Anything past a plain swing or shot (charging, rank breakpoints) is a class signature or an earned skill.
+			errors.append("%s: basic_attack '%s' must be plain (no charge_time, no breakpoints)" % [who, basic_attack])
 	if slot != &"weapon" and basic_attack != &"":
 		errors.append("%s: only weapons have a basic_attack" % who)
 	if min_depth < 1:

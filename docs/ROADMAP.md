@@ -401,7 +401,7 @@ bailouts) are tweaks for later. Notes and responses:
 
 ## M3 — Builds (detailed plan)
 
-**Status: done (2026-12-03).** `dev.gd -- ci` passes: 102 unit tests (after the fourth playtest pass) and all six bot smoke suites (floor, floors3,
+**Status: done (2026-12-03).** `dev.gd -- ci` passes: 103 unit tests (after the fifth playtest pass) and all six bot smoke suites (floor, floors3,
 coop, arena, season, classes). The new `classes` suite runs three bots as Fighter, Pyromancer and Hunter for two
 floors and requires skill casts. In `floors3` the bot is classed by the Casting Call on floor 2 and picks up items.
 `dev.gd -- balance 5` prints the BalanceSim table: seconds-to-kill stays roughly flat across depth (levels and
@@ -468,7 +468,7 @@ Bench after the pass (`dev.gd -- bench 3`, Fighter bot, 3/3 seasons won):
 | 4 | 109 s | 56 | 7 → 5.3 | — → 162 |
 | 5 | 143 s | 183 | 8 → 6.0 | ~363 → 243 |
 
-The bot rushes floors, so a human earns more gold and XP than this. `ci` (102 unit tests after the fourth playtest pass, six smoke suites) passes.
+The bot rushes floors, so a human earns more gold and XP than this. `ci` (103 unit tests after the fifth playtest pass, six smoke suites) passes.
 
 Known leftovers (small, tracked here rather than in a milestone):
 - Shop gear stock re-rolls when a Green Room save is reloaded (a minor reroll exploit; fix with the M5 profile save).
@@ -520,6 +520,18 @@ Known leftovers (small, tracked here rather than in a milestone):
 | A roll pressed mid-attack should queue | The dodge press is **buffered for 0.4 s** and goes off the moment it can (after the swing's active frames, after a cast, or when the cooldown ends). | ✅ |
 | Roll / dodge / dash should be a skill, upgradable by class | The dodge is a **movement skill** chosen by the class (`dodge_skill`) and ranked by level-up cards: **Dodge Roll** (unclassed; r3 shorter cooldown, r5 longer i-frames), **Shoulder Check** (Fighter: hits and knocks back what you roll through; r3 roots, r5 harder and more often), **Blink** (Pyromancer: silent short teleport; r3 further, r5 fiery arrival blast), **Tumble** (Hunter: r3 the next shot is fully drawn, r5 more often). | ✅ |
 | Skill tree vs Vampire Survivors-style progression by season type; pets and minions; Naruto-like and Super Saiyan classes; show-runners satirising media; quests; hype meter + finisher; cruder subclasses (low blow, Street Farter) | Planned: see design §4 "Progression by series format", "Minions and pets", "Class concepts backlog", §3 "What each show-runner satirises", §6 "Hype and finishers" and §8 "Quests". Indexed in the idea backlog below. | 📝 planned |
+
+### Fifth M3 playtest (2026-12-07, feel and balance)
+
+| Feedback | Response | Status |
+|---|---|---|
+| Default Roll cooldown should be 2x | Dodge Roll cooldown 0.6 s → **1.2 s** (rank 3 still takes 20% off). | ✅ |
+| The shop view still changes size slightly when the scrollbar appears | Scroll viewports (shop list and details, inventory details, pause pages, title lists) **reserve the scrollbar's space** (SCROLL_MODE_RESERVE), so content width never changes. | ✅ |
+| Still a little easy, and levelling a little fast | XP curve 30 → **36** XP to level 2, growth ×1.5 → **×1.55**. Velocorp enemies: health ×1.25 → **×1.3** (+25% per depth, was +20%), damage ×1.2 → **×1.25** (+12% per depth, was +10%). | ✅ (re-check in play) |
+| Weapon text should say what the weapon does | Item details start with the attack: "Attack: Bow Shot (ranged shot).", or with your class's version: "Attack: Shortbow (ranged shot, hold to draw) (Hunter signature).". The Armory lists each weapon's attack too. | ✅ |
+| Other attacks should queue like the roll, not ignore input | **Skill presses are buffered for 0.4 s** like the dodge: pressed mid-swing, mid-roll, mid-cast or in the last moments of a cooldown, the skill goes off as soon as it can (and can cut a swing's recovery short). Only a press that can't happen in time (a long cooldown, no mana) complains. The attack buffer grew from 0.2 to 0.35 s, so a tap between shots or during a cast still fires. | ✅ |
+| Grenade rank-3 split should have its own animation and timing | The three **bomblets hop out** of the first blast on their own short arcs (blinking fuses, landing markers) and go off **0.4 / 0.5 / 0.6 s later**, each with half the damage and a smaller blast. | ✅ |
+| Non-hunters shouldn't charge: anything above a basic weapon attack is earned or class-specific | Already true for weapons (only the Hunter's Shortbow signature draws); now **enforced by the data validator**: a weapon base's own asic_attack must be plain (no charge_time, no breakpoints). Charging and rank breakpoints live only in class signatures and earned skills (e.g. the grenade's longer throw when held). | ✅ |
 
 ---
 
