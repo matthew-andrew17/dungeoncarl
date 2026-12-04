@@ -20,7 +20,7 @@ static func make_spec(player: PlayerCharacter, def: SkillDefinition, p: Dictiona
 	spec.hitstop = float(p.get("hitstop", 0.0))
 	spec.shake = float(p.get("shake", 0.0))
 	var melee := def.tags.has("melee")
-	spec.ambush_multiplier = float(p.get("ambush", PlayerCharacter.AMBUSH_MULTIPLIER if melee else 1.0))
+	spec.ambush_multiplier = StealthRules.ambush(float(p.get("ambush", PlayerCharacter.AMBUSH_MULTIPLIER if melee else 1.0)), melee)
 	if p.has("burn_dps"):
 		spec.status = {"burn_dps": float(p.burn_dps) * Attributes.scaling(stats, def.scaling),
 			"burn_time": float(p.get("burn_time", 2.0))}

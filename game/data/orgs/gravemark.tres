@@ -1,32 +1,41 @@
-[gd_resource type="Resource" script_class="OrgDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="OrgDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://data/definitions/org_definition.gd" id="1_org"]
+[ext_resource type="Script" path="res://data/definitions/biome_definition.gd" id="b_def"]
+[ext_resource type="Resource" path="res://data/biomes/ossuary_set.tres" id="b2"]
+[ext_resource type="Resource" path="res://data/biomes/hollowmere_manor.tres" id="b3"]
 
 [resource]
 script = ExtResource("1_org")
 id = &"gravemark"
 display_name = "Gravemark Pictures"
-tagline = "A prestige limited series. Six slow-burn episodes, shot entirely by available light, because lighting is a crutch. Fewer monsters, meaner monsters, better loot. Critics will call it 'unwatchable', which is the point."
+tagline = "A prestige limited series. Six slow-burn episodes, shot entirely by available light, because lighting is a crutch. Fewer monsters, meaner monsters, better loot. Critics reward restraint: unseen kills pay extra, and a quiet episode earns a Critics' Choice box. Get spotted and the whole cast comes running. Critics will call it 'unwatchable', which is the point."
 cancelled_line = "Gravemark considers your death a bold narrative choice. It will be discussed in the director's commentary."
 renewed_line = "Gravemark has been renewed for a second season nobody asked for. You have been nominated for nothing."
 accent = Color(0.62, 0.55, 1, 1)
 showrunner_name = "Auteur Viktor Gravemark"
 genre = "Prestige Drama"
 season_floors = 6
+biomes = Array[ExtResource("b_def")]([ExtResource("b2"), ExtResource("b3")])
 bailouts = 0
 floor_size_mult = 1.0
-budget_mult = 0.8
+budget_mult = 0.9
 loot_mult = 1.0
-xp_mult = 1.2
+xp_mult = 1.0
 shop_price_mult = 1.1
 casting_call_floor = 2
 darkness = 0.6
 elite_chance = 0.5
 rarity_bonus = 1.0
+alarm_radius = 150.0
+melee_ambush = 1.2
+ranged_ambush = 2.0
+unseen_bonus = 0.75
+critics_alerts = 6
 base_timer = 420.0
 timer_per_depth = 25.0
 timer_mult = 1.0
-enemy_health_mult = 1.4
-enemy_damage_mult = 1.2
+enemy_health_mult = 1.6
+enemy_damage_mult = 1.35
 health_per_depth = 0.22
 damage_per_depth = 0.12

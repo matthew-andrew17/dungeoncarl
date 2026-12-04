@@ -64,7 +64,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(name_x, 10), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, EnemyLevel.tag_color(_focus.level_gap))
 		name_x += font.get_string_size(lv + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	draw_string(font, Vector2(name_x, 10), def.display_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1.0, 0.85, 0.75))
-	var tag := "HUNTING" if _focus.is_aware() else "UNAWARE - AMBUSH x%.1f" % PlayerCharacter.AMBUSH_MULTIPLIER
+	var tag := "HUNTING" if _focus.is_aware() else "UNAWARE - AMBUSH x%.1f" % StealthRules.ambush(PlayerCharacter.AMBUSH_MULTIPLIER, true)
 	var tag_color := Color(1.0, 0.4, 0.35) if _focus.is_aware() else Color(1.0, 0.85, 0.3)
 	var tag_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
 	draw_string(font, Vector2(SIZE.x - tag_w - 5, 10), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, tag_color)

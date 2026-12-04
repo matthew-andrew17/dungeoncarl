@@ -216,6 +216,48 @@ func test_both_orgs_ship_and_differ() -> void:
 	assert_true(grave.showrunner_name != velo.showrunner_name)
 
 
+func test_each_org_splits_its_season_across_its_own_biomes() -> void:
+	var seen := {}
+	for id: StringName in ORG_IDS:
+		var org := GameContent.org(id)
+		assert_true(org.biomes.size() >= 2, "%s has more than one set" % id)
+		var order: Array = []
+		for depth in range(1, org.season_floors + 1):
+			var b := org.biome_for(depth)
+			assert_eq(b.validate(), PackedStringArray(), "%s depth %d" % [id, depth])
+			if order.is_empty() or order.back() != b.id:
+				order.append(b.id)
+		assert_eq(order, org.biomes.map(func(b: BiomeDefinition) -> StringName: return b.id), "%s visits each set once, in order" % id)
+		assert_eq(org.biome_for(org.season_floors + 3), org.biomes.back(), "debug depths stay on the last set")
+		for b: BiomeDefinition in org.biomes:
+			assert_false(seen.has(b.id), "%s is not shared with another org" % b.id)
+			seen[b.id] = true
+			assert_true(org.enemy_roster().has(b.boss))
+	var sewers: BiomeDefinition = GameContent.org(&"velocorp").biomes[0]
+	var ossuary: BiomeDefinition = GameContent.org(&"gravemark").biomes[0]
+	assert_true(sewers.floor_colors[0] != ossuary.floor_colors[0], "sets look different")
+	var plan := FloorGenerator.new(GameContent.org(&"gravemark").biome_for(6), GameContent.org(&"gravemark")).generate(6, 9)
+	assert_eq(plan.biome_id, &"hollowmere_manor")
+
+
+func test_stealth_rules_reward_gravemark_patience() -> void:
+	StealthRules.configure(GameContent.org(&"velocorp"))
+	assert_almost(StealthRules.ambush(PlayerCharacter.AMBUSH_MULTIPLIER, true), PlayerCharacter.AMBUSH_MULTIPLIER)
+	assert_almost(StealthRules.ambush(1.0, false), 1.0, 0.001, "Velocorp: no ranged ambushes")
+	assert_almost(StealthRules.kill_reward_mult(true), 1.0)
+	assert_false(StealthRules.earns_critics_choice(0), "Velocorp hands out no Critics' Choice")
+	var grave := GameContent.org(&"gravemark")
+	StealthRules.configure(grave)
+	assert_true(StealthRules.ambush(PlayerCharacter.AMBUSH_MULTIPLIER, true) > PlayerCharacter.AMBUSH_MULTIPLIER)
+	assert_true(StealthRules.ambush(1.0, false) > 1.0, "bows and spells ambush too")
+	assert_true(StealthRules.kill_reward_mult(true) > 1.0)
+	assert_almost(StealthRules.kill_reward_mult(false), 1.0)
+	assert_true(StealthRules.earns_critics_choice(grave.critics_alerts))
+	assert_false(StealthRules.earns_critics_choice(grave.critics_alerts + 1))
+	assert_true(StealthRules.alarm_radius > 0.0)
+	StealthRules.reset()
+
+
 func test_show_fields_round_trip_through_run_state() -> void:
 	var run := RunState.create(77, GameContent.org(&"gravemark"))
 	var p := run.player(0)

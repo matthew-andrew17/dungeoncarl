@@ -16,7 +16,7 @@ const DIM := Color(0.55, 0.55, 0.6)
 const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["tree", "Skill Tree"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Skill Tree indent per level of requirement.
-const TREE_INDENT := 14
+const TREE_VIEW_WIDTH := 240.0
 ## Selling from the pause menu pays this share; the Green Room Concierge pays in full.
 const REMOTE_SELL_RATE := 0.5
 ## Enemy types for the bestiary page.
@@ -34,6 +34,7 @@ var _confirm_left := 0.0
 ## Whose sheet the Character page shows.
 var _char_index := 0
 var _guide_tab := "skills"
+var _tree_group: StringName = &""
 
 
 func _ready() -> void:
@@ -534,8 +535,9 @@ func _tree_unlocked() -> bool:
 	return FieldNotes.active != null and FieldNotes.active.discoveries.has("skill_tree")
 
 
-## Every class's kit and tree plus the general skills: where each skill comes from, what it needs,
-## what its ranks add. Unlocked by the first level-up; unseen skills stay "???".
+## Every class's kit and tree plus the general skills, drawn as a graphical tree (SkillTreeView), one
+## group at a time, with a detail pane for the focused skill. Unlocked by the first level-up; unseen
+## skills stay "???".
 func _build_tree_tab() -> void:
 	if not _tree_unlocked():
 		_page_box.add_child(_text("??? - Redacted", 9, Color(0.5, 0.5, 0.55)))
@@ -549,63 +551,115 @@ func _build_tree_tab() -> void:
 		for id in held:
 			if not notes.has_skill(id):
 				notes.record_skill(id)
-	_page_box.add_child(_wrapped("Where every skill comes from and what it needs. Indented skills unlock from the one above. " +
-		"Weapon training ranks every weapon attack at once. Skills you've never been offered are redacted.", 8, Color(0.7, 0.7, 0.75)))
-	var seen := 0
-	var total := 0
 	var own: StringName = (pc.build.klass if pc.build.klass != &"" else GameContent.UNCLASSED) if pc else &""
 	# Your class first, then the general skills, then everyone else's.
 	var groups: Array[Dictionary] = []
-	for rank in 3:
+	for order in 3:
 		for group: Dictionary in SkillTree.groups(_casting_floor()):
-			if (0 if group.id == own else (1 if group.id == &"general" else 2)) == rank:
+			if (0 if group.id == own else (1 if group.id == &"general" else 2)) == order:
 				groups.append(group)
+	if _tree_group == &"" or not groups.any(func(g: Dictionary) -> bool: return g.id == _tree_group):
+		_tree_group = groups[0].id if not groups.is_empty() else &""
+	var seen := 0
+	var total := 0
+	var picker := HBoxContainer.new()
+	picker.add_theme_constant_override("separation", 3)
+	_page_box.add_child(picker)
+	var current: Dictionary = {}
 	for group: Dictionary in groups:
-		var mine: bool = group.id == own
-		var title: String = group.title + ("   (you)" if mine else "")
-		_page_box.add_child(_text(title, 9, group.color))
-		_page_box.add_child(_text(group.source, 7, DIM))
 		for row: Dictionary in group.rows:
-			var def := GameContent.skill(row.id)
-			if def == null:
-				continue
 			total += 1
-			var known := notes.has_skill(def.id)
-			if known:
-				seen += 1
-			_page_box.add_child(_tree_row(pc, def, row, known, group.id == &"general" or mine))
-	_page_box.add_child(_text("Skills on file: %d / %d." % [seen, total], 8, DIM))
+			seen += 1 if notes.has_skill(row.id) else 0
+		var title: String = String(group.title).capitalize() + (" (you)" if group.id == own else "")
+		var b := _button(title, 7)
+		var selected: bool = group.id == _tree_group
+		b.add_theme_color_override("font_color", group.color if selected else (group.color as Color).darkened(0.45))
+		if selected:
+			current = group
+			var style := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
+			style.border_color = group.color
+			style.border_width_bottom = 2
+			b.add_theme_stylebox_override("normal", style)
+		b.pressed.connect(func() -> void:
+			_tree_group = group.id
+			_show_page("guide"))
+		picker.add_child(b)
+	var row_box := HBoxContainer.new()
+	row_box.add_theme_constant_override("separation", 6)
+	_page_box.add_child(row_box)
+	var states := {}
+	for row: Dictionary in current.get("rows", []):
+		states[row.id] = _tree_state(pc, row.id, current.id == &"general" or current.id == own)
+	var view := SkillTreeView.new().setup(current, states, TREE_VIEW_WIDTH)
+	row_box.add_child(view)
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.custom_minimum_size = Vector2(PAGE_WIDTH - TREE_VIEW_WIDTH - 6, view.custom_minimum_size.y)
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row_box.add_child(detail_scroll)
+	var detail := VBoxContainer.new()
+	detail.add_theme_constant_override("separation", 1)
+	detail_scroll.add_child(detail)
+	var show_detail := func(id: StringName) -> void:
+		UiUtil.clear(detail)
+		_tree_detail(detail, pc, id, current, states.get(id, {}), current.id == &"general" or current.id == own)
+	view.node_focused.connect(show_detail)
+	var first: StringName = current.rows[0].id if not current.get("rows", []).is_empty() else &""
+	for row: Dictionary in current.get("rows", []):
+		if states[row.id].held:
+			first = row.id
+			break
+	if first != &"":
+		show_detail.call(first)
+	_page_box.add_child(_text("Skills on file: %d / %d.   Gold frame: yours.   Green: you can learn it now.   Lines: what unlocks what." % [seen, total], 6, DIM))
 
 
-func _tree_row(pc: PlayerCharacter, def: SkillDefinition, row: Dictionary, known: bool, relevant: bool) -> Control:
-	var box := MarginContainer.new()
-	box.add_theme_constant_override("margin_left", int(row.depth) * TREE_INDENT)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	box.add_child(col)
-	var width := PAGE_WIDTH - int(row.depth) * TREE_INDENT
-	var head := ("-> " if int(row.depth) > 0 else "") + (def.display_name if known else "???")
-	head += "   " + def.category_name()
-	if row.note != "":
-		head += "  -  " + str(row.note)
+## {known, held, available, rank, max_rank} for one skill node.
+func _tree_state(pc: PlayerCharacter, id: StringName, relevant: bool) -> Dictionary:
+	var def := GameContent.skill(id)
+	var st := {"known": FieldNotes.active.has_skill(id), "held": false, "available": false, "rank": 0,
+		"max_rank": def.max_rank if def else 1}
+	if pc == null or def == null:
+		return st
+	var b := pc.build
+	st.held = id == b.basic_attack() or id == b.dodge_skill() or (b.knows(id) and not def.basic and not def.is_movement())
+	st.rank = b.rank(id) if st.held else 0
+	st.available = relevant and not st.held and not def.basic and not def.is_movement() and b.learnable_skills().has(id)
+	return st
+
+
+func _tree_detail(box: VBoxContainer, pc: PlayerCharacter, id: StringName, group: Dictionary, st: Dictionary, relevant: bool) -> void:
+	var def := GameContent.skill(id)
+	if def == null:
+		return
+	var width := PAGE_WIDTH - TREE_VIEW_WIDTH - 14
+	var known: bool = st.get("known", false)
+	var row: Dictionary = {}
+	for r: Dictionary in group.get("rows", []):
+		if r.id == id:
+			row = r
+	box.add_child(_text(def.display_name.to_upper() if known else "??? (REDACTED)", 9, def.color if known else DIM))
+	var kind := def.category_name()
+	if str(row.get("note", "")) != "":
+		kind += "  -  " + str(row.note)
+	box.add_child(InventoryPanel.detail_label(kind, 6, Color(0.7, 0.7, 0.78), width))
 	if def.requires != &"":
 		var req := GameContent.skill(def.requires)
 		var req_name := req.display_name if req and FieldNotes.active.has_skill(req.id) else "???"
-		head += "  -  needs %s%s" % [req_name, " rank %d" % def.requires_rank if def.requires_rank > 1 else ""]
-	col.add_child(_text(head, 8, def.color if known else Color(0.5, 0.5, 0.55)))
+		box.add_child(InventoryPanel.detail_label("Needs %s%s" % [req_name, " rank %d" % def.requires_rank if def.requires_rank > 1 else ""],
+			6, Color(0.9, 0.7, 0.5), width))
 	var status := _tree_status(pc, def, relevant)
 	if status[0] != "":
-		col.add_child(_text("   " + status[0], 7, status[1]))
-	if known:
-		var ranks: Array = def.breakpoint_text.keys()
-		ranks.sort()
-		var bits := PackedStringArray()
-		for r: Variant in ranks:
-			bits.append("Rank %d: %s" % [int(r), def.breakpoint_text[r]])
-		if not bits.is_empty():
-			col.add_child(InventoryPanel.detail_label("   " + "   ".join(bits), 7, Color(0.75, 0.85, 1.0), width))
-	return box
-
+		box.add_child(InventoryPanel.detail_label(status[0], 7, status[1], width))
+	if not known:
+		box.add_child(InventoryPanel.detail_label("Not on file. You'll see it once it's offered, held, or sold to you.", 6, DIM, width))
+		return
+	box.add_child(InventoryPanel.detail_label(def.description, 6, Color(0.88, 0.88, 0.92), width))
+	var ranks: Array = def.breakpoint_text.keys()
+	ranks.sort()
+	for r: Variant in ranks:
+		var reached: bool = int(st.get("rank", 0)) >= int(r)
+		box.add_child(InventoryPanel.detail_label("Rank %d: %s" % [int(r), def.breakpoint_text[r]], 6,
+			GOLD if reached else Color(0.75, 0.85, 1.0), width))
 
 ## [text, colour] of where this contestant stands with a skill (empty for other classes' skills).
 func _tree_status(pc: PlayerCharacter, def: SkillDefinition, relevant: bool) -> Array:

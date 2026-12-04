@@ -2,6 +2,7 @@ class_name LevelUpOffers
 extends RefCounted
 ## Level-up cards (pure; unit tested). Each banked level offers a few cards: a new skill (class
 ## tree or generic), a rank on one you know (including weapon training and your dodge), or a perk.
+## Weapon training (the basic attack's shared rank) is offered every time until it maxes out.
 ## Pick one. Attribute points come separately every level (CharacterBuild.STAT_POINTS_PER_LEVEL),
 ## Diablo 2 style. Cards are plain dictionaries ({type, id, amount}) so the open offer can be saved;
 ## "attribute" cards from older saves still apply.
@@ -37,10 +38,20 @@ static func candidates(build: CharacterBuild) -> Array[Dictionary]:
 	return out
 
 
+## Weapon training is always one of the cards while it can still rank up, so a class pick (whose tree
+## and skill cards crowd the pool) never starves your weapon progression.
 static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int) -> Array:
 	var pool := candidates(build)
 	var picked: Array = []
 	var per_type := {}
+	for i in pool.size():
+		if pool[i].type == "rank" and StringName(pool[i].id) == build.basic_attack() and count > 0:
+			var training: Dictionary = pool[i].duplicate()
+			training.erase("weight")
+			picked.append(training)
+			per_type["rank"] = 1
+			pool.remove_at(i)
+			break
 	while picked.size() < count and not pool.is_empty():
 		var total := 0.0
 		for c in pool:

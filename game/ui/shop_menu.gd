@@ -306,7 +306,7 @@ func _fill_box_rows() -> void:
 		if count == 0:
 			continue
 		var b := _button("Open: %s  (x%d)" % [LootBox.name_of(tier), count], LootBox.color_of(tier), Vector2(ROW_WIDTH, 13))
-		b.tooltip_text = LootBox.BLURBS[tier]
+		_hover_text(b, "%s\n%s" % [LootBox.name_of(tier), LootBox.BLURBS[tier]])
 		b.pressed.connect(_open_box.bind(tier))
 		_rows.add_child(b)
 

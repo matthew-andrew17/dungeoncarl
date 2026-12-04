@@ -13,21 +13,25 @@ const WALL_HEIGHT := 24
 const LOW_WALL_HEIGHT := 6
 
 
-static func create_tileset() -> TileSet:
+## Colours come from the biome palette (null: the Sewers defaults, e.g. the arena).
+static func create_tileset(biome: BiomeDefinition = null) -> TileSet:
+	var pal := biome if biome else BiomeDefinition.new()
+	var fc := pal.floor_colors
+	var wc := pal.wall_colors
 	var ts := TileSet.new()
 	ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
 	ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
 	ts.tile_size = TILE_SIZE
-	_add(ts, FLOOR_A, _floor_image(Color("3d4650"), 1), Vector2i.ZERO)
-	_add(ts, FLOOR_B, _floor_image(Color("394149"), 2), Vector2i.ZERO)
-	_add(ts, FLOOR_C, _floor_image(Color("37452f"), 3), Vector2i.ZERO)
-	_add(ts, PIT, _pit_image(), Vector2i.ZERO)
-	_add(ts, WALL, _block_image(WALL_HEIGHT, Color("6b5d52"), Color("4a3f37"), Color("3a312b")), Vector2i(0, WALL_HEIGHT / 2))
-	_add(ts, LOW_WALL, _block_image(LOW_WALL_HEIGHT, Color("6b5d52"), Color("4a3f37"), Color("3a312b")), Vector2i(0, LOW_WALL_HEIGHT / 2))
+	_add(ts, FLOOR_A, _floor_image(fc[0], 1), Vector2i.ZERO)
+	_add(ts, FLOOR_B, _floor_image(fc[1], 2), Vector2i.ZERO)
+	_add(ts, FLOOR_C, _floor_image(fc[2], 3), Vector2i.ZERO)
+	_add(ts, PIT, _pit_image(pal.pit_colors[0], pal.pit_colors[1]), Vector2i.ZERO)
+	_add(ts, WALL, _block_image(WALL_HEIGHT, wc[0], wc[1], wc[2]), Vector2i(0, WALL_HEIGHT / 2))
+	_add(ts, LOW_WALL, _block_image(LOW_WALL_HEIGHT, wc[0], wc[1], wc[2]), Vector2i(0, LOW_WALL_HEIGHT / 2))
 	return ts
 
 
-## Deterministic floor variation: mostly stone, some darker slabs, a little sewer moss.
+## Deterministic floor variation: mostly A, some B, a little accent C.
 static func floor_source(cell: Vector2i) -> int:
 	var h := absi(cell.x * 73856093 ^ cell.y * 19349663) % 100
 	if h < 8:
@@ -68,7 +72,7 @@ static func _floor_image(base: Color, salt: int) -> Image:
 	return img
 
 
-static func _pit_image() -> Image:
+static func _pit_image(deep: Color, edge: Color) -> Image:
 	var img := Image.create_empty(TILE_SIZE.x, TILE_SIZE.y, false, Image.FORMAT_RGBA8)
 	var center := Vector2(TILE_SIZE) * 0.5
 	for y in TILE_SIZE.y:
@@ -76,7 +80,7 @@ static func _pit_image() -> Image:
 			var d := _diamond_distance(x, y, center)
 			if d > 1.0:
 				continue
-			img.set_pixel(x, y, Color(0.02, 0.05, 0.04).lerp(Color(0.1, 0.18, 0.12), d * d))
+			img.set_pixel(x, y, deep.lerp(edge, d * d))
 	return img
 
 

@@ -7,9 +7,10 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 - Roadmap and milestone plans: [docs/ROADMAP.md](docs/ROADMAP.md)
 - AI developers: [AGENTS.md](AGENTS.md)
 
-**Status:** M4: the show. Pick a **show** on the title screen: the fast, loot-heavy **Velocorp** mini-season or
-**Gravemark**'s dark prestige drama (per-tile darkness that hides you and the enemies, lamps, fewer and tougher
-monsters). Stylish play fills a **Hype** meter that unlocks a **finisher**; achievements, bosses, finishers and
+**Status:** M4: the show. Pick a **show** on the title screen: the fast, loot-heavy **Velocorp** mini-season (the Sewers, then the Cubicle Farm) or
+**Gravemark**'s dark prestige drama on the Ossuary Set and Hollowmere Manor (per-tile darkness that hides you and the
+enemies, lamps, fewer and tougher monsters, and stealth that pays: alarms, ambushes with any attack, bonus loot for
+unseen kills and a Critics' Choice box for quiet floors). Stylish play fills a **Hype** meter that unlocks a **finisher**; achievements, bosses, finishers and
 sponsors award **loot boxes** opened in the Green Room; sign a **patron** (Chef Grimtooth, The Algorithm) for favour
 powers. Show-runners heckle you in an ON AIR banner (barks are data, with a Commentary setting). Packs have leaders
 with auras and break and flee, the Inhuman Resources Rep raises corpses as ghouls, and the Hunter can summon a Trash Panda.

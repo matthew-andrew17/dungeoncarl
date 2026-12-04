@@ -40,7 +40,6 @@ const TITLE_SCENE := "res://ui/title_screen.tscn"
 const CONTESTANT: CharacterDefinition = preload("res://data/characters/contestant.tres")
 const GRUNT: EnemyDefinition = preload("res://data/enemies/unpaid_intern.tres")
 const SPITTER: EnemyDefinition = preload("res://data/enemies/sewer_spitter.tres")
-const BIOME: BiomeDefinition = preload("res://data/biomes/sewers.tres")
 
 var map: ArenaMap
 var world: Node2D
@@ -56,6 +55,8 @@ var run: RunState
 var director: RunDirector
 ## The season's show-runner (from the run; Velocorp in the arena).
 var org: OrgDefinition
+## The set this floor is shot on (org.biome_for(depth)); null in the arena.
+var biome: BiomeDefinition
 var run_seed := 0
 var depth := 1
 var _options: Dictionary = {}
@@ -125,6 +126,7 @@ func _ready() -> void:
 	LootDropper.xp_mult = org.xp_mult if run else 1.0
 	LootDropper.rarity_bonus = org.rarity_bonus if run else 0.0
 	LootDropper.depth = depth
+	StealthRules.configure(org if run else null)
 	Rng.seed_run(hash("%d:%d" % [run_seed, depth]))
 
 	map = ArenaMap.new()
@@ -140,10 +142,11 @@ func _ready() -> void:
 	if _is_arena():
 		map.build(world)
 	else:
-		var gen := FloorGenerator.new(BIOME, org)
+		biome = org.biome_for(depth)
+		var gen := FloorGenerator.new(biome, org)
 		gen.boss_floor = run.is_final_floor()
 		plan = gen.generate(depth, run_seed)
-		map.build(world, Array(plan.rows))
+		map.build(world, Array(plan.rows), biome)
 	effects_root = Node2D.new()
 	effects_root.name = "Effects"
 	add_child(effects_root)
@@ -161,14 +164,14 @@ func _ready() -> void:
 	var roster: Array[EnemyDefinition] = [GRUNT, SPITTER]
 	if not _is_arena():
 		roster.clear()
-		for def: EnemyDefinition in BIOME.enemies.values():
+		for def: EnemyDefinition in biome.enemies.values():
 			if not roster.has(def):
 				roster.append(def)
 			if def.behavior == &"generator":
 				for raised in Generator.raised_defs():
 					if not roster.has(raised):
 						roster.append(raised)
-		roster.append(BIOME.boss)
+		roster.append(biome.boss)
 	hud.roster = roster
 	add_child(hud)
 
@@ -187,7 +190,7 @@ func _ready() -> void:
 	var built := {}
 	if plan:
 		fog.seal_hidden_rooms(plan)
-		built = FloorBuilder.populate(plan, BIOME, map, world, decals, org, run.checkpoint)
+		built = FloorBuilder.populate(plan, biome, map, world, decals, org, run.checkpoint)
 		if run.checkpoint.spawn == "green_room":
 			fog.restore_explored(RunState.unpack_bytes(run.checkpoint.fog))
 	camera = GameCamera.new()
@@ -221,7 +224,9 @@ func _ready() -> void:
 	EventBus.entity_died.connect(_on_entity_died)
 	EventBus.arena_cleared.connect(_on_arena_cleared)
 	if plan:
-		EventBus.floor_started.emit(depth, BIOME.display_name, run_seed)
+		EventBus.floor_started.emit(depth, biome.display_name, run_seed)
+		if biome.blurb != "" and (depth == 1 or org.biome_for(depth - 1) != biome) and str(run.checkpoint.get("spawn", "")) != "green_room":
+			get_tree().create_timer(2.0).timeout.connect(func() -> void: EventBus.announcer_line.emit(biome.blurb))
 		print("[floor] seed=%d depth=%d/%d size=%dx%d rooms=%d enemies=%d budget=%d boss=%s attempts=%d players=%d level=%d" % [
 			run_seed, depth, run.season_floors, plan.width, plan.height, plan.rooms.size(), plan.enemy_count(), plan.budget,
 			not plan.boss.is_empty(), plan.attempts, PlayerRegistry.count(), director.max_level()])

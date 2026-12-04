@@ -11,6 +11,7 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 	var target := hurtbox.get_parent()
 	var ambush: bool = target.has_method("is_aware") and not target.is_aware()
 	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf(), ambush)
+	result.unaware = ambush
 	var direction := hurtbox.global_position - hitbox.knockback_origin()
 	if direction.length_squared() < 0.01:
 		direction = Vector2.RIGHT

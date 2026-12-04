@@ -67,3 +67,51 @@ static func _add_branch(rows: Array[Dictionary], ids: Array, def: SkillDefinitio
 		var child := GameContent.skill(id)
 		if child and child.requires == def.id and child.id != def.id:
 			_add_branch(rows, ids, child, depth + 1, role, starting)
+
+
+## Grid positions for the graphical tree: the kit (weapon signatures, dodge) on tier 0, then each skill
+## on tier depth + 1 (depth when there is no kit). Leaves take columns left to right, a parent sits
+## centred over what it unlocks, and the kit and tree bands are centred on the wider one.
+## {"nodes": [{"row", "tier", "col" (float), "parent" (skill id or &"")}], "cols", "tiers"}.
+static func layout(rows: Array) -> Dictionary:
+	var kit: Array = []
+	var tree: Array = []
+	for r: Dictionary in rows:
+		if r.role == WEAPON or r.role == DODGE:
+			kit.append(r)
+		else:
+			tree.append(r)
+	var offset := 0 if kit.is_empty() else 1
+	var tree_nodes: Array = []
+	var stack: Array = []
+	for r: Dictionary in tree:
+		var d := mini(int(r.depth), stack.size())
+		stack.resize(d)
+		var parent: Variant = stack[d - 1] if d > 0 else null
+		var node := {"row": r, "tier": d + offset, "col": 0.0, "parent": parent.row.id if parent else &"", "children": []}
+		if parent:
+			parent.children.append(node)
+		stack.append(node)
+		tree_nodes.append(node)
+	var leaves := 0
+	for n: Dictionary in tree_nodes:
+		if n.children.is_empty():
+			n.col = float(leaves)
+			leaves += 1
+	for i in range(tree_nodes.size() - 1, -1, -1):
+		var n: Dictionary = tree_nodes[i]
+		if not n.children.is_empty():
+			var sum := 0.0
+			for c: Dictionary in n.children:
+				sum += float(c.col)
+			n.col = sum / n.children.size()
+	var cols := maxi(1, maxi(leaves, kit.size()))
+	var nodes: Array[Dictionary] = []
+	var tiers := 0
+	for i in kit.size():
+		nodes.append({"row": kit[i], "tier": 0, "col": i + (cols - kit.size()) * 0.5, "parent": &""})
+		tiers = 1
+	for n: Dictionary in tree_nodes:
+		nodes.append({"row": n.row, "tier": n.tier, "col": float(n.col) + (cols - leaves) * 0.5, "parent": n.parent})
+		tiers = maxi(tiers, int(n.tier) + 1)
+	return {"nodes": nodes, "cols": cols, "tiers": tiers}

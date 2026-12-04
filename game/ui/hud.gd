@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Pause/restart live here because UI owns menu input (and it must run while paused).
 
 const TOAST_TIME := 3.5
-const MAX_TOASTS := 4
+const MAX_TOASTS := 3
 const BOSS_BAR_WIDTH := 300.0
 ## The show-runner's ON AIR chyron: a small TV lower-third at the bottom centre, clear of the play
 ## area, the corner panels, the toasts (bottom left) and the minimap (bottom right).
@@ -12,7 +12,7 @@ const ON_AIR_TIME := 3.5
 const ON_AIR_WIDTH := 190.0
 const ON_AIR_ALPHA := 0.85
 ## Toasts wrap at this width so they never run under the chyron.
-const TOAST_WIDTH := 200.0
+const TOAST_WIDTH := 150.0
 
 var _root: Control
 var _panels: Dictionary = {}
@@ -43,9 +43,13 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
-	_wave_label = _make_label(12, HORIZONTAL_ALIGNMENT_CENTER)
-	_wave_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_wave_label.offset_top = 4
+	# Between the top player panels (P1 left, P2 right): floor title, then the floor's numbers.
+	_wave_label = _make_label(10, HORIZONTAL_ALIGNMENT_CENTER)
+	_wave_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_wave_label.offset_left = PlayerPanel.PANEL_SIZE.x + 8.0
+	_wave_label.offset_right = -(PlayerPanel.PANEL_SIZE.x + 8.0)
+	_wave_label.offset_top = 3
+	_wave_label.add_theme_constant_override("line_spacing", -3)
 	_center_label = _make_label(28, HORIZONTAL_ALIGNMENT_CENTER)
 	_center_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_sub_label = _make_label(10, HORIZONTAL_ALIGNMENT_CENTER)
@@ -58,6 +62,7 @@ func _ready() -> void:
 	_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_toasts.offset_left = 6
 	_toasts.offset_bottom = -6
+	_toasts.add_theme_constant_override("separation", 2)
 	_toasts.custom_minimum_size = Vector2(TOAST_WIDTH, 0)
 	_root.add_child(_toasts)
 	_backdrop = ColorRect.new()
@@ -75,10 +80,10 @@ func _ready() -> void:
 	_pause_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	target_frame = TargetFrame.new()
 	_root.add_child(target_frame)
-	target_frame.position = Vector2(320 - TargetFrame.SIZE.x * 0.5, 20)
+	target_frame.position = Vector2(320 - TargetFrame.SIZE.x * 0.5, 27)
 	_boss_bar = Control.new()
 	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boss_bar.position = Vector2(320 - BOSS_BAR_WIDTH * 0.5, 48)
+	_boss_bar.position = Vector2(320 - BOSS_BAR_WIDTH * 0.5, 54)
 	_boss_bar.size = Vector2(BOSS_BAR_WIDTH, 24)
 	_boss_bar.draw.connect(_draw_boss_bar)
 	_root.add_child(_boss_bar)
@@ -207,35 +212,67 @@ func show_on_air(text: String) -> void:
 	_on_air_tween.tween_property(_on_air, "modulate:a", 0.0, 0.6)
 
 
+## A small boxed notice in the bottom-left stack: a coloured title strip and the body text, or just a
+## quoted System AI line when there is no title.
 func show_toast(title: String, body: String, color: Color) -> void:
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.04, 0.08, 0.72)
+	style.border_color = Color(color, 0.85)
+	style.border_width_left = 2
+	style.shadow_color = Color(0, 0, 0, 0.35)
+	style.shadow_size = 2
+	style.set_corner_radius_all(2)
+	style.content_margin_left = 5
+	style.content_margin_right = 4
+	style.content_margin_top = 2
+	style.content_margin_bottom = 3
+	card.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	card.add_child(box)
+	if title != "":
+		box.add_child(_toast_label(title, 6, color))
+	box.add_child(_toast_label(body if title != "" else "\"%s\"" % body, 6, Color(0.88, 0.88, 0.92) if title != "" else color))
+	_toasts.add_child(card)
+	while _toasts.get_child_count() > MAX_TOASTS:
+		var oldest := _toasts.get_child(0)
+		_toasts.remove_child(oldest)
+		oldest.queue_free()
+	card.modulate.a = 0.0
+	var tween := card.create_tween()
+	tween.tween_property(card, "modulate:a", 1.0, 0.15)
+	tween.tween_interval(TOAST_TIME)
+	tween.tween_property(card, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(card.queue_free)
+
+
+func _toast_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
-	label.text = ("%s\n%s" % [title, body]) if title != "" else "\"%s\"" % body
-	label.add_theme_font_size_override("font_size", 9)
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("outline_size", 2)
+	label.add_theme_constant_override("line_spacing", -3)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = TOAST_WIDTH
-	label.add_theme_constant_override("line_spacing", -2)
-	_toasts.add_child(label)
-	while _toasts.get_child_count() > MAX_TOASTS:
-		_toasts.get_child(0).free()
-	var tween := label.create_tween()
-	tween.tween_interval(TOAST_TIME)
-	tween.tween_property(label, "modulate:a", 0.0, 0.5)
-	tween.tween_callback(label.queue_free)
+	label.custom_minimum_size.x = TOAST_WIDTH - 9
+	return label
 
 
 func _process(_delta: float) -> void:
 	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
 	if _floor_title != "":
-		var text := "%s   ENEMIES %d" % [_floor_title, get_tree().get_nodes_in_group("enemies").size()]
+		var text := "%s\nENEMIES %d" % [_floor_title, get_tree().get_nodes_in_group("enemies").size()]
 		if director:
 			if director.is_overtime():
 				text += "   OVERTIME"
 			else:
 				text += "   STRIKE %s" % StrikeClock.format(director.clock.left)
+			if StealthRules.critics_alerts >= 0 and not director.run.is_final_floor():
+				text += "   SPOTTED %d/%d" % [director.floor_alerts, StealthRules.critics_alerts]
 			var urgent := director.is_overtime() or director.clock.left <= 60.0
 			_wave_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35) if urgent else Color.WHITE)
 		_wave_label.text = text

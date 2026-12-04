@@ -14,7 +14,7 @@ const NOTEBOOK := {
 	"lockbox": ["Unattended Lockbox", "Found in vaults. Always loot. Never ask who it belonged to; they're busy being dead."],
 	"liability_plate": ["Liability Waiver Plate", "Spike trap. Telegraphs, then stabs anyone on it, including the locals. Step off it. That's the whole puzzle."],
 	"stairwell": ["Stairwell Hatch", "Leads down. Everyone alive must be present and someone must press the button. Teamwork. Ugh."],
-	"ambush": ["Field Note: Ambushes", "Sneak (Ctrl / C / LT) to halve your footprint. Enemies that haven't noticed anyone take 2.5x melee damage."],
+	"ambush": ["Field Note: Ambushes", "Sneak (Ctrl / C / LT) to halve your footprint. Enemies that haven't noticed anyone take 2.5x melee damage. Some show-runners (Gravemark) pay extra for it: bigger ambushes for every attack, bonus XP and gold for unseen kills, and a box for a quiet floor."],
 	"green_room": ["Green Room", "Union-mandated safe room: no violence, a concierge who resents you, and a save point. The strike timer does not care that you're on break."],
 	"overtime": ["Overtime", "When the strike timer hits zero the crew strikes the set around you. Lighting rigs fall where you stand. Keep moving, or buy a Contractual Extension."],
 	"skill_tree": ["The Skill Org Chart", "Every class, every skill and what each one takes to unlock, now in your Field Guide. Skills you haven't been offered stay redacted. Ambition is a privilege."],

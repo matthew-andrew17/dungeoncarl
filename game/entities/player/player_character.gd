@@ -685,14 +685,13 @@ func collect_ammo(id: StringName, rounds: int) -> void:
 	var def := GameContent.ammo_def(id)
 	if def == null:
 		return
+	# Never switches what is loaded: the contestant picks their ammo (the ammo key or the Inventory).
 	build.add_ammo(id, rounds)
-	if build.ammo_selected == &"" and uses_ammo():
-		build.select_ammo(id)
 	if FieldNotes.active:
 		FieldNotes.active.record_item(id)
 	if world:
 		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28),
-			"+%d %s" % [rounds, def.display_name], def.color, 8, 1.0))
+			"+%d %s [%s]" % [rounds, def.display_name, Keybinds.short_label(&"ammo")], def.color, 8, 1.0))
 	EventBus.build_changed.emit(self)
 
 

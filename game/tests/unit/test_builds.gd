@@ -181,6 +181,12 @@ func test_level_up_offers_are_varied_and_apply() -> void:
 			assert_false(c.has("weight"))
 		for t: String in per_type:
 			assert_true(int(per_type[t]) <= LevelUpOffers.MAX_PER_TYPE, "at most %d %s cards" % [LevelUpOffers.MAX_PER_TYPE, t])
+		assert_true(cards.any(func(c: Dictionary) -> bool: return c.type == "rank" and StringName(c.id) == build.basic_attack()),
+			"weapon training is always on offer after the class pick")
+	build.basic_rank = GameContent.skill(build.basic_attack()).max_rank
+	assert_false(LevelUpOffers.roll(build, _rng(3), 4).any(func(c: Dictionary) -> bool: return StringName(c.id) == build.basic_attack()),
+		"no training card once it is maxed")
+	build.basic_rank = 1
 	assert_eq(build.on_level(3), 2, "two levels bank two picks")
 	var offer := build.open_offer(_rng(5))
 	assert_eq(build.open_offer(_rng(99)), offer, "reopening shows the same cards")
@@ -422,3 +428,23 @@ func test_skill_tree_lays_out_every_class_and_its_unlock_chains() -> void:
 		[0, 1, 2], "each skill sits under the one it needs")
 	assert_eq(depth.call(&"hunter", &"bear_trap"), 1)
 	assert_eq(depth.call(&"general", &"grenade"), 0)
+
+
+func test_skill_tree_layout_puts_the_kit_on_top_and_children_under_parents() -> void:
+	var rows: Array = [
+		{"id": &"sig", "depth": 0, "role": SkillTree.WEAPON}, {"id": &"roll", "depth": 0, "role": SkillTree.DODGE},
+		{"id": &"a", "depth": 0, "role": SkillTree.START}, {"id": &"b", "depth": 1, "role": SkillTree.TREE},
+		{"id": &"c", "depth": 1, "role": SkillTree.TREE}, {"id": &"d", "depth": 2, "role": SkillTree.TREE},
+		{"id": &"e", "depth": 0, "role": SkillTree.TREE}]
+	var out := SkillTree.layout(rows)
+	var at := {}
+	for n: Dictionary in out.nodes:
+		at[n.row.id] = n
+	assert_eq([out.cols, out.tiers], [3, 4], "three leaves wide (b... d, e), kit + three tiers deep")
+	assert_eq([at[&"sig"].tier, at[&"roll"].tier, at[&"a"].tier, at[&"b"].tier, at[&"d"].tier], [0, 0, 1, 2, 3])
+	assert_eq([at[&"b"].parent, at[&"d"].parent, at[&"e"].parent], [&"a", &"c", &""])
+	assert_almost(at[&"a"].col, (at[&"b"].col + at[&"c"].col) * 0.5, 0.001, "a parent sits over its children")
+	assert_almost(at[&"c"].col, at[&"d"].col, 0.001, "an only child sits straight under")
+	assert_almost((at[&"sig"].col + at[&"roll"].col) * 0.5, 1.0, 0.001, "the kit band is centred")
+	var general := SkillTree.layout([{"id": &"x", "depth": 0, "role": SkillTree.GENERAL}, {"id": &"y", "depth": 0, "role": SkillTree.GENERAL}])
+	assert_eq([general.cols, general.tiers, general.nodes[0].tier], [2, 1, 0], "no kit: skills start on tier 0")

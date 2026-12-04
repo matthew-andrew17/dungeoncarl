@@ -38,10 +38,13 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 	var rng := Rng.stream(&"loot")
 	var def := enemy.definition
 	var pos := enemy.global_position
-	Pickup.spawn_gold(world, scaled_gold(rng.randi_range(def.gold_min, def.gold_max)), pos, rng)
+	var reward := StealthRules.kill_reward_mult(enemy.killed_unseen)
+	if reward > 1.0:
+		world.add_child.call_deferred(FloatingText.new().setup(pos + Vector2(0, -24), "UNSEEN +%d%%" % roundi((reward - 1.0) * 100.0), Color(0.7, 0.6, 1.0), 7, 0.9))
+	Pickup.spawn_gold(world, scaled_gold(roundi(rng.randi_range(def.gold_min, def.gold_max) * reward)), pos, rng)
 	if rng.randf() < def.health_orb_chance:
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.HEALTH, HEALTH_ORB_AMOUNT, pos, rng))
-	var xp := roundi(def.xp_value * xp_mult * EnemyLevel.xp_mult(enemy.level_gap))
+	var xp := roundi(def.xp_value * xp_mult * EnemyLevel.xp_mult(enemy.level_gap) * reward)
 	while xp > 0:
 		var chunk := mini(XP_ORB_MAX, xp)
 		world.add_child.call_deferred(Pickup.new().setup(Pickup.XP, chunk, pos, rng))

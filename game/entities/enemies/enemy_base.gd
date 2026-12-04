@@ -65,6 +65,8 @@ var leader: EnemyBase = null
 var is_leader: bool = false
 ## Raised from a corpse by an Inhuman Resources rep (low XP, no loot, little hype).
 var is_ghoul: bool = false
+## Killed by a blow that landed before it noticed anyone (StealthRules.unseen_bonus).
+var killed_unseen: bool = false
 var aura_active: bool = false
 var _aura_timer := 0.0
 var _fled := false
@@ -223,12 +225,33 @@ func _on_noise(position_: Vector2, radius: float, source: Node) -> void:
 	var d := global_position.distance_to(position_)
 	if d <= radius and (d <= NOISE_THROUGH_WALLS or can_see(position_)):
 		alert()
+		raise_alarm()
 
 
 func _on_damaged(result: DamageResult) -> void:
+	if result.killed and result.unaware:
+		killed_unseen = true
 	super(result)
 	_last_damage_type = result.damage_type
 	alert()
+
+
+## Shouts after spotting a contestant first-hand (StealthRules.alarm_radius, e.g. Gravemark): unaware
+## enemies in range that can see the shouter wake with their packs. They don't shout again, so one
+## alarm wakes a neighbourhood, not the floor.
+func raise_alarm() -> void:
+	if StealthRules.alarm_radius <= 0.0 or target == null or not is_alive() or always_aggro:
+		return
+	var woke := 0
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var mate := node as EnemyBase
+		if mate == null or mate == self or mate.target != null or not mate.is_alive():
+			continue
+		if global_position.distance_to(mate.global_position) <= StealthRules.alarm_radius and mate.can_see(global_position):
+			mate.alert()
+			woke += 1
+	if woke > 0 and world:
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -26), "ALARM!", Color(1.0, 0.4, 0.3), 8, 0.9))
 
 
 ## Goes to look at a spot (a fresh death) without waking: the "?" search, then back home.
@@ -331,6 +354,7 @@ func _acquire_target() -> void:
 	if global_position.distance_to(nearest.global_position) <= notice and can_see(nearest.global_position):
 		_search_time = 0.0
 		alert()
+		raise_alarm()
 
 
 ## Lost the target (it went into a Green Room): head for the last place it was seen and wait there.

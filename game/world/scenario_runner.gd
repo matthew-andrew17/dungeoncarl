@@ -200,7 +200,41 @@ func _show() -> void:
 		_expect(not contents.is_empty(), "box tier %d opens" % tier)
 		if contents.is_empty():
 			break
+	_stealth(pc, director)
 	await _ghouls(pc)
+
+
+## Gravemark: the floor is on its own set, an enemy that spots you raises the alarm, alarmed enemies
+## don't shout on, and the HUD counter (floor_alerts) sees it all.
+func _stealth(pc: PlayerCharacter, director: RunDirector) -> void:
+	var world := game.get("world") as Node2D
+	var map := game.get("map") as ArenaMap
+	var biome := game.get("biome") as BiomeDefinition
+	_expect(biome != null and biome.id == &"ossuary_set", "Gravemark opens on the Ossuary Set (got %s)" % (biome.id if biome else &"none"))
+	_expect(StealthRules.alarm_radius > 0.0 and StealthRules.unseen_bonus > 0.0, "Gravemark's stealth rules are live")
+	var def := biome.enemies[&"grunt"] as EnemyDefinition
+	pc.health.set_max(100000, true)
+	var here := pc.global_position
+	var mate_spot := here + Vector2(-30, 0)
+	for i in 16:
+		var spot := here + Vector2.from_angle(TAU * i / 16.0) * 40.0
+		if map.has_line_of_sight(spot + EnemyBase.EYE_HEIGHT, here + EnemyBase.EYE_HEIGHT, 0.0, EnemyBase.SIGHT_MASK):
+			mate_spot = spot
+			break
+	var spotter := EnemyFactory.create(def, world, map, here)
+	var mate := EnemyFactory.create(def, world, map, mate_spot)
+	var far := EnemyFactory.create(def, world, map, here + Vector2(StealthRules.alarm_radius + 60.0, 0))
+	for e: EnemyBase in [spotter, mate, far]:
+		world.add_child(e)
+	var alerts := director.floor_alerts
+	spotter.alert()
+	spotter.raise_alarm()
+	_expect(spotter.target != null, "the spotter has a contestant to shout about")
+	_expect(mate.is_aware(), "the alarm wakes a neighbour in sight")
+	_expect(not far.is_aware(), "the alarm has a radius and doesn't chain")
+	_expect(director.floor_alerts >= alerts + 2, "detections are counted for the Critics' Choice")
+	for e: EnemyBase in [spotter, mate, far]:
+		e.queue_free()
 
 
 func _ghouls(pc: PlayerCharacter) -> void:

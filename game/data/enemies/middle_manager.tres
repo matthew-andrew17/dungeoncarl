@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"middle_manager"
+display_name = "Middle Manager"
+description = "Too senior to work, too junior to golf. Hits like a surprise one-on-one and takes twice as long to get to the point. Wind-up is visible from the parking lot."
+color = Color(0.78, 0.3, 0.3, 1)
+body_radius = 8.0
+max_health = 85.0
+move_speed = 64.0
+armor = 2.0
+damage = 17.0
+knockback = 170.0
+aggro_radius = 130.0
+attack_range = 36.0
+telegraph_time = 0.6
+attack_time = 0.2
+recover_time = 0.75
+attack_cooldown = 0.6
+gold_min = 3
+gold_max = 5
+health_orb_chance = 0.3
+xp_value = 11
+budget_cost = 4
+behavior = &"grunt"

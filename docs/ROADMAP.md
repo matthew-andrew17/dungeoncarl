@@ -607,6 +607,26 @@ M4 exit-review playtest questions:
 | Crash: typed `Array[EnemyBase]` at `generator.gd:64` | Ghouls that had been freed broke a typed `filter`. They're now kept in an untyped list pruned by `live_ghouls()`. |
 | Too many bugs: review test coverage | New **scenario** checks (`dev.gd -- scenario`, also in `ci`) drive the real game and press real buttons: `menus` (every pause/inventory/shop/guide button, opening and skipping loot boxes, the level-up picker), `show` (Gravemark: hype, finisher, ghoul generator incl. replacing freed ghouls) and `title` (every title and Options button, New Season, Casting Call). New unit tests cover the ghoul pruning and the fog fade. Scenarios redirect saves, settings and controls to `user://scenario_*` files. |
 
+### Second M4 playtest (2026-12-12, readability, sets and stealth)
+
+| Feedback | Response |
+|---|---|
+| Bottom-left text is obtrusive | Toasts are small boxed cards (dark, 72% opaque, coloured accent edge and title, 150 px wide), at most 3 at once, fading in. |
+| Don't auto-switch to picked-up special arrows | Pickups and purchases no longer change the loaded ammo; the pickup text names the switch key (`+6 Fire Arrows [X]`). |
+| Arrow count on the main HUD | A quiver row under the player panel: the switch key, then `Plain inf` and each held ammo type with its count; the loaded one is boxed in its colour. |
+| Skill tree looks ugly | A real RPG tree (`SkillTreeView`): your kit on top, tiers I-III below, square icon nodes drawn by delivery, elbow connectors with arrows (gold = held, green = available, grey = locked), rank badges, tier bands. Pick your class, General or another class at the top; a detail pane shows the selected node. Works with mouse and pad. |
+| Loot box hover text weirdly large | The shop's box rows used the default 16 px tooltip; their text now shows in the detail pane like every other row. |
+| Gravemark feels like Velocorp; needs show-specific biomes, more than one per show | Orgs own an ordered list of **biomes** (`OrgDefinition.biomes`, floors split evenly): Velocorp = The Sewers → The Cubicle Farm; Gravemark = The Ossuary Set → Hollowmere Manor. Each set has its own palette, 12 rooms, four enemies and a boss (13 new enemies: Seasonal Temp, Reply-All Slinger, Middle Manager, VP of Synergy; Background Extra (Deceased), Candle-Lit Acolyte, Method Actor, Script Doctor, Ossuary Curator; Period-Accurate Footman, Grieving Governess, Brooding Heir, Lady Hollowmere). The System AI introduces each set. |
+| Stealth has no incentive over hack and slash | Gravemark now pays for patience (`StealthRules`, org fields): an enemy that spots you raises an **alarm** (unaware enemies within 150 px that can see it come running, without passing it on); ambushes hit 3x in melee and **2x with every other attack** (bows, spells, grenades); **unseen kills** pay +75% XP and gold; reach the stairs spotted by at most 6 enemies and every contestant gets a Silver **Critics' Choice** box. The HUD shows `SPOTTED n/6`. Velocorp keeps the defaults. |
+| Weapon skill-up seemed to stop after picking a class | It was only rare (one card in ~27 after the Casting Call). The level-up picker now always includes the weapon-training rank card until it is maxed. |
+| Still too easy | Velocorp enemy health x1.5 (was 1.3), damage x1.4 (1.25), density x1.05 (0.9). Gravemark health x1.6 (1.4), damage x1.35 (1.2), density x0.9 (0.8), base XP x1.0 (1.2; unseen kills make up the rest). |
+
+Questions for the next playtest:
+1. Do the sets feel different enough with programmer-art palettes, or do they need unique props/hazards before M6?
+2. Gravemark stealth: is the alarm radius fair, and is the Critics' Choice threshold (6 spotted) reachable without being tedious?
+3. Difficulty: closer now, or still too easy? Which org?
+4. Skill tree: is it readable on a pad, and does the detail pane say enough?
+
 ---
 
 ## Idea backlog (2026-12-02)

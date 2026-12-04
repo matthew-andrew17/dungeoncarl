@@ -45,6 +45,8 @@ var _run_over_timer := 0.0
 var _floor_time := 0.0
 var _floor_damage := 0
 var _floor_kills := 0
+## Enemies that noticed a contestant this floor (StealthRules.critics_alerts).
+var floor_alerts := 0
 var _last_hit_by := {}
 var _casting_done := false
 var _casting_opened := false
@@ -96,6 +98,7 @@ func _ready() -> void:
 		run.add_stat("secrets")
 		_grant_party_xp(SECRET_XP))
 	EventBus.stairs_used.connect(_on_stairs_used)
+	EventBus.enemy_alerted.connect(func(_e: Node, _t: Node) -> void: floor_alerts += 1)
 	EventBus.green_room_entered.connect(_on_green_room_entered)
 	EventBus.achievement_unlocked.connect(func(title: String, _d: String) -> void:
 		_grant_party_xp(ACHIEVEMENT_XP)
@@ -263,7 +266,11 @@ func _on_stairs_used(used_depth: int) -> void:
 		return
 	run.add_stat("floors")
 	var entry := {"depth": used_depth, "time": snappedf(_floor_time, 0.1), "damage_taken": _floor_damage,
-		"kills": _floor_kills, "level": max_level()}
+		"kills": _floor_kills, "level": max_level(), "alerts": floor_alerts}
+	if StealthRules.earns_critics_choice(floor_alerts) and not run.is_final_floor():
+		for p in PlayerRegistry.get_alive_players():
+			ShowTracker.award_box(p as PlayerCharacter, LootBox.Tier.SILVER, "Critics' Choice (spotted %d times)" % floor_alerts)
+		EventBus.announcer_line.emit("Critics' Choice: only %d residents noticed you on that floor. The reviews call it 'restrained'. Restraint has been rewarded with a box." % floor_alerts)
 	run.floor_log.append(entry)
 	print("[bench] depth=%d time=%.1fs damage_taken=%d kills=%d level=%d potions_used=%d gold_earned=%d" % [used_depth,
 		_floor_time, _floor_damage, _floor_kills, entry.level, int(run.stats.potions_used), int(run.stats.get("gold", 0))])
@@ -403,8 +410,6 @@ func buy_ammo(player: PlayerCharacter, id: StringName) -> String:
 		return "Insufficient funds. Have you considered being richer?"
 	player.gold -= cost
 	player.build.add_ammo(id, def.bundle)
-	if player.build.ammo_selected == &"":
-		player.build.select_ammo(id)
 	if FieldNotes.active:
 		FieldNotes.active.record_item(id)
 	run.add_stat("items_bought")

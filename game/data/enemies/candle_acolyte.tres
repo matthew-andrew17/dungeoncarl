@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"candle_acolyte"
+display_name = "Candle-Lit Acolyte"
+description = "Carries the available light, because Gravemark refuses to pay for lamps. Flings hot wax from the shadows and is easy to spot, which is the only kind thing about it."
+color = Color(0.95, 0.7, 0.35, 1)
+body_radius = 6.0
+max_health = 22.0
+move_speed = 55.0
+armor = 0.0
+damage = 13.0
+knockback = 90.0
+aggro_radius = 170.0
+attack_range = 170.0
+telegraph_time = 0.4
+attack_time = 0.05
+recover_time = 0.5
+attack_cooldown = 1.8
+gold_min = 2
+gold_max = 3
+health_orb_chance = 0.18
+xp_value = 5
+budget_cost = 2
+behavior = &"spitter"

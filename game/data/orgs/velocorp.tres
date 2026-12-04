@@ -1,6 +1,9 @@
-[gd_resource type="Resource" script_class="OrgDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="OrgDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://data/definitions/org_definition.gd" id="1_org"]
+[ext_resource type="Script" path="res://data/definitions/biome_definition.gd" id="b_def"]
+[ext_resource type="Resource" path="res://data/biomes/sewers.tres" id="b2"]
+[ext_resource type="Resource" path="res://data/biomes/cubicle_farm.tres" id="b3"]
 
 [resource]
 script = ExtResource("1_org")
@@ -13,9 +16,10 @@ accent = Color(1, 0.35, 0.3, 1)
 showrunner_name = "Chad, Executive Producer"
 genre = "Reality TV"
 season_floors = 5
+biomes = Array[ExtResource("b_def")]([ExtResource("b2"), ExtResource("b3")])
 bailouts = 0
 floor_size_mult = 0.9
-budget_mult = 0.9
+budget_mult = 1.05
 loot_mult = 1.15
 xp_mult = 1.0
 shop_price_mult = 1.0
@@ -23,7 +27,7 @@ elite_chance = 0.25
 base_timer = 360.0
 timer_per_depth = 20.0
 timer_mult = 0.85
-enemy_health_mult = 1.3
-enemy_damage_mult = 1.25
+enemy_health_mult = 1.5
+enemy_damage_mult = 1.4
 health_per_depth = 0.25
 damage_per_depth = 0.12

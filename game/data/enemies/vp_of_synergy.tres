@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"vp_of_synergy"
+display_name = "The VP of Synergy"
+description = "Runs the Cubicle Farm from a glass office with no door handle on the inside. Slams the desk, charges at quarterly targets, and at half health calls an all-hands of Seasonal Temps. Every move is preceded by a slide deck. Read the slide deck."
+color = Color(0.88, 0.76, 0.3, 1)
+body_radius = 14.0
+max_health = 480.0
+move_speed = 58.0
+armor = 3.0
+damage = 19.0
+knockback = 220.0
+aggro_radius = 180.0
+attack_range = 60.0
+telegraph_time = 0.8
+attack_time = 0.3
+recover_time = 0.9
+attack_cooldown = 0.8
+gold_min = 25
+gold_max = 35
+health_orb_chance = 1.0
+xp_value = 80
+budget_cost = 20
+behavior = &"boss"

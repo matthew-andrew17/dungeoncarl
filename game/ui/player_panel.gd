@@ -7,7 +7,7 @@ extends Control
 
 const PANEL_SIZE := Vector2(132, 68)
 const LEVEL_FLASH := 1.2
-const AMMO_ROW := 8.0
+const AMMO_ROW := 11.0
 
 var player: PlayerCharacter
 var _flash := 0.0
@@ -71,14 +71,36 @@ func _draw() -> void:
 		draw_string(font, Vector2(4, 34), "UP!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, gold)
 		draw_string(font, Vector2(4, 43), "[%s]" % Keybinds.short_label(&"level_up"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, gold)
 	if player.uses_ammo():
-		var ammo := player.build.loaded_ammo()
-		var text := "%s x%d" % [ammo.display_name, player.build.ammo_count(ammo.id)] if ammo else "Plain arrows"
-		draw_string(font, Vector2(26, 74), "%s  [%s]" % [text, Keybinds.short_label(&"ammo")], HORIZONTAL_ALIGNMENT_LEFT, -1, 6,
-			ammo.color if ammo else Color(0.85, 0.8, 0.7))
+		_draw_quiver(font)
 	_draw_hype(font)
 	_draw_light(font)
 	if player.safe:
 		draw_string(font, Vector2(4, 56), "SAFE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.5, 1.0, 0.65))
+
+
+## Bow users: every arrow kind held with its count (plain arrows never run out); the loaded one is boxed.
+func _draw_quiver(font: Font) -> void:
+	var b := player.build
+	var loaded := b.loaded_ammo()
+	var y := PANEL_SIZE.y + 1.0
+	draw_string(font, Vector2(4, y + 7), "[%s]" % Keybinds.short_label(&"ammo"), HORIZONTAL_ALIGNMENT_LEFT, 22, 5, Color(0.7, 0.7, 0.75))
+	var entries: Array = [["Plain", "inf", Color(0.85, 0.8, 0.7), loaded == null]]
+	for def: AmmoDefinition in GameContent.ammo_list():
+		if b.ammo_count(def.id) > 0:
+			entries.append([def.display_name.get_slice(" ", 0), str(b.ammo_count(def.id)), def.color, loaded == def])
+	var x := 26.0
+	for e: Array in entries:
+		var text := "%s %s" % [e[0], e[1]]
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 4.0
+		if x + w > size.x - 2.0:
+			draw_string(font, Vector2(x, y + 7), "...", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.7, 0.7, 0.75))
+			break
+		var color: Color = e[2]
+		if e[3]:
+			draw_rect(Rect2(x - 1.0, y, w, 9.0), Color(color, 0.25))
+			draw_rect(Rect2(x - 1.0, y, w, 9.0), color, false, 1.0)
+		draw_string(font, Vector2(x + 1.0, y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, color if e[3] else color.darkened(0.25))
+		x += w + 2.0
 
 
 ## Dark floors: how lit the contestant's spot is (dark = shorter sight, enemies notice later).

@@ -1,0 +1,188 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/biome_definition.gd" id="1_biome"]
+[ext_resource type="Script" path="res://data/definitions/room_prefab.gd" id="2_room"]
+[ext_resource type="Resource" path="res://data/enemies/background_extra.tres" id="e0_background_extra"]
+[ext_resource type="Resource" path="res://data/enemies/candle_acolyte.tres" id="e1_candle_acolyte"]
+[ext_resource type="Resource" path="res://data/enemies/method_actor.tres" id="e2_method_actor"]
+[ext_resource type="Resource" path="res://data/enemies/ossuary_curator.tres" id="e3_ossuary_curator"]
+[ext_resource type="Resource" path="res://data/enemies/script_doctor.tres" id="e4_script_doctor"]
+
+[sub_resource type="Resource" id="start_credits_crypt"]
+script = ExtResource("2_room")
+id = &"credits_crypt"
+display_name = "Opening Credits Crypt"
+tags = PackedStringArray("start")
+rows = PackedStringArray(".........", "..O...O..", ".........", "....P....", ".........", "..O...O..", ".........")
+
+[sub_resource type="Resource" id="start_craft_tomb"]
+script = ExtResource("2_room")
+id = &"craft_tomb"
+display_name = "Craft Services Tomb"
+tags = PackedStringArray("start")
+rows = PackedStringArray("........", ".b....b.", "........", "...P....", "........", ".b....b.", "........")
+
+[sub_resource type="Resource" id="stairs_tracking_shot"]
+script = ExtResource("2_room")
+id = &"tracking_shot"
+display_name = "Descending Tracking Shot"
+tags = PackedStringArray("stairs")
+rows = PackedStringArray("...........", "..~~...~~..", "..~~.S.~~..", "..~~...~~..", "...........", ".e.......e.", "...........")
+
+[sub_resource type="Resource" id="stairs_bone_lift"]
+script = ExtResource("2_room")
+id = &"bone_lift"
+display_name = "Bone Lift (Union Operated)"
+tags = PackedStringArray("stairs")
+rows = PackedStringArray(".........", ".#######.", ".#..S..#.", ".#.....#.", ".##...##.", "..e...e..", ".........")
+
+[sub_resource type="Resource" id="vault_reliquary"]
+script = ExtResource("2_room")
+id = &"reliquary"
+display_name = "Reliquary of Residuals"
+tags = PackedStringArray("vault")
+rows = PackedStringArray(".........", ".~~~~~~~.", ".~..c..~.", ".~.b.b.~.", ".~~.t.~~.", "....e....", ".........")
+
+[sub_resource type="Resource" id="vault_sarcophagus"]
+script = ExtResource("2_room")
+id = &"sarcophagus"
+display_name = "Sarcophagus of a Lesser Star"
+tags = PackedStringArray("vault")
+rows = PackedStringArray("..........", ".O......O.", "...#cc#...", "...#..#...", ".t......t.", "....e.....", ".O......O.", "..........")
+
+[sub_resource type="Resource" id="combat_stacks"]
+script = ExtResource("2_room")
+id = &"stacks"
+display_name = "The Ossuary Stacks"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("..............", ".############.", "..e...........", "..............", ".############.", "...........e..", "..............")
+
+[sub_resource type="Resource" id="combat_nave"]
+script = ExtResource("2_room")
+id = &"nave"
+display_name = "Candlelit Nave"
+tags = PackedStringArray("combat")
+rows = PackedStringArray(".............", ".O..O..O..O..", "..e..........", ".............", ".O..O..O..O..", "..........e..", ".O..O..O..O..", ".............")
+
+[sub_resource type="Resource" id="combat_charnel_pit"]
+script = ExtResource("2_room")
+id = &"charnel_pit"
+display_name = "Charnel Pit (Tastefully Lit)"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("............", ".e..........", "...~~~~~~...", "...~~~~~~...", "...~~~~~~.e.", "............", ".b........b.", "............")
+
+[sub_resource type="Resource" id="combat_collapsed"]
+script = ExtResource("2_room")
+id = &"collapsed"
+display_name = "Collapsed Catacomb"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("...........", ".#..#...#..", "...e.......", ".##...##...", ".......e...", "..#...#..#.", "...........")
+
+[sub_resource type="Resource" id="combat_trapped_corridor"]
+script = ExtResource("2_room")
+id = &"trapped_corridor"
+display_name = "Trapped Corridor (For Drama)"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("..............", ".e..t...t.....", "..............", "...t...t...t..", "..........e...", "..............")
+min_depth = 2
+
+[sub_resource type="Resource" id="combat_mourners"]
+script = ExtResource("2_room")
+id = &"mourners"
+display_name = "Mourners' Gallery"
+tags = PackedStringArray("combat")
+rows = PackedStringArray("..........", ".bb....bb.", "..........", "..O.e..O..", "..........", ".b..e...b.", "..........")
+
+[resource]
+script = ExtResource("1_biome")
+id = &"ossuary_set"
+display_name = "The Ossuary Set"
+blurb = "This is the Ossuary Set, lit exclusively by candles for artistic reasons. Residents notice less in the dark. Unseen contestants are rewarded for restraint. Visible ones are rewarded with company."
+prefabs = Array[ExtResource("2_room")]([SubResource("start_credits_crypt"), SubResource("start_craft_tomb"), SubResource("stairs_tracking_shot"), SubResource("stairs_bone_lift"), SubResource("vault_reliquary"), SubResource("vault_sarcophagus"), SubResource("combat_stacks"), SubResource("combat_nave"), SubResource("combat_charnel_pit"), SubResource("combat_collapsed"), SubResource("combat_trapped_corridor"), SubResource("combat_mourners")])
+enemies = {
+&"grunt": ExtResource("e0_background_extra"),
+&"spitter": ExtResource("e1_candle_acolyte"),
+&"supervisor": ExtResource("e2_method_actor"),
+&"hr_rep": ExtResource("e4_script_doctor")
+}
+boss = ExtResource("e3_ossuary_curator")
+packs = Array[Dictionary]([{
+"enemies": {
+&"grunt": 3
+},
+"min_depth": 1,
+"weight": 3.0
+}, {
+"enemies": {
+&"grunt": 2,
+&"spitter": 1
+},
+"min_depth": 1,
+"weight": 3.0
+}, {
+"enemies": {
+&"grunt": 4
+},
+"min_depth": 1,
+"weight": 2.0
+}, {
+"enemies": {
+&"spitter": 2
+},
+"min_depth": 2,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 3,
+&"spitter": 2
+},
+"min_depth": 2,
+"weight": 1.5
+}, {
+"enemies": {
+&"grunt": 3,
+&"hr_rep": 1
+},
+"min_depth": 2,
+"weight": 1.2
+}, {
+"enemies": {
+&"grunt": 5,
+&"spitter": 1
+},
+"min_depth": 3,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 3,
+&"supervisor": 1
+},
+"min_depth": 3,
+"weight": 1.5
+}, {
+"enemies": {
+&"grunt": 1,
+&"spitter": 3
+},
+"min_depth": 4,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 2,
+&"spitter": 2,
+&"supervisor": 1
+},
+"min_depth": 4,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 3,
+&"spitter": 1,
+&"hr_rep": 1
+},
+"min_depth": 4,
+"weight": 1.0
+}])
+floor_colors = PackedColorArray(0.2471, 0.2235, 0.2078, 1, 0.2196, 0.1961, 0.1804, 1, 0.3176, 0.2902, 0.2471, 1)
+wall_colors = PackedColorArray(0.4980, 0.4627, 0.4078, 1, 0.3569, 0.3255, 0.2863, 1, 0.2745, 0.2471, 0.2157, 1)
+pit_colors = PackedColorArray(0.0471, 0.0235, 0.0235, 1, 0.1412, 0.0784, 0.0784, 1)

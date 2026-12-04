@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"background_extra"
+display_name = "Background Extra (Deceased)"
+description = "Paid in craft services and residual bone dust. Shuffles toward you in a period-accurate silence, then lunges on cue. Was promised a line. Did not get a line."
+color = Color(0.82, 0.78, 0.66, 1)
+body_radius = 6.0
+max_health = 34.0
+move_speed = 66.0
+armor = 0.0
+damage = 11.0
+knockback = 130.0
+aggro_radius = 110.0
+attack_range = 32.0
+telegraph_time = 0.5
+attack_time = 0.18
+recover_time = 0.6
+attack_cooldown = 0.4
+gold_min = 1
+gold_max = 2
+health_orb_chance = 0.12
+xp_value = 3
+budget_cost = 1
+behavior = &"grunt"

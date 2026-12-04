@@ -35,10 +35,10 @@ var floor_layer: TileMapLayer
 var wall_layer: TileMapLayer
 
 
-func build(y_sort_root: Node2D, rows: Array = LAYOUT) -> void:
+func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = null) -> void:
 	add_to_group("arena_map")
 	layout = ArenaLayout.new(PackedStringArray(rows))
-	var tileset := ArenaTiles.create_tileset()
+	var tileset := ArenaTiles.create_tileset(biome)
 
 	floor_layer = TileMapLayer.new()
 	floor_layer.name = "Floor"

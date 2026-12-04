@@ -5,7 +5,16 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## System AI intro read out the first time a season enters this biome.
+@export_multiline var blurb: String = ""
 @export var prefabs: Array[RoomPrefab] = []
+
+@export_group("Palette")
+## Placeholder tile colours (ArenaTiles): floor A/B/C (C is the rare accent), wall top/left/right,
+## pit deep/edge.
+@export var floor_colors: PackedColorArray = PackedColorArray([Color("3d4650"), Color("394149"), Color("37452f")])
+@export var wall_colors: PackedColorArray = PackedColorArray([Color("6b5d52"), Color("4a3f37"), Color("3a312b")])
+@export var pit_colors: PackedColorArray = PackedColorArray([Color(0.02, 0.05, 0.04), Color(0.1, 0.18, 0.12)])
 
 @export_group("Layout")
 ## Floor size in cells at depth 1, and growth per extra depth.
@@ -86,6 +95,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: no packs" % id)
 	if enemies.is_empty():
 		errors.append("%s: no enemies" % id)
+	elif not enemies.has(&"grunt"):
+		errors.append("%s: needs a 'grunt' enemy (the boss summons them)" % id)
 	for kind: StringName in enemies:
 		var def := enemies[kind] as EnemyDefinition
 		if def == null:
@@ -99,6 +110,8 @@ func validate() -> PackedStringArray:
 				errors.append("%s: pack uses unknown enemy '%s'" % [id, kind])
 		if pack_cost(pack) <= 0:
 			errors.append("%s: pack %s has no cost" % [id, pack])
+	if floor_colors.size() != 3 or wall_colors.size() != 3 or pit_colors.size() != 2:
+		errors.append("%s: palette needs 3 floor, 3 wall and 2 pit colours" % id)
 	if min_leaf * 2 > max_leaf + 1:
 		errors.append("%s: min_leaf too large for max_leaf" % id)
 	if boss == null:
