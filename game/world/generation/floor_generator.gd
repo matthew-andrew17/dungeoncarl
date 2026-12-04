@@ -19,6 +19,15 @@ const SECRET := 37
 ## Corridor mouths up to this wide get a door (or a secret wall); corridors are two cells wide.
 const DOOR_MAX_WIDTH := 3
 const HIDDEN_ROOM_CRATES := 2
+## Open plan: share of combat rooms walled in as meeting rooms; partition length and spacing.
+const OPEN_PLAN_WALLED := 0.45
+const PARTITION_LEN := 4
+const PARTITION_PITCH := Vector2i(7, 6)
+## Manor: rooms this far apart (the shared wall) are joined by a doorway instead of a corridor.
+const MANOR_WALL_MAX := 3
+## Caverns: per-pass chance that open-adjacent rock is eaten, and the rock column chance.
+const CAVE_EROSION: Array[float] = [0.45, 0.3, 0.2]
+const CAVE_COLUMNS := 0.04
 
 var biome: BiomeDefinition
 ## Optional season org: scales floor size and encounter budget.
@@ -83,8 +92,17 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 	var roles := _assign_roles(leaves, adjacency)
 	for i in leaves.size():
 		_place_room(leaves[i], roles[i], depth)
-	for e in _plan.edges:
-		_carve_corridor(_plan.rooms[e.x].center, _plan.rooms[e.y].center)
+	match biome.layout_style:
+		"open_plan":
+			_open_plan()
+		"manor":
+			for e in _plan.edges:
+				_manor_doorway(e.x, e.y)
+		_:
+			for e in _plan.edges:
+				_carve_corridor(_plan.rooms[e.x].center, _plan.rooms[e.y].center)
+	if biome.layout_style == "caverns":
+		_erode_caverns()
 	_wrap_walls()
 	_add_green_room_doors()
 	_hide_vault(adjacency)
@@ -276,8 +294,16 @@ func _place_room(leaf: Rect2i, role: String, depth: int) -> void:
 	var pos := leaf.position + Vector2i.ONE + Vector2i(_rng.randi_range(0, avail.x - size.x), _rng.randi_range(0, avail.y - size.y))
 	if role == "green_room":
 		_plan.green_room = _plan.rooms.size()
-	_plan.rooms.append({"rect": Rect2i(pos, size), "role": role, "prefab": prefab_id, "center": pos + size / 2})
+	var rect := Rect2i(pos, size)
 	_stamp(rows, pos)
+	if biome.layout_style == "manor":
+		# Manor rooms fill their whole leaf (the prefab sits inside), so neighbours share thick walls.
+		rect = Rect2i(leaf.position + Vector2i.ONE, avail)
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				if _cell_at(Vector2i(x, y)) == VOID:
+					_set_cell(Vector2i(x, y), FLOOR)
+	_plan.rooms.append({"rect": rect, "role": role, "prefab": prefab_id, "center": rect.position + rect.size / 2})
 
 
 func _pick_prefab(role: String, depth: int, avail: Vector2i) -> Dictionary:
@@ -368,6 +394,163 @@ func _stamp(rows: PackedStringArray, pos: Vector2i) -> void:
 					ch = "."
 			_set_cell(cell, ch.unicode_at(0))
 	_markers.append(markers)
+
+
+# --- Layout styles ---
+
+## Open plan: the whole floor is open. Some rooms (always the Green Room and the vault) get a wall
+## ring with gaps, like meeting rooms on an office floor; the open space between them gets rows of
+## short partitions (spaced so they can never close anything off).
+func _open_plan() -> void:
+	for i in _plan.rooms.size():
+		var role: String = _plan.rooms[i].role
+		var walled := role == "green_room" or role == "vault" or (role == "combat" and _rng.randf() < OPEN_PLAN_WALLED)
+		if walled:
+			_wall_ring(_plan.rooms[i].rect, 1 if role == "vault" else _rng.randi_range(1, 2) if role == "green_room" else 2)
+	for y in range(1, _h - 1):
+		for x in range(1, _w - 1):
+			if _cell_at(Vector2i(x, y)) == VOID:
+				_set_cell(Vector2i(x, y), FLOOR)
+	var phase := Vector2i(_rng.randi_range(0, PARTITION_PITCH.x - 1), _rng.randi_range(0, PARTITION_PITCH.y - 1))
+	for y in range(3 + phase.y, _h - 4, PARTITION_PITCH.y):
+		for x0 in range(3 + phase.x, _w - 4 - PARTITION_LEN, PARTITION_PITCH.x):
+			if _rng.randf() < 0.25:
+				continue
+			var cells: Array[Vector2i] = []
+			for dx in PARTITION_LEN:
+				cells.append(Vector2i(x0 + dx, y))
+			if _rng.randf() < 0.5:
+				cells.append(Vector2i(x0 + (0 if _rng.randf() < 0.5 else PARTITION_LEN - 1), y + 1))
+			if cells.all(func(c: Vector2i) -> bool: return _open_space(c, 3)):
+				for c in cells:
+					_set_cell(c, WALL)
+
+
+## A wall ring just outside a room with `gaps` two-cell openings on random sides that face open floor.
+func _wall_ring(rect: Rect2i, gaps: int) -> void:
+	var ring := rect.grow(1)
+	for x in range(ring.position.x, ring.end.x):
+		for y: int in [ring.position.y, ring.end.y - 1]:
+			_set_cell(Vector2i(x, y), WALL)
+	for y in range(ring.position.y, ring.end.y):
+		for x: int in [ring.position.x, ring.end.x - 1]:
+			_set_cell(Vector2i(x, y), WALL)
+	var sides := [0, 1, 2, 3]
+	for i in range(sides.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var t: int = sides[i]
+		sides[i] = sides[j]
+		sides[j] = t
+	var made := 0
+	for side: int in sides:
+		if made >= gaps:
+			break
+		var horizontal := side < 2
+		var span := rect.size.x if horizontal else rect.size.y
+		if span < 4:
+			continue
+		var at := _rng.randi_range(1, span - 3)
+		var a: Vector2i
+		var outward: Vector2i
+		match side:
+			0: a = Vector2i(rect.position.x + at, ring.position.y); outward = Vector2i.UP
+			1: a = Vector2i(rect.position.x + at, ring.end.y - 1); outward = Vector2i.DOWN
+			2: a = Vector2i(ring.position.x, rect.position.y + at); outward = Vector2i.LEFT
+			_: a = Vector2i(ring.end.x - 1, rect.position.y + at); outward = Vector2i.RIGHT
+		var b := a + (Vector2i.RIGHT if horizontal else Vector2i.DOWN)
+		var out := a + outward
+		if out.x < 1 or out.y < 1 or out.x >= _w - 1 or out.y >= _h - 1:
+			continue
+		_set_cell(a, FLOOR)
+		_set_cell(b, FLOOR)
+		made += 1
+
+
+## True if no room (or its wall ring) is within `margin` cells and the cell is off the outer border.
+func _open_space(cell: Vector2i, margin: int) -> bool:
+	if cell.x < margin or cell.y < margin or cell.x >= _w - margin or cell.y >= _h - margin:
+		return false
+	for room in _plan.rooms:
+		if (room.rect as Rect2i).grow(margin).has_point(cell):
+			return false
+	return true
+
+
+## Manor: neighbouring rooms share a thick wall, so an edge becomes a two-cell doorway straight
+## through it where the rooms overlap; rooms that don't face each other get a corridor instead.
+func _manor_doorway(a: int, b: int) -> void:
+	var ra: Rect2i = _plan.rooms[a].rect
+	var rb: Rect2i = _plan.rooms[b].rect
+	var lo := maxi(ra.position.x, rb.position.x)
+	var hi := mini(ra.end.x, rb.end.x)
+	if hi - lo >= 4:
+		var top := ra if ra.position.y < rb.position.y else rb
+		var bottom := rb if top == ra else ra
+		if bottom.position.y - top.end.y <= MANOR_WALL_MAX:
+			var x := _rng.randi_range(lo + 1, hi - 3)
+			_carve_line(Vector2i(x, top.end.y - 1), Vector2i(x, bottom.position.y))
+			return
+	lo = maxi(ra.position.y, rb.position.y)
+	hi = mini(ra.end.y, rb.end.y)
+	if hi - lo >= 4:
+		var left := ra if ra.position.x < rb.position.x else rb
+		var right := rb if left == ra else ra
+		if right.position.x - left.end.x <= MANOR_WALL_MAX:
+			var y := _rng.randi_range(lo + 1, hi - 3)
+			_carve_line(Vector2i(left.end.x - 1, y), Vector2i(right.position.x, y))
+			return
+	_carve_corridor(_plan.rooms[a].center, _plan.rooms[b].center)
+
+
+## Caverns: corridors and room edges are eaten away into organic caves, nooks are filled in and a
+## few rock columns stand in the open. The Green Room and the vault keep their clean walls (doors
+## and the secret wall depend on them).
+func _erode_caverns() -> void:
+	var keep: Array[Rect2i] = []
+	for room in _plan.rooms:
+		if room.role == "green_room" or room.role == "vault":
+			keep.append((room.rect as Rect2i).grow(2))
+	var protected := func(c: Vector2i) -> bool:
+		if c.x < 2 or c.y < 2 or c.x >= _w - 2 or c.y >= _h - 2:
+			return true
+		for r in keep:
+			if r.has_point(c):
+				return true
+		return false
+	for chance: float in CAVE_EROSION:
+		var eat: Array[Vector2i] = []
+		for y in _h:
+			for x in _w:
+				var c := Vector2i(x, y)
+				if _cell_at(c) == VOID and _open_neighbours(c, false) > 0 and not protected.call(c) and _rng.randf() < chance:
+					eat.append(c)
+		for c in eat:
+			_set_cell(c, FLOOR)
+	var nooks: Array[Vector2i] = []
+	for y in _h:
+		for x in _w:
+			var c := Vector2i(x, y)
+			if _cell_at(c) == VOID and _open_neighbours(c, true) >= 5 and not protected.call(c):
+				nooks.append(c)
+	for c in nooks:
+		_set_cell(c, FLOOR)
+	for y in range(2, _h - 2):
+		for x in range(2, _w - 2):
+			var c := Vector2i(x, y)
+			if _cell_at(c) == FLOOR and _open_neighbours(c, true) == 8 and _open_space(c, 1) and _rng.randf() < CAVE_COLUMNS:
+				_set_cell(c, "O".unicode_at(0))
+
+
+## Floor neighbours (4-way, or all 8 with `diagonal`).
+func _open_neighbours(cell: Vector2i, diagonal: bool) -> int:
+	var n := 0
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if (dx == 0 and dy == 0) or (not diagonal and dx != 0 and dy != 0):
+				continue
+			if _cell_at(cell + Vector2i(dx, dy)) == FLOOR:
+				n += 1
+	return n
 
 
 # --- Corridors and walls ---

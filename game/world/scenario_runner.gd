@@ -104,9 +104,12 @@ func _menus() -> void:
 	var pause := hud.get("_pause_menu") as PauseMenu if hud else null
 	_expect(pause != null, "the pause menu exists")
 	if pause:
-		for page: String in ["inventory", "character", "guide", "notebook", "controls", "settings"]:
+		for page: String in ["inventory", "character", "show", "guide", "notebook", "controls", "settings"]:
 			hud.open_pause_page(page)
 			await _frames(2)
+			if page == "show":
+				var texts := (pause.get("_page_box") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+				_expect(texts.has("Express Delivery") and texts.has("THE SETS"), "the Show page lists Velocorp's quest and its sets")
 			await _press_all(pause.get("_page_box") as Node, "pause " + page)
 			if pause.is_capturing():
 				(pause.get("_controls") as ControlsPanel).cancel_capture()

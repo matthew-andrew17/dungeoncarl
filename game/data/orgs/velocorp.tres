@@ -24,6 +24,7 @@ loot_mult = 1.15
 xp_mult = 1.0
 shop_price_mult = 1.0
 elite_chance = 0.25
+express_fraction = 0.5
 base_timer = 360.0
 timer_per_depth = 20.0
 timer_mult = 0.85

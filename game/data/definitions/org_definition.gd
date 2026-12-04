@@ -56,6 +56,11 @@ const DEFAULT_BIOME := "res://data/biomes/sewers.tres"
 ## Reach the stairs spotted by at most this many enemies: a Critics' Choice box each (-1: off).
 @export var critics_alerts: int = -1
 
+@export_group("Show quest")
+## Express Delivery: reach the stairs with at least this share of the strike timer left and every
+## contestant banks a Bronze box (0: off). Critics' Choice lives in the Stealth group.
+@export_range(0.0, 0.9) var express_fraction: float = 0.0
+
 @export_group("Strike timer")
 ## Seconds on the strike timer at depth 1 before timer_mult, and the extra per depth.
 @export var base_timer: float = 480.0

@@ -281,3 +281,38 @@ func test_new_achievements_are_valid() -> void:
 	assert_true(Achievements.earns_box("Commuter (career)"), "career milestones pay a box")
 	assert_false(Achievements.earns_box("First Blood"), "run tiers only give XP")
 
+
+
+func test_show_objectives_list_each_shows_floor_quest() -> void:
+	var velo := GameContent.org(&"velocorp")
+	var grave := GameContent.org(&"gravemark")
+	var run := RunState.create(1, velo)
+	run.persist = false
+	StealthRules.configure(velo)
+	ShowObjectives.configure(velo)
+	assert_true(ShowObjectives.earns_express(160.0, 300.0) and not ShowObjectives.earns_express(140.0, 300.0), "half the timer left")
+	var by_title := func(rows: Array[Dictionary]) -> Dictionary:
+		var out := {}
+		for r in rows:
+			out[r.title] = r
+		return out
+	var rows: Dictionary = by_title.call(ShowObjectives.rows(velo, run, 0, 200.0, 300.0))
+	assert_true(rows.has("The Season") and rows.has("Express Delivery"), "Velocorp runs Express Delivery")
+	assert_false(rows.has("Critics' Choice"), "and no Critics' Choice")
+	assert_eq(rows["Express Delivery"].state, ShowObjectives.ON_TRACK)
+	assert_eq((by_title.call(ShowObjectives.rows(velo, run, 0, 100.0, 300.0)) as Dictionary)["Express Delivery"].state, ShowObjectives.BLOWN)
+	StealthRules.configure(grave)
+	ShowObjectives.configure(grave)
+	run = RunState.create(1, grave)
+	run.persist = false
+	rows = by_title.call(ShowObjectives.rows(grave, run, 2, 200.0, 300.0))
+	assert_false(rows.has("Express Delivery"), "Gravemark doesn't care about pace")
+	assert_eq(rows["Critics' Choice"].state, ShowObjectives.ON_TRACK)
+	assert_true(rows.has("Unseen Kills") and rows.has("Alarms"), "Gravemark explains its stealth rules")
+	rows = by_title.call(ShowObjectives.rows(grave, run, grave.critics_alerts + 1, 200.0, 300.0))
+	assert_eq(rows["Critics' Choice"].state, ShowObjectives.BLOWN)
+	run.depth = run.season_floors
+	rows = by_title.call(ShowObjectives.rows(grave, run, 0, 200.0, 300.0))
+	assert_eq(rows["Critics' Choice"].state, ShowObjectives.INFO, "no box on the finale")
+	StealthRules.reset()
+	ShowObjectives.configure(null)

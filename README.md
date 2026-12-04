@@ -10,7 +10,9 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 **Status:** M4: the show. Pick a **show** on the title screen: the fast, loot-heavy **Velocorp** mini-season (the Sewers, then the Cubicle Farm) or
 **Gravemark**'s dark prestige drama on the Ossuary Set and Hollowmere Manor (per-tile darkness that hides you and the
 enemies, lamps, fewer and tougher monsters, and stealth that pays: alarms, ambushes with any attack, bonus loot for
-unseen kills and a Critics' Choice box for quiet floors). Stylish play fills a **Hype** meter that unlocks a **finisher**; achievements, bosses, finishers and
+unseen kills and a Critics' Choice box for quiet floors). Each set has its own floor plan (sewer tunnels, an
+open-plan office, eroded caves, a manor of packed rooms), and each show runs a floor quest (Velocorp: Express
+Delivery; Gravemark: Critics' Choice), tracked on the pause menu's **The Show** page. Stylish play fills a **Hype** meter that unlocks a **finisher**; achievements, bosses, finishers and
 sponsors award **loot boxes** opened in the Green Room; sign a **patron** (Chef Grimtooth, The Algorithm) for favour
 powers. Show-runners heckle you in an ON AIR banner (barks are data, with a Commentary setting). Packs have leaders
 with auras and break and flee, the Inhuman Resources Rep raises corpses as ghouls, and the Hunter can summon a Trash Panda.
@@ -66,7 +68,7 @@ dodge / sneak / health potion / mana potion. The whole UI works from a controlle
 | Join as another player (local co-op): START on a controller nobody is using yet. You appear next to your friend; the camera zooms out to keep everyone on screen | — | START (second pad) |
 | Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal (tabs: Services, Gear, Sell, Loot Boxes, Sponsors; mouse, or Q/E tabs, W/S pick, Enter buy, Esc leave; pad: LB/RB tabs, A on a Gear row jumps to Buy, B steps back, START leaves) | E / Enter | B |
 | Map: corner radar / full map | Tab / M | R3 / Touchpad |
-| Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Quit to Title, Exit Game. The page scrolls to follow the selection; right stick scrolls text pages. B inside a page returns to the sidebar, B on the sidebar resumes | Esc | START (on your own pad) |
+| Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), The Show (show-runner, quests with live status, the season's sets), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Quit to Title, Exit Game. The page scrolls to follow the selection; right stick scrolls text pages. B inside a page returns to the sidebar, B on the sidebar resumes | Esc | START (on your own pad) |
 | Title screen: Continue, New Season (asks before replacing a save), Show (org), Species, Options (Sound / Video / Controls tabs; Q / E or LB / RB switch), Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, B, LB / RB |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |

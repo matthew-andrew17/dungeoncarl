@@ -8,7 +8,7 @@ extends RefCounted
 const VERSION := 1
 const SAVE_PATH := "user://run_save.json"
 const STAT_KEYS: Array[String] = ["kills", "deaths", "damage_taken", "floors", "gold", "bailouts_used",
-	"potions_used", "items_bought", "bosses", "items_found", "boxes_opened", "patrons_signed", "finishers"]
+	"potions_used", "items_bought", "bosses", "items_found", "boxes_opened", "patrons_signed", "finishers", "critics_boxes", "express_boxes", "unseen_kills"]
 
 ## The run in progress (null in the M0 arena and before a run starts). Survives scene reloads.
 static var current: RunState = null

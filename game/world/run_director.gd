@@ -54,7 +54,7 @@ var _casting_opened := false
 var _stock: Array[Item] = []
 var _stock_rolled := false
 ## Seconds into a floor before the Casting Call opens (let the floor title land first).
-const CASTING_DELAY := 0.8
+const CASTING_DELAY := 0.0
 
 
 func setup(p_game: Node, p_run: RunState, p_org: OrgDefinition, p_plan: FloorPlan, p_map: ArenaMap, p_world: Node2D,
@@ -270,7 +270,13 @@ func _on_stairs_used(used_depth: int) -> void:
 	if StealthRules.earns_critics_choice(floor_alerts) and not run.is_final_floor():
 		for p in PlayerRegistry.get_alive_players():
 			ShowTracker.award_box(p as PlayerCharacter, LootBox.Tier.SILVER, "Critics' Choice (spotted %d times)" % floor_alerts)
+		run.add_stat("critics_boxes")
 		EventBus.announcer_line.emit("Critics' Choice: only %d residents noticed you on that floor. The reviews call it 'restrained'. Restraint has been rewarded with a box." % floor_alerts)
+	if ShowObjectives.earns_express(clock.left, clock.duration) and not run.is_final_floor():
+		for p in PlayerRegistry.get_alive_players():
+			ShowTracker.award_box(p as PlayerCharacter, LootBox.Tier.BRONZE, "Express Delivery (%s to spare)" % StrikeClock.format(clock.left))
+		run.add_stat("express_boxes")
+		EventBus.announcer_line.emit("Express Delivery: floor done with %s on the clock. Chad loves pace. Pace has been rewarded with a box." % StrikeClock.format(clock.left))
 	run.floor_log.append(entry)
 	print("[bench] depth=%d time=%.1fs damage_taken=%d kills=%d level=%d potions_used=%d gold_earned=%d" % [used_depth,
 		_floor_time, _floor_damage, _floor_kills, entry.level, int(run.stats.potions_used), int(run.stats.get("gold", 0))])

@@ -8,6 +8,8 @@ const STREAK_WINDOW := 1.5
 
 ## Survives floor reloads; main calls start_run() when a new run begins.
 static var run_book := AchievementBook.new()
+## The set the last floor was on (survives floor reloads, so moving to a new set is noticed).
+static var _last_biome := ""
 
 var notes: FieldNotes
 var _kill_times: Array[float] = []
@@ -17,6 +19,7 @@ var _damage_taken_this_wave := false
 
 static func start_run() -> void:
 	run_book = AchievementBook.new()
+	_last_biome = ""
 
 
 func _ready() -> void:
@@ -47,6 +50,7 @@ func _ready() -> void:
 	EventBus.arena_cleared.connect(func() -> void: _one_off("trial_complete"))
 	EventBus.level_up_requested.connect(func(_p: Node) -> void: _discover("skill_tree"))
 	EventBus.green_room_entered.connect(func(_p: Node) -> void: _discover("green_room"))
+	EventBus.floor_started.connect(_on_floor_started)
 	EventBus.secret_found.connect(func(_k: String, _p: Vector2) -> void:
 		_count(&"secrets")
 		_discover("cracked_wall"))
@@ -149,6 +153,17 @@ func _one_off(id: String) -> void:
 	if run_book.unlock(StringName(id)):
 		var entry: Array = Achievements.ONE_OFFS[id]
 		EventBus.achievement_unlocked.emit(String(entry[0]), String(entry[1]))
+
+
+## Show quests are noted when a season that runs them starts a floor; sets once a season moves to a new one.
+func _on_floor_started(_depth: int, biome_name: String, _seed: int) -> void:
+	if StealthRules.critics_alerts >= 0:
+		_discover("critics_choice")
+	if ShowObjectives.express_fraction > 0.0:
+		_discover("express_delivery")
+	if _last_biome != "" and biome_name != _last_biome:
+		_discover("sets")
+	_last_biome = biome_name
 
 
 func _discover(id: String) -> void:

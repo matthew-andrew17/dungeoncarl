@@ -1,0 +1,66 @@
+class_name ShowObjectives
+## The season's goals and the show-runner's floor quests, as rows for the pause menu's Show page
+## (pure logic). Each org can run its own quest, rewarded with a loot box at the stairs:
+##  - Critics' Choice (StealthRules.critics_alerts, Gravemark): spotted by few enough enemies.
+##  - Express Delivery (express_fraction, Velocorp): enough of the strike timer left.
+## Row: {title, text, status, state}; state is INFO / ON_TRACK / BLOWN / DONE (drives the colour).
+
+const INFO := &"info"
+const ON_TRACK := &"on_track"
+const BLOWN := &"blown"
+const DONE := &"done"
+
+## Share of the strike timer that must be left at the stairs for Express Delivery (0: off).
+static var express_fraction := 0.0
+
+
+static func configure(org: OrgDefinition) -> void:
+	express_fraction = org.express_fraction if org else 0.0
+
+
+static func earns_express(left: float, duration: float) -> bool:
+	return express_fraction > 0.0 and duration > 0.0 and left >= duration * express_fraction
+
+
+static func rows(org: OrgDefinition, run: RunState, alerts: int, clock_left: float, clock_duration: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if org == null or run == null:
+		return out
+	var final := run.is_final_floor()
+	var boss: EnemyDefinition = (org.biomes.back() as BiomeDefinition).boss if not org.biomes.is_empty() else null
+	out.append(_row("The Season", "Survive %d floors%s." % [run.season_floors,
+		(" and get past %s on the last one" % boss.display_name) if boss else ""],
+		"Floor %d / %d" % [run.depth, run.season_floors], DONE if run.outcome == "victory" else INFO))
+	var overtime := clock_left <= 0.0
+	out.append(_row("Strike Timer", "Leave each floor before the crew strikes the set. After that, lighting rigs fall where you stand.",
+		"OVERTIME" if overtime else "%s left" % StrikeClock.format(clock_left), BLOWN if overtime else ON_TRACK))
+	if express_fraction > 0.0:
+		var need := clock_duration * express_fraction
+		var status := "No award on the finale" if final else ("%s to make the cut" % StrikeClock.format(clock_left - need) if clock_left >= need else "Missed this floor")
+		out.append(_row("Express Delivery", "Reach the stairs with at least %d%% of the strike timer left (%s): every contestant gets a Bronze box. Earned this season: %d." % [
+			roundi(express_fraction * 100.0), StrikeClock.format(need), int(run.stats.get("express_boxes", 0))],
+			status, INFO if final else (ON_TRACK if clock_left >= need else BLOWN)))
+	if StealthRules.critics_alerts >= 0:
+		var ok := StealthRules.earns_critics_choice(alerts)
+		out.append(_row("Critics' Choice", "Reach the stairs spotted by at most %d enemies: every contestant gets a Silver box. Earned this season: %d." % [
+			StealthRules.critics_alerts, int(run.stats.get("critics_boxes", 0))],
+			"No award on the finale" if final else "Spotted %d / %d" % [alerts, StealthRules.critics_alerts],
+			INFO if final else (ON_TRACK if ok else BLOWN)))
+	if StealthRules.unseen_bonus > 0.0:
+		out.append(_row("Unseen Kills", "Killing something that never noticed anyone pays +%d%% XP and gold." % roundi(StealthRules.unseen_bonus * 100.0),
+			"%d this season" % int(run.stats.get("unseen_kills", 0)), INFO))
+	if StealthRules.melee_ambush > 1.0 or StealthRules.ranged_ambush > 1.0:
+		out.append(_row("Ambushes", "Unaware targets take x%s melee damage and at least x%s from everything else." % [
+			_num(StealthRules.ambush(PlayerCharacter.AMBUSH_MULTIPLIER, true)),
+			_num(StealthRules.ranged_ambush)], "", INFO))
+	if StealthRules.alarm_radius > 0.0:
+		out.append(_row("Alarms", "Anything that spots you shouts; unaware neighbours that can see it come running. They don't pass it on.", "", INFO))
+	return out
+
+
+static func _row(title: String, text: String, status: String, state: StringName) -> Dictionary:
+	return {"title": title, "text": text, "status": status, "state": state}
+
+
+static func _num(v: float) -> String:
+	return str(snappedf(v, 0.1)).trim_suffix(".0")

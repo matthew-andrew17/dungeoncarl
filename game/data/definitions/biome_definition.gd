@@ -3,6 +3,8 @@ extends Resource
 ## Everything the floor generator needs to know about one biome: rooms, encounters, size, props.
 ## Pure data; numbers here are what designers tune (see GAME_DESIGN §7 and §9).
 
+const LAYOUT_STYLES: Array[String] = ["dungeon", "caverns", "open_plan", "manor"]
+
 @export var id: StringName = &""
 @export var display_name: String = ""
 ## System AI intro read out the first time a season enters this biome.
@@ -17,6 +19,11 @@ extends Resource
 @export var pit_colors: PackedColorArray = PackedColorArray([Color(0.02, 0.05, 0.04), Color(0.1, 0.18, 0.12)])
 
 @export_group("Layout")
+## How the floor is put together (FloorGenerator): "dungeon" rooms joined by corridors; "caverns"
+## the same, eroded into organic caves with rock columns (open); "open_plan" one open floor with
+## partitions and some walled rooms entered through gaps (buildings in a hall); "manor" rooms that
+## fill their space and share thick walls, joined by doorways (very closed).
+@export_enum("dungeon", "caverns", "open_plan", "manor") var layout_style: String = "dungeon"
 ## Floor size in cells at depth 1, and growth per extra depth.
 @export var base_size: Vector2i = Vector2i(56, 56)
 @export var size_per_depth: Vector2i = Vector2i(4, 4)
@@ -112,6 +119,8 @@ func validate() -> PackedStringArray:
 			errors.append("%s: pack %s has no cost" % [id, pack])
 	if floor_colors.size() != 3 or wall_colors.size() != 3 or pit_colors.size() != 2:
 		errors.append("%s: palette needs 3 floor, 3 wall and 2 pit colours" % id)
+	if not LAYOUT_STYLES.has(layout_style):
+		errors.append("%s: unknown layout_style '%s'" % [id, layout_style])
 	if min_leaf * 2 > max_leaf + 1:
 		errors.append("%s: min_leaf too large for max_leaf" % id)
 	if boss == null:

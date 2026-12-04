@@ -39,6 +39,8 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 	var def := enemy.definition
 	var pos := enemy.global_position
 	var reward := StealthRules.kill_reward_mult(enemy.killed_unseen)
+	if enemy.killed_unseen and RunState.current:
+		RunState.current.add_stat("unseen_kills")
 	if reward > 1.0:
 		world.add_child.call_deferred(FloatingText.new().setup(pos + Vector2(0, -24), "UNSEEN +%d%%" % roundi((reward - 1.0) * 100.0), Color(0.7, 0.6, 1.0), 7, 0.9))
 	Pickup.spawn_gold(world, scaled_gold(roundi(rng.randi_range(def.gold_min, def.gold_max) * reward)), pos, rng)

@@ -621,6 +621,8 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 
 | 2026-12-12 | Second M4 playtest response: each org shoots its season on several **sets** (biomes with their own palette, rooms, enemies and boss; Velocorp: Sewers → Cubicle Farm, Gravemark: Ossuary Set → Hollowmere Manor). Stealth is now an economy, not just a tactic: in Gravemark, spotters raise alarms, every attack can ambush, unseen kills pay extra and quiet floors earn a Critics' Choice box. Weapon training is always offered on level-up. Enemies are tougher in both orgs. The skill tree is a proper graphical tree. |
 
+| 2026-12-13 | Third M4 playtest response: sets differ in **floor plan**, not just palette (`layout_style`: dungeon, open plan, caverns, manor). Each show runs a floor **quest** paid in boxes (Gravemark: Critics' Choice for stealth; Velocorp: Express Delivery for pace), listed with live status on the pause menu's new **The Show** page. Future styles (outdoor grounds with buildings, multi-level sets) slot into the same field. |
+
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
 - Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.

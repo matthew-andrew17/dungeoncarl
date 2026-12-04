@@ -627,6 +627,21 @@ Questions for the next playtest:
 3. Difficulty: closer now, or still too easy? Which org?
 4. Skill tree: is it readable on a pad, and does the detail pane say enough?
 
+### Third M4 playtest (2026-12-13, quests and floor plans)
+
+| Feedback | Response |
+|---|---|
+| Critics' Choice / show-runner quests should be visible in the pause screen / notebook | New pause page **The Show** (`ShowObjectives`): the show-runner, tagline, objective cards with live status (green on track, red blown, gold done) and the season's sets (floors, blurb once filmed). Each show now runs a floor quest: Gravemark **Critics' Choice** (Silver box), Velocorp **Express Delivery** (reach the stairs with half the strike timer left: Bronze box; `OrgDefinition.express_fraction`). Gravemark's card list also explains unseen kills, ambushes and alarms. Notebook entries: Critics' Choice, Express Delivery, Sets. Season counters: `critics_boxes`, `express_boxes`, `unseen_kills`. |
+| Change the procedural generation per set, not just colours: open, closed, buildings, classic dungeon | `BiomeDefinition.layout_style`: **dungeon** (Sewers: rooms and corridors), **open_plan** (Cubicle Farm: one open floor, rows of partitions, walled meeting rooms entered through gaps), **caverns** (Ossuary Set: corridors and room edges eroded into organic caves, rock columns) and **manor** (Hollowmere Manor: rooms fill their space and share thick walls, joined by doorways; very closed). Green Room doors and hidden vaults work in every style; a test checks 120 seeds per style and that the styles measurably differ. |
+| Small time gap on floor 2 before the class choice | The Casting Call opens on the first frame of the floor (it waited 0.8 s). |
+
+Also fixed: loot could pop out into a wall or a cave column and become unreachable (it also stalled the smoke bot); the pop-out now stops at walls. Pause pages opened while the menu was already open didn't rebuild (the menus scenario had been pressing stale Inventory buttons on every page).
+
+Questions for the next playtest:
+1. Do the four floor plans feel like different places? Too open (office) or too boxy (manor)?
+2. Is Express Delivery (half the timer) a fair Velocorp quest?
+3. Is the Show page the right home for quests, or should the current quest also sit on the HUD for Velocorp?
+
 ---
 
 ## Idea backlog (2026-12-02)

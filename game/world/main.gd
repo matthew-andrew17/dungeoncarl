@@ -127,6 +127,7 @@ func _ready() -> void:
 	LootDropper.rarity_bonus = org.rarity_bonus if run else 0.0
 	LootDropper.depth = depth
 	StealthRules.configure(org if run else null)
+	ShowObjectives.configure(org if run else null)
 	Rng.seed_run(hash("%d:%d" % [run_seed, depth]))
 
 	map = ArenaMap.new()
@@ -409,7 +410,7 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"inventory", "character", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary":
+			"inventory", "character", "show", "notebook", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary":
 				if str(_options.open) == "guide_tree" and FieldNotes.active:
 					FieldNotes.active.record_discovery("skill_tree")
 				var hud := get_tree().get_first_node_in_group("hud") as Hud

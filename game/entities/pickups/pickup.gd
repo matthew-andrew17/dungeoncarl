@@ -79,6 +79,7 @@ func _physics_process(delta: float) -> void:
 		_vz = -_vz * 0.35 if absf(_vz) > 25.0 else 0.0
 	_velocity = _velocity.move_toward(Vector2.ZERO, 120.0 * delta)
 
+	var magnetized := false
 	_retry = maxf(0.0, _retry - delta)
 	if kind == ITEM:
 		_process_item()
@@ -97,8 +98,19 @@ func _physics_process(delta: float) -> void:
 			var magnet := XP_MAGNET_RADIUS if kind == XP else MAGNET_RADIUS
 			if dist <= magnet:
 				_velocity = to_player.normalized() * lerpf(200.0, 90.0, dist / magnet)
+				magnetized = true
+	if not magnetized and _velocity != Vector2.ZERO and _blocked(position + _velocity * delta):
+		_velocity = Vector2.ZERO
 	position += _velocity * delta
 	queue_redraw()
+
+
+## True if the pop-out would carry the pickup into a wall (loot inside a wall or column can't be reached).
+func _blocked(next: Vector2) -> bool:
+	var map := get_tree().get_first_node_in_group("arena_map") as ArenaMap
+	if map == null or map.layout == null:
+		return false
+	return map.layout.is_walkable(map.world_to_cell(position)) and not map.layout.is_walkable(map.world_to_cell(next))
 
 
 func _lifetime() -> float:

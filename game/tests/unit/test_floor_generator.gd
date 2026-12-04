@@ -308,3 +308,43 @@ func test_packs_roll_deterministic_levels_around_the_depth() -> void:
 	assert_eq(seen.size(), 3, "weaker, even and tougher packs all appear")
 	for pack in gen.generate(1, 5).packs:
 		assert_true(int(pack.level) >= 1, "never below level 1")
+
+
+## Second M4 playtest: each set builds its floors its own way. Every style must stay playable (and
+## keep the Green Room behind doors and hidden vaults possible), and the styles must really differ.
+func test_layout_styles_are_playable_and_distinct() -> void:
+	var stats := {}
+	for id: String in ["sewers", "cubicle_farm", "ossuary_set", "hollowmere_manor"]:
+		var biome := load("res://data/biomes/%s.tres" % id) as BiomeDefinition
+		var gen := FloorGenerator.new(biome)
+		var open := 0.0
+		var outside := 0.0
+		var hidden := 0
+		var attempts := 0
+		for s in 120:
+			var plan := gen.generate(1 + s % 5, s)
+			assert_eq(gen.last_errors, PackedStringArray(), "%s seed %d" % [id, s])
+			attempts += plan.attempts
+			var lay := plan.layout()
+			var walk := lay.walkable_cells()
+			open += float(walk.size()) / (plan.width * plan.height)
+			var loose := 0
+			for c in walk:
+				if plan.room_at(c) < 0:
+					loose += 1
+			outside += float(loose) / walk.size()
+			hidden += plan.secrets.size()
+			if plan.green_room >= 0:
+				var blocked := {}
+				for door: Array in plan.doors:
+					for c: Vector2i in door:
+						blocked[c] = true
+				assert_false(plan.doors.is_empty(), "%s seed %d: green room has a door" % [id, s])
+				assert_false(FloorPlan._reachable(lay, plan.start_cell, blocked).has(plan.terminal_cell),
+					"%s seed %d: green room reachable without a door" % [id, s])
+		assert_true(hidden >= 20, "%s: hidden vaults still happen (%d in 120)" % [id, hidden])
+		assert_true(attempts < 120 * 2, "%s: needs %d attempts for 120 floors" % [id, attempts])
+		stats[biome.layout_style] = {"open": open / 120.0, "outside": outside / 120.0}
+	assert_true(stats.open_plan.open > stats.dungeon.open * 1.5, "open plan is open: %s" % stats)
+	assert_true(stats.caverns.open > stats.dungeon.open * 1.1, "caverns are roomier than tunnels: %s" % stats)
+	assert_true(stats.manor.outside < stats.dungeon.outside * 0.5, "the manor is rooms, not corridors: %s" % stats)

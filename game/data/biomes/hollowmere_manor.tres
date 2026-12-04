@@ -98,6 +98,7 @@ min_depth = 3
 script = ExtResource("1_biome")
 id = &"hollowmere_manor"
 display_name = "Hollowmere Manor"
+layout_style = "manor"
 blurb = "You have entered Hollowmere Manor, a gothic estate with excellent production values and no working light switches. The staff are more alert than the extras. Discretion is advised and, for once, compensated."
 prefabs = Array[ExtResource("2_room")]([SubResource("start_foyer"), SubResource("start_servants_entrance"), SubResource("stairs_spiral_stair"), SubResource("stairs_dumbwaiter"), SubResource("vault_locked_study"), SubResource("vault_silver_vault"), SubResource("combat_ballroom"), SubResource("combat_portrait_gallery"), SubResource("combat_conservatory"), SubResource("combat_dining_hall"), SubResource("combat_library"), SubResource("combat_nursery")])
 enemies = {

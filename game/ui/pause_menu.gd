@@ -2,7 +2,7 @@ class_name PauseMenu
 extends PanelContainer
 ## The pause screen (owned by the HUD; shown while the tree is paused and no modal is open).
 ## Sidebar: Resume, Inventory (equipment and bag: compare, wear, take off, sell at the remote
-## buyback rate), Character (stats and skills), Controls (rebindable keys), Bestiary, Notebook,
+## buyback rate), Character (stats and skills), The Show (season goals, show-runner quests, sets), Controls (rebindable keys), Bestiary, Notebook,
 ## Settings, New Season, Quit to Title, Exit Game. Works with mouse, keyboard (arrows / Enter) and gamepad (D-pad / A).
 ## Destructive entries ask for a second press. Controls rebinding lives in ControlsPanel. Gamepad: B
 ## inside a page goes back to the sidebar, B on the sidebar (or START) resumes.
@@ -65,6 +65,7 @@ func _ready() -> void:
 		{"id": "resume", "label": "Resume"},
 		{"id": "inventory", "label": "Inventory", "page": true},
 		{"id": "character", "label": "Character", "page": true},
+		{"id": "show", "label": "The Show", "page": true},
 		{"id": "controls", "label": "Controls", "page": true},
 		{"id": "guide", "label": "Field Guide", "page": true},
 		{"id": "notebook", "label": "Notebook", "page": true},
@@ -217,6 +218,7 @@ func _show_page(id: String) -> void:
 		"character": _build_character_page()
 		"controls": _build_controls_page()
 		"guide": _build_guide_page()
+		"show": _build_show_page()
 		"notebook": _build_notebook_page()
 		"settings": _build_settings_page()
 	_restore_scroll.call_deferred(keep_scroll)
@@ -278,13 +280,15 @@ func open_character() -> void:
 	open_page("inventory")
 
 
-## Selects a page for the next time the menu shows (it rebuilds when the game pauses).
+## Selects a page (shown now if the menu is open, else when the game pauses).
 ## "guide_armory" etc. open the Field Guide on that tab.
 func open_page(id: String) -> void:
 	if id.begins_with("guide_"):
 		_guide_tab = id.trim_prefix("guide_")
 		id = "guide"
 	_page = id
+	if visible:
+		_show_page(id)
 
 
 func _build_inventory_page() -> void:
@@ -435,6 +439,70 @@ func _slot_action(row: HBoxContainer, pc: PlayerCharacter, label: String, enable
 func _casting_floor() -> int:
 	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
 	return director.org.casting_call_floor if director else 2
+
+
+# --- The Show (season goals, floor quests, sets) ---
+
+const STATE_COLORS := {&"info": Color(0.75, 0.85, 1.0), &"on_track": Color(0.5, 0.95, 0.55), &"blown": Color(1.0, 0.45, 0.4), &"done": GOLD}
+
+
+func _build_show_page() -> void:
+	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
+	if director == null or director.run == null:
+		_page_box.add_child(_wrapped("No show tonight. This is the trial arena; nobody is watching, which is the nicest thing about it.", 8, Color.WHITE))
+		return
+	var org := director.org
+	var run := director.run
+	_page_box.add_child(_text(org.display_name.to_upper(), 11, org.accent))
+	_page_box.add_child(_text("Show-runner: %s   |   %s" % [org.showrunner_name, org.genre], 8, DIM))
+	_page_box.add_child(_wrapped(org.tagline, 8, Color(0.85, 0.85, 0.9)))
+	_page_box.add_child(_text("OBJECTIVES", 9, GOLD))
+	for row: Dictionary in ShowObjectives.rows(org, run, director.floor_alerts, director.clock.left, director.clock.duration):
+		_page_box.add_child(_objective_card(row))
+	_page_box.add_child(_text("THE SETS", 9, GOLD))
+	var first := {}
+	var last := {}
+	for d in range(1, run.season_floors + 1):
+		var b := org.biome_for(d)
+		if not first.has(b):
+			first[b] = d
+		last[b] = d
+	for b: BiomeDefinition in org.biomes:
+		if not first.has(b):
+			continue
+		var here := org.biome_for(run.depth) == b
+		var floors := "Floor %d" % first[b] if first[b] == last[b] else "Floors %d-%d" % [first[b], last[b]]
+		var filmed: bool = run.depth >= int(first[b])
+		_page_box.add_child(_text("%s:  %s%s" % [floors, b.display_name if filmed else "???", "   < you are here" if here else ""], 8,
+			GOLD if here else (Color.WHITE if filmed else DIM)))
+		if filmed and b.blurb != "":
+			_page_box.add_child(_wrapped(b.blurb, 7, Color(0.7, 0.7, 0.78)))
+
+
+func _objective_card(row: Dictionary) -> PanelContainer:
+	var card := PanelContainer.new()
+	var color: Color = STATE_COLORS.get(row.state, Color.WHITE)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.09, 0.14, 0.9)
+	style.border_color = color
+	style.border_width_left = 2
+	style.set_content_margin_all(3)
+	style.content_margin_left = 6
+	card.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	card.add_child(box)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var title := _text(String(row.title), 9, Color.WHITE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	if String(row.status) != "":
+		head.add_child(_text(String(row.status), 8, color, HORIZONTAL_ALIGNMENT_RIGHT))
+	var text := _wrapped(String(row.text), 7, Color(0.82, 0.82, 0.88))
+	text.custom_minimum_size.x = PAGE_WIDTH - 12
+	box.add_child(text)
+	return card
 
 
 # --- Field Guide (skills, armory, bestiary) and notebook ---

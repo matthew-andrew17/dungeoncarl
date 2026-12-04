@@ -18,6 +18,9 @@ const NOTEBOOK := {
 	"green_room": ["Green Room", "Union-mandated safe room: no violence, a concierge who resents you, and a save point. The strike timer does not care that you're on break."],
 	"overtime": ["Overtime", "When the strike timer hits zero the crew strikes the set around you. Lighting rigs fall where you stand. Keep moving, or buy a Contractual Extension."],
 	"skill_tree": ["The Skill Org Chart", "Every class, every skill and what each one takes to unlock, now in your Field Guide. Skills you haven't been offered stay redacted. Ambition is a privilege."],
+	"critics_choice": ["Critics' Choice", "Gravemark's floor quest: reach the stairs having been spotted by only a handful of residents and every contestant gets a Silver box. Progress is on your HUD (SPOTTED) and on the pause menu's Show page. Murder quietly; the critics are watching."],
+	"express_delivery": ["Express Delivery", "Velocorp's floor quest: reach the stairs with half the strike timer still on the clock and every contestant gets a Bronze box. Chad calls it 'pacing'. The pause menu's Show page keeps score."],
+	"sets": ["Sets", "Each show films its season on several sets, in order. New set, new locals, new floor plans, same you. The pause menu's Show page lists them."],
 	"cracked_wall": ["Cracked Walls", "Some walls have hairline cracks. Hit them enough and they stop being walls. Behind them: rooms I hid, loot I resent giving you, and no guards, because the guards couldn't find them either."],
 }
 
