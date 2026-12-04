@@ -11,8 +11,10 @@ const DARK_VISION := 150.0
 const DARK_NOTICE := 0.55
 ## Share of ordinary rooms that get a lamp.
 const ROOM_LAMP_CHANCE := 0.5
-## Visible cells this dark get the fog tint at this strength (0 = no tint).
-const DARK_TINT := 0.45
+## Unlit cells get a DARK_COLOR wash (drawn by the fog shader) of opacity (1 - light) * DARK_TINT:
+## deliberately cool and blue so "dark" never reads as the black fog of war.
+const DARK_TINT := 1.0
+const DARK_COLOR := Color(0.05, 0.07, 0.26)
 
 ## The floor in play (null when lit); enemies and the fog read it.
 static var current: LightMap = null
@@ -91,6 +93,22 @@ static func vision_for(light: float, full_radius: float) -> float:
 
 static func notice_factor_for(light: float) -> float:
 	return lerpf(DARK_NOTICE, 1.0, clampf(light, 0.0, 1.0))
+
+
+## Light at a world position (1 on lit floors).
+static func light_at_world(world_position: Vector2) -> float:
+	if current == null or current.map == null:
+		return 1.0
+	return current.light_at(current.map.world_to_cell(world_position))
+
+
+## HUD wording for a light level: "" on lit floors, else LIT / DIM / DARK.
+static func label_for(light: float) -> String:
+	if current == null:
+		return ""
+	if light >= 0.9:
+		return "LIT"
+	return "DIM" if light >= 1.0 - current.darkness * 0.5 else "DARK"
 
 
 ## Enemy notice multiplier for a target at a world position (1 on lit floors).

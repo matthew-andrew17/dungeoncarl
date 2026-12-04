@@ -82,6 +82,7 @@ exit code or missing expected output). From `game/`:
 godot --headless -s res://tools/dev.gd -- setup     # first time, and after adding class_name scripts
 godot --headless -s res://tools/dev.gd -- test      # unit tests
 godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark
+godot --headless -s res://tools/dev.gd -- scenario  # in-game scripted button/flow checks: menus, show, title
 godot --headless -s res://tools/dev.gd -- ci        # everything CI runs
 godot --headless -s res://tools/dev.gd -- bench 3   # difficulty benchmark: 3 bot seasons, averages per floor
 godot --headless -s res://tools/dev.gd -- balance 5 # paper balance: kit DPS and seconds-to-kill per class, enemy and depth

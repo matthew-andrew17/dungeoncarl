@@ -3,6 +3,8 @@ extends Node2D
 ## Player fog of war: drives a VisionGrid from all players' positions and draws it as a soft overlay
 ## (one texel per cell, bilinear-filtered in a shader that maps world -> isometric cell space).
 ## Unseen cells are black, explored cells are dimmed, and enemies outside current vision are hidden.
+## Dark floors (LightMap) add a second, static channel: unlit cells get a cool indigo wash that is
+## clearly not the black fog (blue = dark but in view; black = out of view).
 ## Wall blocks are shaded with their own cell's fog value, not the cells their tall art overlaps.
 ##
 ## Admin settings: F4 cycles modes (radius -> hybrid -> line of sight -> off); PageUp/PageDown change the
@@ -23,6 +25,9 @@ const ENEMY_FADE_SPEED := 8.0
 const EXPLORED_ALPHA := 0.6
 const UNSEEN_ALPHA := 1.0
 const BOUNDS_MARGIN := 256.0
+## Dark floors: a contestant's vision radius eases toward the light where they stand at this rate
+## (px/s) instead of snapping each time they cross a cell (the fog edge used to jerk while walking).
+const LIGHT_RADIUS_EASE := 220.0
 ## Wall heights are stored in the wall texture as height / WALL_HEIGHT_SCALE.
 const WALL_HEIGHT_SCALE := 64.0
 
@@ -37,6 +42,8 @@ uniform vec2 tex_size;
 uniform float wall_height_scale;
 uniform int max_wall_height;
 uniform vec4 fog_color : source_color;
+uniform vec4 dark_color : source_color;
+uniform float dark_strength = 0.0;
 uniform float steps = 5.0;
 varying vec2 local_pos;
 
@@ -78,9 +85,14 @@ void fragment() {
 			break;
 		}
 	}
-	float a = texture(fog_tex, (sample_cell + 0.5) / tex_size).r;
-	a = clamp(floor(a * steps + bayer4(local_pos)) / steps, 0.0, 1.0);
-	COLOR = vec4(fog_color.rgb, a * fog_color.a);
+	vec2 s = texture(fog_tex, (sample_cell + 0.5) / tex_size).rg;
+	float dither = bayer4(local_pos);
+	float a = clamp(floor(s.r * steps + dither) / steps, 0.0, 1.0) * fog_color.a;
+	float d = clamp(floor(s.g * dark_strength * steps * 2.0 + dither) / (steps * 2.0), 0.0, 1.0);
+	// Fog over the darkness wash.
+	float out_a = a + d * (1.0 - a);
+	vec3 rgb = out_a > 0.0 ? (fog_color.rgb * a + dark_color.rgb * d * (1.0 - a)) / out_a : fog_color.rgb;
+	COLOR = vec4(rgb, out_a);
 }
 """
 
@@ -99,6 +111,8 @@ var _fade_acc := 0.0
 var _bounds := Rect2()
 var _wall_image: Image
 var _wall_texture: ImageTexture
+## Dark floors: each contestant's current (eased) vision radius, by instance id.
+var _light_radius := {}
 ## Hidden rooms still sealed: [{rect: Rect2i, cells: Array[Vector2i]}].
 var _sealed_rooms: Array[Dictionary] = []
 
@@ -126,8 +140,8 @@ func build(p_map: ArenaMap, mode: VisionGrid.Mode = VisionGrid.Mode.RADIUS, radi
 	_alpha.resize(layout.width * layout.height)
 	_alpha.fill(UNSEEN_ALPHA)
 
-	_image = Image.create_empty(layout.width, layout.height, false, Image.FORMAT_L8)
-	_image.fill(Color(UNSEEN_ALPHA, UNSEEN_ALPHA, UNSEEN_ALPHA))
+	_image = Image.create_empty(layout.width, layout.height, false, Image.FORMAT_RG8)
+	_image.fill(Color(UNSEEN_ALPHA, 0.0, 0.0))
 	_texture = ImageTexture.create_from_image(_image)
 
 	var origin := map.cell_to_world(Vector2i.ZERO)
@@ -149,6 +163,8 @@ func build(p_map: ArenaMap, mode: VisionGrid.Mode = VisionGrid.Mode.RADIUS, radi
 	mat.set_shader_parameter("wall_height_scale", WALL_HEIGHT_SCALE)
 	mat.set_shader_parameter("max_wall_height", ArenaTiles.WALL_HEIGHT)
 	mat.set_shader_parameter("fog_color", Color(0.03, 0.02, 0.06, 1.0))
+	mat.set_shader_parameter("dark_color", LightMap.DARK_COLOR)
+	mat.set_shader_parameter("dark_strength", LightMap.DARK_TINT if LightMap.current else 0.0)
 	material = mat
 
 	_bounds = Rect2(origin, Vector2.ZERO)
@@ -275,8 +291,12 @@ func _refresh_grid() -> void:
 	# Dark floors (LightMap): each contestant sees as far as the light where they stand allows.
 	var lights := LightMap.current
 	if lights:
+		var players := PlayerRegistry.get_players()
 		for i in positions.size():
-			radii[i] = LightMap.vision_for(lights.light_at(cells[i]), vision_radius)
+			var target := LightMap.vision_for(lights.light_at(cells[i]), vision_radius)
+			var id := (players[i] as Object).get_instance_id()
+			radii[i] = move_toward(float(_light_radius.get(id, target)), target, LIGHT_RADIUS_EASE * UPDATE_INTERVAL)
+			_light_radius[id] = radii[i]
 	var widest := vision_radius
 	# Extra eyes (Remote Viewing beacons): anything in "vision_sources" with a vision_radius.
 	for node in get_tree().get_nodes_in_group("vision_sources"):
@@ -297,10 +317,16 @@ func _refresh_grid() -> void:
 func _target_alpha(i: int) -> float:
 	match grid.states[i]:
 		VisionGrid.VISIBLE:
-			return 0.0 if LightMap.current == null else (1.0 - LightMap.current.light_index(i)) * LightMap.DARK_TINT
+			return 0.0
 		VisionGrid.EXPLORED:
 			return EXPLORED_ALPHA
 	return UNSEEN_ALPHA
+
+
+## _alpha is float32: an exact == against the float64 goal never holds for goals like 0.6, so cells
+## never finished fading and the texture re-uploaded forever (worst on dark floors).
+static func fade_done(stored: float, goal: float) -> bool:
+	return absf(stored - goal) < 0.002
 
 
 func _alpha_snap() -> void:
@@ -322,8 +348,8 @@ func _fade_cells(delta: float) -> void:
 	for i: int in _fading:
 		var goal := _target_alpha(i)
 		_alpha[i] = move_toward(_alpha[i], goal, step)
-		_bytes[i] = int(_alpha[i] * 255.0)
-		if _alpha[i] == goal:
+		_bytes[i * 2] = int(_alpha[i] * 255.0)
+		if fade_done(_alpha[i], goal):
 			done.append(i)
 	for i in done:
 		_fading.erase(i)
@@ -331,16 +357,19 @@ func _fade_cells(delta: float) -> void:
 	_dirty = not _fading.is_empty()
 
 
+## Two bytes per cell: fog alpha, then how unlit the cell is (static; 0 on lit floors).
 func _write_texture() -> void:
-	if _bytes.size() != _alpha.size():
-		_bytes.resize(_alpha.size())
+	if _bytes.size() != _alpha.size() * 2:
+		_bytes.resize(_alpha.size() * 2)
+	var lights := LightMap.current
 	for i in _alpha.size():
-		_bytes[i] = int(_alpha[i] * 255.0)
+		_bytes[i * 2] = int(_alpha[i] * 255.0)
+		_bytes[i * 2 + 1] = 0 if lights == null else int((1.0 - lights.light_index(i)) * 255.0)
 	_upload()
 
 
 func _upload() -> void:
-	_image.set_data(grid.width, grid.height, false, Image.FORMAT_L8, _bytes)
+	_image.set_data(grid.width, grid.height, false, Image.FORMAT_RG8, _bytes)
 	_texture.update(_image)
 
 

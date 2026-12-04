@@ -31,6 +31,7 @@ extends Node2D
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
 ##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype) or "level_up" (grants XP, opens the picker)
+##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title); exit 0 on pass
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -82,6 +83,12 @@ func _ready() -> void:
 		EventBus.ally_summoned.connect(func(_o: Node, _a: Node) -> void: _show.allies += 1)
 		EventBus.loot_box_awarded.connect(func(_p: Node, _t: int, _r: String) -> void: _show.boxes += 1)
 		EventBus.finisher_used.connect(func(_p: Node, _k: int) -> void: _show.finishers += 1)
+	if str(_options.get("scenario", "")) == "title" and not ScenarioRunner.title_started:
+		# The runner lives on the root so it survives title -> New Season -> game.
+		ScenarioRunner.title_started = true
+		get_tree().root.add_child.call_deferred(ScenarioRunner.new().setup(null, "title"))
+		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
+		return
 	if _options.has("title"):
 		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
 		return
@@ -220,6 +227,8 @@ func _ready() -> void:
 			not plan.boss.is_empty(), plan.attempts, PlayerRegistry.count(), director.max_level()])
 	else:
 		print("[arena] seed=%d players=%d" % [run_seed, PlayerRegistry.count()])
+	if _options.has("scenario") and director and str(_options.scenario) != "title":
+		add_child(ScenarioRunner.new().setup(self, str(_options.scenario)))
 
 
 ## First floor of a run: players from the command line. Later floors and resumes: the run's records.
@@ -515,7 +524,7 @@ func _is_arena() -> bool:
 
 func _is_automated() -> bool:
 	return _options.has("bot") or _options.has("lazy-bot") or _options.has("smoke-test") \
-		or _options.has("players") or _options.has("screenshot")
+		or _options.has("players") or _options.has("screenshot") or _options.has("scenario")
 
 
 func _fog_mode() -> VisionGrid.Mode:

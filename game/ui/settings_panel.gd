@@ -44,8 +44,7 @@ func _first_button(node: Node) -> Button:
 
 
 func _build() -> void:
-	for child in get_children():
-		child.free()
+	UiUtil.clear(self)
 	_buttons.clear()
 	if section == "sound":
 		add_child(_text("SOUND", 9, GOLD))
@@ -75,7 +74,7 @@ func _build() -> void:
 	_buttons["reset"] = reset
 	add_child(reset)
 	if _refocus != "" and _buttons.has(_refocus):
-		(_buttons[_refocus] as Button).grab_focus.call_deferred()
+		UiUtil.focus_later(_buttons[_refocus] as Button)
 	_refocus = ""
 
 

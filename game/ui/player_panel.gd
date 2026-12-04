@@ -76,8 +76,19 @@ func _draw() -> void:
 		draw_string(font, Vector2(26, 74), "%s  [%s]" % [text, Keybinds.short_label(&"ammo")], HORIZONTAL_ALIGNMENT_LEFT, -1, 6,
 			ammo.color if ammo else Color(0.85, 0.8, 0.7))
 	_draw_hype(font)
+	_draw_light(font)
 	if player.safe:
 		draw_string(font, Vector2(4, 56), "SAFE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.5, 1.0, 0.65))
+
+
+## Dark floors: how lit the contestant's spot is (dark = shorter sight, enemies notice later).
+func _draw_light(font: Font) -> void:
+	var light := LightMap.light_at_world(player.global_position)
+	var label := LightMap.label_for(light)
+	if label == "":
+		return
+	var color := Color(1.0, 0.85, 0.45) if label == "LIT" else (Color(0.65, 0.7, 1.0) if label == "DIM" else Color(0.45, 0.5, 1.0))
+	draw_string(font, Vector2(4, 50), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, color)
 
 
 ## The hype bar in the current tier's colour; full = a pulsing FINISHER prompt.

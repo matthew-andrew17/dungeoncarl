@@ -115,8 +115,7 @@ func _show_tab(id: String) -> void:
 	_tab = id
 	for t: String in _tab_buttons:
 		(_tab_buttons[t] as Button).add_theme_color_override("font_color", GOLD if t == id else Color.WHITE)
-	for child in _body.get_children():
-		child.free()
+	UiUtil.clear(_body)
 	_detail = null
 	_rows = null
 	_buy_row = null
@@ -236,10 +235,8 @@ func _build_gear() -> void:
 func _show_gear_detail() -> void:
 	if _detail == null:
 		return
-	for child in _detail.get_children():
-		child.free()
-	for child in _buy_row.get_children():
-		child.free()
+	UiUtil.clear(_detail)
+	UiUtil.clear(_buy_row)
 	_buy_button = null
 	var item := _gear_pick
 	if item == null:
@@ -300,8 +297,7 @@ func _build_boxes() -> void:
 
 
 func _fill_box_rows() -> void:
-	for child in _rows.get_children():
-		child.free()
+	UiUtil.clear(_rows)
 	if player.boxes.is_empty():
 		_rows.add_child(_label("No boxes. Earn some. The audience rewards spectacle, not attendance.", 8, DIM))
 		return
@@ -356,8 +352,7 @@ func _build_sponsors() -> void:
 func _show_patron(def: PatronDefinition) -> void:
 	if _detail == null:
 		return
-	for child in _detail.get_children():
-		child.free()
+	UiUtil.clear(_detail)
 	_detail.add_child(InventoryPanel.detail_label(def.description, 7, Color(0.85, 0.85, 0.9), DETAIL_WIDTH))
 	_detail.add_child(InventoryPanel.detail_label("Likes: %s" % _tag_list(def.likes), 7, Color(0.6, 1.0, 0.6), DETAIL_WIDTH))
 	_detail.add_child(InventoryPanel.detail_label("Hates: %s" % _tag_list(def.dislikes), 7, Color(1.0, 0.55, 0.5), DETAIL_WIDTH))
@@ -454,8 +449,7 @@ func _hover_text(b: Button, text: String) -> void:
 func _set_detail_text(text: String) -> void:
 	if _detail == null:
 		return
-	for child in _detail.get_children():
-		child.free()
+	UiUtil.clear(_detail)
 	_detail.add_child(InventoryPanel.detail_label(text, 7, Color(0.85, 0.85, 0.9), DETAIL_WIDTH))
 
 

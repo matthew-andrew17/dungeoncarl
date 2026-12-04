@@ -6,9 +6,13 @@ extends CanvasLayer
 const TOAST_TIME := 3.5
 const MAX_TOASTS := 4
 const BOSS_BAR_WIDTH := 300.0
-## The show-runner's ON AIR banner (top centre, under the boss bar).
-const ON_AIR_TIME := 4.5
-const ON_AIR_WIDTH := 300.0
+## The show-runner's ON AIR chyron: a small TV lower-third at the bottom centre, clear of the play
+## area, the corner panels, the toasts (bottom left) and the minimap (bottom right).
+const ON_AIR_TIME := 3.5
+const ON_AIR_WIDTH := 190.0
+const ON_AIR_ALPHA := 0.85
+## Toasts wrap at this width so they never run under the chyron.
+const TOAST_WIDTH := 200.0
 
 var _root: Control
 var _panels: Dictionary = {}
@@ -54,7 +58,7 @@ func _ready() -> void:
 	_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_toasts.offset_left = 6
 	_toasts.offset_bottom = -6
-	_toasts.custom_minimum_size = Vector2(300, 0)
+	_toasts.custom_minimum_size = Vector2(TOAST_WIDTH, 0)
 	_root.add_child(_toasts)
 	_backdrop = ColorRect.new()
 	_backdrop.color = Color(0.02, 0.015, 0.035, 0.85)
@@ -157,33 +161,38 @@ func _attribute_card(player: PlayerCharacter, attr: StringName) -> Dictionary:
 		"text": "%d -> %d%s\n%s" % [now, now + 1, "  (class main)" if main else "", Attributes.BLURBS.get(attr, "")]}
 
 
-## The ON AIR banner: the org's show-runner, in the org's accent colour.
+## The ON AIR chyron: the org's show-runner, in the org's accent colour.
 func _build_on_air() -> void:
 	var org := GameContent.org(RunState.current.org_id if RunState.current else &"")
 	_on_air = PanelContainer.new()
 	_on_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.02, 0.05, 0.85)
+	style.bg_color = Color(0.04, 0.02, 0.05, 0.6)
 	style.border_color = org.accent
-	style.set_border_width_all(1)
-	style.border_width_left = 3
-	style.set_content_margin_all(4)
+	style.border_width_left = 2
+	style.set_content_margin_all(3)
 	_on_air.add_theme_stylebox_override("panel", style)
-	_on_air.position = Vector2(320 - ON_AIR_WIDTH * 0.5, 76)
 	_on_air.custom_minimum_size.x = ON_AIR_WIDTH
 	_on_air.modulate.a = 0.0
 	_root.add_child(_on_air)
+	_on_air.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	_on_air.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_on_air.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_on_air.offset_bottom = -4
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	_on_air.add_child(box)
-	var head := _make_label(7, HORIZONTAL_ALIGNMENT_LEFT)
+	var head := _make_label(5, HORIZONTAL_ALIGNMENT_LEFT)
 	_root.remove_child(head)
-	head.text = "ON AIR  %s  (%s)" % [org.showrunner_name, org.display_name]
+	head.text = "ON AIR  %s" % org.showrunner_name
 	head.add_theme_color_override("font_color", org.accent)
+	head.add_theme_constant_override("outline_size", 2)
 	box.add_child(head)
-	_on_air_text = _make_label(9, HORIZONTAL_ALIGNMENT_LEFT)
+	_on_air_text = _make_label(7, HORIZONTAL_ALIGNMENT_LEFT)
 	_root.remove_child(_on_air_text)
 	_on_air_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_on_air_text.add_theme_constant_override("outline_size", 2)
+	_on_air_text.add_theme_constant_override("line_spacing", -3)
 	_on_air_text.custom_minimum_size.x = ON_AIR_WIDTH - 10
 	box.add_child(_on_air_text)
 
@@ -192,7 +201,7 @@ func show_on_air(text: String) -> void:
 	_on_air_text.text = "\"%s\"" % text
 	if _on_air_tween:
 		_on_air_tween.kill()
-	_on_air.modulate.a = 1.0
+	_on_air.modulate.a = ON_AIR_ALPHA
 	_on_air_tween = _on_air.create_tween()
 	_on_air_tween.tween_interval(ON_AIR_TIME)
 	_on_air_tween.tween_property(_on_air, "modulate:a", 0.0, 0.6)
@@ -206,6 +215,9 @@ func show_toast(title: String, body: String, color: Color) -> void:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 3)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = TOAST_WIDTH
+	label.add_theme_constant_override("line_spacing", -2)
 	_toasts.add_child(label)
 	while _toasts.get_child_count() > MAX_TOASTS:
 		_toasts.get_child(0).free()

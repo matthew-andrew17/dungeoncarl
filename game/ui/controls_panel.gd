@@ -121,8 +121,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _build() -> void:
-	for child in get_children():
-		child.free()
+	UiUtil.clear(self)
 	add_child(_wrapped("Select a slot, then press the new input: key slots take a key or mouse button, pad slots a gamepad button or trigger. Esc / START cancel, Backspace clears (or press a pad slot's button again). Saved automatically.", 8, Color(0.7, 0.7, 0.75)))
 	var grid := GridContainer.new()
 	grid.columns = 5
@@ -167,7 +166,7 @@ func _build() -> void:
 		var again := _find_slot(_refocus[0], _refocus[1], _refocus[2])
 		_refocus = []
 		if again:
-			again.grab_focus.call_deferred()
+			UiUtil.focus_later(again)
 
 
 func _find_slot(action: StringName, slot: int, pad: bool) -> Button:

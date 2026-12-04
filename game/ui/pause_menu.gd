@@ -106,7 +106,7 @@ func _on_visibility_changed() -> void:
 		return
 	_refresh_info()
 	_show_page(_page)
-	(_buttons.resume as Button).grab_focus.call_deferred()
+	UiUtil.focus_later(_buttons.resume as Button)
 
 
 func _process(delta: float) -> void:
@@ -210,8 +210,7 @@ func _show_page(id: String) -> void:
 	_page = id
 	_controls = null
 	_refresh_labels()
-	for child in _page_box.get_children():
-		child.free()
+	UiUtil.clear(_page_box)
 	match id:
 		"inventory": _build_inventory_page()
 		"character": _build_character_page()

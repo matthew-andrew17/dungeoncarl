@@ -56,8 +56,7 @@ func rebuild() -> void:
 	var owner_now := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var had_focus := owner_now != null and is_ancestor_of(owner_now)
 	_selected_button = null
-	for child in get_children():
-		child.free()
+	UiUtil.clear(self)
 	if not is_instance_valid(player):
 		return
 	_validate_selection()
@@ -131,7 +130,7 @@ func rebuild() -> void:
 	detail_box.add_child(_action_row)
 	_show_detail()
 	if had_focus and _selected_button:
-		_selected_button.grab_focus.call_deferred()
+		UiUtil.focus_later(_selected_button)
 
 
 ## Special ammo: one button per type (plus plain arrows); the gold one is loaded.
@@ -265,10 +264,8 @@ func _focus_first_action() -> void:
 func _show_detail() -> void:
 	if not is_instance_valid(_detail):
 		return
-	for child in _detail.get_children():
-		child.free()
-	for child in _action_row.get_children():
-		child.free()
+	UiUtil.clear(_detail)
+	UiUtil.clear(_action_row)
 	_detail_scroll.scroll_vertical = 0
 	var sel := _preview if not _preview.is_empty() else _selected
 	var item := _item_for(sel)
@@ -299,10 +296,8 @@ func _show_detail() -> void:
 func _show_ammo(id: StringName) -> void:
 	if not is_instance_valid(_detail):
 		return
-	for child in _detail.get_children():
-		child.free()
-	for child in _action_row.get_children():
-		child.free()
+	UiUtil.clear(_detail)
+	UiUtil.clear(_action_row)
 	_detail_scroll.scroll_vertical = 0
 	var b := player.build
 	var loaded := b.ammo_selected == id

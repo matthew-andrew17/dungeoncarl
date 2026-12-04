@@ -63,6 +63,6 @@
 		{"event": "ally", "cooldown": 6, "spice": 0, "lines": [
 			"Companion deployed. It is legally your responsibility. So are its fleas."]},
 		{"event": "dark_floor", "cooldown": 0, "spice": 0, "lines": [
-			"Lighting budget for this floor: zero. Stay near the lamps. Or don't. The darkness is full of overtime."]}
+			"Lighting budget for this floor: zero. Blue means dark: you see less, and they see you later. Black means you haven't looked. Lamps fix both. Your panel says LIT or DARK, for the literal-minded."]}
 	]
 }

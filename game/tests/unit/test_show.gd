@@ -138,6 +138,17 @@ func test_light_map_lamps_and_dark_vision() -> void:
 	assert_true(LightMap.notice_factor_for(0.0) < LightMap.notice_factor_for(1.0))
 
 
+func test_fog_fades_settle_on_float32_alpha() -> void:
+	# Regression (Gravemark stutter): fading cells never settled, so the fog re-uploaded forever.
+	var alpha := PackedFloat32Array([1.0])
+	for goal: float in [FogOfWar.EXPLORED_ALPHA, 0.27, 0.0]:
+		var guard := 0
+		while not FogOfWar.fade_done(alpha[0], goal) and guard < 1000:
+			alpha[0] = move_toward(alpha[0], goal, 0.17)
+			guard += 1
+		assert_true(guard < 1000, "fade toward %.3f settles" % goal)
+
+
 func test_dark_floors_light_their_key_rooms() -> void:
 	var plan := FloorGenerator.new(load("res://data/biomes/sewers.tres")).generate(2, 77)
 	var lm := LightMap.from_plan(plan, 0.75)
@@ -174,6 +185,25 @@ func test_ghouls_depend_on_how_their_corpse_died() -> void:
 		assert_true(Generator.is_ghoul_id(def.id))
 		assert_eq([def.gold_max, def.item_drop_chance], [0, 0.0], "%s: ghouls aren't a loot farm" % def.id)
 	assert_false(Generator.is_ghoul_id(&"grunt"))
+
+
+func test_generator_prunes_freed_and_dead_ghouls() -> void:
+	# Regression: pruning used to assign filter() (untyped) to Array[EnemyBase] and crash once a ghoul died.
+	var rep := Generator.new()
+	var live := EnemyBase.new()
+	live._setup_actor({StatBlock.MAX_HEALTH: 10.0}, Faction.ENEMY, 6.0, Vector2.ZERO)
+	var dead := EnemyBase.new()  # no health component -> not alive
+	var gone := EnemyBase.new()
+	rep._ghouls.append(live)
+	rep._ghouls.append(dead)
+	rep._ghouls.append(gone)
+	gone.free()
+	assert_eq(rep.live_ghouls(), 1)
+	assert_eq(rep.live_ghouls(), 1, "pruning is idempotent")
+	live.free()
+	dead.free()
+	assert_eq(rep.live_ghouls(), 0)
+	rep.free()
 
 
 func test_both_orgs_ship_and_differ() -> void:

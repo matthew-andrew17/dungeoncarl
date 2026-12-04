@@ -9,7 +9,8 @@ extends SceneTree
 ##   test             unit tests
 ##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena, season, classes, gravemark
 ##                    (default: all)
-##   ci               setup + test + every smoke suite (what CI runs)
+##   scenario [name..] in-game scripted UI / system checks; scenarios: menus, show, title (default: all)
+##   ci               setup + test + every scenario + every smoke suite (what CI runs)
 ##   bench [N]        difficulty benchmark: the bot plays N full seasons (default 3) and prints the
 ##                    average damage taken, time and level per floor (should rise gently)
 ##   balance [N]      M3 balance table: expected level, kit DPS and seconds-to-kill per class and enemy
@@ -39,6 +40,21 @@ const SMOKE_SUITES := {
 	"gravemark": [["--smoke-test", "--seed=13", "--floors=3", "--org=gravemark", "--class=hunter", "--bailouts=2"], 600.0,
 		"\\[smoke\\] result=descended .*floors=3"],
 }
+## In-game scripted checks (world/scenario_runner.gd): they drive real UI buttons and systems that the
+## bots never touch. Same format as SMOKE_SUITES.
+const SCENARIO_SUITES := {
+	# Every button on every Concierge tab and pause page, every loot box tier opened through its
+	# button, then the level-up picker (M4 crash: a box row freed itself mid-press).
+	"menus": [["--seed=7", "--class=hunter", "--items=10", "--ranks=2", "--scenario=menus"], 300.0,
+		"\\[scenario\\] menus result=pass"],
+	# Hype + finisher, patron tiers, box opening, and an HR rep raising ghouls up to its cap (M4 crash:
+	# ghoul list prune).
+	"show": [["--seed=13", "--org=gravemark", "--class=hunter", "--scenario=show"], 300.0,
+		"\\[scenario\\] show result=pass"],
+	# Title screen (pickers, every Options tab and button) -> New Season -> Casting Call -> in play.
+	# Saves, settings and controls are redirected to user://scenario_* files.
+	"title": [["--scenario=title"], 300.0, "\\[scenario\\] title result=pass"],
+}
 
 
 func _initialize() -> void:
@@ -53,8 +69,10 @@ func _initialize() -> void:
 			ok = _test()
 		"smoke":
 			ok = _smoke(rest)
+		"scenario":
+			ok = _scenario(rest)
 		"ci":
-			ok = _setup() and _test() and _smoke(PackedStringArray())
+			ok = _setup() and _test() and _scenario(PackedStringArray()) and _smoke(PackedStringArray())
 		"bench":
 			ok = _bench(int(rest[0]) if not rest.is_empty() and rest[0].is_valid_int() else 3)
 		"balance":
@@ -101,17 +119,25 @@ func _test() -> bool:
 
 
 func _smoke(names: PackedStringArray) -> bool:
+	return _suites("smoke", SMOKE_SUITES, names)
+
+
+func _scenario(names: PackedStringArray) -> bool:
+	return _suites("scenario", SCENARIO_SUITES, names)
+
+
+func _suites(kind: String, table: Dictionary, names: PackedStringArray) -> bool:
 	if names.is_empty():
-		names = PackedStringArray(SMOKE_SUITES.keys())
+		names = PackedStringArray(table.keys())
 	var ok := true
 	for suite_name in names:
-		if not SMOKE_SUITES.has(suite_name):
-			print("[dev] unknown smoke suite '%s' (known: %s)" % [suite_name, ", ".join(SMOKE_SUITES.keys())])
+		if not table.has(suite_name):
+			print("[dev] unknown %s suite '%s' (known: %s)" % [kind, suite_name, ", ".join(table.keys())])
 			return false
-		var suite: Array = SMOKE_SUITES[suite_name]
+		var suite: Array = table[suite_name]
 		var game_args := PackedStringArray(HEADLESS_GAME)
 		game_args.append_array(suite[0])
-		ok = CheckedRun.new().run("smoke " + suite_name, game_args, suite[1], suite[2]) and ok
+		ok = CheckedRun.new().run(kind + " " + suite_name, game_args, suite[1], suite[2]) and ok
 	return ok
 
 

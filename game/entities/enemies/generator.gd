@@ -17,7 +17,9 @@ const BEAM_COLOR := Color(0.5, 1.0, 0.7)
 var _raise_timer := RAISE_INTERVAL * 0.5
 var _raising: Corpse = null
 var _raise_left := 0.0
-var _ghouls: Array[EnemyBase] = []
+## Untyped on purpose: entries can be freed (ghoul killed and queue_freed), and typed arrays /
+## typed lambda params choke on freed instances.
+var _ghouls: Array = []
 var _health_mult := 1.0
 
 
@@ -61,13 +63,22 @@ func _physics_process(delta: float) -> void:
 	if _raise_timer > 0.0:
 		return
 	_raise_timer = RAISE_INTERVAL
-	_ghouls = _ghouls.filter(func(g: EnemyBase) -> bool: return is_instance_valid(g) and g.is_alive())
-	if _ghouls.size() >= MAX_GHOULS:
+	if live_ghouls() >= MAX_GHOULS:
 		return
 	var corpse := _pick_corpse()
 	if corpse:
 		_raising = corpse
 		_raise_left = RAISE_TIME
+
+
+## Drops dead / freed ghouls and returns how many are still on the payroll.
+func live_ghouls() -> int:
+	var keep: Array = []
+	for g: Variant in _ghouls:
+		if is_instance_valid(g) and not (g as Object).is_queued_for_deletion() and (g as EnemyBase).is_alive():
+			keep.append(g)
+	_ghouls = keep
+	return _ghouls.size()
 
 
 func _pick_corpse() -> Corpse:

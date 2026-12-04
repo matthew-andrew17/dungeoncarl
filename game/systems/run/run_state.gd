@@ -16,6 +16,8 @@ static var current: RunState = null
 static var chosen_race: StringName = &"human"
 ## Show-runner picked on the title screen for the next new season.
 static var chosen_org: StringName = &"velocorp"
+## Where save / has_save / load_from / delete_save default to (scenarios redirect it).
+static var save_path: String = SAVE_PATH
 
 var run_seed: int = 0
 var org_id: StringName = &""
@@ -130,9 +132,10 @@ static func from_dict(d: Dictionary) -> RunState:
 	return run
 
 
-func save(path: String = SAVE_PATH) -> bool:
+func save(path: String = "") -> bool:
 	if not persist:
 		return false
+	path = path if path != "" else save_path
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_warning("RunState: can't write %s (%s)" % [path, error_string(FileAccess.get_open_error())])
@@ -141,12 +144,13 @@ func save(path: String = SAVE_PATH) -> bool:
 	return true
 
 
-static func has_save(path: String = SAVE_PATH) -> bool:
-	return FileAccess.file_exists(path)
+static func has_save(path: String = "") -> bool:
+	return FileAccess.file_exists(path if path != "" else save_path)
 
 
 ## Returns null (with a warning) if there's no readable save.
-static func load_from(path: String = SAVE_PATH) -> RunState:
+static func load_from(path: String = "") -> RunState:
+	path = path if path != "" else save_path
 	if not FileAccess.file_exists(path):
 		return null
 	var json := JSON.new()
@@ -156,6 +160,7 @@ static func load_from(path: String = SAVE_PATH) -> RunState:
 	return from_dict(json.data)
 
 
-static func delete_save(path: String = SAVE_PATH) -> void:
+static func delete_save(path: String = "") -> void:
+	path = path if path != "" else save_path
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)

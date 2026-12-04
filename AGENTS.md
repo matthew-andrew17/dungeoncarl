@@ -29,7 +29,8 @@ godot --headless -s res://tools/dev.gd -- setup        # import; needed after cl
 godot --headless -s res://tools/dev.gd -- test         # unit tests (~2 min)
 godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark (~8-9 min)
 godot --headless -s res://tools/dev.gd -- smoke floor  # one suite
-godot --headless -s res://tools/dev.gd -- ci           # exactly what CI runs: setup + test + all smoke suites
+godot --headless -s res://tools/dev.gd -- scenario     # in-game scripted checks that press real buttons: menus, show, title (~30 s)
+godot --headless -s res://tools/dev.gd -- ci           # exactly what CI runs: setup + test + scenarios + all smoke suites
 godot --headless -s res://tools/dev.gd -- bench 3      # difficulty benchmark: N bot seasons, average damage/time/level per floor
 godot --headless -s res://tools/dev.gd -- balance 5    # paper balance table (BalanceSim): kit DPS and seconds-to-kill by depth
 godot --headless -s res://tools/dev.gd -- run --smoke-test --seed=7 --players=4   # any game run, checked
@@ -46,7 +47,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --perf=N --title --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up`. Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --perf=N --scenario=menus|show|title --title --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up`. Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
@@ -153,7 +154,14 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 - Git warns about CRLF → LF on Windows; harmless.
 - Headless runs with `--fixed-fps 60` are uncapped, so wall time vs game time is a quick CPU budget check.
 - **Typed-array lambdas crash on freed objects:** `array.filter(func(e: EnemyBase) ...)` errors once an element
-  has been freed. Loop with `is_instance_valid` instead.
+  has been freed, and so does assigning a filtered result to an `Array[EnemyBase]`. Keep lists of nodes that can die
+  untyped and prune them with a Variant loop (`is_instance_valid`, `is_queued_for_deletion`), like `Generator.live_ghouls()`.
+- **Never `free()` UI children in a rebuild.** A button rebuilding its own list is still emitting `pressed`. Use
+  `UiUtil.clear(node)` (detach now, `queue_free`), and `UiUtil.focus_later(control)` instead of
+  `grab_focus.call_deferred()`, because a later rebuild can detach the control before the deferred call runs.
+- **Scenarios** (`game/world/scenario_runner.gd`, `--scenario=menus|show|title`) drive the real game. Add a check
+  there when you add a menu or button flow; they redirect saves/settings/keybinds (`RunState.save_path`,
+  `Settings.path`, `Keybinds`) to `user://scenario_*` so the player's files are never touched.
 - **Modals pause the tree** (shop, run summary, seed prompt) and join the `modal_prompt` group; HUD input and
   the pause menu ignore keys while one is open. Anything that must run during a modal needs `PROCESS_MODE_ALWAYS`.
 - **Physics layers:** `DOORS` is solid for enemies only (players don't mask it); `SIGHT` blocks enemy sight

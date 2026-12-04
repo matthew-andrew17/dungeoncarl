@@ -596,6 +596,17 @@ M4 exit-review playtest questions:
 8. Hunter: is the Trash Panda useful or just cute?
 9. Is the ON AIR banner well placed, and is the Commentary level right (Mild / Snarky / Uncensored)?
 
+### First M4 playtest (2026-12-11, crashes and readability)
+
+| Feedback | Response |
+|---|---|
+| ON AIR sign is obtrusive | Now a small, semi-transparent lower-third chyron (bottom centre, 190 px, 3.5 s, show-runner name only). Toasts wrap at a fixed width. |
+| Gravemark light change is unclear (light/dark vs fog) | Darkness is its own channel: dark tiles get a cool indigo wash, while unexplored/out-of-sight stays black fog. The vision radius eases between lit and dark instead of snapping. The player panel shows LIT / DIM / DARK, and the System AI's dark-floor line explains it. |
+| Opening a Bronze Participation Box crashed (`_fill_box_rows` / `_open_box`) | The row was freed while its own `pressed` signal was still emitting. All UI rebuilds now use `UiUtil.clear` (detach now, free at end of frame), and deferred focus uses `UiUtil.focus_later`. |
+| Gravemark FPS hit / less smooth | Found a fog leak affecting both orgs: fades compared a float32 alpha to a float64 goal, so cells never settled and the fog texture re-uploaded 30×/s forever. Fixed (`FogOfWar.fade_done`); darkness now costs ~0.5 ms a frame. |
+| Crash: typed `Array[EnemyBase]` at `generator.gd:64` | Ghouls that had been freed broke a typed `filter`. They're now kept in an untyped list pruned by `live_ghouls()`. |
+| Too many bugs: review test coverage | New **scenario** checks (`dev.gd -- scenario`, also in `ci`) drive the real game and press real buttons: `menus` (every pause/inventory/shop/guide button, opening and skipping loot boxes, the level-up picker), `show` (Gravemark: hype, finisher, ghoul generator incl. replacing freed ghouls) and `title` (every title and Options button, New Season, Casting Call). New unit tests cover the ghoul pruning and the fog fade. Scenarios redirect saves, settings and controls to `user://scenario_*` files. |
+
 ---
 
 ## Idea backlog (2026-12-02)
