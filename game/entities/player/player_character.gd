@@ -16,6 +16,10 @@ const CHARACTER: CharacterDefinition = preload("res://data/characters/contestant
 const ATTACK_BUFFER := 0.35
 ## Shortest gamepad aim distance (stick barely tilted) for aimed skills without a min_range.
 const STICK_MIN_AIM := 40.0
+## Gamepad aiming: the right stick slides the target this fast (px/s at full tilt), so it can be
+## parked exactly on a spot; it starts at this fraction of the way from the minimum to the reach.
+const PAD_CURSOR_SPEED := 120.0
+const PAD_CURSOR_START := 0.6
 ## Item base or family -> held-weapon drawing (see weapon_look).
 const WEAPON_LOOKS := {&"folding_chair": "chair", &"claw_hammer": "hammer", &"rusty_longsword": "sword",
 	&"mop_staff": "staff", &"hobby_bow": "bow", &"sword": "sword", &"blunt": "hammer", &"staff": "staff", &"bow": "bow"}
@@ -245,6 +249,10 @@ func can_cast(def: SkillDefinition) -> bool:
 
 
 ## The skill being aimed (AIM state), or null.
+## Gamepad aim target relative to the contestant while aiming (ZERO = not placed yet).
+var _pad_cursor := Vector2.ZERO
+
+
 func aiming_def() -> SkillDefinition:
 	return slot_def(_aim_slot) if state == State.AIM else null
 
@@ -285,10 +293,26 @@ func aim_target() -> Vector2:
 	if input.aim_is_pointer:
 		distance = clampf(input.aim_distance, float(p.get("min_range", 0.0)), reach)
 	else:
-		# Gamepad: right-stick tilt picks the distance between the minimum and the current reach.
-		var near := minf(maxf(float(p.get("min_range", 0.0)), STICK_MIN_AIM), reach)
-		distance = lerpf(near, reach, input.stick_reach)
+		return global_position + _clamp_cursor(_pad_cursor if _pad_cursor != Vector2.ZERO else facing * reach, p, reach)
 	return global_position + facing * distance
+
+
+func _clamp_cursor(offset: Vector2, p: Dictionary, reach: float) -> Vector2:
+	var near := minf(maxf(float(p.get("min_range", 0.0)), STICK_MIN_AIM), reach)
+	var dir := offset.normalized() if offset.length() > 0.01 else facing
+	return dir * clampf(offset.length(), near, reach)
+
+
+## Gamepad: the right stick nudges the target point (slowly, proportional to tilt) instead of
+## snapping it to stick direction x range; the left stick only walks.
+func _steer_pad_cursor(def: SkillDefinition) -> void:
+	var p := def.params_at(build.rank(def.id))
+	var reach := aim_range()
+	if _pad_cursor == Vector2.ZERO:
+		var near := minf(maxf(float(p.get("min_range", 0.0)), STICK_MIN_AIM), reach)
+		_pad_cursor = facing * lerpf(near, reach, PAD_CURSOR_START)
+	_pad_cursor = _clamp_cursor(_pad_cursor + input.aim_stick * PAD_CURSOR_SPEED * get_physics_process_delta_time(), p, reach)
+	facing = _pad_cursor.normalized()
 
 
 # --- Pickups, XP and level-ups ----------------------------------------------------------------------
@@ -421,7 +445,7 @@ func load_record(record: Dictionary) -> void:
 		build = CharacterBuild.from_dict(stored)
 	boxes.assign(Array(record.get("boxes", [])))
 	hype.value = float(record.get("hype", 0.0))
-	patron = StringName(String(record.get("patron", "")))
+	patron = StringName(String(record.get("patron", ""))) if Features.SPONSORS else &""
 	favour = int(record.get("favour", 0))
 	patron_best = int(record.get("patron_best", 0))
 	_hype_tier = hype.tier()
@@ -706,6 +730,37 @@ func basic_attack_speed() -> float:
 	return maxf(0.1, weapon_speed * stats.get_value(StatBlock.ATTACK_SPEED))
 
 
+## The attack button's numbers for the Character page: damage per hit (each combo step, or a fully
+## drawn shot), hits per second and average damage per second with crits, before enemy armor.
+func basic_attack_report() -> Dictionary:
+	var def := basic_def()
+	var p := basic_params()
+	var aspd := basic_attack_speed()
+	var hits: Array[int] = []
+	var cycle := 0.0
+	if def.delivery == &"melee_combo":
+		for step: Dictionary in p.combo:
+			var s := p.duplicate()
+			s.merge(step, true)
+			hits.append(roundi(SkillCaster.make_spec(self, def, s, float(step.damage) * def.damage_factor(build.rank(def.id))).amount))
+			cycle += (float(step.windup) + float(step.active) + float(step.recovery) * CHAIN_FROM_RECOVERY) / aspd
+	else:
+		var dmg := float(p.get("damage", 0.0))
+		if p.has("charge_time"):
+			dmg *= float(p.get("charge_damage", 1.0))
+			cycle += float(p.charge_time) / aspd
+		cycle += float(p.get("interval", 1.0)) / aspd
+		for i in maxi(1, int(p.get("count", 1))):
+			hits.append(roundi(SkillCaster.make_spec(self, def, p, dmg).amount))
+	var total := 0
+	for h in hits:
+		total += h
+	cycle = maxf(0.05, cycle)
+	var crit := stats.get_value(StatBlock.CRIT_CHANCE) * maxf(0.0, stats.get_value(StatBlock.CRIT_MULTIPLIER) - 1.0)
+	return {"name": def.display_name, "hits": hits, "per_second": hits.size() / cycle, "dps": total / cycle * (1.0 + crit),
+		"type": str(p.get("damage_type", "physical")), "mana": def.mana_cost, "combo": def.delivery == &"melee_combo"}
+
+
 func _process_draw() -> Vector2:
 	if input.aim.length() > 0.1:
 		facing = input.aim
@@ -844,6 +899,7 @@ func _try_skill(slot: int) -> bool:
 		facing = input.aim
 	if def.is_aimed():
 		_aim_slot = slot
+		_pad_cursor = Vector2.ZERO
 		_set_state(State.AIM)
 		return true
 	var p := def.params_at(build.rank(def.id))
@@ -878,11 +934,14 @@ func _deny(def: SkillDefinition) -> void:
 
 
 func _process_aim() -> Vector2:
-	if input.aim.length() > 0.1:
-		facing = input.aim
+	var def := aiming_def()
+	if input.aim_is_pointer:
+		if input.aim.length() > 0.1:
+			facing = input.aim
+	elif def != null:
+		_steer_pad_cursor(def)
 	if _try_dodge():
 		return Vector2.ZERO
-	var def := aiming_def()
 	if safe or def == null:
 		_set_state(State.IDLE)
 		return Vector2.ZERO
@@ -1254,3 +1313,6 @@ func _draw_aim_guide() -> void:
 	for c in centers:
 		_aim_guide.draw_circle(target + c, radius, Color(col, 0.15))
 		_aim_guide.draw_arc(target + c, radius, 0.0, TAU, 32, Color(col, 0.9), 1.0)
+	if p.has("lure"):
+		# Throw Rock: who will hear it.
+		_aim_guide.draw_arc(target, float(p.lure), 0.0, TAU, 48, Color(col, 0.4), 1.0)

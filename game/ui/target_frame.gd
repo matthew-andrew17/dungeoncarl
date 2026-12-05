@@ -63,11 +63,13 @@ func _draw() -> void:
 		var lv := "LV %d" % _focus.level
 		draw_string(font, Vector2(name_x, 10), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, EnemyLevel.tag_color(_focus.level_gap))
 		name_x += font.get_string_size(lv + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	draw_string(font, Vector2(name_x, 10), def.display_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1.0, 0.85, 0.75))
 	var tag := "HUNTING" if _focus.is_aware() else "UNAWARE - AMBUSH x%.1f" % StealthRules.ambush(PlayerCharacter.AMBUSH_MULTIPLIER, true)
 	var tag_color := Color(1.0, 0.4, 0.35) if _focus.is_aware() else Color(1.0, 0.85, 0.3)
 	var tag_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
 	draw_string(font, Vector2(SIZE.x - tag_w - 5, 10), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, tag_color)
+	# Long names shrink, then get cut short, so they never run into the status tag.
+	var fit := UiUtil.fit_text(font, def.display_name.to_upper(), SIZE.x - tag_w - 12.0 - name_x, 8, 6)
+	draw_string(font, Vector2(name_x, 10), fit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fit.size, Color(1.0, 0.85, 0.75))
 	var hp := _focus.health
 	var bar := Rect2(5, 14, SIZE.x - 10, 6)
 	draw_rect(bar, Color(0.25, 0.06, 0.06))

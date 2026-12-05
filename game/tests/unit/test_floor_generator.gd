@@ -199,7 +199,7 @@ func test_plan_validator_reports_problems() -> void:
 	plan.props = [
 		{"kind": &"crate", "cell": Vector2i(4, 3)},
 		{"kind": &"trap", "cell": Vector2i(0, 0)},
-		{"kind": &"crate", "cell": Vector2i(2, 2)},
+		{"kind": &"desk", "cell": Vector2i(2, 2)},
 	]
 	plan.packs = [{"id": 0, "room": 0, "anchor": Vector2i(6, 2), "enemies": [
 		{"kind": &"grunt", "cell": Vector2i(6, 2)},
@@ -321,6 +321,7 @@ func test_layout_styles_are_playable_and_distinct() -> void:
 		var outside := 0.0
 		var hidden := 0
 		var attempts := 0
+		var furniture := 0
 		for s in 120:
 			var plan := gen.generate(1 + s % 5, s)
 			assert_eq(gen.last_errors, PackedStringArray(), "%s seed %d" % [id, s])
@@ -334,6 +335,9 @@ func test_layout_styles_are_playable_and_distinct() -> void:
 					loose += 1
 			outside += float(loose) / walk.size()
 			hidden += plan.secrets.size()
+			for p: Dictionary in plan.props:
+				if Breakable.FURNITURE.has(p.kind):
+					furniture += 1
 			if plan.green_room >= 0:
 				var blocked := {}
 				for door: Array in plan.doors:
@@ -344,7 +348,28 @@ func test_layout_styles_are_playable_and_distinct() -> void:
 					"%s seed %d: green room reachable without a door" % [id, s])
 		assert_true(hidden >= 20, "%s: hidden vaults still happen (%d in 120)" % [id, hidden])
 		assert_true(attempts < 120 * 2, "%s: needs %d attempts for 120 floors" % [id, attempts])
+		if biome.layout_style == "open_plan":
+			assert_true(furniture >= 120 * 80, "%s: offices are furnished (%d pieces in 120 floors)" % [id, furniture])
+		else:
+			assert_eq(furniture, 0, "%s: only offices get office furniture" % id)
 		stats[biome.layout_style] = {"open": open / 120.0, "outside": outside / 120.0}
 	assert_true(stats.open_plan.open > stats.dungeon.open * 1.5, "open plan is open: %s" % stats)
 	assert_true(stats.caverns.open > stats.dungeon.open * 1.1, "caverns are roomier than tunnels: %s" % stats)
 	assert_true(stats.manor.outside < stats.dungeon.outside * 0.5, "the manor is rooms, not corridors: %s" % stats)
+
+
+func test_door_exits_sit_against_a_back_wall() -> void:
+	var doors := 0
+	for id: String in ["cubicle_farm", "hollowmere_manor"]:
+		var gen := FloorGenerator.new(load("res://data/biomes/%s.tres" % id) as BiomeDefinition)
+		for s in 60:
+			var plan := gen.generate(1 + s % 4, s)
+			if plan.exit_style != "door":
+				continue
+			doors += 1
+			var lay := plan.layout()
+			assert_true(lay.is_wall(plan.door_wall), "%s seed %d: the door is in a wall" % [id, s])
+			assert_true(plan.door_wall - plan.stairs_cell in [Vector2i(0, -1), Vector2i(-1, 0)],
+				"%s seed %d: the wall is right behind the exit" % [id, s])
+			assert_true(lay.is_walkable(plan.stairs_cell), "%s seed %d: the exit mat is floor" % [id, s])
+	assert_true(doors > 5, "door exits happen (%d)" % doors)

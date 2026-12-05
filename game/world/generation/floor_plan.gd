@@ -2,6 +2,9 @@ class_name FloorPlan
 extends RefCounted
 ## Output of the FloorGenerator: pure data, no scene access. The scene builder turns it into nodes.
 
+## Props that block movement (they count as walls for the "nothing sealed off" check).
+const SOLID_PROPS: Array[StringName] = [&"crate", &"chest", &"desk", &"plant", &"cooler", &"copier"]
+
 var biome_id: StringName
 var depth: int = 1
 var floor_seed: int = 0
@@ -19,6 +22,10 @@ var edges: Array[Vector2i] = []
 var critical_path: PackedInt32Array = []
 var start_cell: Vector2i
 var stairs_cell: Vector2i
+## The exit's look ("stairs", "ladder", "door"; "" = the builder decides). A door stands against the
+## wall at door_wall (a back wall: one cell up-left or up-right of stairs_cell on screen).
+var exit_style: String = ""
+var door_wall: Vector2i = Vector2i(-1, -1)
 ## Index of the Green Room in rooms (-1 = none) and its shop terminal cell.
 var green_room: int = -1
 var terminal_cell: Vector2i = Vector2i(-1, -1)
@@ -83,7 +90,7 @@ func to_ascii() -> String:
 		var line := grid[cell.y]
 		grid[cell.y] = line.substr(0, cell.x) + ch + line.substr(cell.x + 1)
 	for p in props:
-		put.call(p.cell, {&"crate": "b", &"chest": "c", &"trap": "t"}.get(p.kind, "?"))
+		put.call(p.cell, {&"crate": "b", &"chest": "c", &"trap": "t", &"desk": "d", &"plant": "f", &"cooler": "w", &"copier": "x"}.get(p.kind, "?"))
 	for pack in packs:
 		for e: Dictionary in pack.enemies:
 			put.call(e.cell, {&"spitter": "s", &"supervisor": "v"}.get(e.kind, "g"))
@@ -105,8 +112,9 @@ func validate() -> PackedStringArray:
 	if not errors.is_empty():
 		return errors
 	var blocked := {}
-	for c in props_of(&"crate") + props_of(&"chest"):
-		blocked[c] = true
+	for p in props:
+		if SOLID_PROPS.has(p.kind):
+			blocked[p.cell] = true
 	var reach := _reachable(lay, start_cell, blocked)
 	if not reach.has(stairs_cell):
 		errors.append("stairs %s unreachable from start %s" % [stairs_cell, start_cell])

@@ -9,12 +9,19 @@ const BUSES: Array[String] = ["Master", "Music", "SFX"]
 const WINDOW_MODES: Array[String] = ["fullscreen", "borderless", "windowed"]
 ## How rude the commentary may get (bark spice 0..2).
 const COMMENTARY: Array[String] = ["mild", "snarky", "uncensored"]
+## Which buttons on-screen prompts name: whatever was used last, always keyboard / mouse, or always gamepad.
+const PROMPT_STYLES: Array[String] = ["auto", "keyboard", "controller"]
 const DEFAULTS := {
 	"master_volume": 0.8, "music_volume": 0.7, "sfx_volume": 1.0, "mute": false, "commentary": "snarky",
 	"window_mode": "fullscreen", "vsync": true, "pixel_perfect": true, "screen_shake": 1.0, "hitstop": true,
+	"prompts": "auto", "dpad_legend": true, "text_size": 1.0, "resolution": "1280x720",
 }
 const VOLUME_STEP := 0.1
 const SHAKE_STEP := 0.25
+## Menu text size multiplier (menus, shop, notebook, notifications; the drawn HUD keeps its layout).
+const TEXT_SIZES: Array[float] = [0.8, 0.9, 1.0, 1.15, 1.3, 1.5]
+## Window size in windowed mode (fullscreen always uses the desktop's resolution).
+const RESOLUTIONS: Array[String] = ["1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"]
 
 ## "" = don't touch the disk (unit tests).
 static var path := DEFAULT_PATH
@@ -37,9 +44,18 @@ static func set_value(key: String, value: Variant) -> void:
 	if not _loaded:
 		load_settings()
 	_values[key] = _sanitize(key, value)
-	_window_chosen = _window_chosen or key == "window_mode"
+	_window_chosen = _window_chosen or key == "window_mode" or key == "resolution"
 	save()
 	apply()
+
+
+## Sets a value for this session only (not saved): dev flags such as --prompts.
+static func override(key: String, value: Variant) -> void:
+	if not DEFAULTS.has(key):
+		return
+	if not _loaded:
+		load_settings()
+	_values[key] = _sanitize(key, value)
 
 
 static func _sanitize(key: String, value: Variant) -> Variant:
@@ -48,6 +64,16 @@ static func _sanitize(key: String, value: Variant) -> Variant:
 		return value if WINDOW_MODES.has(String(value)) else fallback
 	if key == "commentary":
 		return value if COMMENTARY.has(String(value)) else fallback
+	if key == "prompts":
+		return value if PROMPT_STYLES.has(String(value)) else fallback
+	if key == "resolution":
+		return value if RESOLUTIONS.has(String(value)) else fallback
+	if key == "text_size":
+		var best := 1.0
+		for size: float in TEXT_SIZES:
+			if absf(size - float(value)) < absf(best - float(value)):
+				best = size
+		return best
 	if fallback is bool:
 		return bool(value)
 	if key.ends_with("_volume"):
@@ -112,6 +138,13 @@ static func apply() -> void:
 	}[String(get_value("window_mode"))]
 	if _window_chosen and DisplayServer.window_get_mode() != wanted:
 		DisplayServer.window_set_mode(wanted)
+	if _window_chosen and wanted == DisplayServer.WINDOW_MODE_WINDOWED:
+		var size := resolution_size()
+		var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+		size = Vector2i(mini(size.x, screen.size.x), mini(size.y, screen.size.y))
+		if DisplayServer.window_get_size() != size:
+			DisplayServer.window_set_size(size)
+			DisplayServer.window_set_position(screen.position + (screen.size - size) / 2)
 
 
 ## Music and SFX buses (sent to Master) for the sounds still to come; created at runtime if the
@@ -123,6 +156,15 @@ static func _ensure_buses() -> void:
 			var index := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(index, bus)
 			AudioServer.set_bus_send(index, "Master")
+
+
+static func resolution_size() -> Vector2i:
+	var parts := String(get_value("resolution")).split("x")
+	return Vector2i(int(parts[0]), int(parts[1]))
+
+
+static func text_scale() -> float:
+	return float(get_value("text_size"))
 
 
 ## Highest bark spice the player allows (0 mild, 1 snarky, 2 uncensored).

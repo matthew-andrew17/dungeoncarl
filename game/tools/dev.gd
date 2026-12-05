@@ -31,8 +31,10 @@ const SMOKE_SUITES := {
 	"coop": [["--smoke-test", "--seed=11", "--players=2"], 300.0, "\\[smoke\\] result=descended"],
 	"arena": [["--smoke-test", "--seed=42", "--arena"], 300.0, "\\[smoke\\] result=cleared"],
 	# The whole Velocorp mini-season with the boss. Also checks the XP target: the bot ends floor 4
-	# (i.e. reaches floor 5) at level 4-6 (M3 feedback rebalance; was 6-8).
-	"season": [["--smoke-test", "--seed=5", "--floors=99"], 900.0, "\\[smoke\\] result=victory .*levels=\\d+,\\d+,\\d+,[4-6],\\d+"],
+	# (i.e. reaches floor 5) at level 4-6 (M3 feedback rebalance; was 6-8). Three bailouts: since the
+	# post-tutorial difficulty step (fifth M4 playtest) the bot often needs two, and bot combat isn't
+	# frame-exact. This suite checks the season loop and XP pace, not balance; use bench for that.
+	"season": [["--smoke-test", "--seed=5", "--floors=99", "--bailouts=3"], 900.0, "\\[smoke\\] result=victory .*levels=\\d+,\\d+,\\d+,[4-6],\\d+"],
 	# Three bots with one class each (skills, mana, items and level-up offers all exercised).
 	"classes": [["--smoke-test", "--seed=21", "--players=3", "--floors=2", "--class=fighter,pyromancer,hunter"], 600.0,
 		"\\[smoke\\] result=descended .*floors=2 .*casts=[1-9]\\d* .*classes=fighter,pyromancer,hunter"],
@@ -54,6 +56,9 @@ const SCENARIO_SUITES := {
 	# Title screen (pickers, every Options tab and button) -> New Season -> Casting Call -> in play.
 	# Saves, settings and controls are redirected to user://scenario_* files.
 	"title": [["--scenario=title"], 300.0, "\\[scenario\\] title result=pass"],
+	# The Lot (M5): every booth, purchases, Stage Door -> outfitted season -> won -> Residuals ->
+	# Retire -> back in The Lot. The career profile is in memory only.
+	"lot": [["--scenario=lot"], 300.0, "\\[scenario\\] lot result=pass"],
 }
 
 

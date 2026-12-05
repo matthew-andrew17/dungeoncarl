@@ -197,3 +197,4 @@ packs = Array[Dictionary]([{
 "min_depth": 4,
 "weight": 1.0
 }])
+exit_styles = PackedStringArray("ladder")

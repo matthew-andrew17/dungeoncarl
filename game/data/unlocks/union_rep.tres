@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"union_rep"
+display_name = "Union Representation"
+description = "Every new contestant starts the season with one Sponsor Bailout. The union is very expensive and only represents Household Names."
+kind = &"perk"
+target = &"union_rep"
+cost = 400
+fame = 25
+order = 6

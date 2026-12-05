@@ -25,7 +25,8 @@ three-tab Green Room Concierge (services and skill licenses, rolled gear, sellin
 the contestant swings a folding chair, and each class brings its own weapon. All of it runs on the M2
 loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
 shop, save point), Sponsor Bailouts (none to start; insurance is sold in the Green Room), enemy packs with levels around the floor's depth ("Lv 3 Unpaid Intern"), a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
-Seven M3 playtests have been worked in (see the ROADMAP); M4 awaits its playtest, then M5 (meta progression).
+M4 (the show) and five M4 playtests are worked in. **M5 meta progression** adds a profile with Residuals and Fame, an unlock
+pool, **The Lot** hub (booths, retirees, the Network Door), retirement after a win and two facilities (Training Guild, Merch Store).
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from
@@ -37,7 +38,8 @@ Open `game/project.godot` in Godot and press **F5**, or from the command line:
 ```powershell
 godot --path game
 ```
-The title screen starts a new season or continues the saved one. The game saves at every stairs transition and
+The title screen starts a new season, continues the saved one or opens **The Lot** (the hub between seasons: unlocks,
+facilities, retirees; walk to a booth and press E / A). Career progress lives in `user://profile.json`. The game saves at every stairs transition and
 the first time you enter a floor's Green Room; quitting (Esc, then Quit to Title or Exit Game) resumes from the last save.
 
 ## Controls
@@ -69,7 +71,8 @@ dodge / sneak / health potion / mana potion. The whole UI works from a controlle
 | Take the stairs (stand on the hatch, whole party nearby) / use the Green Room shop terminal (tabs: Services, Gear, Sell, Loot Boxes, Sponsors; mouse, or Q/E tabs, W/S pick, Enter buy, Esc leave; pad: LB/RB tabs, A on a Gear row jumps to Buy, B steps back, START leaves) | E / Enter | B |
 | Map: corner radar / full map | Tab / M | R3 / Touchpad |
 | Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), The Show (show-runner, quests with live status, the season's sets), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Quit to Title, Exit Game. The page scrolls to follow the selection; right stick scrolls text pages. B inside a page returns to the sidebar, B on the sidebar resumes | Esc | START (on your own pad) |
-| Title screen: Continue, New Season (asks before replacing a save), Show (org), Species, Options (Sound / Video / Controls tabs; Q / E or LB / RB switch), Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, B, LB / RB |
+| Run summary: Enter / A to The Lot, Esc / B to the title; after a win R / Y retires player 1 (R re-rolls the name, Enter confirms) | Keys | A / B / Y |
+| Title screen: Continue, New Season (asks before replacing a save), The Lot, Show (org), Species (only unlocked ones), Options (Sound / Video / Controls tabs; Q / E or LB / RB switch), Quit. Mouse, or W/S + Enter; species with A/D (right-click: back) | Mouse / keys | D-pad, A, B, LB / RB |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |
@@ -85,7 +88,7 @@ exit code or missing expected output). From `game/`:
 godot --headless -s res://tools/dev.gd -- setup     # first time, and after adding class_name scripts
 godot --headless -s res://tools/dev.gd -- test      # unit tests
 godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark
-godot --headless -s res://tools/dev.gd -- scenario  # in-game scripted button/flow checks: menus, show, title
+godot --headless -s res://tools/dev.gd -- scenario  # in-game scripted button/flow checks: menus, show, title, lot
 godot --headless -s res://tools/dev.gd -- ci        # everything CI runs
 godot --headless -s res://tools/dev.gd -- bench 3   # difficulty benchmark: 3 bot seasons, averages per floor
 godot --headless -s res://tools/dev.gd -- balance 5 # paper balance: kit DPS and seconds-to-kill per class, enemy and depth
@@ -98,9 +101,9 @@ Game options (after `--`): `--seed=N` (run seed; skips the title screen), `--dep
 `--fog=hybrid|los|radius|off`, `--vision=PX`, `--smoke-test`, `--floors=N`, `--org=velocorp|gravemark`, `--race=human|hill_dwarf|goblin`,
 `--class=fighter,pyromancer,hunter` (contestant i gets class i from the start), `--items=N` (start with N random items),
 `--ranks=N` (learn the whole class skill pool at rank N), `--bailouts=N` (start the season with N Sponsor Bailouts), `--perf=N` (print frame stats every second, quit after N s),
-`--title` (go to the title screen), `--screenshot=PATH --screenshot-frames=N` (works while paused) and
-`--open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up` (opens that UI before the shot; shop views add 3 loot boxes and some hype).
-Automated runs (bots, smoke tests, screenshots) never write the run save or the bestiary/notebook file.
+`--prompts=auto|keyboard|controller` (HUD prompt style for this session, not saved), `--title` (go to the title screen), `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career; automated runs only), `--screenshot=PATH --screenshot-frames=N` (works while paused) and
+`--open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network` (opens that UI before the shot; shop views add 3 loot boxes and some hype; `lot_*` needs `--lot`).
+Automated runs (bots, smoke tests, screenshots) never write the run save or the profile.
 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).
 ## Project layout
@@ -109,16 +112,16 @@ game/
   core/       autoloads (EventBus, PlayerRegistry, Rng, GameFeel, DebugFlags) + shared constants
   systems/    stats (StatBlock, attributes, mana pool), build (races/classes/skills content, CharacterBuild, level-up
               offers, perks, balance sim), combat (incl. status effects), loot (items, affixes, roller, drops, loot boxes),
-              audience (hype, barks, announcer, patrons, ShowTracker), vision (incl. LightMap darkness), progress (achievements, bestiary), progression (XP), run (run state + save, strike clock, shop)
+              audience (hype, barks, announcer, patrons, ShowTracker), vision (incl. LightMap darkness), progress (achievements, bestiary), progression (XP), run (run state + save, strike clock, shop), meta (Profile save, MetaRules: Residuals, Fame, unlocks, retirement, facilities)
               — pure logic where possible
   entities/   player (input → intents → character, SkillCaster), skills (skill projectiles, zones, traps, vision
               beacons, remote charges), enemies (incl. the boss, ghoul-raising Generator, pack marks), allies (Trash Panda), props (crates, traps, stairs,
               Green Room, shop terminal, overtime rigs), projectiles, pickups (gold, health, XP), effects
   data/       content Resources (.tres): races, classes, skills, items (bases, affixes), characters, enemies, biomes (room prefabs, packs, budgets, boss),
-              orgs (show-runners), patrons, progression (level curves), barks/*.json (System AI and show-runner lines)
+              orgs (show-runners), patrons, unlocks (meta unlock pool), progression (level curves), barks/*.json (System AI and show-runner lines)
   world/      layout/tiles/map, generation (pure-logic floor generator + scene builder), fog of war, camera,
-              run director (season rules), main scene
-  ui/         title screen (species), HUD, player panels, card picker (level-up, Casting Call), pause menu (inventory, character sheet), inventory panel, shop (tabs incl. loot boxes and sponsors, box reveal), run summary, minimap, debug overlay, generation debug tools
+              run director (season rules), The Lot hub (LotHub), main scene
+  ui/         title screen (species), HUD, player panels, card picker (level-up, Casting Call), pause menu (inventory, character sheet), inventory panel, shop (tabs incl. loot boxes and sponsors, box reveal), run summary (payout, retirement), Lot menu, minimap, debug overlay, generation debug tools
   tools/      dev.gd (checked test/smoke/CI entry point), checked_run.gd, dump_floor.gd
   tests/      headless test runner + unit tests
 ```

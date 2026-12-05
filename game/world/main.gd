@@ -19,6 +19,7 @@ extends Node2D
 ##                     (skills past the four slots go to the skill book)
 ##   --bailouts=N      every contestant starts the season with N Sponsor Bailouts (default: the org's, 0)
 ##   --ammo=N          each new contestant gets N rounds of every special ammo, the first one loaded
+##   --prompts=STYLE   on-screen prompts for this run only: auto, keyboard or controller
 ##   --debug           start with the F3 debug overlay and hitboxes on
 ##   --genview         start with the F6 generation visualizer on
 ##   --fog=MODE        fog of war: hybrid (default on floors: line of sight + a short see-around-corners
@@ -28,10 +29,13 @@ extends Node2D
 ##                     or on winning the season; exit 1 if the run is lost. Arena: exit 0 when every
 ##                     wave is cleared. Exit 1 on timeout.
 ##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit (works while paused)
+##   --lot             go to The Lot, the walkable hub between seasons (M5)
+##   --demo-profile    automated runs use a sample career (Residuals, retirees, keys) instead of an empty one
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
-##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype) or "level_up" (grants XP, opens the picker)
-##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title); exit 0 on pass
+##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker)
+##                     or, in The Lot, "lot_stage" / "lot_accounts" / "lot_fame" / "lot_training" / "lot_merch" / "lot_prop" / "lot_network"
+##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot); exit 0 on pass
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -84,6 +88,12 @@ func _ready() -> void:
 		EventBus.ally_summoned.connect(func(_o: Node, _a: Node) -> void: _show.allies += 1)
 		EventBus.loot_box_awarded.connect(func(_p: Node, _t: int, _r: String) -> void: _show.boxes += 1)
 		EventBus.finisher_used.connect(func(_p: Node, _k: int) -> void: _show.finishers += 1)
+	if str(_options.get("scenario", "")) == "lot" and not ScenarioRunner.title_started:
+		# Like title: the runner lives on the root so it survives The Lot -> season -> The Lot.
+		ScenarioRunner.title_started = true
+		LotHub.arg_consumed = true
+		LotHub.pending = true
+		get_tree().root.add_child.call_deferred(ScenarioRunner.new().setup(self, "lot"))
 	if str(_options.get("scenario", "")) == "title" and not ScenarioRunner.title_started:
 		# The runner lives on the root so it survives title -> New Season -> game.
 		ScenarioRunner.title_started = true
@@ -93,9 +103,13 @@ func _ready() -> void:
 	if _options.has("title"):
 		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
 		return
+	if _options.has("lot") and not LotHub.arg_consumed:
+		LotHub.arg_consumed = true
+		LotHub.pending = true
+		RunState.current = null
 	if _options.has("screenshot"):
 		get_tree().process_frame.connect(_on_frame)
-	if not _is_arena() and RunState.current == null and not _is_automated() \
+	if not _is_arena() and not _is_lot() and RunState.current == null and not _is_automated() \
 			and not _options.has("seed") and not _options.has("depth"):
 		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
 		return
@@ -108,11 +122,14 @@ func _ready() -> void:
 		RunState.chosen_org = StringName(str(_options.org))
 	if _options.has("genview"):
 		DebugFlags.show_generation = true
-	if FieldNotes.active == null:
-		# Automated runs (bots, smoke tests, screenshots) never touch the player's saved notes.
-		FieldNotes.active = FieldNotes.new() if _is_automated() else FieldNotes.load_from()
-		FieldNotes.active.persist = not _is_automated()
-	if _is_arena():
+	if Profile.active == null and _options.has("demo-profile") and _is_automated():
+		Profile.active = Profile.demo()
+		FieldNotes.active = Profile.active.notes
+	# Automated runs (bots, smoke tests, screenshots) never touch the player's saved profile or notes.
+	Profile.ensure(_is_automated())
+	if _is_lot():
+		run_seed = 0
+	elif _is_arena():
 		run_seed = int(_options.get("seed", Time.get_ticks_usec() % 1000000))
 		ProgressTracker.start_run()
 	else:
@@ -140,7 +157,9 @@ func _ready() -> void:
 	world.name = "World"
 	world.y_sort_enabled = true
 	add_child(world)
-	if _is_arena():
+	if _is_lot():
+		map.build(world, LotHub.ROWS, LotHub.biome())
+	elif _is_arena():
 		map.build(world)
 	else:
 		biome = org.biome_for(depth)
@@ -163,7 +182,9 @@ func _ready() -> void:
 	add_child(ShowTracker.new())
 	var hud := Hud.new()
 	var roster: Array[EnemyDefinition] = [GRUNT, SPITTER]
-	if not _is_arena():
+	if _is_lot():
+		roster.clear()
+	if not _is_arena() and not _is_lot():
 		roster.clear()
 		for def: EnemyDefinition in biome.enemies.values():
 			if not roster.has(def):
@@ -184,7 +205,9 @@ func _ready() -> void:
 		lights.map = map
 		LightMap.current = lights
 		for lamp: Dictionary in lights.lamps:
-			decals.add_child(Lamp.new().setup(map.cell_to_world(lamp.cell), float(lamp.radius) * ArenaTiles.TILE_SIZE.x * 0.5))
+			var light := Lamp.new().setup(map.cell_to_world(lamp.cell), float(lamp.radius) * ArenaTiles.TILE_SIZE.x * 0.5)
+			decals.add_child(light)
+			world.add_child(light.make_stand())
 	fog = FogOfWar.new()
 	add_child(fog)
 	fog.build(map, _fog_mode(), float(_options.get("vision", FogOfWar.DEFAULT_VISION_RADIUS)))
@@ -199,7 +222,9 @@ func _ready() -> void:
 	camera.snap_to_players()
 
 	var overlay := DebugOverlay.new()
-	if _is_arena():
+	if _is_lot():
+		add_child(LotHub.new().setup(self, map, world))
+	elif _is_arena():
 		spawner = WaveSpawner.new()
 		spawner.world = world
 		spawner.map = map
@@ -231,9 +256,12 @@ func _ready() -> void:
 		print("[floor] seed=%d depth=%d/%d size=%dx%d rooms=%d enemies=%d budget=%d boss=%s attempts=%d players=%d level=%d" % [
 			run_seed, depth, run.season_floors, plan.width, plan.height, plan.rooms.size(), plan.enemy_count(), plan.budget,
 			not plan.boss.is_empty(), plan.attempts, PlayerRegistry.count(), director.max_level()])
+	elif _is_lot():
+		print("[lot] residuals=%d fame=%d retirees=%d players=%d" % [Profile.active.residuals, Profile.active.fame(),
+			Profile.active.retirees.size(), PlayerRegistry.count()])
 	else:
 		print("[arena] seed=%d players=%d" % [run_seed, PlayerRegistry.count()])
-	if _options.has("scenario") and director and str(_options.scenario) != "title":
+	if _options.has("scenario") and director and not str(_options.scenario) in ["title", "lot"]:
 		add_child(ScenarioRunner.new().setup(self, str(_options.scenario)))
 
 
@@ -275,7 +303,10 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 	player.setup(index, input, CONTESTANT, _spawn_point(index), world)
 	world.add_child(player)
 	if run:
-		player.load_record(run.player(index))
+		var record := run.player(index)
+		player.load_record(record)
+		if (record.get("build", {}) as Dictionary).is_empty() and int(run.stats.floors) == 0:
+			_outfit(player, index == 0)
 	var classes := str(_options.get("class", "")).split(",", false)
 	if not classes.is_empty():
 		var want := StringName(classes[index % classes.size()])
@@ -305,6 +336,23 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 			player.build.add_ammo(def.id, int(_options.ammo))
 		player.build.cycle_ammo()
 	return player
+
+
+## A brand-new contestant's career bonuses (Training Guild drills and starting skill, Accounts Payable
+## perks, and for player 1 the Merch Store pre-order and starting kit).
+func _outfit(player: PlayerCharacter, first: bool) -> void:
+	if Profile.active == null:
+		return
+	var extras := Profile.active.outfit(player.build, first)
+	player.gold += int(extras.gold)
+	player.bailouts += int(extras.bailouts)
+	player.potions += int(extras.potions)
+	player.mana_potions += int(extras.mana_potions)
+	for item: Item in extras.items:
+		player.take_item(item)
+	if first:
+		Profile.active.save()  # the pre-order and starting kit are used up
+	player.refresh_build()
 
 
 func _spawn_point(index: int) -> Vector2:
@@ -353,9 +401,11 @@ func on_run_ended(victory: bool) -> void:
 		_finish(0 if victory else 1, "victory" if victory else "run_over")
 
 
-## A new season with a fresh seed (HUD R key, summary screen).
+## A new season with a fresh seed (HUD R key, pause menu). In The Lot: starts the chosen show.
 func restart_run() -> void:
-	if run:
+	if _is_lot():
+		TitleScreen.begin_season()
+	elif run:
 		if run.persist:
 			RunState.delete_save()
 		_new_run(Time.get_ticks_usec() % 1000000, 1)
@@ -367,8 +417,18 @@ func restart_run() -> void:
 ## Back to the title screen. The save from the last checkpoint (if any) stays.
 func quit_to_title() -> void:
 	RunState.current = null
+	LotHub.pending = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
+
+
+## The summary screen's way out: to The Lot (the season is already booked and its save deleted).
+func go_to_lot() -> void:
+	RunState.current = null
+	LotHub.pending = true
+	get_tree().paused = false
+	GameFeel.reset()
+	get_tree().reload_current_scene.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -429,6 +489,16 @@ func _on_frame() -> void:
 						shop._open_box(LootBox.Tier.GOLD)
 					elif shop and str(_options.open) != "shop":
 						shop.show_tab.call_deferred(str(_options.open).trim_prefix("shop_"))
+			"exit":
+				var exit := get_tree().get_first_node_in_group("stairs") as Node2D
+				if pc and exit:
+					pc.global_position = exit.global_position + Vector2(0, 24)
+					camera.global_position = pc.global_position
+					print("[game] exit style=%s" % exit.get("style"))
+			"lot_stage", "lot_accounts", "lot_fame", "lot_training", "lot_merch", "lot_prop", "lot_network":
+				var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
+				if hub:
+					hub.open_booth(str(_options.open).trim_prefix("lot_"))
 			"level_up":
 				if pc:
 					while pc.build.picks == 0:
@@ -528,12 +598,18 @@ func _is_arena() -> bool:
 	return _options.has("arena")
 
 
+func _is_lot() -> bool:
+	return LotHub.pending and not _is_arena()
+
+
 func _is_automated() -> bool:
 	return _options.has("bot") or _options.has("lazy-bot") or _options.has("smoke-test") \
 		or _options.has("players") or _options.has("screenshot") or _options.has("scenario")
 
 
 func _fog_mode() -> VisionGrid.Mode:
+	if _is_lot():
+		return VisionGrid.Mode.OFF
 	match String(_options.get("fog", "radius" if _is_arena() else "hybrid")):
 		"off":
 			return VisionGrid.Mode.OFF
@@ -550,3 +626,5 @@ func _parse_args() -> void:
 			continue
 		var parts := arg.substr(2).split("=", true, 1)
 		_options[parts[0]] = parts[1] if parts.size() > 1 else true
+	if _options.has("prompts"):
+		Settings.override("prompts", _options["prompts"])

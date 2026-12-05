@@ -39,7 +39,15 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 
 	var stairs := Stairs.new().setup(map.cell_to_world(plan.stairs_cell), plan.depth)
 	stairs.final = not plan.boss.is_empty()
+	if plan.exit_style != "":
+		stairs.style = plan.exit_style
+		if plan.exit_style == "door" and plan.door_wall.x >= 0:
+			stairs.wall_offset = (map.cell_to_world(plan.door_wall) - map.cell_to_world(plan.stairs_cell)) * 0.5
+	elif not biome.exit_styles.is_empty():
+		stairs.style = biome.exit_styles[absi(plan.stairs_cell.x * 7 + plan.stairs_cell.y * 13 + plan.depth) % biome.exit_styles.size()]
 	decals.add_child(stairs)
+	if stairs.style == "door" and stairs.wall_offset != Vector2.ZERO:
+		world.add_child(stairs.make_door_leaf())
 	out.stairs = stairs
 	if plan.green_room >= 0:
 		var room := GreenRoom.new().setup(plan.rooms[plan.green_room].rect, map)
@@ -54,7 +62,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 		match prop.kind:
 			&"trap":
 				decals.add_child(SpikeTrap.new().setup(map.cell_to_world(prop.cell)))
-			&"crate", &"chest":
+			&"crate", &"chest", &"desk", &"plant", &"cooler", &"copier":
 				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world))
 	for cells in plan.doors:
 		world.add_child(Door.new().setup(cells, map))
@@ -85,7 +93,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			world.add_child(enemy)
 			enemy.set_level(level, level - plan.depth)
 			if org:
-				enemy.scale_for_depth(org.enemy_health_scale(level), org.enemy_damage_scale(level))
+				enemy.scale_for_depth(org.enemy_health_scale(level, plan.depth), org.enemy_damage_scale(level, plan.depth))
 			enemy.pack_size = members.size()
 			spawned.append(enemy)
 			if i == leader_index:

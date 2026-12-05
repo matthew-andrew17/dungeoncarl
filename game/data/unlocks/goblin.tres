@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"goblin"
+display_name = "Species: Goblin"
+description = "Unlocks goblins at the Casting Call. Small, fast, starts with a bow, and has never once been asked to the meeting."
+kind = &"race"
+target = &"goblin"
+cost = 60
+fame = 0
+order = 1

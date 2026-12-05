@@ -64,6 +64,7 @@ func _ready() -> void:
 				_one_off("no_lights_no_problem"))
 	EventBus.stairs_used.connect(func(_d: int) -> void:
 		if LightMap.current != null:
+			_discover("darkness")
 			_count(&"dark_floors"))
 	EventBus.enemy_feared.connect(func(_e: Node) -> void: _count(&"panics"))
 	EventBus.finisher_used.connect(func(_p: Node, kills: int) -> void:
@@ -71,10 +72,13 @@ func _ready() -> void:
 		if kills >= 5:
 			_one_off("ratings_bonanza"))
 	EventBus.hype_tier_changed.connect(func(_p: Node, tier: int) -> void:
+		if tier >= 1:
+			_discover("hype")
 		if tier >= HypeMeter.TIER_AT.size() - 1:
 			_one_off("viral"))
 	EventBus.loot_box_opened.connect(func(_p: Node, tier: int, _c: Dictionary) -> void:
 		_count(&"boxes")
+		_discover("loot_boxes")
 		if tier == LootBox.Tier.LEGENDARY:
 			_one_off("legendary_unboxing"))
 	EventBus.patron_signed.connect(func(_p: Node, _id: StringName) -> void: _one_off("brand_deal"))
@@ -101,6 +105,7 @@ func _on_entity_died(entity: Node, killer: Node) -> void:
 		_count(&"leader_kills")
 	if enemy.is_ghoul:
 		_count(&"ghoul_kills")
+		_discover("ghouls")
 	if enemy is Boss:
 		_one_off("let_go")
 	_kill_times.append(_time)
@@ -128,9 +133,11 @@ func _on_prop_broken(kind: StringName, _position: Vector2) -> void:
 	if kind == Breakable.CHEST:
 		_count(&"chests")
 		_discover("lockbox")
-	else:
+	elif kind == Breakable.CRATE:
 		_count(&"crates")
 		_discover("crate")
+	else:
+		_discover("office_furniture")
 
 
 func _on_enemy_seen(node: Node) -> void:
@@ -138,7 +145,7 @@ func _on_enemy_seen(node: Node) -> void:
 	if enemy == null:
 		return
 	if notes.record_seen(enemy.definition.id, enemy.definition.display_name):
-		EventBus.announcer_line.emit("New bestiary entry: %s. It's in your Field Guide (%s), assuming you read." % [enemy.definition.display_name, Keybinds.short_label(&"guide")])
+		EventBus.announcer_aside.emit("New bestiary entry: %s. It's in your Field Guide (%s), assuming you read." % [enemy.definition.display_name, Keybinds.short_label(&"guide")])
 		_count(&"species")
 
 
@@ -157,10 +164,12 @@ func _one_off(id: String) -> void:
 
 ## Show quests are noted when a season that runs them starts a floor; sets once a season moves to a new one.
 func _on_floor_started(_depth: int, biome_name: String, _seed: int) -> void:
-	if StealthRules.critics_alerts >= 0:
+	if StealthRules.critics_ambushes > 0:
 		_discover("critics_choice")
 	if ShowObjectives.express_fraction > 0.0:
 		_discover("express_delivery")
+	if LightMap.current != null:
+		_discover("darkness")
 	if _last_biome != "" and biome_name != _last_biome:
 		_discover("sets")
 	_last_biome = biome_name
@@ -168,4 +177,4 @@ func _on_floor_started(_depth: int, biome_name: String, _seed: int) -> void:
 
 func _discover(id: String) -> void:
 	if notes.record_discovery(id) and FieldNotes.NOTEBOOK.has(id):
-		EventBus.announcer_line.emit("Notebook updated: %s." % FieldNotes.NOTEBOOK[id][0])
+		EventBus.announcer_aside.emit("Notebook updated: %s." % FieldNotes.NOTEBOOK[id][0])

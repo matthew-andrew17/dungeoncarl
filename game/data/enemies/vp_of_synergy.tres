@@ -26,3 +26,5 @@ health_orb_chance = 1.0
 xp_value = 80
 budget_cost = 20
 behavior = &"boss"
+family = &"management"
+boss_moves = Array[StringName]([&"slam", &"charge", &"cleave", &"barrage"])

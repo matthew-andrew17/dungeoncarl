@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://data/definitions/room_prefab.gd" id="2_room"]
 [ext_resource type="Resource" path="res://data/enemies/brooding_heir.tres" id="e0_brooding_heir"]
 [ext_resource type="Resource" path="res://data/enemies/grieving_governess.tres" id="e1_grieving_governess"]
-[ext_resource type="Resource" path="res://data/enemies/lady_hollowmere.tres" id="e2_lady_hollowmere"]
+[ext_resource type="Resource" path="res://data/enemies/ossuary_curator.tres" id="e2_ossuary_curator"]
 [ext_resource type="Resource" path="res://data/enemies/period_footman.tres" id="e3_period_footman"]
 [ext_resource type="Resource" path="res://data/enemies/script_doctor.tres" id="e4_script_doctor"]
 
@@ -99,7 +99,7 @@ script = ExtResource("1_biome")
 id = &"hollowmere_manor"
 display_name = "Hollowmere Manor"
 layout_style = "manor"
-blurb = "You have entered Hollowmere Manor, a gothic estate with excellent production values and no working light switches. The staff are more alert than the extras. Discretion is advised and, for once, compensated."
+blurb = "You have entered Hollowmere Manor, a gothic estate with excellent production values and no working light switches. The staff are alert and the corridors are short. Discretion is advised and, for once, compensated."
 prefabs = Array[ExtResource("2_room")]([SubResource("start_foyer"), SubResource("start_servants_entrance"), SubResource("stairs_spiral_stair"), SubResource("stairs_dumbwaiter"), SubResource("vault_locked_study"), SubResource("vault_silver_vault"), SubResource("combat_ballroom"), SubResource("combat_portrait_gallery"), SubResource("combat_conservatory"), SubResource("combat_dining_hall"), SubResource("combat_library"), SubResource("combat_nursery")])
 enemies = {
 &"grunt": ExtResource("e3_period_footman"),
@@ -107,7 +107,7 @@ enemies = {
 &"supervisor": ExtResource("e0_brooding_heir"),
 &"hr_rep": ExtResource("e4_script_doctor")
 }
-boss = ExtResource("e2_lady_hollowmere")
+boss = ExtResource("e2_ossuary_curator")
 packs = Array[Dictionary]([{
 "enemies": {
 &"grunt": 3
@@ -188,3 +188,4 @@ packs = Array[Dictionary]([{
 floor_colors = PackedColorArray(0.2902, 0.2039, 0.1569, 1, 0.2588, 0.1882, 0.1647, 1, 0.3529, 0.1647, 0.1961, 1)
 wall_colors = PackedColorArray(0.3647, 0.2980, 0.4392, 1, 0.2549, 0.2078, 0.3216, 1, 0.1882, 0.1569, 0.2510, 1)
 pit_colors = PackedColorArray(0.0314, 0.0157, 0.0627, 1, 0.1176, 0.0784, 0.1882, 1)
+exit_styles = PackedStringArray("door", "stairs")

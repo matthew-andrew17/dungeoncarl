@@ -67,6 +67,8 @@ var is_leader: bool = false
 var is_ghoul: bool = false
 ## Killed by a blow that landed before it noticed anyone (StealthRules.unseen_bonus).
 var killed_unseen: bool = false
+## Set the first time it notices a contestant (Clean Exit pays only for enemies that never did).
+var ever_alerted: bool = false
 var aura_active: bool = false
 var _aura_timer := 0.0
 var _fled := false
@@ -206,6 +208,7 @@ func alert(propagate: bool = true) -> void:
 	target = _nearest_target()
 	if target == null:
 		return
+	ever_alerted = true
 	add_child(AlertMark.new())
 	EventBus.enemy_alerted.emit(self, target)
 	if propagate and pack_id >= 0:
@@ -432,7 +435,7 @@ func _set_ai(new_state: AI) -> void:
 ## Movement toward a goal: direct when there is line of sight, otherwise along an A* path.
 func _steer_to(goal: Vector2, delta: float) -> Vector2:
 	var speed := stats.get_value(StatBlock.MOVE_SPEED)
-	if map == null or map.has_line_of_sight(global_position, goal, body_radius, Layers.WORLD | Layers.PITS | Layers.DOORS):
+	if map == null or map.has_line_of_sight(global_position, goal, body_radius, Layers.WORLD | Layers.PITS | Layers.DOORS | Layers.PROPS):
 		return (goal - global_position).normalized() * speed
 	_repath_timer -= delta
 	if _repath_timer <= 0.0 or _path_index >= _path.size():

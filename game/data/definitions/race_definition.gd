@@ -23,6 +23,9 @@ extends Resource
 @export var modifiers: PackedStringArray = []
 ## Extra cards in every level-up offer (Humans are adaptable, allegedly).
 @export var extra_offer_cards: int = 0
+## Weapon item base the species starts a season with ("" = the unclassed folding chair). The Casting
+## Call's class weapon replaces it later (the old one goes into the bag).
+@export var starting_weapon: StringName = &""
 
 @export_group("Look")
 @export var skin_color: Color = Color("e8c39e")
@@ -34,7 +37,8 @@ func attribute(stat: StringName) -> int:
 	return int(get(String(stat)))
 
 
-func validate() -> PackedStringArray:
+## item_bases (id -> ItemBaseDefinition) also checks starting_weapon when given.
+func validate(item_bases: Dictionary = {}) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var who := String(id) if id != &"" else resource_path
 	if id == &"" or display_name.strip_edges() == "" or description.strip_edges() == "" or passive_text.strip_edges() == "":
@@ -54,4 +58,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: extra_offer_cards must be 0..2" % who)
 	if height < 0.6 or height > 1.3:
 		errors.append("%s: height %.2f is outside 0.6..1.3" % [who, height])
+	if starting_weapon != &"" and not item_bases.is_empty():
+		var base := item_bases.get(starting_weapon) as ItemBaseDefinition
+		if base == null or base.slot != &"weapon":
+			errors.append("%s: starting_weapon '%s' is not a weapon item base" % [who, starting_weapon])
 	return errors

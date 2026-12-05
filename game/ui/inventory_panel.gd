@@ -38,6 +38,8 @@ var _detail: VBoxContainer
 var _detail_scroll: ScrollContainer
 var _action_row: HBoxContainer
 var _selected_button: Button
+## Set by a sale: after the rebuild, focus the selected (next) item, or the first slot if the bag is empty.
+var _focus_after_rebuild := false
 
 
 func setup(p_player: PlayerCharacter, p_sell_rate: float = 1.0, p_allow_equip: bool = true) -> InventoryPanel:
@@ -96,7 +98,7 @@ func rebuild() -> void:
 		var item: Item = b.bag[i]
 		var mark := "+ " if _is_upgrade(item) else ""
 		var cell := _slot_button("%s%s\n%s" % [mark, _short(item.name), Item.SLOT_LABELS[item.slot]], item.color(), CELL)
-		cell.add_theme_font_size_override("font_size", 7)
+		cell.add_theme_font_size_override("font_size", UiUtil.font_size(7))
 		cell.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_wire(cell, {"kind": "bag", "key": i})
 		grid.add_child(cell)
@@ -129,7 +131,10 @@ func rebuild() -> void:
 	_action_row.custom_minimum_size = Vector2(0, ACTION_HEIGHT)
 	detail_box.add_child(_action_row)
 	_show_detail()
-	if had_focus and _selected_button:
+	if _focus_after_rebuild:
+		_focus_after_rebuild = false
+		focus_first.call_deferred()
+	elif had_focus and _selected_button:
 		UiUtil.focus_later(_selected_button)
 
 
@@ -148,7 +153,7 @@ func _quiver() -> Control:
 	for c: Array in choices:
 		var button := _action_button(("> " if b.ammo_selected == c[0] else "") + str(c[1]))
 		button.add_theme_color_override("font_color", c[2])
-		button.add_theme_font_size_override("font_size", 7)
+		button.add_theme_font_size_override("font_size", UiUtil.font_size(7))
 		button.custom_minimum_size = Vector2(0, 12)
 		button.clip_text = false
 		button.pressed.connect(func() -> void:
@@ -397,9 +402,14 @@ func _sell() -> void:
 	if item == null:
 		return
 	var price := sale_price(item)
-	player.build.sell_from_bag(int(_selected.key))
+	var index := int(_selected.key)
+	player.build.sell_from_bag(index)
 	player.gold += price
 	status.emit("Sold %s for $%d. A steal. For me." % [item.name, price])
+	# The next item moves into this cell: select it, so selling down the bag is A, Sell, A, Sell.
+	var bag := player.build.bag
+	_selected = {"kind": "bag", "key": mini(index, bag.size() - 1)} if not bag.is_empty() else {}
+	_focus_after_rebuild = true
 	_after_change()
 
 
@@ -425,7 +435,7 @@ static func _slot_button(label: String, color: Color, min_size: Vector2) -> Butt
 	b.clip_text = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = min_size
-	b.add_theme_font_size_override("font_size", 8)
+	b.add_theme_font_size_override("font_size", UiUtil.font_size(8))
 	b.add_theme_color_override("font_color", color)
 	b.add_theme_color_override("font_hover_color", color.lightened(0.3))
 	b.add_theme_color_override("font_focus_color", color.lightened(0.3))
@@ -460,7 +470,7 @@ static func _action_button(label: String) -> Button:
 static func _text(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label
 

@@ -26,3 +26,5 @@ health_orb_chance = 0.18
 xp_value = 5
 budget_cost = 2
 behavior = &"spitter"
+family = &"crew"
+attack_style = &"puddle"

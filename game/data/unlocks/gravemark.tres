@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"gravemark"
+display_name = "Show: Gravemark Entertainment"
+description = "Lets Gravemark cast you in their prestige horror drama. Darker floors, tougher locals, better pay. They only hire contestants with a little Fame; it photographs better."
+kind = &"org"
+target = &"gravemark"
+cost = 100
+fame = 5
+order = 3

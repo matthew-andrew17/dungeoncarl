@@ -98,6 +98,16 @@ func test_class_pick_swaps_the_kit_and_keeps_ranks() -> void:
 	assert_false(build.learnable_skills().has(&"fireball"), "other classes' skills aren't offered")
 
 
+func test_each_species_starts_with_its_own_weapon() -> void:
+	assert_eq(CharacterBuild.create(&"goblin").equipped(&"weapon").base, &"hobby_bow")
+	assert_eq(CharacterBuild.create(&"goblin").basic_attack(), &"bow_shot", "an unclassed goblin shoots")
+	assert_eq(CharacterBuild.create(&"hill_dwarf").equipped(&"weapon").base, &"claw_hammer")
+	var build := CharacterBuild.create(&"goblin")
+	assert_true(build.set_class(&"pyromancer"))
+	assert_eq(build.equipped(&"weapon").base, &"mop_staff", "the class weapon still replaces it")
+	assert_eq(build.bag[0].base, &"hobby_bow", "the species weapon goes into the bag")
+
+
 func test_the_weapon_picks_the_attack_and_the_class_its_signature() -> void:
 	var fighter := CharacterBuild.create()
 	fighter.set_class(&"fighter")
@@ -404,7 +414,9 @@ func test_class_kits_are_balanced_on_paper() -> void:
 	for depth in range(1, 6):
 		for id: StringName in [&"contestant", &"fighter", &"pyromancer", &"hunter"]:
 			var ttk := BalanceSim.time_to_kill(id, intern, depth, org)
-			assert_true(ttk > 0.3 and ttk < 3.5, "%s kills an intern at depth %d in %.2fs" % [id, depth, ttk])
+			# Floors 2+ carry the post-tutorial health step on purpose.
+			var cap := 3.5 if depth < 2 else 3.5 * (1.0 + org.post_tutorial_health) * 1.1
+			assert_true(ttk > 0.3 and ttk < cap, "%s kills an intern at depth %d in %.2fs" % [id, depth, ttk])
 
 
 func _wield(build: CharacterBuild, base: StringName) -> void:

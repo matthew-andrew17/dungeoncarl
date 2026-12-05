@@ -1,7 +1,8 @@
 class_name ShowObjectives
 ## The season's goals and the show-runner's floor quests, as rows for the pause menu's Show page
 ## (pure logic). Each org can run its own quest, rewarded with a loot box at the stairs:
-##  - Critics' Choice (StealthRules.critics_alerts, Gravemark): spotted by few enough enemies.
+##  - Critics' Choice (StealthRules.critics_ambushes, Gravemark): enough ambush hits on the floor.
+##  - Clean Exit (StealthRules.clean_exit_xp, Gravemark): XP for every resident left none the wiser.
 ##  - Express Delivery (express_fraction, Velocorp): enough of the strike timer left.
 ## Row: {title, text, status, state}; state is INFO / ON_TRACK / BLOWN / DONE (drives the colour).
 
@@ -22,7 +23,7 @@ static func earns_express(left: float, duration: float) -> bool:
 	return express_fraction > 0.0 and duration > 0.0 and left >= duration * express_fraction
 
 
-static func rows(org: OrgDefinition, run: RunState, alerts: int, clock_left: float, clock_duration: float) -> Array[Dictionary]:
+static func rows(org: OrgDefinition, run: RunState, ambushes: int, clock_left: float, clock_duration: float, clean_xp: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if org == null or run == null:
 		return out
@@ -40,12 +41,16 @@ static func rows(org: OrgDefinition, run: RunState, alerts: int, clock_left: flo
 		out.append(_row("Express Delivery", "Reach the stairs with at least %d%% of the strike timer left (%s): every contestant gets a Bronze box. Earned this season: %d." % [
 			roundi(express_fraction * 100.0), StrikeClock.format(need), int(run.stats.get("express_boxes", 0))],
 			status, INFO if final else (ON_TRACK if clock_left >= need else BLOWN)))
-	if StealthRules.critics_alerts >= 0:
-		var ok := StealthRules.earns_critics_choice(alerts)
-		out.append(_row("Critics' Choice", "Reach the stairs spotted by at most %d enemies: every contestant gets a Silver box. Earned this season: %d." % [
-			StealthRules.critics_alerts, int(run.stats.get("critics_boxes", 0))],
-			"No award on the finale" if final else "Spotted %d / %d" % [alerts, StealthRules.critics_alerts],
-			INFO if final else (ON_TRACK if ok else BLOWN)))
+	if StealthRules.critics_ambushes > 0:
+		var need := StealthRules.critics_ambushes
+		var ok := StealthRules.earns_critics_choice(ambushes)
+		out.append(_row("Critics' Choice", "Land %d ambush hits on one floor (hit something that hasn't noticed anyone: sneak up, or shoot first): every contestant gets a Silver box at the stairs. Earned this season: %d." % [
+			need, int(run.stats.get("critics_boxes", 0))],
+			"No award on the finale" if final else ("Ambushes %d / %d%s" % [mini(ambushes, need), need, " - in the can" if ok else ""]),
+			INFO if final else (DONE if ok else ON_TRACK)))
+	if StealthRules.clean_exit_xp > 0.0:
+		out.append(_row("Clean Exit", "Take the stairs and every living resident that never noticed anyone pays %d%% of its XP. Walking past a pack is a choice, not a failure." % roundi(StealthRules.clean_exit_xp * 100.0),
+			"+%d XP if you left now" % clean_xp, INFO if clean_xp <= 0 else ON_TRACK))
 	if StealthRules.unseen_bonus > 0.0:
 		out.append(_row("Unseen Kills", "Killing something that never noticed anyone pays +%d%% XP and gold." % roundi(StealthRules.unseen_bonus * 100.0),
 			"%d this season" % int(run.stats.get("unseen_kills", 0)), INFO))

@@ -34,7 +34,7 @@ What changed after reviewing the first draft, and why:
 | M2 | Run Loop ✅ | Floors chain into a run | 5-floor mini-season with strike timer, **XP and levels (v0)**, Green Room shop, death/victory screens, suspend/resume (see M2 plan) |
 | M3 | Builds ✅ | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
 | M4 | The Show ✅ | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
-| M5 | Meta | Long-term goal | Profile save, Residuals, The Lot hub, retirement creates an NPC + 2 facilities, unlock pool |
+| M5 | Meta ✅ | Long-term goal | Profile save, Residuals, The Lot hub, retirement creates an NPC + 2 facilities, unlock pool |
 | M6 | Vertical Slice | Quality bar | Act 1 (3 floors + boss) with final art for one biome, audio, juice; external playtest |
 | M7 | Local Co-op | Couch play | 2–4 players, shared camera, per-player HUD, revives, enemy scaling by player count |
 | M8 | Content | Breadth | Acts 1–4, 8 races, 10 classes, all 6 orgs, special floors, ~8 patrons, balance sim tuned |
@@ -642,6 +642,122 @@ Questions for the next playtest:
 2. Is Express Delivery (half the timer) a fair Velocorp quest?
 3. Is the Show page the right home for quests, or should the current quest also sit on the HUD for Velocorp?
 
+### Fourth M4 playtest (2026-12-14, menus, controller and mob variety)
+
+| Feedback | Response |
+|---|---|
+| Field Guide: can't back out of a page, unclear which page you're on; labels should stay on top with the text in its own viewport | Page tabs stay pinned at the top with the current page highlighted; the content scrolls in its own fixed viewport; B / Esc steps back out of a selected page to the tabs. |
+| Notebook needs organisation | Entries are grouped into sections (The Set, Show Business, Technique) with headings; undiscovered entries stay hidden. |
+| Switch HUD prompts between keyboard and controller; show what's on the d-pad | Video option **On-screen prompts**: Auto (follows the last device used, per player), Keyboard or Controller. Option **D-pad legend on the HUD**: a row under each player panel naming the four d-pad actions. Dev flag `--prompts=auto|keyboard|controller`. |
+| Grenade aimer steering doesn't work on a controller | On a pad the target is a cursor that the right stick slides (it starts in front of you and is clamped to the skill's range) instead of the stick tilt setting the range. |
+| Buying arrows jumps the selection to the top | The shop rebuilds the tab with focus kept on the same row, so you can buy another bundle or move on. |
+| Arrow types don't display properly when you hold all of them | The quiver row lists every kind compactly, with the loaded kind boxed. |
+| Gravemark description too large | The title screen's org description sits in a fixed scroll viewport. |
+| Sneak quest is unrealistic | Critics' Choice is now **5 ambush attacks** on a floor (`OrgDefinition.critics_ambushes`; HUD shows AMBUSH n/N). New **Clean Exit**: leave a floor and collect half the XP of every resident that never noticed you (`clean_exit_xp`), shown live on The Show page. |
+| After selling you're deselected | Focus stays on the same row, which is now the next item (or the first control if the list ran out). |
+| Concierge panel changes size between tabs | One fixed-size panel for all tabs; content scrolls inside. |
+| Unclear how much damage the primary attack does | The character sheet has a stats table, including the basic attack's damage, speed and type (`PlayerCharacter.basic_attack_report`). |
+| Exits can be a door or a ladder | `BiomeDefinition.exit_styles`: stairs (hatch), ladder (manhole) or door (fire exit with an EXIT sign), picked per floor; prompts read DESCEND / CLIMB DOWN / GO THROUGH. |
+| Manor before the ossuary | Gravemark films Hollowmere Manor first, then the Ossuary Set. |
+| Field Guide needs a mob taxonomy and a page per mob | The bestiary groups mobs by family (workforce, management, wildlife, cast, crew, household, rehired) with a page each: stats, attack style, description. |
+| Hype barely triggers outside bosses / offices | Slower decay (2/s after a 5 s grace), bigger gains (kills, sneak kills, ambushes, traps, close dodges), kill streaks, a multi-kill bonus (a second kill within 0.4 s) and a trickle from every hit. |
+| Mobs need varied, show-themed attacks and animations, bosses included | Each mob's `attack_style` is now live. Melee: **lunge**, **double** (two lunges, re-aimed between them), **cleave** (plants and sweeps a wide circle in front), **slam** (ground-pound ring after a longer wind-up). Ranged: **lob**, **fan** (three straight shots), **bolt** (one fast shot down a lane marked during the wind-up), **puddle** (a lob that leaves a damaging pool). Bosses pick from their `boss_moves`: slam, charge, **cleave**, **barrage** (lobs scattered around you, markers shown in advance) and **line** (a marked lane, then a piercing shot), and shout each move in their show's voice ("PERFORMANCE REVIEW!", "FOR YOUR CONSIDERATION!"). Every new attack is telegraphed and gives the bots a danger zone; enemy pools are hazards. |
+| Office biome a little open; furniture would help | Open-plan floors get desk clusters (two desks with monitors, sometimes a plant, water cooler or copier) in open space and unwalled rooms. Furniture blocks movement, can be smashed, almost never drops anything, and counts as a wall in the "nothing sealed off" floor check. Notebook: Office Furniture. |
+
+Also fixed: data validation compiled the exit prop (and through it an autoload) inside tool scripts, which printed compile errors on every `dev.gd` run. Enemy pools are walked out of, not rolled out of: the bot used to burn its roll on every puddle and then eat the next intern lunge. Pools are softer (2.5 s, a tick every 0.6 s, a quarter of a glob's damage) and don't bite the instant they land. The `season` smoke suite now gets one bailout, like `floor`: the harder mobs and boss moves let the unclassed bot win about 4 seasons in 5 without one.
+
+Tests: the `show` scenario now runs every mob's attack style and every boss move live (attack happens, danger zone published); unit tests cover boss move selection, shouts only for known moves, office furniture (offices furnished, nothing else) and furniture blocking in plan validation.
+
+Questions for the next playtest:
+1. Do the new mob attacks read clearly? Is any telegraph too short (double lunge, bolt) or too punishing (puddles, barrage)?
+2. Is 5 ambushes the right Critics' Choice bar, and is Clean Exit XP worth sneaking for?
+3. Does hype now build in ordinary fights without feeling free?
+4. Pad aiming: does sliding the target with the right stick feel right, and is the speed OK?
+5. Office furniture: enough to break up the space, or too cluttered for fights?
+
+### Fifth M4 playtest (2026-12-15, readability, loot pace and difficulty)
+
+| Feedback | Response |
+|---|---|
+| Adjustable text size and resolution in video settings | Video options **Text size** (80–150%, scales every menu and HUD label through `UiUtil.font_size`) and **Window size** (1280x720 up to 3840x2160, windowed mode; clamped to the screen and centred). Saved in `Settings`. |
+| Long mob names run into the status on the big health bar | The status tag is placed first; the name gets the space left and shrinks, then trims with ".." (`UiUtil.fit_text`). |
+| Species get their own starting weapons | `RaceDefinition.starting_weapon`: human **Folding Chair**, goblin **Hobby-Shop Shortbow**, hill dwarf **Claw Hammer**. Picking a class later swaps in the class weapon and keeps the species one in the bag. Validated. |
+| New Throw Rock skill: noise that mobs investigate without revealing you | **Throw Rock** (general utility, cooldown 3 s, hold to throw further): the clack sends unaware mobs in earshot (through walls up close, else in sight) to search the spot without becoming aware of you. Lure radius 120, 165 at rank 3, 210 at rank 5 (plus range). The aim guide shows the lure ring. |
+| Door exits should be on a wall, not in the middle of a floor | Door exits move to the nearest floor cell in the exit room that has a back wall behind it and open floor in front; the door is drawn on the wall face (on the y-sorted layer, skewed to the wall) with the mat on the floor. If no wall fits, the floor uses a hatch instead. |
+| Too many bottom-left notices; fewer and longer | At most **2** notices on screen for **7 s**, the rest queue (up to 4); duplicates are skipped. Routine System AI chatter (alerts, traps, ambushes, waves, new bestiary and notebook entries, Common pick-ups) is an *aside*: at most one per 20 s, and dropped when the stack is busy. |
+| Too many high-level items too early | Steeper rarity curve (70/22/6.5/1.3/0.2, shift 3 per depth); **Epic** is off on floor 1 and reaches full weight on floor 4, **Legendary** is off until floor 3 and full on floor 6 (boxes and bosses still guarantee their minimum). Rare+ on floors 1–3 is about 7–10% (was 14–18%). Default enemy item drop chance 4.5% (was 6%). |
+| Show equipped items in the Concierge buy tab | Gear tab: with nothing picked, a **Currently worn** list (every slot); with an item picked, the worn item for that slot with its stats, then the comparison. |
+| Gravemark lamp tops render below traps | Lamps are split: the light pool stays on the floor, the stand and bulb draw on the y-sorted world layer. |
+| Still a little easy after floor 1 (keep floor 1) | Orgs get a **post-tutorial step**: +15% enemy health and +15% damage on floors 2 and up (`OrgDefinition.post_tutorial_health/_damage`). Floor 1, before the class pick, is unchanged, including its level-2 packs. |
+| Office furniture too sparse | More clusters (90% of slots), half of them **pods** (a second, facing row of desks), and plants or coolers at partition ends: about 116 pieces per office floor (was about 65). Other sets' furniture comes later. |
+| Sponsors feel irrelevant; already a lot of mechanics | **Shelved**: `Features.SPONSORS` is off, so the Concierge has no Sponsors tab and the Brand Deal achievement isn't listed. The code, data and the scenario coverage stay, ready to come back (see the backlog). Sponsor Bailouts are unaffected. |
+
+Also fixed: enemies walked straight at you through crates and desks (props block their bodies but not the "can I just walk there" check), so a mob behind furniture could stall forever; they now path around props. The `show` scenario clears leftover enemies before each attack-style check (a crowd around the player body-blocked the slam test now and then).
+
+Tests: unit tests for species weapons, door exits against a back wall, and the post-tutorial step; the `show` scenario throws a rock (a resident goes to search, unalerted). The furniture test now expects at least 80 pieces per office floor.
+
+Questions for the next playtest:
+1. Is the difficulty from floor 2 right now, or does it spike too hard?
+2. Do drops feel more earned? Is a Rare on floor 1–2 now exciting rather than routine?
+3. Notices: do 2 at a time for 7 s read well, or is something important missing?
+4. Throw Rock: useful for setting up ambushes? Is the lure radius readable?
+5. Offices: busier now; does fighting between desk pods feel good or cramped?
+
+## M5 — Meta (as built, 2026-12-16)
+
+### Status: implemented; awaiting its first playtest
+
+### What was built
+- **Profile save** (`systems/meta/profile.gd`, `user://profile.json`, versioned with `Profile.migrate`), separate from the
+  run save. It absorbs the M1 `FieldNotes` (the bestiary, notebook and career achievements now live inside it; saving the
+  notes saves the profile). On first launch an existing `field_notes.json` migrates into a **grandfathered** profile: every
+  species and show stays unlocked, and the notes are kept. Perks still have to be bought, and Accounts Payable can revoke
+  grandfathering for a clean start. Automated runs use an in-memory profile and never write.
+- **Residuals** are paid at the end of every season, win or lose: 10 per floor, 1 per 3 kills, 5 per run achievement,
+  2 per level and 50 for a win, times the show's pay rate (Gravemark ×1.35). The run summary shows the payout, the balance and the Fame change.
+- **Fame** is derived, not banked: best floor per show, +3 per season won, +2 per retirement star and +1 per 4 career
+  achievements (+5 for the Network Door). Titles: Background Extra, Recurring Guest (5), Fan Favourite (12), Household
+  Name (25), Legend of Syndication (45).
+- **Unlock pool** (`data/unlocks/*.tres`, `UnlockDefinition`: kind race / org / perk, cost, Fame needed). Goblin and Hill Dwarf
+  cost R60 each; Gravemark costs R100 and needs 5 Fame. Perks: Signing Bonus (R80, 2 Fame, +40 starting gold), Green Room
+  Loyalty Card (R150, 8 Fame, 10% off the Concierge) and Union Representation (R400, 25 Fame, +1 starting Bailout). The
+  title screen and the Stage Door only offer what's unlocked; locked entries say what they cost.
+- **The Lot** (`world/lot_hub.gd`): a walkable backlot between seasons (title → **The Lot**, or Enter / A on the run summary).
+  Booths: **Stage Door** (pick show and species, start or resume), **Accounts Payable** (unlocks), the **Wall of Fame**
+  (title, series records, retirees), **Training Guild**, **Merch Store**, the Gravemark **Prop Master** and the **Network
+  Door**. Booths open a shared `LotMenu`; retirees stand about and bark in their own voices.
+- **Retirement**: after a win, player 1 can retire (R / Y on the run summary), take a rolled stage name (re-rollable) and
+  become an NPC in The Lot with their best piece of gear as a signature item. Stars: 1, +1 on a show that pays above
+  base, +1 without using a Bailout. The class decides the facility (Fighter and Pyromancer → Training Guild; Hunter and
+  the unclassed → Merch Store); a facility's tier is its retirees' stars, capped at 3.
+- **Training Guild**: drills add a permanent attribute point to every new contestant (R40 × level, up to +tier per
+  attribute); at tier 2 it teaches one general skill every contestant starts with (R120).
+- **Merch Store**: a **pre-order** (one per season) of a retiree's signature item as a level-1 Replica, its rarity capped
+  by the tier (Uncommon → Epic) and extra affixes trimmed (R60 + 50 per rarity); plus starting **loadout** consumables for
+  the next season (health and mana potions; Flaming Arrows from tier 2). Orders go to player 1 only and are used up.
+- **Central thread, first gate** (design §3): the Network Door needs the **Velocorp Staff Lanyard** (win a Velocorp season)
+  and the **Gravemark Shooting Script**, sold by a Prop Master who appears in The Lot once a Gravemark season reaches
+  floor 3. Opening it pays R150 and +5 Fame. What lies behind it is M8.
+- Options: `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career for screenshots), `--open=lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network`.
+- Tests: `test_meta.gd` (Residuals, Fame, gating, retirement, facilities, replicas, outfit, the Network Door, save /
+  load / migration, corrupt files, unpersisted profiles); unlock data validation; a `lot` scenario that walks the booths.
+
+### Decisions and deferrals
+- Only a win can retire a character, and only player 1 (co-op retirement comes with M7).
+- The campaign series format, legacy / descendant starts, retirees appearing in runs, the Workshop / Library / Kennel
+  facilities and the content behind the Network Door are deferred to M8.
+- The Lot is sparse (booths and retirees, no furniture or art yet: M6).
+- Resuming a floor-1 save can repeat the signing bonus. Accepted.
+- Run length and skill-tree depth stay as noted in the backlog; Training Guild drills and starting skills are the first
+  meta lever on them.
+
+Questions for the playtest:
+1. Do the Residuals feel fair? How many seasons should the first unlock and the first facility take?
+2. Is locking species and the second show behind Residuals motivating, or just annoying?
+3. Is The Lot easy to get around? Which booths need furniture, signs or merging?
+4. Retiring: does it feel like a reward? Should a loss at a late floor also allow it?
+5. Do drills, starting skills and pre-orders change how a new season starts enough to notice?
+
 ---
 
 ## Idea backlog (2026-12-02)
@@ -657,7 +773,7 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 | **Fear** for large mobs | M4 (morale v0), M8 (tuning) | Pack morale: heavy losses or a big hit make mobs flee for a while; bosses and elites resist |
 | **Leader auras** for group mobs | M4 | Pack leader (elite) buffs nearby members; kill the leader to break the buff (and trigger fear) |
 | **Ghoul generator** enemy: mobs that die near it rise as ghouls; type depends on how they died | M4 (first one), M8 (variants) | Death cause (fire/blunt/poison...) picks the ghoul type: burnt ghouls, shamblers, bloated poison ghouls |
-| **Multi-series structure**: some show-runners run roguelike seasons (permadeath, fast builds), others run classical-RPG campaigns; the central storyline is gated by items/unlocks earned in other series (e.g. an item only sold by an Owl-people show-runner's vendor) | Design spike before M5; first gate in M5; more series in M8 | See design §3 "Series and the central thread". The biggest structural change: it reshapes the hub, saves and org data |
+| **Multi-series structure**: some show-runners run roguelike seasons (permadeath, fast builds), others run classical-RPG campaigns; the central storyline is gated by items/unlocks earned in other series (e.g. an item only sold by an Owl-people show-runner's vendor) | Design spike before M5; ✅ first gate in M5 (the Network Door); more series in M8 | See design §3 "Series and the central thread". The biggest structural change: it reshapes the hub, saves and org data |
 | **Manual doors** (interact to open/close; lock, bar, peek) alongside the Green Room auto-doors | M8 (with stealth) | From the M3 playtest. Doors as sight and noise blockers you control; campaign series can lock them with keys |
 | **Weapon looks and attack patterns** per family (chair slams, sword arcs, staff jabs, bow draws) | M6 (art), M8 (breadth) | From the M3 playtest. M3 has a drawn placeholder per weapon and per-weapon swing arcs |
 | **Beautiful title screen**: key art, animated logo, a show "cold open", music sting | M6 | From the M3 playtest. The M3 title is a clear menu with a drawn backdrop |
@@ -671,6 +787,8 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 | **Show-runners satirise different media** (reality TV vs prestige drama vs nature docs vs game shows) | M4 (voices), M8 | From the fourth M3 playtest; see design §3 |
 | **Hype meter + finisher** (Hades-style call) | M4 (Hype), M6 (finisher feel) | From the fourth M3 playtest; see design §6 |
 | **Quests** | M8+ (campaign series) | From the fourth M3 playtest; the Bureau's contracts are the roguelike-format version |
+| **Sponsors / patrons** (shelved after the fifth M4 playtest: they felt irrelevant and the game already has many mechanics) | M5–M8, re-enable with `Features.SPONSORS` | Two patrons are built and tested; bring them back when they can matter (e.g. stronger tier powers, a sponsor-driven floor quest, or part of the M5 meta) |
+| **Run length and skill-tree depth** (after the fifth M4 playtest): real runs are much shorter than the design targets (Velocorp aims for 60–75 min; the bot season takes about 8.5 game-minutes and human runs are short too), and players never get high up the skill tree | M6 (pacing pass), M8 (tuning) | Accepted for now. Tune later: floor size and count, XP curve and skill-point flow, tier requirements, or M5 meta (Training Guild drills, starting skills) that lets later runs start further up the tree |
 | **Crafting** | M8+ (full RPG mode) | Fits the classical-RPG series and Hungering Deep Media; materials from salvage; not in roguelike seasons at first |
 
 ## M1–M10 scope notes
@@ -736,7 +854,7 @@ Done. See the detailed plan above. Original scope:
   - **Ghoul generator**: a stationary or slow enemy that raises nearby corpses as ghouls. The ghoul type
     depends on the cause of death (a damage-type tag carried on the death event). Killing the generator first is the puzzle.
 
-### M5 — Meta
+### M5 — Meta (✅ built; see "M5 — Meta (as built)" above)
 - Profile save, separate from run save, with versioned migration. Absorbs M1's `FieldNotes` (bestiary, notebook, career achievements; `user://field_notes.json`).
 - Residuals and Fame, and an unlock tree.
 - **The Lot** hub scene; retirement flow that turns a character into an NPC (name, look, signature item).

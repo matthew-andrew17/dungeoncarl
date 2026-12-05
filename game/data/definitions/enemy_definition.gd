@@ -12,6 +12,39 @@ extends Resource
 ## Behaviours EnemyFactory can build. Kept here (not in the factory) so pure-logic validators and
 ## tests can check data without loading scene scripts.
 const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter", &"boss", &"generator"]
+
+## Bestiary taxonomy: id -> [title, System AI blurb]. Every enemy belongs to one family.
+const FAMILIES := {
+	&"workforce": ["The Workforce", "Entry-level talent. Plentiful, underpaid, and lunging at you for the same reason they do anything: someone told them to."],
+	&"management": ["Management", "The people who give the Workforce its orders, and occasionally its notice. Slower to act, harder to remove."],
+	&"wildlife": ["Local Wildlife", "Fauna that came with the set. Not on payroll, not unionised, not happy."],
+	&"rehired": ["The Rehired", "Former contestants and staff, brought back on worse terms. A corpse is just a contract that hasn't been renewed yet."],
+	&"cast": ["The Cast", "Extras, character actors and the deeply committed. They hit their marks. The marks are you."],
+	&"crew": ["The Crew", "Below-the-line talent who keep the production running: lighting, rewrites, set dressing, raising the dead."],
+	&"household": ["The Household", "Hollowmere Manor's family and staff, all in period costume, all in mourning, all in your way."],
+}
+## How a non-boss attacks. Grunts: lunge (dash in), double (two lunges), cleave (wide arc in front),
+## slam (ring around itself). Spitters and generators: lob (arcing glob), fan (three straight shots),
+## bolt (one fast straight shot), puddle (a lob that leaves a lingering pool).
+const MELEE_STYLES: Array[StringName] = [&"lunge", &"double", &"cleave", &"slam"]
+const RANGED_STYLES: Array[StringName] = [&"lob", &"fan", &"bolt", &"puddle"]
+## Boss moves: slam (ring), charge (lane), cleave (arc), barrage (a scatter of lobs), line (a marching
+## row of blasts towards you).
+const BOSS_MOVES: Array[StringName] = [&"slam", &"charge", &"cleave", &"barrage", &"line"]
+const STYLE_TEXT := {
+	&"lunge": "Lunges after a wind-up.", &"double": "Lunges twice in a row; the second one is the one that gets you.",
+	&"cleave": "Swings a wide arc in front of itself. Get behind it.", &"slam": "Slams the ground; the ring around it hurts.",
+	&"lob": "Lobs arcing shots; the landing spot is marked.", &"fan": "Fires a fan of three straight shots. Stand between them, or close.",
+	&"bolt": "Fires one fast, straight shot. Sidestep when it stops to aim.", &"puddle": "Lobs a glob that leaves a lingering pool. Don't stand in it.",
+	&"charge": "charges down a lane", &"barrage": "rains marked shots around you", &"line": "sends a marching line of blasts at you",
+}
+
+## Bestiary family (see FAMILIES).
+@export var family: StringName = &"workforce"
+## Attack pattern (see MELEE_STYLES / RANGED_STYLES); bosses use boss_moves instead.
+@export var attack_style: StringName = &""
+## The moves a boss picks from (see BOSS_MOVES).
+@export var boss_moves: Array[StringName] = []
 @export var color: Color = Color.WHITE
 @export var body_radius: float = 6.0
 
@@ -35,13 +68,33 @@ const KNOWN_BEHAVIORS: Array[StringName] = [&"grunt", &"spitter", &"boss", &"gen
 @export var gold_max: int = 2
 @export_range(0.0, 1.0) var health_orb_chance: float = 0.1
 ## Chance to drop an item (bosses always drop LootDropper.BOSS_ITEMS).
-@export_range(0.0, 1.0) var item_drop_chance: float = 0.06
+@export_range(0.0, 1.0) var item_drop_chance: float = 0.045
 ## XP dropped as orbs on death (before the org's xp_mult).
 @export var xp_value: int = 3
 
 @export_group("Encounters")
 ## Points this enemy costs from a floor's encounter budget.
 @export var budget_cost: int = 1
+
+
+## The attack pattern in effect (defaults: grunts lunge, spitters lob).
+func style() -> StringName:
+	if attack_style != &"":
+		return attack_style
+	return &"lunge" if behavior == &"grunt" else &"lob"
+
+
+## One line for the bestiary on how this thing fights.
+func attack_text() -> String:
+	if behavior == &"boss":
+		var parts := PackedStringArray()
+		for m in boss_moves:
+			parts.append(String(STYLE_TEXT.get(m, m)) if m != &"slam" and m != &"cleave" else ("slams the floor" if m == &"slam" else "sweeps a wide arc"))
+		return "Boss: %s; at half health, calls for backup. Every move is telegraphed." % ", ".join(parts)
+	var text: String = STYLE_TEXT.get(style(), "")
+	if behavior == &"generator":
+		text += " Raises corpses as ghouls."
+	return text
 
 
 func to_stats() -> Dictionary:
@@ -74,6 +127,18 @@ func validate() -> PackedStringArray:
 		errors.append("%s: aggro_radius %.0f is below attack_range %.0f" % [who, aggro_radius, attack_range])
 	if gold_min < 0 or gold_min > gold_max:
 		errors.append("%s: gold range %d..%d is invalid" % [who, gold_min, gold_max])
+	if not FAMILIES.has(family):
+		errors.append("%s: unknown family '%s'" % [who, family])
+	if behavior == &"boss":
+		if boss_moves.is_empty():
+			errors.append("%s: a boss needs boss_moves" % who)
+		for m in boss_moves:
+			if not BOSS_MOVES.has(m):
+				errors.append("%s: unknown boss move '%s'" % [who, m])
+	elif attack_style != &"":
+		var styles := MELEE_STYLES if behavior == &"grunt" else RANGED_STYLES
+		if not styles.has(attack_style):
+			errors.append("%s: attack_style '%s' doesn't fit behavior %s (allowed: %s)" % [who, attack_style, behavior, styles])
 	if budget_cost < 1:
 		errors.append("%s: budget_cost must be at least 1" % who)
 	if xp_value < 0:

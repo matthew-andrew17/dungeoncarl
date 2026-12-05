@@ -19,6 +19,9 @@ func test_org_ramp_grows_with_depth() -> void:
 	assert_true(org.enemy_health_scale(5) > org.enemy_health_scale(4), "health ramps")
 	assert_true(org.enemy_damage_scale(5) > org.enemy_damage_scale(1), "damage ramps")
 	assert_true(org.strike_time(5) > org.strike_time(1), "deeper floors get more time")
+	# The post-tutorial step: a level-2 pack is tougher on floor 2 than the same pack on floor 1.
+	assert_almost(org.enemy_health_scale(2, 1) * (1.0 + org.post_tutorial_health), org.enemy_health_scale(2, 2))
+	assert_almost(org.enemy_damage_scale(2, 1) * (1.0 + org.post_tutorial_damage), org.enemy_damage_scale(2))
 
 
 func test_org_validator_reports_problems() -> void:

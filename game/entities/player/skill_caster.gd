@@ -48,6 +48,7 @@ static func cast(player: PlayerCharacter, def: SkillDefinition, rank: int, targe
 				float(p.flight), float(p.radius), make_spec(player, def, p, float(p.damage)), def.color)
 			lob.noise = float(p.get("explosion_noise", 0.0))
 			lob.cluster = int(p.get("cluster", 0))
+			lob.lure = float(p.get("lure", 0.0))
 			world.add_child(lob)
 		&"nova":
 			world.add_child(Explosion.new().setup(Faction.PLAYER, player.global_position, float(p.radius),

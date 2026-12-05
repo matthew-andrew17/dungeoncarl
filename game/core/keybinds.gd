@@ -54,6 +54,8 @@ static var path := DEFAULT_PATH
 static var _binds := {}
 static var _pad := {}
 static var _loaded := false
+## Which device player 1 used last (PlayerInput updates it); drives prompts in "auto" mode.
+static var last_input_pad := false
 
 
 ## Godot's default UI actions have no gamepad confirm / back: add A and B so focused buttons press
@@ -220,11 +222,45 @@ static func label(action: StringName) -> String:
 
 
 ## The first binding only (compact world prompts).
+## The prompt for an action, as shown on the HUD and in hints: the keyboard / mouse binding, or the
+## gamepad one when prompts are set to Controller (or Auto and a pad was used last).
 static func short_label(action: StringName) -> String:
-	for code in bindings(action):
+	return prompt_label(action, pad_prompts())
+
+
+## The keyboard / mouse or the gamepad binding of an action (first non-empty slot).
+static func prompt_label(action: StringName, pad: bool) -> String:
+	var codes := pad_bindings(action) if pad else bindings(action)
+	for code in codes:
 		if code != "":
 			return code_label(code)
 	return "unbound"
+
+
+## True when prompts should name gamepad buttons (Settings "prompts": auto / keyboard / controller).
+static func pad_prompts() -> bool:
+	match String(Settings.get_value("prompts")):
+		"controller": return true
+		"keyboard": return false
+	return last_input_pad
+
+
+## Short HUD names for actions that live on the d-pad by default.
+const DPAD_NAMES := {&"potion": "Potion", &"mana_potion": "Mana", &"level_up": "Lvl up", &"ammo": "Ammo",
+	&"finisher": "Finisher", &"interact": "Use", &"dodge": "Dodge", &"sneak": "Sneak", &"character": "Bag", &"guide": "Guide", &"map": "Map"}
+
+
+## What each d-pad direction does right now, in [up, down, left, right] order ("" = nothing bound).
+static func dpad_actions() -> Array[String]:
+	var out: Array[String] = []
+	for button in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		var found := ""
+		for action in actions():
+			if pad_bindings(action).has("pad:%d" % button):
+				found = DPAD_NAMES.get(action, action_label(action).get_slice(" ", 0))
+				break
+		out.append(found)
+	return out
 
 
 static func pad_label(action: StringName) -> String:

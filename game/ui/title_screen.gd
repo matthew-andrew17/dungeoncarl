@@ -20,6 +20,9 @@ const SYSTEM_LINES := [
 const MENU_X := 36.0
 const INFO_X := 300.0
 const INFO_WIDTH := 304.0
+## The info panel never grows: long text scrolls inside it (right stick / wheel).
+const INFO_HEIGHT := 222.0
+const INFO_SCROLL_SPEED := 240.0
 
 var _saved: RunState
 var _buttons: Array[Button] = []
@@ -28,6 +31,7 @@ var _race_button: Button
 var _org_button: Button
 var _info_title: Label
 var _info_body: Label
+var _info_scroll: ScrollContainer
 var _status: Label
 var _confirm_new := false
 var _time := 0.0
@@ -46,6 +50,7 @@ func _ready() -> void:
 	Keybinds.install_ui_actions()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_saved = RunState.load_from() if RunState.has_save() else null
+	Profile.ensure(false)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_shot_path = arg.trim_prefix("--screenshot=")
@@ -71,6 +76,7 @@ func _ready() -> void:
 	if _saved:
 		_add_button(menu, "Continue", Color(0.6, 1.0, 0.7), _continue, _info_continue)
 	_new_button = _add_button(menu, "New Season", Color(1.0, 0.95, 0.7), _new_season, _info_new)
+	_add_button(menu, "The Lot", Color(1.0, 0.7, 0.85), _go_to_lot, _info_lot)
 	_org_button = _add_button(menu, "", Color(1.0, 0.75, 0.6), _cycle_org.bind(1), _info_org)
 	_org_button.gui_input.connect(_on_picker_input.bind(_cycle_org))
 	_race_button = _add_button(menu, "", Color(0.75, 0.9, 1.0), _cycle_race.bind(1), _info_race)
@@ -90,17 +96,23 @@ func _ready() -> void:
 	style.set_content_margin_all(10)
 	info.add_theme_stylebox_override("panel", style)
 	info.position = Vector2(INFO_X, 96)
-	info.custom_minimum_size = Vector2(INFO_WIDTH, 200)
+	info.custom_minimum_size = Vector2(INFO_WIDTH, INFO_HEIGHT)
+	info.size = info.custom_minimum_size
+	info.clip_contents = true
 	add_child(info)
 	var info_box := VBoxContainer.new()
 	info_box.add_theme_constant_override("separation", 6)
 	info.add_child(info_box)
 	_info_title = _label("", 12, GOLD)
 	info_box.add_child(_info_title)
+	_info_scroll = ScrollContainer.new()
+	_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_info_scroll.custom_minimum_size = Vector2(INFO_WIDTH - 20, INFO_HEIGHT - 48)
+	info_box.add_child(_info_scroll)
 	_info_body = _label("", 8, Color(0.85, 0.87, 0.95))
 	_info_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info_body.custom_minimum_size.x = INFO_WIDTH - 20
-	info_box.add_child(_info_body)
+	_info_body.custom_minimum_size.x = INFO_WIDTH - 32
+	_info_scroll.add_child(_info_body)
 
 	var line := _label(SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, Color(0.75, 0.85, 1.0))
 	line.position = Vector2(MENU_X, 330)
@@ -119,7 +131,7 @@ func _add_button(parent: Control, text: String, color: Color, on_press: Callable
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(220, 22)
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", UiUtil.font_size(13))
 	b.add_theme_color_override("font_color", color.darkened(0.25))
 	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, color)
@@ -155,28 +167,41 @@ func _new_season() -> void:
 		_new_button.text = "New Season: sure?"
 		_status.text = "Press again to replace your saved season. It will not be missed. By me."
 		return
+	begin_season()
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+## A fresh season on the chosen show (title screen, The Lot's Stage Door). The caller changes scene.
+static func begin_season() -> void:
 	RunState.delete_save()
 	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, GameContent.org(RunState.chosen_org))
+	LotHub.pending = false
 	ProgressTracker.start_run()
-	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+static func resume_season(saved: RunState) -> void:
+	RunState.current = saved
+	LotHub.pending = false
+	ProgressTracker.run_book = AchievementBook.from_dict(saved.achievements)
 
 
 func _continue() -> void:
 	if _saved == null:
 		_status.text = "No saved season. You'd remember. Probably."
 		return
-	RunState.current = _saved
-	ProgressTracker.run_book = AchievementBook.from_dict(_saved.achievements)
+	resume_season(_saved)
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func _go_to_lot() -> void:
+	RunState.current = null
+	LotHub.pending = true
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func _cycle_race(step: int) -> void:
-	var races := GameContent.race_list()
-	var i := 0
-	for j in races.size():
-		if (races[j] as RaceDefinition).id == RunState.chosen_race:
-			i = j
-	RunState.chosen_race = (races[posmod(i + step, races.size())] as RaceDefinition).id
+	var races := Profile.active.available_races()
+	RunState.chosen_race = races[posmod(maxi(0, races.find(RunState.chosen_race)) + step, races.size())]
 	_refresh_race()
 	_race_button.grab_focus()
 	_info_race()
@@ -184,19 +209,15 @@ func _cycle_race(step: int) -> void:
 
 func _refresh_race() -> void:
 	var race := GameContent.race(RunState.chosen_race)
-	if race == null:
+	if race == null or not Profile.active.is_available(&"race", race.id):
 		race = GameContent.race(GameContent.DEFAULT_RACE)
 		RunState.chosen_race = race.id
 	_race_button.text = "Species:  < %s >" % race.display_name
 
 
 func _cycle_org(step: int) -> void:
-	var list := GameContent.org_list()
-	var i := 0
-	for j in list.size():
-		if (list[j] as OrgDefinition).id == RunState.chosen_org:
-			i = j
-	RunState.chosen_org = (list[posmod(i + step, list.size())] as OrgDefinition).id
+	var list := Profile.active.available_orgs()
+	RunState.chosen_org = list[posmod(maxi(0, list.find(RunState.chosen_org)) + step, list.size())]
 	_refresh_org()
 	_org_button.grab_focus()
 	_info_org()
@@ -204,6 +225,8 @@ func _cycle_org(step: int) -> void:
 
 func _refresh_org() -> void:
 	var org := GameContent.org(RunState.chosen_org)
+	if not Profile.active.is_available(&"org", org.id):
+		org = GameContent.org(Profile.active.available_orgs()[0])
 	RunState.chosen_org = org.id
 	_org_button.text = "Show:  < %s >" % org.display_name.get_slice(" ", 0)
 	_org_button.add_theme_color_override("font_focus_color", org.accent)
@@ -222,6 +245,7 @@ func _on_picker_input(event: InputEvent, cycle: Callable) -> void:
 func _show_info(title: String, body: String) -> void:
 	_info_title.text = title
 	_info_body.text = body
+	_info_scroll.scroll_vertical = 0
 
 
 func _info_continue() -> void:
@@ -235,11 +259,23 @@ func _info_continue() -> void:
 
 func _info_new() -> void:
 	var org := GameContent.org(RunState.chosen_org)
-	var body := "THIS SEASON: %s, %d floors.\n\"%s\"\n\nYou start with a folding chair and nothing else. Class comes at the Casting Call after floor 1; skills come from level-ups and the Green Room concierge." % [
+	var body := "THIS SEASON: %s, %d floors.\n\"%s\"\n\nYou start with your species' weapon (a folding chair, for humans) and nothing else. Class comes at the Casting Call after floor 1; skills come from level-ups and the Green Room concierge." % [
 		org.display_name, org.season_floors, org.tagline]
 	if _saved:
 		body += "\n\nStarting over replaces your saved season."
 	_show_info("NEW SEASON", body)
+
+
+func _info_lot() -> void:
+	var p := Profile.active
+	_show_info("THE LOT", "The studio backlot between seasons. Walk around, spend Residuals at Accounts Payable, visit the retirees' Training Guild and Merch Store, check the Wall of Fame and start a season from the Stage Door.\n\nResiduals: R%d.  Fame: %d (%s).  Seasons: %d.  Retirees: %d." % [
+		p.residuals, p.fame(), p.fame_title(), p.seasons, p.retirees.size()])
+
+
+func _locked_note(kind: StringName) -> String:
+	var shown := Profile.active.available_races().size() if kind == &"race" else Profile.active.available_orgs().size()
+	var total := GameContent.race_list().size() if kind == &"race" else GameContent.org_list().size()
+	return "" if shown >= total else "\n\n%d more on offer at Accounts Payable in The Lot." % (total - shown)
 
 
 func _info_race() -> void:
@@ -247,7 +283,7 @@ func _info_race() -> void:
 	if race == null:
 		return
 	_show_info("SPECIES: %s" % race.display_name.to_upper(), "%s\n\n%s\n\nMIG %d  AGI %d  INT %d  VIT %d  CHA %d\n\nClick or D: next.  Right-click or A: previous. Applies to new seasons." % [
-		race.description, race.passive_text, race.might, race.agility, race.intellect, race.vitality, race.charisma])
+		race.description, race.passive_text, race.might, race.agility, race.intellect, race.vitality, race.charisma] + _locked_note(&"race"))
 
 
 ## What the show-runner changes, in plain numbers.
@@ -267,7 +303,7 @@ static func org_summary(org: OrgDefinition) -> String:
 func _info_org() -> void:
 	var org := GameContent.org(RunState.chosen_org)
 	_show_info("SHOW: %s" % org.display_name.to_upper(), "%s. Show-runner: %s.\n\"%s\"\n\n%s\n\nClick or D: next.  Right-click or A: previous. Applies to new seasons." % [
-		org.genre, org.showrunner_name, org.tagline, org_summary(org)])
+		org.genre, org.showrunner_name, org.tagline, org_summary(org)] + _locked_note(&"org"))
 
 
 func _info_options() -> void:
@@ -303,7 +339,7 @@ func _open_options() -> void:
 			var tab := Button.new()
 			tab.text = id.capitalize()
 			tab.custom_minimum_size = Vector2(80, 0)
-			tab.add_theme_font_size_override("font_size", 9)
+			tab.add_theme_font_size_override("font_size", UiUtil.font_size(9))
 			tab.pressed.connect(_show_options_tab.bind(id))
 			tabs.add_child(tab)
 			_options_tabs[id] = tab
@@ -329,7 +365,7 @@ func _open_options() -> void:
 		_options_panel.status.connect(func(text: String) -> void: _options_status.text = text)
 		var back := Button.new()
 		back.text = "Back (Esc / B)   Tabs: Q / E, LB / RB"
-		back.add_theme_font_size_override("font_size", 9)
+		back.add_theme_font_size_override("font_size", UiUtil.font_size(9))
 		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		back.pressed.connect(_close_options)
 		var row := HBoxContainer.new()
@@ -423,6 +459,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
+	if _options == null or not _options.visible:
+		for device in Input.get_connected_joypads():
+			var v := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
+			if absf(v) > PlayerInput.DEADZONE:
+				_info_scroll.scroll_vertical += int(v * INFO_SCROLL_SPEED * delta)
 	if _shot_path != "":
 		_shot_frames += 1
 		if _shot_frames == 60:
@@ -472,6 +513,6 @@ func _draw() -> void:
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label

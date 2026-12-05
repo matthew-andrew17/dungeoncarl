@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"green_room_discount"
+display_name = "Green Room Loyalty Card"
+description = "10% off everything at the Green Room Concierge, every season. The Concierge resents it. Use it anyway."
+kind = &"perk"
+target = &"green_room_discount"
+cost = 150
+fame = 8
+order = 5

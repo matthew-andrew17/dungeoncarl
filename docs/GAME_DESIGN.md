@@ -84,6 +84,12 @@ floor count, floor size, and timer:
 | Standard | Gravemark, Sparkle, Bureau | 18 | ~6 min | ~110–120 min |
 | Long | Hungering Deep | 18 + side branches | ~8 min | ~150 min |
 
+**As observed (fifth M4 playtest, 2026-12-15):** real runs are much shorter than these targets (Velocorp
+has 5 floors so far and the bot season takes about 8.5 game-minutes), and players never reach the upper
+skill-tree tiers in one season. Accepted for now; pacing (floor count and size, XP and skill-point flow,
+tier requirements) gets tuned in the M6 pacing pass and M8, and M5's Training Guild lets later runs start a
+little further along.
+
 Because runs are long, **suspend/resume is a core requirement, not polish.** The game autosaves at
 every stairs transition (resume at the floor start) and on the first Green Room visit of a floor (resume in
 the Green Room, with the floor's kills, broken props and explored map remembered).
@@ -123,6 +129,11 @@ after you've done a run for the Owl-people show-runner. A shared **unlock ledger
 tracks these cross-series keys, so players move between series by choice and need, not grind. The
 System AI still administers every series (and complains about the paperwork). Show-runners compete for
 the same contestants, which is a natural source of show-runner satire.
+
+**As built (M5):** the profile save holds per-show series records and a shared key **ledger**. The first gate is the
+**Network Door** in The Lot: it needs the Velocorp Staff Lanyard (win a Velocorp season) and the Gravemark Shooting
+Script (sold by a Prop Master who turns up once a Gravemark season reaches floor 3). Only the roguelike format exists so
+far; the campaign format is M8.
 
 Open questions: how many formats ship at launch, whether retired roguelike characters can join a
 campaign series, and how co-op works for campaign saves.
@@ -288,6 +299,9 @@ powers as your **favor** grows. Patrons are the main mid-run build-defining choi
 **Chef Grimtooth** likes fire, blast and trap kills, boss kills and finishers, and hates potions. **The Algorithm**
 likes ambushes, crits, sneak, leader and fleeing kills and finishers, and hates bailouts and time in the Green Room.
 Favour tiers at 15/40/80 grant a stat power each and a loot box.
+
+*Shelved (2026-12-15):* sponsors felt irrelevant next to everything else, so `Features.SPONSORS` is off
+(no Sponsors tab). The system stays in code and tests and returns when it can matter.
 
 ---
 
@@ -470,6 +484,15 @@ hub** (backstage area called *The Lot*):
 
 This keeps every strong character meaningful and makes the hub a visible record of your history.
 
+**As built (M5):** a win lets player 1 retire from the run summary under a rolled stage name. Stars: 1, +1 on a show that
+pays above base, +1 without a Bailout; a facility's tier is the stars of its retirees (max 3). Two facilities so far:
+the **Training Guild** (Fighter, Pyromancer: permanent attribute drills, a starting general skill at tier 2) and the
+**Merch Store** (Hunter and the unclassed: a level-1 Replica of a retiree's signature item, rarity capped by tier, plus
+starting consumables). Residuals pay per season (floors, kills, achievements, level, a win bonus, times the show's pay
+rate); Fame is derived from series records, wins, retirement stars and career achievements and sets the title. Species,
+the second show and three perks (Signing Bonus, Green Room Loyalty Card, Union Representation) are bought at Accounts
+Payable. Profiles from before M5 are grandfathered (content unlocked, perks not). Numbers are in `MetaRules`.
+
 ### Other unlocks
 New races/classes in the Casting Call pool, new orgs, new biomes/special floors, Green Room upgrades,
 starting-loadout options, and an achievement codex.
@@ -622,6 +645,12 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-12 | Second M4 playtest response: each org shoots its season on several **sets** (biomes with their own palette, rooms, enemies and boss; Velocorp: Sewers → Cubicle Farm, Gravemark: Ossuary Set → Hollowmere Manor). Stealth is now an economy, not just a tactic: in Gravemark, spotters raise alarms, every attack can ambush, unseen kills pay extra and quiet floors earn a Critics' Choice box. Weapon training is always offered on level-up. Enemies are tougher in both orgs. The skill tree is a proper graphical tree. |
 
 | 2026-12-13 | Third M4 playtest response: sets differ in **floor plan**, not just palette (`layout_style`: dungeon, open plan, caverns, manor). Each show runs a floor **quest** paid in boxes (Gravemark: Critics' Choice for stealth; Velocorp: Express Delivery for pace), listed with live status on the pause menu's new **The Show** page. Future styles (outdoor grounds with buildings, multi-level sets) slot into the same field. |
+
+| 2026-12-14 | Fourth M4 playtest response: mobs attack by **style** (melee lunge / double / cleave / slam, ranged lob / fan / bolt / puddle) and bosses by their **move list** (slam, charge, cleave, barrage, line) with show-voiced shouts; every attack stays telegraphed. On a pad, aimed skills use a **sliding target** moved by the right stick (supersedes stick tilt setting range, 2026-12-05). HUD prompts follow the last device or a fixed style, plus a d-pad legend. Gravemark's Critics' Choice is earned with **ambushes**; **Clean Exit** pays XP for unalerted residents left behind. Exits are stairs, ladders or doors per set. Hype decays slower and builds from streaks, multi-kills and hits. Open-plan offices are furnished with breakable desks, plants, coolers and copiers. |
+
+| 2026-12-15 | Fifth M4 playtest response: video **Text size** and **Window size** options. Species starting weapons (human chair, goblin bow, dwarf hammer). **Throw Rock**, a lure that sends mobs to search without alerting them. Door exits stand against a wall. Fewer, longer notices (2 at once, 7 s, a queue; routine chatter is a droppable aside). Slower loot: steeper rarity curve, Epic and Legendary unlocked by depth. A post-tutorial difficulty step (+15% enemy health and damage from floor 2; floor 1 unchanged). Denser offices. **Sponsors shelved** (`Features.SPONSORS`). |
+
+| 2026-12-16 | M5 Meta: a versioned **profile save** (`user://profile.json`) absorbs the Field Notes; **Residuals** every season and a derived **Fame** with titles; species, Gravemark and three perks bought from an **unlock pool**; **The Lot**, a walkable hub with booths; **retirement** after a win turns player 1 into a Lot NPC that opens or upgrades the **Training Guild** or **Merch Store**; the first central-thread gate, the **Network Door** (two cross-show keys). Old field notes migrate into a grandfathered profile. |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.

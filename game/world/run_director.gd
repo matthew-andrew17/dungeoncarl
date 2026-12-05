@@ -45,8 +45,10 @@ var _run_over_timer := 0.0
 var _floor_time := 0.0
 var _floor_damage := 0
 var _floor_kills := 0
-## Enemies that noticed a contestant this floor (StealthRules.critics_alerts).
+## Enemies that noticed a contestant this floor (shown with the Gravemark quest rows).
 var floor_alerts := 0
+## Ambush hits landed by contestants this floor (StealthRules.critics_ambushes).
+var floor_ambushes := 0
 var _last_hit_by := {}
 var _casting_done := false
 var _casting_opened := false
@@ -241,11 +243,33 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 
 
 func _on_damage_dealt(target: Node, result: DamageResult, source: Node) -> void:
+	if result.is_ambush and source is PlayerCharacter and target is EnemyBase:
+		floor_ambushes += 1
 	if not (target is PlayerCharacter):
 		return
 	run.add_stat("damage_taken", result.amount)
 	_floor_damage += result.amount
 	_last_hit_by[target] = _describe(source)
+
+
+## Living enemies that never noticed anyone this floor (bosses and ghouls don't count).
+func unalerted_enemies() -> Array[EnemyBase]:
+	var out: Array[EnemyBase] = []
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var e := node as EnemyBase
+		if e and e.is_alive() and not e.ever_alerted and not e.is_ghoul and e.definition and e.definition.behavior != &"boss":
+			out.append(e)
+	return out
+
+
+## Clean Exit XP the party would get for taking the stairs now (StealthRules.clean_exit_xp).
+func clean_exit_xp() -> int:
+	if StealthRules.clean_exit_xp <= 0.0:
+		return 0
+	var left: Array = []
+	for e in unalerted_enemies():
+		left.append([e.definition.xp_value, e.level_gap])
+	return StealthRules.clean_exit_reward(left)
 
 
 func _describe(source: Node) -> String:
@@ -266,12 +290,17 @@ func _on_stairs_used(used_depth: int) -> void:
 		return
 	run.add_stat("floors")
 	var entry := {"depth": used_depth, "time": snappedf(_floor_time, 0.1), "damage_taken": _floor_damage,
-		"kills": _floor_kills, "level": max_level(), "alerts": floor_alerts}
-	if StealthRules.earns_critics_choice(floor_alerts) and not run.is_final_floor():
+		"kills": _floor_kills, "level": max_level(), "alerts": floor_alerts, "ambushes": floor_ambushes}
+	if StealthRules.earns_critics_choice(floor_ambushes) and not run.is_final_floor():
 		for p in PlayerRegistry.get_alive_players():
-			ShowTracker.award_box(p as PlayerCharacter, LootBox.Tier.SILVER, "Critics' Choice (spotted %d times)" % floor_alerts)
+			ShowTracker.award_box(p as PlayerCharacter, LootBox.Tier.SILVER, "Critics' Choice (%d ambushes)" % floor_ambushes)
 		run.add_stat("critics_boxes")
-		EventBus.announcer_line.emit("Critics' Choice: only %d residents noticed you on that floor. The reviews call it 'restrained'. Restraint has been rewarded with a box." % floor_alerts)
+		EventBus.announcer_line.emit("Critics' Choice: %d ambushes on one floor. The reviews call it 'patient, sinister, unwatchable'. Patience has been rewarded with a box." % floor_ambushes)
+	var clean := clean_exit_xp()
+	if clean > 0:
+		_grant_party_xp(clean)
+		run.add_stat("clean_exit_xp", clean)
+		EventBus.announcer_line.emit("Clean Exit: you left %d residents none the wiser. Their unspent menace has been converted to %d XP." % [unalerted_enemies().size(), clean])
 	if ShowObjectives.earns_express(clock.left, clock.duration) and not run.is_final_floor():
 		for p in PlayerRegistry.get_alive_players():
 			ShowTracker.award_box(p as PlayerCharacter, LootBox.Tier.BRONZE, "Express Delivery (%s to spare)" % StrikeClock.format(clock.left))
@@ -351,7 +380,8 @@ func shop_stock() -> Array[Item]:
 
 
 func _price_mult(player: PlayerCharacter) -> float:
-	return org.shop_price_mult * (Attributes.price_multiplier(player.stats) if player else 1.0)
+	var perk := Profile.active.price_mult() if Profile.active else 1.0
+	return org.shop_price_mult * perk * (Attributes.price_multiplier(player.stats) if player else 1.0)
 
 
 func gear_price(item: Item, player: PlayerCharacter = null) -> int:
@@ -560,7 +590,13 @@ func end_run(victory: bool) -> void:
 		cause = String(_last_hit_by.values()[_last_hit_by.size() - 1])
 	if run.persist:
 		RunState.delete_save()
+	var payout := {}
+	if Profile.active:
+		var floors := run.season_floors if victory else int(run.stats.floors)
+		payout = Profile.active.record_season(org, floors, int(run.stats.kills), ProgressTracker.run_book.unlocked.size(),
+			max_level(), victory)
+		Profile.active.save()
 	EventBus.run_ended.emit(victory)
-	var summary := RunSummary.new().setup(run, org, victory, cause, max_level())
+	var summary := RunSummary.new().setup(run, org, victory, cause, max_level(), payout)
 	game.add_child(summary)
 	game.on_run_ended(victory)

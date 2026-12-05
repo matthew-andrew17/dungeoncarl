@@ -23,6 +23,13 @@ const HIDDEN_ROOM_CRATES := 2
 const OPEN_PLAN_WALLED := 0.45
 const PARTITION_LEN := 4
 const PARTITION_PITCH := Vector2i(7, 6)
+## Open plan furniture: share of desk-cluster slots used, and what can stand at a cluster's end.
+const FURNITURE_CHANCE := 0.9
+## Chance a desk cluster is a pod: a second row of desks facing the first.
+const POD_CHANCE := 0.5
+## Chance of a plant or cooler standing at the end of a partition.
+const PARTITION_PROP_CHANCE := 0.35
+const CLUSTER_ENDS: Array[StringName] = [&"plant", &"cooler", &"copier", &"plant"]
 ## Manor: rooms this far apart (the shared wall) are joined by a doorway instead of a corridor.
 const MANOR_WALL_MAX := 3
 ## Caverns: per-pass chance that open-adjacent rock is eaten, and the rock column chance.
@@ -48,6 +55,10 @@ var _plan: FloorPlan
 var _markers: Array[Dictionary] = []
 var _occupied := {}
 var _prefab_uses := {}
+## Open plan: furniture clusters to place once props are placed ({cells, kinds}).
+var _furniture_rows: Array[Dictionary] = []
+## Open plan: meeting rooms (grown past their wall ring); furniture stays out of them.
+var _walled_rects: Array[Rect2i] = []
 
 
 func _init(p_biome: BiomeDefinition, p_org: OrgDefinition = null) -> void:
@@ -86,6 +97,8 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 	_markers.clear()
 	_occupied.clear()
 	_prefab_uses.clear()
+	_furniture_rows.clear()
+	_walled_rects.clear()
 
 	var leaves := _partition(Rect2i(1, 1, _w - 2, _h - 2))
 	var adjacency := _room_graph(leaves)
@@ -105,6 +118,7 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 		_erode_caverns()
 	_wrap_walls()
 	_add_green_room_doors()
+	_pick_exit()
 	_hide_vault(adjacency)
 	_place_props(depth)
 	_place_boss()
@@ -406,6 +420,7 @@ func _open_plan() -> void:
 		var role: String = _plan.rooms[i].role
 		var walled := role == "green_room" or role == "vault" or (role == "combat" and _rng.randf() < OPEN_PLAN_WALLED)
 		if walled:
+			_walled_rects.append((_plan.rooms[i].rect as Rect2i).grow(3))
 			_wall_ring(_plan.rooms[i].rect, 1 if role == "vault" else _rng.randi_range(1, 2) if role == "green_room" else 2)
 	for y in range(1, _h - 1):
 		for x in range(1, _w - 1):
@@ -424,6 +439,24 @@ func _open_plan() -> void:
 			if cells.all(func(c: Vector2i) -> bool: return _open_space(c, 3)):
 				for c in cells:
 					_set_cell(c, WALL)
+				if _rng.randf() < PARTITION_PROP_CHANCE:
+					var end := Vector2i(x0 - 2, y) if _rng.randf() < 0.5 else Vector2i(x0 + PARTITION_LEN + 1, y)
+					_furniture_rows.append({"cells": [end], "kinds": [CLUSTER_ENDS[_rng.randi_range(0, 1)]]})
+	# Desk clusters halfway between partition rows: two desks (or a pod of two facing rows) and maybe a
+	# plant, cooler or copier. Gaps of at least one cell all round, so they shape the space without
+	# closing anything off.
+	for y in range(3 + phase.y + PARTITION_PITCH.y / 2, _h - 3, PARTITION_PITCH.y):
+		for x0 in range(2 + phase.x, _w - 5, 5):
+			if _rng.randf() > FURNITURE_CHANCE:
+				continue
+			var cluster: Array[StringName] = [&"desk", &"desk"]
+			if _rng.randf() < 0.5:
+				cluster.append(CLUSTER_ENDS[_rng.randi_range(0, CLUSTER_ENDS.size() - 1)])
+			var cells: Array = range(cluster.size()).map(func(i: int) -> Vector2i: return Vector2i(x0 + i, y))
+			if _rng.randf() < POD_CHANCE:
+				cells.append_array([Vector2i(x0, y + 1), Vector2i(x0 + 1, y + 1)])
+				cluster.append_array([&"desk", &"desk"])
+			_furniture_rows.append({"cells": cells, "kinds": cluster})
 
 
 ## A wall ring just outside a room with `gaps` two-cell openings on random sides that face open floor.
@@ -637,6 +670,44 @@ func _add_green_room_doors() -> void:
 
 ## Sometimes the vault is a hidden room: when it's a dead end with a single corridor mouth, that
 ## mouth becomes a cracked (destructible) wall. Hidden vaults get no guards and extra crates.
+## Picks the exit's look. A fire door moves to a cell of the stairs room with a back wall behind it
+## (doors belong in walls, not the middle of the floor); with no such cell it falls back to stairs.
+func _pick_exit() -> void:
+	var styles := biome.exit_styles
+	if styles.is_empty():
+		return
+	var s := _plan.stairs_cell
+	_plan.exit_style = styles[absi(s.x * 7 + s.y * 13 + _plan.depth) % styles.size()]
+	if _plan.exit_style != "door":
+		return
+	var room := _plan.room_at(s)
+	var best := Vector2i(-1, -1)
+	var best_wall := Vector2i(-1, -1)
+	var best_d := INF
+	var rect: Rect2i = _plan.rooms[room].rect if room >= 0 else Rect2i(s - Vector2i(4, 4), Vector2i(9, 9))
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			if _cell_at(c) != FLOOR or _occupied.has(c) or c == _plan.start_cell:
+				continue
+			for back: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0)]:
+				# Wall behind, open floor in front and to both sides, so the door never plugs a gap.
+				var side := Vector2i(back.y, back.x)
+				if _cell_at(c + back) != WALL or _cell_at(c - back) != FLOOR \
+						or _cell_at(c + side) != FLOOR or _cell_at(c - side) != FLOOR:
+					continue
+				var d := _cell_distance(c, s)
+				if d < best_d:
+					best_d = d
+					best = c
+					best_wall = c + back
+	if best.x < 0:
+		_plan.exit_style = "stairs"
+		return
+	_plan.stairs_cell = best
+	_plan.door_wall = best_wall
+
+
 func _hide_vault(adjacency: Array[PackedInt32Array]) -> void:
 	if _rng.randf() >= biome.secret_room_chance:
 		return
@@ -656,6 +727,11 @@ func _hide_vault(adjacency: Array[PackedInt32Array]) -> void:
 # --- Props and encounters ---
 
 func _place_props(depth: int) -> void:
+	for row in _furniture_rows:
+		var cells: Array = row.cells
+		if cells.all(_furniture_fits):
+			for i in cells.size():
+				_add_prop(row.kinds[i], cells[i])
 	for i in _plan.rooms.size():
 		var m: Dictionary = _markers[i]
 		for c: Vector2i in m.b:
@@ -677,6 +753,28 @@ func _place_props(depth: int) -> void:
 				var c := _random_room_cell(i, true)
 				if c != NO_CELL:
 					_add_prop(&"trap", c)
+
+
+## Furniture goes on clear floor (all eight neighbours floor too) outside meeting rooms, the start,
+## stairs and Green Room, and off prefab markers.
+func _furniture_fits(cell: Vector2i) -> bool:
+	if _occupied.has(cell) or _cell_distance(cell, _plan.start_cell) < 4.0 or _cell_distance(cell, _plan.stairs_cell) < 3.0:
+		return false
+	for r in _walled_rects:
+		if r.has_point(cell):
+			return false
+	var room := _plan.room_at(cell)
+	if room >= 0:
+		if _plan.rooms[room].role != "combat":
+			return false
+		for cells: Array in (_markers[room] as Dictionary).values():
+			if cells.has(cell):
+				return false
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if _cell_at(cell + Vector2i(dx, dy)) != FLOOR:
+				return false
+	return true
 
 
 func _add_prop(kind: StringName, cell: Vector2i) -> void:

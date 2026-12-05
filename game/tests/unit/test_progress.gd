@@ -93,3 +93,12 @@ func test_unpersisted_notes_never_write() -> void:
 
 func _ids(defs: Array[Dictionary]) -> Array:
 	return defs.map(func(d: Dictionary) -> String: return str(d.id))
+
+func test_every_notebook_entry_sits_in_exactly_one_chapter() -> void:
+	var seen := {}
+	for chapter: Array in FieldNotes.CHAPTERS:
+		for id: String in chapter[1]:
+			assert_true(FieldNotes.NOTEBOOK.has(id), "chapter lists unknown entry %s" % id)
+			assert_false(seen.has(id), "%s is in two chapters" % id)
+			seen[id] = true
+	assert_eq(seen.size(), FieldNotes.NOTEBOOK.size())

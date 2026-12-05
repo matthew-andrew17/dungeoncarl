@@ -104,8 +104,8 @@ func _on_damage(target: Node, result: DamageResult, source: Node) -> void:
 		return
 	var boss := enemy.definition.behavior == &"boss"
 	if not result.killed:
-		if boss:
-			player.add_hype(&"boss_hit")
+		if player.finisher_window <= 0.0:
+			player.add_hype(&"boss_hit" if boss else &"hit")
 		return
 	var tags: Array[StringName] = []
 	if source == null:

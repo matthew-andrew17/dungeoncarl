@@ -23,3 +23,4 @@ vitality_growth = 0.3
 charisma_growth = 0
 modifiers = PackedStringArray("armor +3")
 accent = Color(0.8, 0.82, 0.9, 1)
+retire_facility = &"training_guild"

@@ -93,6 +93,11 @@ const CAREER := [
 		"text": "25 career pack leaders. Monster management now has a hazard-pay clause named after you."},
 ]
 
+## One-offs that can't be earned while their system is shelved (Features) aren't listed.
+static func listed_one_offs() -> Array:
+	return ONE_OFFS.keys().filter(func(id: String) -> bool: return id != "brand_deal" or Features.SPONSORS)
+
+
 const ONE_OFFS := {
 	"combo_meal": ["Combo Meal", "Three kills, one breath. Noted. Not praised. Noted."],
 	"overkill": ["Gratuitous", "Crit-killed something. Its pay remains unchanged at zero."],

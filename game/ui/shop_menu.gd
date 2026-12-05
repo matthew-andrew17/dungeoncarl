@@ -3,7 +3,8 @@ extends CanvasLayer
 ## Green Room shop for one contestant, in five tabs: Services (consumables, services and skill
 ## licenses; one click buys), Gear (this floor's rolled stock; pick, compare with what you wear,
 ## then Buy), Sell (the inventory panel; the Concierge pays full value), Loot Boxes (open the boxes
-## you've banked, with a little ceremony) and Sponsors (sign one patron; GAME_DESIGN §4). Pauses the game (co-op
+## you've banked, with a little ceremony) and Sponsors (sign one patron; GAME_DESIGN §4; shelved behind
+## Features.SPONSORS). Pauses the game (co-op
 ## shopping without a pause comes with M7). Mouse throughout; keyboard: Q/E tabs, W/S or arrows to
 ## pick, Enter / Space to press, Esc / Tab to leave. Gamepad: LB/RB tabs, D-pad, A presses (on a Gear
 ## row it jumps to Buy), B steps back (Buy -> row) or leaves. Lists and details scroll inside fixed
@@ -50,6 +51,11 @@ var _reveal: LootBoxReveal
 var _switch_pending: StringName = &""
 
 
+## The tabs on show (Sponsors only while Features.SPONSORS is on).
+static func tabs() -> Array:
+	return TABS.filter(func(t: String) -> bool: return t != "sponsors" or Features.SPONSORS)
+
+
 func setup(p_player: PlayerCharacter, p_director: RunDirector) -> ShopMenu:
 	player = p_player
 	director = p_director
@@ -81,20 +87,30 @@ func _ready() -> void:
 	box.add_child(_label("GREEN ROOM CONCIERGE", 14, ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
 	box.add_child(_wrapped(GREETINGS[Rng.stream(&"announcer").randi() % GREETINGS.size()], 8, Color(0.8, 0.9, 0.85)))
 	_gold = _label("", 9, GOLD)
+	_gold.clip_text = true
+	_gold.custom_minimum_size.x = ROW_WIDTH
 	box.add_child(_gold)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 3)
 	box.add_child(tabs)
-	for id: String in TABS:
+	for id: String in tabs():
 		var b := _button(TAB_LABELS[id], Color.WHITE, Vector2(70, 14))
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.pressed.connect(_show_tab.bind(id))
 		tabs.add_child(b)
 		_tab_buttons[id] = b
+	# Every tab draws into the same fixed-height box; anything taller (the Sell tab's inventory)
+	# scrolls inside it, following focus, so the window keeps one size.
+	var body_scroll := ScrollContainer.new()
+	body_scroll.custom_minimum_size = Vector2(WIDTH, BODY_HEIGHT)
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	body_scroll.follow_focus = true
+	box.add_child(body_scroll)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 2)
-	_body.custom_minimum_size.y = BODY_HEIGHT
-	box.add_child(_body)
+	_body.custom_minimum_size = Vector2(WIDTH, BODY_HEIGHT)
+	body_scroll.add_child(_body)
 	_status = _wrapped("", 8, Color(1.0, 0.75, 0.4))
 	_status.custom_minimum_size.y = STATUS_HEIGHT
 	_status.max_lines_visible = 2
@@ -111,7 +127,7 @@ func show_tab(id: String) -> void:
 	_show_tab(id)
 
 
-func _show_tab(id: String) -> void:
+func _show_tab(id: String, focus_first := true) -> void:
 	_tab = id
 	for t: String in _tab_buttons:
 		(_tab_buttons[t] as Button).add_theme_color_override("font_color", GOLD if t == id else Color.WHITE)
@@ -130,7 +146,8 @@ func _show_tab(id: String) -> void:
 		"boxes": _build_boxes()
 		"sponsors": _build_sponsors()
 	_refresh_gold()
-	_focus_first.call_deferred()
+	if focus_first:
+		_focus_first.call_deferred()
 
 
 func _refresh_gold() -> void:
@@ -242,10 +259,19 @@ func _show_gear_detail() -> void:
 	if item == null:
 		_detail.add_child(InventoryPanel.detail_label("Pick an item to compare it with what you wear. Restocked every floor; " +
 			"everything is final sale.", 7, DIM, DETAIL_WIDTH))
+		_detail.add_child(_label("CURRENTLY WORN", 7, GOLD))
+		for slot: StringName in Item.SLOTS:
+			var worn := player.build.equipped(slot)
+			_detail.add_child(InventoryPanel.detail_label("%s: %s" % [Item.SLOT_LABELS[slot], worn.name if worn else "-"],
+				6, worn.color() if worn else DIM, DETAIL_WIDTH))
 		return
 	_detail.add_child(InventoryPanel.detail_label(", ".join(item.describe_lines()), 7, Color.WHITE, DETAIL_WIDTH))
+	var current := player.build.equipped(item.slot)
+	if current:
+		_detail.add_child(InventoryPanel.detail_label("WORN: %s  (%s)" % [current.name, current.rarity_name()], 7, current.color(), DETAIL_WIDTH))
+		_detail.add_child(InventoryPanel.detail_label(", ".join(current.describe_lines()), 6, Color(0.8, 0.8, 0.85), DETAIL_WIDTH))
+	_detail.add_child(InventoryPanel.compare_row(item, current))
 	_detail.add_child(InventoryPanel.detail_label(item.flavor_text(player.build.class_def()), 6, Color(0.75, 0.75, 0.8), DETAIL_WIDTH))
-	_detail.add_child(InventoryPanel.compare_row(item, player.build.equipped(item.slot)))
 	var price := director.gear_price(item, player)
 	var buy := _button("Buy $%d" % price, GOLD if player.gold >= price else Color(0.9, 0.5, 0.45), Vector2(70, 14))
 	_buy_button = buy
@@ -394,8 +420,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	match action:
 		"prev_tab", "next_tab":
-			var i := TABS.find(_tab) + (1 if action == "next_tab" else -1)
-			_show_tab(TABS[wrapi(i, 0, TABS.size())])
+			var shown := tabs()
+			var i := shown.find(_tab) + (1 if action == "next_tab" else -1)
+			_show_tab(shown[wrapi(i, 0, shown.size())])
 		"up":
 			if focus and focus.find_prev_valid_focus():
 				focus.find_prev_valid_focus().grab_focus()
@@ -427,14 +454,16 @@ func _focus_first() -> void:
 			return
 
 
-## Rebuilds the tab after a purchase, keeping focus on the same row for keyboard users.
+## Rebuilds the tab after a purchase, keeping focus on the same row (buy another bundle, or move on).
 func _rebuild_keep_focus(pressed: Button) -> void:
 	var index := pressed.get_index()
 	_refresh_gold()
 	(func() -> void:
-		_show_tab(_tab)
+		_show_tab(_tab, false)
 		if _rows and index < _rows.get_child_count() and _rows.get_child(index) is Button:
-			(_rows.get_child(index) as Button).grab_focus()).call_deferred()
+			(_rows.get_child(index) as Button).grab_focus()
+		else:
+			_focus_first()).call_deferred()
 
 
 func _row(text: String, price: int, color: Color) -> Button:
@@ -455,7 +484,7 @@ func _set_detail_text(text: String) -> void:
 
 func _button(text: String, color: Color, min_size: Vector2) -> Button:
 	var b := InventoryPanel._slot_button(text, color, min_size)
-	b.add_theme_font_size_override("font_size", 9)
+	b.add_theme_font_size_override("font_size", UiUtil.font_size(9))
 	return b
 
 
@@ -463,7 +492,7 @@ func _label(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIG
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = align
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label
 

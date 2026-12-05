@@ -49,7 +49,8 @@ static func create(p_race: StringName = GameContent.DEFAULT_RACE) -> CharacterBu
 	build.race = p_race if GameContent.races().has(p_race) else GameContent.DEFAULT_RACE
 	var kit := GameContent.get_class_def(GameContent.UNCLASSED)
 	build._grant_kit(kit)
-	build._grant_weapon(kit)
+	var race_weapon := build.race_def().starting_weapon if build.race_def() else &""
+	build._grant_weapon(race_weapon if race_weapon != &"" else kit.starting_weapon)
 	return build
 
 
@@ -117,7 +118,7 @@ func set_class(id: StringName) -> bool:
 		return false
 	klass = id
 	_grant_kit(def)
-	_grant_weapon(def)
+	_grant_weapon(def.starting_weapon)
 	return true
 
 
@@ -131,8 +132,8 @@ func _grant_kit(def: ClassDefinition) -> void:
 
 ## Wears a plain copy of the class weapon; the old weapon goes into the bag. With a full bag the
 ## class weapon is skipped (nothing the contestant owns is ever destroyed).
-func _grant_weapon(def: ClassDefinition) -> void:
-	var base := GameContent.item_bases().get(def.starting_weapon) as ItemBaseDefinition
+func _grant_weapon(base_id: StringName) -> void:
+	var base := GameContent.item_bases().get(base_id) as ItemBaseDefinition
 	if base == null:
 		return
 	var weapon := LootRoller.make_basic(base)

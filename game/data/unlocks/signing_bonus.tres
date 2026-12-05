@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"signing_bonus"
+display_name = "Signing Bonus"
+description = "Every new contestant starts the season with $40. Paid in advance, which is how you know it's a trap."
+kind = &"perk"
+target = &"signing_bonus"
+cost = 80
+fame = 2
+order = 4

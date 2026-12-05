@@ -53,13 +53,28 @@ const DEFAULT_BIOME := "res://data/biomes/sewers.tres"
 @export var ranged_ambush: float = 1.0
 ## Extra XP and gold (fraction) for kills on enemies that never noticed anyone.
 @export var unseen_bonus: float = 0.0
-## Reach the stairs spotted by at most this many enemies: a Critics' Choice box each (-1: off).
-@export var critics_alerts: int = -1
+## Critics' Choice: land this many ambush hits (on enemies that hadn't noticed anyone) on one floor
+## and every contestant banks a Silver box at the stairs (0: off).
+@export var critics_ambushes: int = 0
+## Clean Exit: taking the stairs pays this share of the XP of every living enemy that never noticed
+## anyone (0: off). Sneaking past is a real option, not just a slower kill.
+@export var clean_exit_xp: float = 0.0
 
 @export_group("Show quest")
 ## Express Delivery: reach the stairs with at least this share of the strike timer left and every
 ## contestant banks a Bronze box (0: off). Critics' Choice lives in the Stealth group.
 @export_range(0.0, 0.9) var express_fraction: float = 0.0
+
+@export_group("Meta")
+## Series format (GAME_DESIGN §3): "season" (roguelike, permadeath) is the only one built; "campaign"
+## (persistent character) is reserved for M8.
+@export var format: StringName = &"season"
+## Residuals paid per season are multiplied by this (harder shows pay better).
+@export var residuals_mult: float = 1.0
+## Ledger key (Profile.ledger) granted the first time a season with this show is won ("" = none).
+@export var victory_key: StringName = &""
+## What the key is called on the Wall of Fame and the Network Door.
+@export var victory_key_name: String = ""
 
 @export_group("Strike timer")
 ## Seconds on the strike timer at depth 1 before timer_mult, and the extra per depth.
@@ -74,6 +89,10 @@ const DEFAULT_BIOME := "res://data/biomes/sewers.tres"
 ## the floor's depth give or take one (EnemyLevel), so this is also the per-floor ramp on average.
 @export var health_per_depth: float = 0.15
 @export var damage_per_depth: float = 0.08
+## A step up once the tutorial floor is behind you: extra enemy health / damage on floors 2+ only
+## (floor 1, before the class pick, stays as gentle as it is).
+@export var post_tutorial_health: float = 0.15
+@export var post_tutorial_damage: float = 0.15
 
 
 ## The set a floor is shot on. Depths past the season (debug) stay on the last biome.
@@ -97,12 +116,19 @@ func enemy_roster() -> Array[EnemyDefinition]:
 	return out
 
 
-func enemy_health_scale(depth: int) -> float:
-	return enemy_health_mult * (1.0 + health_per_depth * maxi(0, depth - 1))
+## Scale for an enemy of this level; floor_depth (0 = same as the level) decides the post-tutorial step.
+func enemy_health_scale(depth: int, floor_depth: int = 0) -> float:
+	return enemy_health_mult * (1.0 + health_per_depth * maxi(0, depth - 1)) * \
+		(1.0 + (post_tutorial_health if _past_tutorial(depth, floor_depth) else 0.0))
 
 
-func enemy_damage_scale(depth: int) -> float:
-	return enemy_damage_mult * (1.0 + damage_per_depth * maxi(0, depth - 1))
+func enemy_damage_scale(depth: int, floor_depth: int = 0) -> float:
+	return enemy_damage_mult * (1.0 + damage_per_depth * maxi(0, depth - 1)) * \
+		(1.0 + (post_tutorial_damage if _past_tutorial(depth, floor_depth) else 0.0))
+
+
+static func _past_tutorial(depth: int, floor_depth: int) -> bool:
+	return (floor_depth if floor_depth > 0 else depth) >= 2
 
 
 func strike_time(depth: int) -> float:
@@ -135,12 +161,18 @@ func validate() -> PackedStringArray:
 		errors.append("%s: floor_size_mult below 0.75 makes floors too small for the generator" % who)
 	if strike_time(1) < 120.0:
 		errors.append("%s: strike timer %.0fs at depth 1 is not generous (min 120s)" % [who, strike_time(1)])
+	if residuals_mult <= 0.0 or residuals_mult > 4.0:
+		errors.append("%s: residuals_mult %.2f is outside (0, 4]" % [who, residuals_mult])
+	if format != &"season":
+		errors.append("%s: format '%s' isn't built yet (only 'season')" % [who, format])
+	if (victory_key == &"") != (victory_key_name.strip_edges() == ""):
+		errors.append("%s: victory_key and victory_key_name go together" % who)
 	if darkness < 0.0 or darkness > 0.9:
 		errors.append("%s: darkness %.2f is outside [0, 0.9] (players must always see something)" % [who, darkness])
 	if elite_chance < 0.0 or elite_chance > 1.0:
 		errors.append("%s: elite_chance must be a probability" % who)
-	if alarm_radius < 0.0 or unseen_bonus < 0.0 or melee_ambush < 1.0 or ranged_ambush < 1.0:
-		errors.append("%s: stealth fields can only reward stealth (alarm/bonus >= 0, ambush >= 1)" % who)
+	if critics_ambushes < 0 or clean_exit_xp < 0.0 or clean_exit_xp > 1.0:
+		errors.append("%s: critics_ambushes must be >= 0 and clean_exit_xp in [0, 1]" % who)
 	if alarm_radius < 0.0 or unseen_bonus < 0.0 or melee_ambush < 1.0 or ranged_ambush < 1.0:
 		errors.append("%s: stealth fields can only reward stealth (alarm/bonus >= 0, ambush >= 1)" % who)
 	if biomes.is_empty():

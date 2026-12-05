@@ -1,25 +1,28 @@
 class_name HypeMeter
 extends RefCounted
 ## A contestant's hype (GAME_DESIGN §6): 0..100, earned by style (kill streaks, low-health kills,
-## crits, ambushes, trap kills, leaders, cowards), decaying toward a floor after a short grace.
+## crits, ambushes, trap kills, leaders, cowards, multi-kills, and a trickle for every hit landed), decaying toward a floor after a short grace.
 ## Full hype holds (no decay) until the finisher spends it. Pure; unit tested.
 
 const MAX := 100.0
 ## Hype never decays below this (the audience never fully forgets you).
 const BASELINE := 10.0
 ## Points per second lost above the baseline, after GRACE seconds without a gain.
-const DECAY := 3.0
-const GRACE := 3.0
+const DECAY := 2.0
+const GRACE := 5.0
 ## Kills within this window keep a streak going; each streak kill past the first adds STREAK_BONUS
 ## (capped at STREAK_CAP extra kills).
-const STREAK_WINDOW := 2.5
-const STREAK_BONUS := 1.0
-const STREAK_CAP := 6
+const STREAK_WINDOW := 3.0
+const STREAK_BONUS := 1.5
+const STREAK_CAP := 8
+## Two kills this close together are a multi-kill: MULTI_BONUS extra for the second and every one after.
+const MULTI_WINDOW := 0.4
+const MULTI_BONUS := 3.0
 ## Points by event. A kill can stack several (a crit ambush kill on a leader...).
 const GAINS := {
-	&"kill": 2.0, &"low_hp_kill": 4.0, &"crit_kill": 1.5, &"ambush": 4.0, &"trap_kill": 4.0,
-	&"leader_kill": 8.0, &"flee_kill": 2.0, &"ghoul_kill": 0.5, &"close_dodge": 1.5, &"boss_hit": 0.5,
-	&"secret": 6.0, &"boss_kill": 40.0,
+	&"kill": 3.0, &"low_hp_kill": 5.0, &"crit_kill": 2.0, &"ambush": 5.0, &"trap_kill": 5.0, &"sneak_kill": 3.0,
+	&"leader_kill": 8.0, &"flee_kill": 2.0, &"ghoul_kill": 0.5, &"close_dodge": 2.0, &"boss_hit": 0.5,
+	&"hit": 0.3, &"secret": 6.0, &"boss_kill": 40.0,
 }
 ## Contestant health share under which a kill counts as low_hp_kill.
 const LOW_HP := 0.3
@@ -38,6 +41,8 @@ var _since_gain: float = 999.0
 func add(event: StringName, mult: float = 1.0) -> float:
 	var gain := float(GAINS.get(event, 0.0)) * mult
 	if event == &"kill":
+		if streak > 0 and _streak_left >= STREAK_WINDOW - MULTI_WINDOW:
+			gain += MULTI_BONUS * mult
 		streak = streak + 1 if _streak_left > 0.0 else 1
 		_streak_left = STREAK_WINDOW
 		gain += STREAK_BONUS * mini(streak - 1, STREAK_CAP) * mult

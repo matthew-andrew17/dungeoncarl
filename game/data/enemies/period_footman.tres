@@ -26,3 +26,5 @@ health_orb_chance = 0.12
 xp_value = 4
 budget_cost = 1
 behavior = &"grunt"
+family = &"household"
+attack_style = &"double"

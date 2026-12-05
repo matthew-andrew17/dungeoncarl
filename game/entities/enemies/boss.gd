@@ -1,11 +1,22 @@
 class_name Boss
 extends EnemyBase
-## The Regional Manager, the Sewers' floor boss (guards the stairs on the season's final floor).
-## Phase 1: desk slam (a ring around it) and deadline charge (a long lane).
-## Phase 2 (half health): faster, calls all-hands meetings (summons interns) and follows every slam
-## with a ring of memos (lobbed globs). Every attack is telegraphed, like layoffs.
+## Season-finale bosses (the Regional Manager, the VP of Synergy, Lady Hollowmere, the Ossuary
+## Curator). Each picks from its definition's boss_moves:
+##  - slam: a ring around it.        - cleave: a wide circle in front of it.
+##  - charge: a long lane.           - barrage: lobs scattered around the target.
+##  - line: a thin marked lane, then a fast piercing shot down it.
+## Phase 2 (half health): faster, summons minions and follows every slam with a ring of lobs.
+## Every move is telegraphed, like layoffs, and each boss shouts its moves in its show's voice.
 
-enum Move { SLAM, CHARGE }
+enum Move { SLAM, CHARGE, CLEAVE, BARRAGE, LINE }
+const MOVE_IDS := {Move.SLAM: &"slam", Move.CHARGE: &"charge", Move.CLEAVE: &"cleave", Move.BARRAGE: &"barrage", Move.LINE: &"line"}
+## Per-boss shout per move (show voice). Bosses without an entry stay quiet.
+const SHOUTS := {
+	&"regional_manager": {&"slam": "PERFORMANCE REVIEW!", &"charge": "DEADLINE!", &"line": "CC: EVERYONE!"},
+	&"vp_of_synergy": {&"slam": "RESTRUCTURE!", &"charge": "PIVOT!", &"cleave": "RIGHT-SIZING!", &"barrage": "ACTION ITEMS!"},
+	&"lady_hollowmere": {&"slam": "FOR YOUR CONSIDERATION!", &"charge": "MY CLOSE-UP!", &"cleave": "A SWOON!", &"barrage": "BOUQUETS, PLEASE!"},
+	&"ossuary_curator": {&"slam": "DO NOT TOUCH THE EXHIBITS!", &"charge": "CLOSING TIME!", &"line": "FLASH PHOTOGRAPHY!"},
+}
 
 const SLAM_RADIUS := 52.0
 const SLAM_TELEGRAPH := 0.85
@@ -27,6 +38,19 @@ const PHASE_TWO_AT := 0.5
 const PHASE_TWO_SPEED := 0.25
 const PHASE_TWO_TELEGRAPH := 0.85
 const KNOCKBACK_TAKEN := 0.15
+const CLEAVE_REACH := 34.0
+const CLEAVE_RADIUS := 34.0
+const CLEAVE_TELEGRAPH := 0.75
+const BARRAGE_TELEGRAPH := 0.8
+const BARRAGE_COUNT := 5
+const BARRAGE_COUNT_TWO := 8
+const BARRAGE_SPREAD := 56.0
+const BARRAGE_MAX := 200.0
+const LINE_TELEGRAPH := 0.95
+const LINE_MAX := 230.0
+const LINE_SPEED := 420.0
+const LINE_WIDTH := 5.0
+const LINE_DAMAGE := 0.8
 
 var phase: int = 1
 ## Summoned in phase 2 (set by FloorBuilder), with the floor's depth scaling (x health, y damage).
@@ -36,6 +60,8 @@ var _move: Move = Move.SLAM
 var _charge_dir := Vector2.RIGHT
 ## How far this charge can go before a wall (measured when the charge is telegraphed).
 var _charge_reach := CHARGE_SPEED * CHARGE_TIME
+## Barrage: where the lobs will land (picked at the wind-up so the markers are honest).
+var _barrage_spots: PackedVector2Array = []
 var _summon_timer := 0.0
 var _minions: Array[EnemyBase] = []
 
@@ -81,50 +107,120 @@ func _chase(delta: float) -> Vector2:
 	var dist := to_target.length()
 	facing = to_target.normalized()
 	if _attack_cooldown <= 0.0:
-		if dist <= SLAM_RADIUS * 0.9:
-			_move = Move.SLAM
-			_set_ai(AI.TELEGRAPH)
-			return Vector2.ZERO
-		if dist >= CHARGE_MIN and dist <= CHARGE_MAX and map.has_line_of_sight(global_position, target.global_position, body_radius):
-			_move = Move.CHARGE
+		var picks := move_candidates(dist, map.has_line_of_sight(global_position, target.global_position, body_radius))
+		if not picks.is_empty():
+			_move = picks[Rng.stream(&"ai").randi() % picks.size()]
 			_charge_dir = facing
 			_set_ai(AI.TELEGRAPH)
 			return Vector2.ZERO
 	return _steer_to(target.global_position, delta)
 
 
+func knows(move: Move) -> bool:
+	if definition == null or definition.boss_moves.is_empty():
+		return move == Move.SLAM or move == Move.CHARGE
+	return definition.boss_moves.has(MOVE_IDS[move])
+
+
+## The moves this boss could start at this distance (close: slam/cleave; ranged needs line of sight).
+func move_candidates(dist: float, sight: bool) -> Array[Move]:
+	var picks: Array[Move] = []
+	if dist <= SLAM_RADIUS * 0.9:
+		for m: Move in [Move.SLAM, Move.CLEAVE]:
+			if knows(m):
+				picks.append(m)
+		return picks
+	if not sight:
+		return picks
+	if knows(Move.CHARGE) and dist >= CHARGE_MIN and dist <= CHARGE_MAX:
+		picks.append(Move.CHARGE)
+	if knows(Move.BARRAGE) and dist <= BARRAGE_MAX:
+		picks.append(Move.BARRAGE)
+	if knows(Move.LINE) and dist >= CHARGE_MIN and dist <= LINE_MAX:
+		picks.append(Move.LINE)
+	return picks
+
+
 func _telegraph_duration() -> float:
-	var base := SLAM_TELEGRAPH if _move == Move.SLAM else CHARGE_TELEGRAPH
+	var base: float = {Move.SLAM: SLAM_TELEGRAPH, Move.CHARGE: CHARGE_TELEGRAPH, Move.CLEAVE: CLEAVE_TELEGRAPH,
+		Move.BARRAGE: BARRAGE_TELEGRAPH, Move.LINE: LINE_TELEGRAPH}[_move]
 	return base * (PHASE_TWO_TELEGRAPH if phase == 2 else 1.0)
 
 
 func _begin_telegraph() -> void:
-	if _move != Move.CHARGE:
-		return
-	_charge_reach = CHARGE_SPEED * CHARGE_TIME
+	_shout()
+	match _move:
+		Move.CHARGE:
+			_charge_reach = _reach(CHARGE_SPEED * CHARGE_TIME)
+		Move.LINE:
+			_charge_reach = _reach(LINE_MAX)
+		Move.BARRAGE:
+			_barrage_spots = PackedVector2Array([target.global_position])
+			var rng := Rng.stream(&"ai")
+			for i in (BARRAGE_COUNT_TWO if phase == 2 else BARRAGE_COUNT) - 1:
+				var spot := target.global_position + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(18.0, BARRAGE_SPREAD)
+				if map.layout.is_walkable(map.world_to_cell(spot)):
+					_barrage_spots.append(spot)
+
+
+## How far along _charge_dir we can go (up to max_dist) before a wall.
+func _reach(max_dist: float) -> float:
 	var step := 8.0
 	var d := step
-	while d <= CHARGE_SPEED * CHARGE_TIME:
+	while d <= max_dist:
 		if not map.has_line_of_sight(global_position, global_position + _charge_dir * d, body_radius):
-			_charge_reach = maxf(0.0, d - step)
-			break
+			return maxf(0.0, d - step)
 		d += step
+	return max_dist
+
+
+func _shout() -> void:
+	if world == null or definition == null:
+		return
+	var line: String = SHOUTS.get(definition.id, {}).get(MOVE_IDS[_move], "")
+	if line != "":
+		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -52), line, definition.color.lightened(0.5), 8, 1.0))
 
 
 func _attack_duration() -> float:
-	return SLAM_ACTIVE if _move == Move.SLAM else CHARGE_TIME
+	match _move:
+		Move.CHARGE: return CHARGE_TIME
+		Move.BARRAGE: return 0.3
+		Move.LINE: return 0.12
+	return SLAM_ACTIVE
 
 
 func _begin_attack() -> void:
 	var spec := _make_spec()
-	if _move == Move.SLAM:
-		spec.shake = 4.0
-		attack_hitbox.position = Vector2(0, -4)
-		attack_hitbox.set_radius(SLAM_RADIUS)
-	else:
-		attack_hitbox.position = Vector2(0, -8)
-		attack_hitbox.set_radius(body_radius + 4.0)
+	match _move:
+		Move.SLAM:
+			spec.shake = 4.0
+			attack_hitbox.position = Vector2(0, -4)
+			attack_hitbox.set_radius(SLAM_RADIUS)
+		Move.CLEAVE:
+			spec.shake = 3.0
+			attack_hitbox.position = _charge_dir * CLEAVE_REACH + Vector2(0, -6)
+			attack_hitbox.set_radius(CLEAVE_RADIUS)
+		Move.CHARGE:
+			attack_hitbox.position = Vector2(0, -8)
+			attack_hitbox.set_radius(body_radius + 4.0)
+		Move.BARRAGE:
+			_barrage(spec)
+			return
+		Move.LINE:
+			spec.amount *= LINE_DAMAGE
+			world.add_child(SkillProjectile.new().setup(Faction.ENEMY, global_position + _charge_dir * body_radius, _charge_dir, spec,
+				{"speed": LINE_SPEED, "range": maxf(_charge_reach, 20.0), "radius": LINE_WIDTH, "pierce": 99, "style": "bolt"},
+				definition.color.lightened(0.4)))
+			return
 	attack_hitbox.activate(spec)
+
+
+func _barrage(spec: DamageSpec) -> void:
+	spec.amount *= VOLLEY_DAMAGE
+	for spot in _barrage_spots:
+		world.add_child(LobbedProjectile.new().setup(Faction.ENEMY, global_position + Vector2(0, -24), spot,
+			VOLLEY_FLIGHT, VOLLEY_RADIUS, spec, definition.color.lightened(0.3)))
 
 
 func _attack_update(_delta: float) -> Vector2:
@@ -181,8 +277,18 @@ func charge_length() -> float:
 
 ## Pending attack area for bots and UI. The charge is a lane, so it carries a direction (dodge sideways).
 func danger_zone() -> Dictionary:
-	if _move == Move.SLAM:
-		return {"position": global_position, "radius": SLAM_RADIUS}
+	match _move:
+		Move.SLAM:
+			return {"position": global_position, "radius": SLAM_RADIUS}
+		Move.CLEAVE:
+			return {"position": global_position + _charge_dir * CLEAVE_REACH, "radius": CLEAVE_RADIUS}
+		Move.BARRAGE:
+			# The lobs show their own markers once thrown; until then, warn around the target spot.
+			var center: Vector2 = _barrage_spots[0] if not _barrage_spots.is_empty() else global_position
+			return {"position": center, "radius": BARRAGE_SPREAD + VOLLEY_RADIUS}
+		Move.LINE:
+			return {"position": global_position + _charge_dir * _charge_reach * 0.5, "radius": _charge_reach * 0.5 + LINE_WIDTH,
+				"dir": _charge_dir}
 	return {"position": global_position + _charge_dir * charge_length() * 0.5, "radius": charge_length() * 0.5 + body_radius,
 		"dir": _charge_dir}
 
@@ -190,10 +296,22 @@ func danger_zone() -> Dictionary:
 func _draw() -> void:
 	if ai == AI.TELEGRAPH:
 		var k := telegraph_progress()
-		if _move == Move.SLAM:
-			draw_circle(Vector2.ZERO, SLAM_RADIUS, Color(1.0, 0.15, 0.1, 0.12 + 0.2 * k))
-			draw_circle(Vector2.ZERO, SLAM_RADIUS * k, Color(1.0, 0.2, 0.1, 0.25))
-			draw_arc(Vector2.ZERO, SLAM_RADIUS, 0.0, TAU, 40, Color(1.0, 0.3, 0.2, 0.9), 1.5)
+		if _move == Move.SLAM or _move == Move.CLEAVE:
+			var c := Vector2.ZERO if _move == Move.SLAM else _charge_dir * CLEAVE_REACH
+			var r := SLAM_RADIUS if _move == Move.SLAM else CLEAVE_RADIUS
+			draw_circle(c, r, Color(1.0, 0.15, 0.1, 0.12 + 0.2 * k))
+			draw_circle(c, r * k, Color(1.0, 0.2, 0.1, 0.25))
+			draw_arc(c, r, 0.0, TAU, 40, Color(1.0, 0.3, 0.2, 0.9), 1.5)
+		elif _move == Move.BARRAGE:
+			for spot in _barrage_spots:
+				var local := spot - global_position
+				draw_circle(local, VOLLEY_RADIUS * (0.4 + 0.6 * k), Color(1.0, 0.2, 0.1, 0.18))
+				draw_arc(local, VOLLEY_RADIUS, 0.0, TAU, 16, Color(1.0, 0.35, 0.25, 0.7), 1.0)
+		elif _move == Move.LINE:
+			var side := _charge_dir.orthogonal() * LINE_WIDTH
+			var tip := _charge_dir * _charge_reach
+			draw_colored_polygon(PackedVector2Array([side, tip + side, tip - side, -side]), Color(1.0, 0.15, 0.1, 0.12 + 0.25 * k))
+			draw_line(Vector2.ZERO, tip * k, Color(1.0, 0.5, 0.4, 0.9), 1.0)
 		else:
 			var side := _charge_dir.orthogonal() * (body_radius + 2.0)
 			var tip := _charge_dir * charge_length()

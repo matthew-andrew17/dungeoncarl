@@ -12,6 +12,7 @@ const AFFIX_DIR := "res://data/items/affixes"
 const AMMO_DIR := "res://data/ammo"
 const ORG_DIR := "res://data/orgs"
 const PATRON_DIR := "res://data/patrons"
+const UNLOCK_DIR := "res://data/unlocks"
 const DEFAULT_ORG := &"velocorp"
 const UNCLASSED := &"contestant"
 const DEFAULT_RACE := &"human"
@@ -74,6 +75,17 @@ static func patron(id: StringName) -> PatronDefinition:
 static func patron_list() -> Array:
 	var list: Array = patrons().values()
 	list.sort_custom(func(a: PatronDefinition, b: PatronDefinition) -> bool: return String(a.id) < String(b.id))
+	return list
+
+
+static func unlocks() -> Dictionary:
+	return _load(UNLOCK_DIR)
+
+
+## The unlock pool in Accounts Payable order.
+static func unlock_list() -> Array:
+	var list: Array = unlocks().values()
+	list.sort_custom(func(a: UnlockDefinition, b: UnlockDefinition) -> bool: return a.order < b.order)
 	return list
 
 

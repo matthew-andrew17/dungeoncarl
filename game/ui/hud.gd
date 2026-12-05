@@ -3,8 +3,10 @@ extends CanvasLayer
 ## Player panels, wave banner, announcer/achievement toasts, death/victory text, pause.
 ## Pause/restart live here because UI owns menu input (and it must run while paused).
 
-const TOAST_TIME := 3.5
-const MAX_TOASTS := 3
+const TOAST_TIME := 7.0
+## Notices on screen at once; the rest wait in a short queue (MAX_QUEUED) instead of scrolling past unread.
+const MAX_TOASTS := 2
+const MAX_QUEUED := 4
 const BOSS_BAR_WIDTH := 300.0
 ## The show-runner's ON AIR chyron: a small TV lower-third at the bottom centre, clear of the play
 ## area, the corner panels, the toasts (bottom left) and the minimap (bottom right).
@@ -20,6 +22,7 @@ var _wave_label: Label
 var _center_label: Label
 var _sub_label: Label
 var _toasts: VBoxContainer
+var _toast_queue: Array[Array] = []
 var _pause_menu: PauseMenu
 ## Dims the game behind the pause menu; the panels, toasts, banner and minimap hide meanwhile.
 var _backdrop: ColorRect
@@ -105,6 +108,7 @@ func _ready() -> void:
 	EventBus.achievement_unlocked.connect(func(title: String, desc: String) -> void:
 		show_toast("ACHIEVEMENT: %s" % title, desc, Color(1.0, 0.85, 0.3)))
 	EventBus.announcer_line.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0)))
+	EventBus.announcer_aside.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0), true))
 	EventBus.showrunner_line.connect(show_on_air)
 	EventBus.patron_line.connect(func(who: String, text: String, color: Color) -> void:
 		show_toast("SPONSOR: %s" % who, text, color))
@@ -121,7 +125,7 @@ func _ready() -> void:
 			return
 		var where := "Equipped." if result == "equipped" else "In your bag. %s: Inventory, to compare and wear it." % \
 			Keybinds.short_label(&"character")
-		show_toast("%s: %s" % [item.rarity_name().to_upper(), item.name], where, item.color()))
+		show_toast("%s: %s" % [item.rarity_name().to_upper(), item.name], where, item.color(), item.rarity == Item.Rarity.COMMON))
 
 
 ## The level-up picker for one contestant (a no-op with nothing banked or with a modal up). Diablo 2
@@ -213,8 +217,38 @@ func show_on_air(text: String) -> void:
 
 
 ## A small boxed notice in the bottom-left stack: a coloured title strip and the body text, or just a
-## quoted System AI line when there is no title.
-func show_toast(title: String, body: String, color: Color) -> void:
+## quoted System AI line when there is no title. At most MAX_TOASTS show at once; later ones queue and
+## duplicates are skipped. A low-priority (aside) notice is dropped instead of queued when the stack is busy.
+func show_toast(title: String, body: String, color: Color, aside: bool = false) -> void:
+	for queued: Array in _toast_queue:
+		if queued[0] == title and queued[1] == body:
+			return
+	for card: Node in _toasts.get_children():
+		if card.get_meta("key", "") == title + "|" + body:
+			return
+	if _live_toasts() >= MAX_TOASTS:
+		if aside or _toast_queue.size() >= MAX_QUEUED:
+			return
+		_toast_queue.append([title, body, color])
+		return
+	_show_card(title, body, color)
+
+
+func _live_toasts() -> int:
+	var n := 0
+	for card: Node in _toasts.get_children():
+		if not card.is_queued_for_deletion():
+			n += 1
+	return n
+
+
+func _next_toast() -> void:
+	if not _toast_queue.is_empty() and _live_toasts() < MAX_TOASTS:
+		var next: Array = _toast_queue.pop_front()
+		_show_card(next[0], next[1], next[2])
+
+
+func _show_card(title: String, body: String, color: Color) -> void:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
@@ -235,23 +269,23 @@ func show_toast(title: String, body: String, color: Color) -> void:
 	if title != "":
 		box.add_child(_toast_label(title, 6, color))
 	box.add_child(_toast_label(body if title != "" else "\"%s\"" % body, 6, Color(0.88, 0.88, 0.92) if title != "" else color))
+	card.set_meta("key", title + "|" + body)
 	_toasts.add_child(card)
-	while _toasts.get_child_count() > MAX_TOASTS:
-		var oldest := _toasts.get_child(0)
-		_toasts.remove_child(oldest)
-		oldest.queue_free()
 	card.modulate.a = 0.0
 	var tween := card.create_tween()
 	tween.tween_property(card, "modulate:a", 1.0, 0.15)
 	tween.tween_interval(TOAST_TIME)
 	tween.tween_property(card, "modulate:a", 0.0, 0.5)
-	tween.tween_callback(card.queue_free)
+	tween.tween_callback(func() -> void:
+		_toasts.remove_child(card)
+		card.queue_free()
+		_next_toast())
 
 
 func _toast_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	label.add_theme_constant_override("outline_size", 2)
@@ -271,8 +305,8 @@ func _process(_delta: float) -> void:
 				text += "   OVERTIME"
 			else:
 				text += "   STRIKE %s" % StrikeClock.format(director.clock.left)
-			if StealthRules.critics_alerts >= 0 and not director.run.is_final_floor():
-				text += "   SPOTTED %d/%d" % [director.floor_alerts, StealthRules.critics_alerts]
+			if StealthRules.critics_ambushes > 0 and not director.run.is_final_floor():
+				text += "   AMBUSH %d/%d" % [mini(director.floor_ambushes, StealthRules.critics_ambushes), StealthRules.critics_ambushes]
 			var urgent := director.is_overtime() or director.clock.left <= 60.0
 			_wave_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35) if urgent else Color.WHITE)
 		_wave_label.text = text
@@ -425,14 +459,14 @@ func _layout_panels() -> void:
 		var panel: PlayerPanel = _panels[pc]
 		var i := pc.player_index
 		var x := 4.0 if i % 2 == 0 else view.x - PlayerPanel.PANEL_SIZE.x - 4.0
-		var y := 4.0 if i < 2 else view.y - PlayerPanel.PANEL_SIZE.y - 4.0
-		panel.position = Vector2(x, y)
+		panel.bottom_edge = -1.0 if i < 2 else view.y - 4.0
+		panel.position = Vector2(x, 4.0 if i < 2 else view.y - PlayerPanel.PANEL_SIZE.y - 4.0)
 
 
 func _make_label(font_size: int, align: HorizontalAlignment) -> Label:
 	var label := Label.new()
 	label.horizontal_alignment = align
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 4)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

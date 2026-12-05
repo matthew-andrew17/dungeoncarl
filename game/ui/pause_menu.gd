@@ -17,12 +17,20 @@ const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["tree", "Skill Tree"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Skill Tree indent per level of requirement.
 const TREE_VIEW_WIDTH := 240.0
+const NOTEBOOK_TABS := [["notes", "Field Notes"], ["season", "This Season"], ["career", "Career"]]
+const BEAST_LIST_WIDTH := 130.0
+const ENEMY_DIR := "res://data/enemies/"
+const TAB_COLOR := Color(1.0, 0.92, 0.7)
+const BEAST_COLOR := Color(1.0, 0.86, 0.78)
+const BOSS_COLOR := Color(1.0, 0.68, 0.35)
 ## Selling from the pause menu pays this share; the Green Room Concierge pays in full.
 const REMOTE_SELL_RATE := 0.5
 ## Enemy types for the bestiary page.
 var roster: Array[EnemyDefinition] = []
 var _sections: Array[Dictionary] = []
 var _page := "controls"
+## Fixed part of the page column (tabs, titles); _page_box below it scrolls.
+var _page_head: VBoxContainer
 var _page_box: VBoxContainer
 var _scroll: ScrollContainer
 var _info: Label
@@ -35,6 +43,9 @@ var _confirm_left := 0.0
 var _char_index := 0
 var _guide_tab := "skills"
 var _tree_group: StringName = &""
+var _beast_family := "workforce"
+var _beast_id: StringName = &""
+var _notebook_tab := "notes"
 
 
 func _ready() -> void:
@@ -82,12 +93,21 @@ func _ready() -> void:
 		side.add_child(b)
 		_buttons[s.id] = b
 
+	# The page column has a fixed size: a header that stays put (page tabs, titles) over a scrolling body.
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	column.custom_minimum_size = Vector2(PAGE_WIDTH + 12, PAGE_HEIGHT)
+	row.add_child(column)
+	_page_head = VBoxContainer.new()
+	_page_head.add_theme_constant_override("separation", 3)
+	column.add_child(_page_head)
 	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size = Vector2(PAGE_WIDTH + 12, PAGE_HEIGHT)
+	_scroll.custom_minimum_size = Vector2(PAGE_WIDTH + 12, 0)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	_scroll.follow_focus = true
-	row.add_child(_scroll)
+	column.add_child(_scroll)
 	_page_box = VBoxContainer.new()
 	_page_box.add_theme_constant_override("separation", 3)
 	_scroll.add_child(_page_box)
@@ -148,7 +168,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	var focus := get_viewport().gui_get_focus_owner()
-	if focus and _scroll.is_ancestor_of(focus) and _buttons.has(_page):
+	if focus and (_scroll.is_ancestor_of(focus) or _page_head.is_ancestor_of(focus)) and _buttons.has(_page):
 		(_buttons[_page] as Button).grab_focus()
 	else:
 		resume()
@@ -196,6 +216,10 @@ func _refresh_labels() -> void:
 
 func _refresh_info() -> void:
 	var run := RunState.current
+	if run == null and LotHub.pending and Profile.active:
+		_info.text = "The Lot, between seasons. Residuals R%d, Fame %d (%s). New Season starts the show picked at the Stage Door." % [
+			Profile.active.residuals, Profile.active.fame(), Profile.active.fame_title()]
+		return
 	if run == null:
 		_info.text = "Trial arena. Nothing here is saved, which is a mercy."
 		return
@@ -209,9 +233,11 @@ func _refresh_info() -> void:
 func _show_page(id: String) -> void:
 	# Rebuilding the page you're on (after a click) keeps your place; a new page starts at the top.
 	var keep_scroll := _scroll.scroll_vertical if id == _page else 0
+	var refocus := _focus_trail()
 	_page = id
 	_controls = null
 	_refresh_labels()
+	UiUtil.clear(_page_head)
 	UiUtil.clear(_page_box)
 	match id:
 		"inventory": _build_inventory_page()
@@ -221,11 +247,84 @@ func _show_page(id: String) -> void:
 		"show": _build_show_page()
 		"notebook": _build_notebook_page()
 		"settings": _build_settings_page()
+	_page_head.visible = _page_head.get_child_count() > 0
 	_restore_scroll.call_deferred(keep_scroll)
+	if not refocus.is_empty():
+		_restore_focus.call_deferred(refocus)
 
 
 func _restore_scroll(value: int) -> void:
 	_scroll.scroll_vertical = value
+
+
+## Where focus sits inside the page, so a rebuild (a tab or a button that redraws the page) can put
+## it back: {key} for controls tagged with a "focus_key" meta, else the child-index path from the
+## header or body. Empty when focus isn't in the page (the sidebar keeps its own focus).
+func _focus_trail() -> Dictionary:
+	var focus := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if focus == null:
+		return {}
+	if focus.has_meta("focus_key"):
+		return {"key": focus.get_meta("focus_key")}
+	for root: Control in [_page_head, _page_box]:
+		if root.is_ancestor_of(focus):
+			var path: Array[int] = []
+			var node: Node = focus
+			while node != root:
+				path.push_front(node.get_index())
+				node = node.get_parent()
+			return {"root": root, "path": path}
+	return {}
+
+
+func _restore_focus(trail: Dictionary) -> void:
+	if not visible:
+		return
+	var target: Control = null
+	if trail.has("key"):
+		target = _find_focus_key(self, trail.key)
+	elif trail.has("root"):
+		var node: Node = trail.root
+		for i: int in trail.path:
+			if i >= node.get_child_count():
+				break
+			node = node.get_child(i)
+		target = node as Control if _focusable(node) else _first_focusable(node)
+	if target == null:
+		target = _first_focusable(_page_head)
+	if target == null:
+		target = _first_focusable(_page_box)
+	if target:
+		target.grab_focus()
+	elif _buttons.has(_page):
+		(_buttons[_page] as Button).grab_focus()
+
+
+func _find_focus_key(node: Node, key: Variant) -> Control:
+	for child in node.get_children():
+		if child.has_meta("focus_key") and child.get_meta("focus_key") == key and _focusable(child):
+			return child as Control
+		var found := _find_focus_key(child, key)
+		if found:
+			return found
+	return null
+
+
+func _focusable(node: Node) -> bool:
+	var c := node as Control
+	return c != null and c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() and not (c is BaseButton and (c as BaseButton).disabled)
+
+
+func _first_focusable(node: Node) -> Control:
+	if node == null:
+		return null
+	for child in node.get_children():
+		if _focusable(child):
+			return child as Control
+		var found := _first_focusable(child)
+		if found:
+			return found
+	return null
 
 
 # --- Controls (rebinding) ---
@@ -286,6 +385,9 @@ func open_page(id: String) -> void:
 	if id.begins_with("guide_"):
 		_guide_tab = id.trim_prefix("guide_")
 		id = "guide"
+	elif id.begins_with("notebook_"):
+		_notebook_tab = id.trim_prefix("notebook_")
+		id = "notebook"
 	_page = id
 	if visible:
 		_show_page(id)
@@ -332,15 +434,17 @@ func _build_character_page() -> void:
 		return
 	var b := pc.build
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
 	head.add_child(_text("P%d  %s %s  -  level %d  -  $%d" % [pc.player_index + 1, b.race_def().display_name,
 		b.class_def().display_name, pc.experience.level, pc.gold], 10, GOLD))
 	if PlayerRegistry.count() > 1:
 		var next := _button("Next contestant >", 8)
+		next.set_meta("focus_key", "next_contestant")
 		next.pressed.connect(func() -> void:
 			_char_index += 1
 			_show_page("character"))
 		head.add_child(next)
-	_page_box.add_child(head)
+	_page_head.add_child(head)
 	if b.picks > 0:
 		_page_box.add_child(_text("%d level-up pick(s) banked: press %s in game." % [b.picks, Keybinds.short_label(&"level_up")],
 			8, Color(0.55, 1.0, 0.75)))
@@ -357,18 +461,7 @@ func _build_character_page() -> void:
 	if not b.has_class():
 		_page_box.add_child(_text("Unclassed. The Casting Call comes on floor %d." % _casting_floor(), 8, DIM))
 
-	var s := pc.stats
-	var attrs := PackedStringArray()
-	for a in Attributes.ALL:
-		attrs.append("%s %d" % [Attributes.SHORT[a], int(s.get_value(a))])
-	_page_box.add_child(_text("   ".join(attrs), 9, Color(0.75, 0.9, 1.0)))
-	_page_box.add_child(_text("HP %d  |  Mana %d (+%.1f/s)  |  Armor %d  |  Damage x%.2f  |  Crit %d%%  |  Attack speed x%.2f" % [
-		pc.health.max_health, int(pc.mana.maximum), s.get_value(StatBlock.MANA_REGEN), int(s.get_value(StatBlock.ARMOR)),
-		s.get_value(StatBlock.DAMAGE), roundi(s.get_value(StatBlock.CRIT_CHANCE) * 100.0), s.get_value(StatBlock.ATTACK_SPEED)],
-		8, Color.WHITE))
-	_page_box.add_child(_text("Cooldowns x%.2f  |  Gold find +%d%%  |  Shop prices x%.2f  |  Speed %d" % [
-		s.get_value(StatBlock.COOLDOWN_RATE), roundi((s.get_value(StatBlock.GOLD_FIND) - 1.0) * 100.0),
-		Attributes.price_multiplier(s), int(s.get_value(StatBlock.MOVE_SPEED))], 8, Color.WHITE))
+	_page_box.add_child(_stat_table(pc))
 
 	_page_box.add_child(_text("SKILLS", 9, GOLD))
 	var basic := pc.basic_def()
@@ -425,6 +518,74 @@ func _build_character_page() -> void:
 		", ".join(worn) if not worn.is_empty() else "nothing", b.bag.size(), CharacterBuild.BAG_SIZE,
 		Keybinds.short_label(&"character")], 8, Color(0.85, 0.85, 0.9)))
 
+## The numbers that matter, in labelled blocks: what the attack button actually does (per hit, per
+## second, with crits), then defense, resources, utility and attributes.
+func _stat_table(pc: PlayerCharacter) -> Control:
+	var s := pc.stats
+	var r := pc.basic_attack_report()
+	var hits: Array = r.hits
+	var per_hit := ""
+	if r.combo:
+		per_hit = " / ".join(hits.map(func(h: int) -> String: return str(h))) + "  (combo)"
+	elif not hits.is_empty():
+		per_hit = str(hits[0]) + (" x%d" % hits.size() if hits.size() > 1 else "")
+	var attack := [["Weapon attack", "%s [%s]" % [r.name, Keybinds.short_label(&"attack")]], ["Damage per hit", per_hit],
+		["Hits per second", "%.1f" % r.per_second], ["Damage per second", "~%d" % roundi(r.dps)], ["Damage type", String(r.type).capitalize()]]
+	if float(r.mana) > 0.0:
+		attack.append(["Mana per attack", "%d" % int(r.mana)])
+	var armor := s.get_value(StatBlock.ARMOR)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 6)
+	var left := VBoxContainer.new()
+	var right := VBoxContainer.new()
+	for col: VBoxContainer in [left, right]:
+		col.add_theme_constant_override("separation", 4)
+		col.custom_minimum_size.x = (PAGE_WIDTH - 6) / 2.0
+		columns.add_child(col)
+	left.add_child(_stat_block("PRIMARY ATTACK", attack, Color(1.0, 0.75, 0.5)))
+	left.add_child(_stat_block("OFFENSE", [["Damage", "x%.2f" % s.get_value(StatBlock.DAMAGE)],
+		["Crit chance", "%d%%" % roundi(s.get_value(StatBlock.CRIT_CHANCE) * 100.0)],
+		["Crit damage", "x%.2f" % s.get_value(StatBlock.CRIT_MULTIPLIER)],
+		["Attack speed", "x%.2f" % pc.basic_attack_speed()], ["Skill cooldowns", "x%.2f" % s.get_value(StatBlock.COOLDOWN_RATE)]],
+		Color(1.0, 0.6, 0.55)))
+	right.add_child(_stat_block("DEFENSE", [["Health", "%d / %d" % [pc.health.current, pc.health.max_health]],
+		["Armor", "%d  (-%d%% damage)" % [int(armor), roundi((1.0 - Damage.mitigate(1.0, armor)) * 100.0)]],
+		["Dodge cooldown", "%.1fs" % pc.dodge_cooldown_total()]], Color(0.6, 0.85, 1.0)))
+	right.add_child(_stat_block("RESOURCES & UTILITY", [["Mana", "%d (+%.1f/s)" % [int(pc.mana.maximum), s.get_value(StatBlock.MANA_REGEN)]],
+		["Move speed", "%d" % int(s.get_value(StatBlock.MOVE_SPEED))],
+		["Gold find", "+%d%%" % roundi((s.get_value(StatBlock.GOLD_FIND) - 1.0) * 100.0)],
+		["Shop prices", "x%.2f" % Attributes.price_multiplier(s)]], Color(0.6, 1.0, 0.7)))
+	var attrs: Array = []
+	for a in Attributes.ALL:
+		attrs.append([String(a).capitalize(), "%d" % int(s.get_value(a))])
+	right.add_child(_stat_block("ATTRIBUTES", attrs, Color(0.85, 0.75, 1.0)))
+	return columns
+
+
+func _stat_block(title: String, rows: Array, color: Color) -> PanelContainer:
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.09, 0.14, 0.9)
+	style.border_color = Color(color, 0.7)
+	style.border_width_top = 1
+	style.set_content_margin_all(3)
+	style.content_margin_left = 5
+	style.content_margin_right = 5
+	card.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	card.add_child(box)
+	box.add_child(_text(title, 8, color))
+	for row: Array in rows:
+		var line := HBoxContainer.new()
+		var name := _text(row[0], 7, Color(0.7, 0.7, 0.78))
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(name)
+		line.add_child(_text(row[1], 7, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT))
+		box.add_child(line)
+	return card
+
+
 ## A small button on a skill row: runs the edit, then re-derives the build and redraws the page.
 func _slot_action(row: HBoxContainer, pc: PlayerCharacter, label: String, enabled: bool, edit: Callable) -> void:
 	var b := _button(label, 7)
@@ -453,11 +614,11 @@ func _build_show_page() -> void:
 		return
 	var org := director.org
 	var run := director.run
-	_page_box.add_child(_text(org.display_name.to_upper(), 11, org.accent))
-	_page_box.add_child(_text("Show-runner: %s   |   %s" % [org.showrunner_name, org.genre], 8, DIM))
+	_page_head.add_child(_text(org.display_name.to_upper(), 11, org.accent))
+	_page_head.add_child(_text("Show-runner: %s   |   %s   |   Floor %d of %d" % [org.showrunner_name, org.genre, run.depth, run.season_floors], 8, DIM))
 	_page_box.add_child(_wrapped(org.tagline, 8, Color(0.85, 0.85, 0.9)))
 	_page_box.add_child(_text("OBJECTIVES", 9, GOLD))
-	for row: Dictionary in ShowObjectives.rows(org, run, director.floor_alerts, director.clock.left, director.clock.duration):
+	for row: Dictionary in ShowObjectives.rows(org, run, director.floor_ambushes, director.clock.left, director.clock.duration, director.clean_exit_xp()):
 		_page_box.add_child(_objective_card(row))
 	_page_box.add_child(_text("THE SETS", 9, GOLD))
 	var first := {}
@@ -508,17 +669,17 @@ func _objective_card(row: Dictionary) -> PanelContainer:
 # --- Field Guide (skills, armory, bestiary) and notebook ---
 
 func _build_guide_page() -> void:
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 4)
-	_page_box.add_child(tabs)
+	var tabs: Array = []
+	var current := ""
 	for tab: Array in GUIDE_TABS:
-		var b := _button(tab[1], 9)
 		var locked: bool = tab[0] == "tree" and not _tree_unlocked()
-		b.add_theme_color_override("font_color", GOLD if _guide_tab == tab[0] else (DIM if locked else Color.WHITE))
-		b.pressed.connect(func() -> void:
-			_guide_tab = tab[0]
-			_show_page("guide"))
-		tabs.add_child(b)
+		tabs.append([tab[0], tab[1] + (" (?)" if locked else ""), DIM if locked else TAB_COLOR])
+		if tab[0] == _guide_tab:
+			current = tab[1]
+	_head_title("FIELD GUIDE", current)
+	_tab_row(tabs, _guide_tab, func(id: String) -> void:
+		_guide_tab = id
+		_show_page("guide"), "guide_")
 	match _guide_tab:
 		"armory": _build_armory_tab()
 		"bestiary": _build_bestiary_tab()
@@ -632,22 +793,17 @@ func _build_tree_tab() -> void:
 	var total := 0
 	var picker := HBoxContainer.new()
 	picker.add_theme_constant_override("separation", 3)
-	_page_box.add_child(picker)
+	_page_head.add_child(picker)
 	var current: Dictionary = {}
 	for group: Dictionary in groups:
 		for row: Dictionary in group.rows:
 			total += 1
 			seen += 1 if notes.has_skill(row.id) else 0
 		var title: String = String(group.title).capitalize() + (" (you)" if group.id == own else "")
-		var b := _button(title, 7)
 		var selected: bool = group.id == _tree_group
-		b.add_theme_color_override("font_color", group.color if selected else (group.color as Color).darkened(0.45))
+		var b := _tab_button(title, selected, group.color, "tree_" + String(group.id), 7)
 		if selected:
 			current = group
-			var style := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
-			style.border_color = group.color
-			style.border_width_bottom = 2
-			b.add_theme_stylebox_override("normal", style)
 		b.pressed.connect(func() -> void:
 			_tree_group = group.id
 			_show_page("guide"))
@@ -798,47 +954,261 @@ func _build_armory_tab() -> void:
 	_page_box.add_child(_text("Catalogued %d / %d." % [found, bases.size() + GameContent.ammo().size()], 8, DIM))
 
 
+## Every species, filed by family (tabs in the header): a list on the left ("???" until met) and the
+## focused one's page on the right. Entries persist between runs.
 func _build_bestiary_tab() -> void:
 	var notes := FieldNotes.active
-	_page_box.add_child(_wrapped("Compiled by the System AI from your many poor decisions. Entries persist between runs.", 8, Color(0.7, 0.7, 0.75)))
-	for def in roster:
-		if notes == null or not notes.has_seen(def.id):
-			_page_box.add_child(_text("??? - not yet encountered", 9, Color(0.5, 0.5, 0.55)))
-			continue
-		var entry: Dictionary = notes.bestiary[String(def.id)]
-		_page_box.add_child(_text("%s   (seen %d, killed %d)" % [def.display_name.to_upper(), int(entry.seen), int(entry.kills)], 9, Color(1.0, 0.85, 0.75)))
-		_page_box.add_child(_wrapped(def.description, 8, Color.WHITE))
-		_page_box.add_child(_text("HP %d  |  hits for %d  |  notices you at %d px (%d sneaking)" % [def.max_health, def.damage,
-			def.aggro_radius, def.aggro_radius * PlayerCharacter.SNEAK_DETECTION_FACTOR], 8, Color(0.75, 0.85, 1.0)))
+	var all := _all_enemies()
+	var fams: Array = []
+	for id: StringName in EnemyDefinition.FAMILIES:
+		var known := all.filter(func(d: EnemyDefinition) -> bool: return d.family == id and notes != null and notes.has_seen(d.id)).size()
+		fams.append([String(id), String(EnemyDefinition.FAMILIES[id][0]).trim_prefix("The "), BEAST_COLOR if known > 0 else DIM])
+	if not EnemyDefinition.FAMILIES.has(StringName(_beast_family)):
+		_beast_family = "workforce"
+	_tab_row(fams, _beast_family, func(id: String) -> void:
+		_beast_family = id
+		_show_page("guide"), "family_", 7)
+	var family := StringName(_beast_family)
+	var members := all.filter(func(d: EnemyDefinition) -> bool: return d.family == family)
+	members.sort_custom(func(a: EnemyDefinition, c: EnemyDefinition) -> bool:
+		var ab := a.behavior == &"boss"
+		var cb := c.behavior == &"boss"
+		return a.display_name < c.display_name if ab == cb else cb)
+	_page_box.add_child(_wrapped(String(EnemyDefinition.FAMILIES[family][1]), 7, Color(0.7, 0.7, 0.75)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	_page_box.add_child(row)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 2)
+	list.custom_minimum_size.x = BEAST_LIST_WIDTH
+	row.add_child(list)
+	var detail := VBoxContainer.new()
+	detail.add_theme_constant_override("separation", 2)
+	detail.custom_minimum_size.x = PAGE_WIDTH - BEAST_LIST_WIDTH - 6
+	row.add_child(detail)
+	var sets := _enemy_sets()
+	var show_entry := func(def: EnemyDefinition) -> void:
+		_beast_id = def.id
+		UiUtil.clear(detail)
+		_bestiary_detail(detail, def, sets.get(def.id, []))
+	var first: EnemyDefinition = null
+	for def: EnemyDefinition in members:
+		var known := notes != null and notes.has_seen(def.id)
+		var b := _button((def.display_name if known else "???") + ("  (boss)" if known and def.behavior == &"boss" else ""), 8)
+		b.custom_minimum_size.x = BEAST_LIST_WIDTH
+		b.set_meta("focus_key", "beast_" + String(def.id))
+		b.add_theme_color_override("font_color", (BOSS_COLOR if def.behavior == &"boss" else BEAST_COLOR) if known else DIM)
+		b.focus_entered.connect(show_entry.bind(def))
+		b.mouse_entered.connect(show_entry.bind(def))
+		list.add_child(b)
+		if first == null or def.id == _beast_id:
+			first = def
+	if first:
+		show_entry.call(first)
+	var seen := all.filter(func(d: EnemyDefinition) -> bool: return notes != null and notes.has_seen(d.id)).size()
+	_page_box.add_child(_text("Species on file: %d / %d.   Numbers are base values; shows and deeper floors scale them up." % [seen, all.size()], 6, DIM))
+
+
+func _bestiary_detail(box: VBoxContainer, def: EnemyDefinition, sets: Array) -> void:
+	var notes := FieldNotes.active
+	var width := PAGE_WIDTH - BEAST_LIST_WIDTH - 14
+	var boss := def.behavior == &"boss"
+	if notes == null or not notes.has_seen(def.id):
+		box.add_child(_text("??? - NOT YET ENCOUNTERED", 9, DIM))
+		var hint := "Filmed on %d set(s). It hasn't met you yet. Lucky it." % sets.size() if not sets.is_empty() \
+			else "Turns up wherever someone raises the dead. Try not to be the reason."
+		if boss:
+			hint = "A season finale. You'll know it when it monologues at you."
+		box.add_child(InventoryPanel.detail_label(hint, 7, DIM, width))
+		return
+	var entry: Dictionary = notes.bestiary[String(def.id)]
+	box.add_child(_text(def.display_name.to_upper(), 10, def.color.lightened(0.35)))
+	var tag := String(EnemyDefinition.FAMILIES[def.family][0]) + ("   -   SEASON BOSS" if boss else "")
+	box.add_child(InventoryPanel.detail_label(tag, 7, BOSS_COLOR if boss else Color(0.7, 0.7, 0.78), width))
+	box.add_child(InventoryPanel.detail_label(def.description, 7, Color(0.88, 0.88, 0.92), width))
+	box.add_child(InventoryPanel.detail_label(def.attack_text(), 7, Color(1.0, 0.72, 0.55), width))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 0)
+	var sneak := def.aggro_radius * PlayerCharacter.SNEAK_DETECTION_FACTOR
+	for pair: Array in [["Health", "%d" % def.max_health], ["Hits for", "%d" % def.damage], ["Armor", "%d" % def.armor],
+			["Speed", "%d" % def.move_speed], ["Notices", "%d px" % def.aggro_radius], ["Sneaking", "%d px" % sneak],
+			["Seen", "%d" % int(entry.seen)], ["Killed", "%d" % int(entry.kills)]]:
+		grid.add_child(_text(pair[0], 7, DIM))
+		grid.add_child(_text(pair[1], 7, Color.WHITE))
+	box.add_child(grid)
+	if not sets.is_empty():
+		box.add_child(InventoryPanel.detail_label("Filmed on: " + ", ".join(sets), 6, Color(0.75, 0.85, 1.0), width))
+	elif def.family == &"rehired":
+		box.add_child(InventoryPanel.detail_label("Filmed on: any set where someone raises the dead.", 6, Color(0.75, 0.85, 1.0), width))
+
+
+## Every enemy on file, ghouls included (they aren't on any set's roster).
+static func _all_enemies() -> Array[EnemyDefinition]:
+	var out: Array[EnemyDefinition] = []
+	var dir := DirAccess.open(ENEMY_DIR)
+	if dir == null:
+		return out
+	for file in dir.get_files():
+		file = file.trim_suffix(".remap")
+		if file.ends_with(".tres"):
+			var def := load(ENEMY_DIR + file) as EnemyDefinition
+			if def:
+				out.append(def)
+	return out
+
+
+## enemy id -> ["Set (Show)", ...]. A set's boss only counts on a show's final set (the only one it spawns on).
+static func _enemy_sets() -> Dictionary:
+	var out := {}
+	for org: OrgDefinition in GameContent.org_list():
+		for b: BiomeDefinition in org.biomes:
+			var defs: Array = b.enemies.values()
+			if b.boss and b == org.biomes.back():
+				defs.append(b.boss)
+			for d: Variant in defs:
+				var def := d as EnemyDefinition
+				if def == null:
+					continue
+				var where := "%s (%s)" % [b.display_name, org.display_name]
+				var list: Array = out.get(def.id, [])
+				if not list.has(where):
+					list.append(where)
+				out[def.id] = list
+	return out
 
 
 func _build_notebook_page() -> void:
+	var current := ""
+	for tab: Array in NOTEBOOK_TABS:
+		if tab[0] == _notebook_tab:
+			current = tab[1]
+	_head_title("NOTEBOOK", current)
+	var tabs: Array = []
+	for tab: Array in NOTEBOOK_TABS:
+		tabs.append([tab[0], tab[1], TAB_COLOR])
+	_tab_row(tabs, _notebook_tab, func(id: String) -> void:
+		_notebook_tab = id
+		_show_page("notebook"), "notebook_")
 	var notes := FieldNotes.active
-	_page_box.add_child(_text("DISCOVERIES", 9, GOLD))
-	for id: String in FieldNotes.NOTEBOOK:
-		if notes and notes.discoveries.has(id):
-			_page_box.add_child(_text(FieldNotes.NOTEBOOK[id][0], 8, Color(0.9, 0.9, 1.0)))
-			_page_box.add_child(_wrapped(FieldNotes.NOTEBOOK[id][1], 8, Color.WHITE))
-		else:
-			_page_box.add_child(_text("??? - undiscovered", 8, Color(0.5, 0.5, 0.55)))
-	var run := ProgressTracker.run_book
-	_page_box.add_child(_text("THIS RUN: %d kills, %d floors, %d deaths" % [run.count(&"kills"), run.count(&"floors"),
-		run.count(&"deaths")], 9, GOLD))
-	_page_box.add_child(_wrapped(_achievement_list(run, Achievements.RUN), 8, Color.WHITE))
-	if notes:
-		_page_box.add_child(_text("CAREER: %d kills, %d floors, %d deaths, %d species" % [notes.career.count(&"kills"),
-			notes.career.count(&"floors"), notes.career.count(&"deaths"), notes.species_count()], 9, GOLD))
-		_page_box.add_child(_wrapped(_achievement_list(notes.career, Achievements.CAREER), 8, Color.WHITE))
+	match _notebook_tab:
+		"season":
+			var run := ProgressTracker.run_book
+			_page_box.add_child(_text("This season: %d kills   %d floors   %d deaths   %d ambushes" % [run.count(&"kills"),
+				run.count(&"floors"), run.count(&"deaths"), run.count(&"ambushes")], 8, Color(0.85, 0.85, 0.95)))
+			_achievement_section("ACHIEVEMENTS", run, Achievements.RUN)
+			_one_off_section(run)
+		"career":
+			if notes == null:
+				_page_box.add_child(_wrapped("No career on file. Nobody is keeping notes on this one.", 8, DIM))
+				return
+			_page_box.add_child(_text("Career: %d kills   %d floors   %d deaths   %d species" % [notes.career.count(&"kills"),
+				notes.career.count(&"floors"), notes.career.count(&"deaths"), notes.species_count()], 8, Color(0.85, 0.85, 0.95)))
+			_achievement_section("CAREER ACHIEVEMENTS", notes.career, Achievements.CAREER)
+		_:
+			_page_box.add_child(_wrapped("Things I have explained to you exactly once. Discover something and I file it here, under protest.", 7,
+				Color(0.7, 0.7, 0.75)))
+			for chapter: Array in FieldNotes.CHAPTERS:
+				var ids: Array = chapter[1]
+				var found := ids.filter(func(id: String) -> bool: return notes != null and notes.discoveries.has(id)).size()
+				_page_box.add_child(_section_head(String(chapter[0]).to_upper(), "%d / %d" % [found, ids.size()]))
+				for id: String in ids:
+					if notes != null and notes.discoveries.has(id):
+						_page_box.add_child(_objective_card({"title": FieldNotes.NOTEBOOK[id][0], "status": "", "state": &"info",
+							"text": FieldNotes.NOTEBOOK[id][1]}))
+					else:
+						_page_box.add_child(_text("   ??? - undiscovered", 7, Color(0.5, 0.5, 0.55)))
 
 
-func _achievement_list(book: AchievementBook, defs: Array) -> String:
-	var titles: PackedStringArray = []
+## Tiered achievements: unlocked ones as cards, locked ones as one line with progress.
+func _achievement_section(title: String, book: AchievementBook, defs: Array) -> void:
+	var unlocked := defs.filter(func(def: Dictionary) -> bool: return book.is_unlocked(StringName(def.id))).size()
+	_page_box.add_child(_section_head(title, "%d / %d" % [unlocked, defs.size()]))
+	if unlocked == 0:
+		_page_box.add_child(_text("   Nothing yet. Shocking.", 7, DIM))
 	for def: Dictionary in defs:
 		if book.is_unlocked(StringName(def.id)):
-			titles.append(def.title)
-	var locked := defs.size() - titles.size()
-	var text := ", ".join(titles) if not titles.is_empty() else "Nothing yet. Shocking."
-	return "%s   (%d still locked)" % [text, locked]
+			_page_box.add_child(_objective_card({"title": def.title, "status": "unlocked", "state": &"done", "text": def.text}))
+	for def: Dictionary in defs:
+		if not book.is_unlocked(StringName(def.id)):
+			var counter := StringName(str(def.counter))
+			_page_box.add_child(_text("   %s   -   %d / %d %s" % [def.title, mini(book.count(counter), int(def.at)), int(def.at),
+				String(counter).replace("_", " ")], 7, Color(0.55, 0.55, 0.62)))
+
+
+func _one_off_section(book: AchievementBook) -> void:
+	var listed := Achievements.listed_one_offs()
+	var got := listed.filter(func(id: String) -> bool: return book.is_unlocked(StringName(id))).size()
+	_page_box.add_child(_section_head("ONE-OFFS", "%d / %d" % [got, listed.size()]))
+	for id: String in listed:
+		var entry: Array = Achievements.ONE_OFFS[id]
+		if book.is_unlocked(StringName(id)):
+			_page_box.add_child(_objective_card({"title": entry[0], "status": "unlocked", "state": &"done", "text": entry[1]}))
+		else:
+			_page_box.add_child(_text("   ??? - a secret, for now", 7, Color(0.5, 0.5, 0.55)))
+
+
+# --- Header widgets ---
+
+## Page title in the fixed header: "FIELD GUIDE  >  Bestiary", so it's always clear where you are.
+func _head_title(title: String, sub: String = "") -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(_text(title, 10, GOLD))
+	if sub != "":
+		row.add_child(_text(">   " + sub, 9, Color(0.9, 0.88, 0.95)))
+	_page_head.add_child(row)
+
+
+## A row of tabs in the header. tabs: [id, label, colour]; picking one calls on_pick(id).
+func _tab_row(tabs: Array, current: String, on_pick: Callable, prefix: String, font_size := 8) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	for tab: Array in tabs:
+		var id: String = tab[0]
+		var b := _tab_button(tab[1], id == current, tab[2], prefix + id, font_size)
+		b.pressed.connect(func() -> void: on_pick.call(id))
+		row.add_child(b)
+	_page_head.add_child(row)
+	return row
+
+
+## A tab: the selected one is lit and underlined. Tagged with focus_key so focus survives the rebuild it triggers.
+func _tab_button(label: String, selected: bool, color: Color, key: String, font_size := 8) -> Button:
+	var b := _button(label, font_size)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.set_meta("focus_key", key)
+	b.add_theme_color_override("font_color", color if selected else color.darkened(0.4))
+	b.add_theme_color_override("font_hover_color", color.lightened(0.2))
+	b.add_theme_color_override("font_focus_color", color.lightened(0.25) if selected else Color.WHITE)
+	if selected:
+		for state: String in ["normal", "hover", "pressed", "focus"]:
+			var style := (b.get_theme_stylebox(state) as StyleBoxFlat).duplicate() as StyleBoxFlat
+			style.bg_color = Color(0.26, 0.21, 0.32, 0.95)
+			style.border_color = GOLD if state == "focus" else color
+			style.border_width_bottom = 2
+			b.add_theme_stylebox_override(state, style)
+	return b
+
+
+## A chapter heading with a count on the right and a rule under it.
+func _section_head(title: String, count: String) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	var row := HBoxContainer.new()
+	var label := _text(title, 9, GOLD)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(_text(count, 8, DIM, HORIZONTAL_ALIGNMENT_RIGHT))
+	row.custom_minimum_size.x = PAGE_WIDTH
+	box.add_child(row)
+	var rule := ColorRect.new()
+	rule.color = Color(GOLD, 0.35)
+	rule.custom_minimum_size = Vector2(PAGE_WIDTH, 1)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(rule)
+	return box
 
 
 # --- Widgets ---
@@ -847,7 +1217,7 @@ func _button(label: String, font_size: int = 9) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	b.focus_mode = Control.FOCUS_ALL
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.12, 0.1, 0.16, 0.9)
@@ -876,7 +1246,7 @@ func _text(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIGN
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = align
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

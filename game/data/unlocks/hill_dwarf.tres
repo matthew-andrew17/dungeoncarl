@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"hill_dwarf"
+display_name = "Species: Hill Dwarf"
+description = "Unlocks hill dwarves at the Casting Call. Sturdy, slow, starts with a hammer, files grievances in triplicate."
+kind = &"race"
+target = &"hill_dwarf"
+cost = 60
+fame = 0
+order = 2

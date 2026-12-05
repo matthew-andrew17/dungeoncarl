@@ -22,3 +22,4 @@ intellect_growth = 0.1
 vitality_growth = 0.1
 charisma_growth = 0.1
 accent = Color(0.6, 0.63, 0.65, 1)
+retire_facility = &"merch_store"

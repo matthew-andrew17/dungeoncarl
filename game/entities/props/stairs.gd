@@ -1,6 +1,7 @@
 class_name Stairs
 extends Node2D
-## Stairwell hatch down to the next floor. A contestant standing on it presses Interact to end the floor, as long as
+## The way down to the next floor: a stairwell hatch, a ladder down a hole or a fire-exit door (style,
+## from the biome's exit_styles). A contestant standing on it presses Interact to end the floor, as long as
 ## the whole (living) cast is gathered nearby. Deliberate input, so fights near the hatch never
 ## end a floor by accident. On the season's final floor it's the finale exit, sealed while the boss
 ## lives. Lives on the floor-decal layer, under actors.
@@ -13,6 +14,12 @@ var depth: int = 1
 var used := false
 ## The season finale exit (final floor): using it wins the run.
 var final := false
+## "stairs", "ladder" or "door" (looks and wording only).
+var style := "stairs"
+## Doors: offset from the exit cell's centre to the wall edge behind it (the door is drawn there).
+var wall_offset := Vector2.ZERO
+## Doors: the upright leaf lives on the y-sorted world layer (the hatch layer draws under walls).
+var _leaf: Node2D = null
 ## While this boss is alive the hatch is sealed.
 var locked_by: Node = null
 var _someone_on := false
@@ -34,8 +41,24 @@ func _ready() -> void:
 	add_child(_prompt)
 
 
+## The door's upright leaf, for the y-sorted world layer (see floor_builder). Drawn by this exit.
+func make_door_leaf() -> Node2D:
+	_leaf = Node2D.new()
+	_leaf.name = "ExitDoor"
+	_leaf.position = position + wall_offset
+	_leaf.draw.connect(_draw_door_leaf)
+	return _leaf
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_leaf):
+		_leaf.queue_free()
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if is_instance_valid(_leaf):
+		_leaf.queue_redraw()
 	if used:
 		return
 	_someone_on = false
@@ -76,8 +99,31 @@ func _try_use(alive: Array[Node2D]) -> void:
 	EventBus.stairs_used.emit(depth)
 
 
+const STYLES := BiomeDefinition.EXIT_STYLES
+const NAMES := {"stairs": "STAIRS (DOWN, OBVIOUSLY)", "ladder": "LADDER (DOWN, CAREFULLY)", "door": "FIRE EXIT (STAFF ONLY)"}
+const VERBS := {"stairs": "DESCEND", "ladder": "CLIMB DOWN", "door": "EXIT"}
+
+
 func _draw() -> void:
 	var outer := PackedVector2Array([Vector2(0, -9), Vector2(18, 0), Vector2(0, 9), Vector2(-18, 0)])
+	var pulse := 0.6 + 0.4 * sin(_t * 4.0)
+	var locked := is_locked()
+	var col := Color(1.0, 0.35, 0.3) if locked else (Color(1.0, 0.85, 0.3) if final else Color(0.3, 1.0, 0.6))
+	match style:
+		"ladder": _draw_ladder(outer)
+		"door": _draw_door(outer, col, pulse)
+		_: _draw_hatch(outer)
+	draw_polyline(outer + PackedVector2Array([outer[0]]), Color(col, pulse), 1.0)
+	if locked:
+		_prompt.text = "SEALED: DEFEAT THE MANAGEMENT"
+	elif final:
+		_prompt.text = "[%s] FINALE EXIT" % Keybinds.short_label(&"interact") if _someone_on else "EXIT (SEASON FINALE)"
+	else:
+		_prompt.text = "[%s] %s" % [Keybinds.short_label(&"interact"), VERBS.get(style, "DESCEND")] if _someone_on else String(NAMES.get(style, NAMES.stairs))
+	_prompt.color = Color(col, 1.0 if _someone_on else pulse)
+
+
+func _draw_hatch(outer: PackedVector2Array) -> void:
 	var inner := PackedVector2Array([Vector2(0, -6), Vector2(12, 0), Vector2(0, 6), Vector2(-12, 0)])
 	draw_colored_polygon(outer, Color("2b2f36"))
 	draw_colored_polygon(inner, Color("07060a"))
@@ -85,14 +131,45 @@ func _draw() -> void:
 		var y := -3.0 + i * 2.5
 		var half := 8.0 - absf(y) * 1.4
 		draw_line(Vector2(-half, y), Vector2(half, y), Color("6b5d52"), 1.0)
+
+
+## A round hole with a ladder's rails poking up out of it.
+func _draw_ladder(outer: PackedVector2Array) -> void:
+	draw_colored_polygon(outer, Color("2b2f36"))
+	var hole := PackedVector2Array()
+	for i in 16:
+		var a := TAU * i / 16.0
+		hole.append(Vector2(cos(a) * 11.0, sin(a) * 5.5))
+	draw_colored_polygon(hole, Color("07060a"))
+	var rail := Color("a08a5c")
+	for x: float in [-4.0, 4.0]:
+		draw_line(Vector2(x, 4), Vector2(x, -9), rail, 1.0)
+	for y: float in [2.0, -2.0, -6.0]:
+		draw_line(Vector2(-4, y), Vector2(4, y), rail.darkened(0.2), 1.0)
+
+
+## A mat on the floor; the door itself is the leaf (or drawn here when there's no leaf, e.g. tests).
+func _draw_door(outer: PackedVector2Array, _col: Color, _pulse: float) -> void:
+	draw_colored_polygon(outer, Color("3a3430"))
+	if not is_instance_valid(_leaf):
+		_paint_door(self, wall_offset)
+
+
+func _draw_door_leaf() -> void:
+	_paint_door(_leaf, Vector2.ZERO)
+
+
+## An upright fire door with a glowing EXIT sign above it, set into the wall behind the exit cell.
+func _paint_door(c: CanvasItem, at: Vector2) -> void:
 	var pulse := 0.6 + 0.4 * sin(_t * 4.0)
-	var locked := is_locked()
-	var col := Color(1.0, 0.35, 0.3) if locked else (Color(1.0, 0.85, 0.3) if final else Color(0.3, 1.0, 0.6))
-	draw_polyline(outer + PackedVector2Array([outer[0]]), Color(col, pulse), 1.0)
-	if locked:
-		_prompt.text = "SEALED: DEFEAT THE MANAGEMENT"
-	elif final:
-		_prompt.text = "[%s / B] FINALE EXIT" % Keybinds.short_label(&"interact") if _someone_on else "EXIT (SEASON FINALE)"
-	else:
-		_prompt.text = "[%s / B] DESCEND" % Keybinds.short_label(&"interact") if _someone_on else "STAIRS (DOWN, OBVIOUSLY)"
-	_prompt.color = Color(col, 1.0 if _someone_on else pulse)
+	var col := Color(1.0, 0.35, 0.3) if is_locked() else (Color(1.0, 0.85, 0.3) if final else Color(0.3, 1.0, 0.6))
+	# Skewed to lie along the wall face (iso walls slope half a pixel per pixel).
+	var slope := 0.0 if wall_offset == Vector2.ZERO else (0.5 if wall_offset.x > 0.0 else -0.5)
+	c.draw_set_transform_matrix(Transform2D(Vector2(1, slope), Vector2(0, 1), at))
+	var frame := Rect2(-8, -24, 16, 26)
+	c.draw_rect(frame, Color("4a4f58"))
+	c.draw_rect(Rect2(frame.position + Vector2(2, 2), frame.size - Vector2(4, 2)), Color("1c1a1f") if not _someone_on else Color("0a090c"))
+	c.draw_line(Vector2(3, -11), Vector2(5, -11), Color("c9b26a"), 1.0)
+	c.draw_rect(Rect2(-6, -30, 12, 5), Color(0.1, 0.12, 0.1))
+	c.draw_string(ThemeDB.fallback_font, Vector2(-5.5, -26), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 4, Color(col, pulse))
+	c.draw_set_transform(Vector2.ZERO)

@@ -8,5 +8,6 @@ id = &"human"
 display_name = "Human"
 order = 0
 description = "The default. Average at everything, which on this planet is a rounding error above dead. Your species built the plumbing these floors are made of, so: thanks, I suppose."
-passive_text = "Adaptable: every level-up offer shows one extra card."
+passive_text = "Adaptable: every level-up offer shows one extra card. Starts with a folding chair, the great equaliser."
 extra_offer_cards = 1
+starting_weapon = &"folding_chair"

@@ -26,3 +26,5 @@ health_orb_chance = 0.3
 xp_value = 12
 budget_cost = 4
 behavior = &"grunt"
+family = &"cast"
+attack_style = &"cleave"

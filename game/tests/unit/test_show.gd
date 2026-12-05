@@ -8,8 +8,12 @@ func test_hype_builds_streaks_decays_and_spends() -> void:
 	var hype := HypeMeter.new()
 	hype.add(&"kill")
 	hype.add(&"kill")
-	assert_almost(hype.value, 2.0 * HypeMeter.GAINS[&"kill"] + HypeMeter.STREAK_BONUS, 0.001)
+	assert_almost(hype.value, 2.0 * HypeMeter.GAINS[&"kill"] + HypeMeter.STREAK_BONUS + HypeMeter.MULTI_BONUS, 0.001, "two kills at once: streak + multi-kill")
 	assert_eq(hype.streak, 2)
+	hype.tick(HypeMeter.MULTI_WINDOW + 0.1)
+	var before := hype.value
+	hype.add(&"kill")
+	assert_almost(hype.value - before, HypeMeter.GAINS[&"kill"] + 2.0 * HypeMeter.STREAK_BONUS, 0.001, "a later streak kill isn't a multi-kill")
 	hype.add_points(30.0)
 	var peak := hype.value
 	hype.tick(HypeMeter.GRACE * 0.5)
@@ -234,10 +238,12 @@ func test_each_org_splits_its_season_across_its_own_biomes() -> void:
 			seen[b.id] = true
 			assert_true(org.enemy_roster().has(b.boss))
 	var sewers: BiomeDefinition = GameContent.org(&"velocorp").biomes[0]
-	var ossuary: BiomeDefinition = GameContent.org(&"gravemark").biomes[0]
-	assert_true(sewers.floor_colors[0] != ossuary.floor_colors[0], "sets look different")
+	var manor: BiomeDefinition = GameContent.org(&"gravemark").biomes[0]
+	assert_eq(manor.id, &"hollowmere_manor", "Gravemark films the manor first, then its crypt")
+	assert_true(sewers.floor_colors[0] != manor.floor_colors[0], "sets look different")
 	var plan := FloorGenerator.new(GameContent.org(&"gravemark").biome_for(6), GameContent.org(&"gravemark")).generate(6, 9)
-	assert_eq(plan.biome_id, &"hollowmere_manor")
+	assert_eq(plan.biome_id, &"ossuary_set")
+	assert_eq(GameContent.org(&"gravemark").biomes.back().boss.id, &"lady_hollowmere", "Lady Hollowmere is still the finale")
 
 
 func test_stealth_rules_reward_gravemark_patience() -> void:
@@ -245,15 +251,19 @@ func test_stealth_rules_reward_gravemark_patience() -> void:
 	assert_almost(StealthRules.ambush(PlayerCharacter.AMBUSH_MULTIPLIER, true), PlayerCharacter.AMBUSH_MULTIPLIER)
 	assert_almost(StealthRules.ambush(1.0, false), 1.0, 0.001, "Velocorp: no ranged ambushes")
 	assert_almost(StealthRules.kill_reward_mult(true), 1.0)
-	assert_false(StealthRules.earns_critics_choice(0), "Velocorp hands out no Critics' Choice")
+	assert_false(StealthRules.earns_critics_choice(99), "Velocorp hands out no Critics' Choice")
+	assert_eq(StealthRules.clean_exit_reward([[50, 0]]), 0, "nor Clean Exit XP")
 	var grave := GameContent.org(&"gravemark")
 	StealthRules.configure(grave)
 	assert_true(StealthRules.ambush(PlayerCharacter.AMBUSH_MULTIPLIER, true) > PlayerCharacter.AMBUSH_MULTIPLIER)
 	assert_true(StealthRules.ambush(1.0, false) > 1.0, "bows and spells ambush too")
 	assert_true(StealthRules.kill_reward_mult(true) > 1.0)
 	assert_almost(StealthRules.kill_reward_mult(false), 1.0)
-	assert_true(StealthRules.earns_critics_choice(grave.critics_alerts))
-	assert_false(StealthRules.earns_critics_choice(grave.critics_alerts + 1))
+	assert_true(StealthRules.earns_critics_choice(grave.critics_ambushes), "enough ambushes earn the box")
+	assert_false(StealthRules.earns_critics_choice(grave.critics_ambushes - 1))
+	var left := [[10, 0], [20, 0]]
+	assert_eq(StealthRules.clean_exit_reward(left), roundi(30 * grave.clean_exit_xp * LootDropper.xp_mult), "Clean Exit pays a share of what was left behind")
+	assert_eq(StealthRules.clean_exit_reward([]), 0)
 	assert_true(StealthRules.alarm_radius > 0.0)
 	StealthRules.reset()
 
@@ -309,8 +319,10 @@ func test_show_objectives_list_each_shows_floor_quest() -> void:
 	assert_false(rows.has("Express Delivery"), "Gravemark doesn't care about pace")
 	assert_eq(rows["Critics' Choice"].state, ShowObjectives.ON_TRACK)
 	assert_true(rows.has("Unseen Kills") and rows.has("Alarms"), "Gravemark explains its stealth rules")
-	rows = by_title.call(ShowObjectives.rows(grave, run, grave.critics_alerts + 1, 200.0, 300.0))
-	assert_eq(rows["Critics' Choice"].state, ShowObjectives.BLOWN)
+	assert_true(rows.has("Clean Exit"), "and pays for sneaking past")
+	rows = by_title.call(ShowObjectives.rows(grave, run, grave.critics_ambushes, 200.0, 300.0, 40))
+	assert_eq(rows["Critics' Choice"].state, ShowObjectives.DONE, "enough ambushes bank the box")
+	assert_eq(rows["Clean Exit"].status, "+40 XP if you left now")
 	run.depth = run.season_floors
 	rows = by_title.call(ShowObjectives.rows(grave, run, 0, 200.0, 300.0))
 	assert_eq(rows["Critics' Choice"].state, ShowObjectives.INFO, "no box on the finale")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/skill_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"throw_rock"
+display_name = "Throw Rock"
+description = "Hold to aim, release (or left-click) to throw. Lands with a clack: unaware monsters within earshot wander over to look, and nobody spots you. The oldest trick in the dungeon, and somehow it still tests well."
+tags = PackedStringArray("thrown", "stealth")
+delivery = &"lob"
+category = &"utility"
+scaling = &"agility"
+generic = true
+cooldown = 3.0
+params = {"flight": 0.45, "radius": 5.0, "min_range": 20.0, "max_range": 150.0, "charged_range": 230.0, "charge_time": 0.6, "lure": 120.0}
+breakpoints = {3: {"lure": 165.0}, 5: {"lure": 210.0, "max_range": 190.0}}
+breakpoint_text = {3: "heard further away.", 5: "heard across a room, and thrown further."}
+color = Color(0.7, 0.68, 0.62, 1)

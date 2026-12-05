@@ -11,6 +11,7 @@ const DIM := Color(0.55, 0.55, 0.6)
 const TEXT := Color(0.9, 0.9, 1.0)
 const NAME_WIDTH := 150.0
 const COMMENTARY_LABELS := {"mild": "Mild (family hour)", "snarky": "Snarky", "uncensored": "Uncensored (crude)"}
+const PROMPT_LABELS := {"auto": "Auto (last device used)", "keyboard": "Keyboard & mouse", "controller": "Controller"}
 const WINDOW_LABELS := {"fullscreen": "Fullscreen", "borderless": "Borderless window", "windowed": "Windowed"}
 
 var section := "sound"
@@ -59,12 +60,19 @@ func _build() -> void:
 	else:
 		add_child(_text("VIDEO", 9, GOLD))
 		_cycle("window_mode", "Window", Settings.WINDOW_MODES, WINDOW_LABELS)
+		_cycle("resolution", "Window size", Settings.RESOLUTIONS, {})
+		_text_size()
 		_toggle("vsync", "VSync")
 		_toggle("pixel_perfect", "Pixel-perfect scaling")
 		_stepper("screen_shake", "Screen shake", Settings.SHAKE_STEP, 1.5)
 		_toggle("hitstop", "Hit-stop (freeze on big hits)")
-		add_child(_wrapped("Pixel-perfect keeps every pixel square (may leave a border); off fills the screen. " +
-			"Screen shake 0% turns it off.", 7, DIM))
+		_cycle("prompts", "On-screen prompts", Settings.PROMPT_STYLES, PROMPT_LABELS)
+		_toggle("dpad_legend", "D-pad legend on the HUD")
+		add_child(_wrapped("Window size applies in windowed mode; fullscreen uses your screen's resolution. " +
+			"Text size scales menus, the shop, the notebook and notifications. " +
+			"Pixel-perfect keeps every pixel square (may leave a border); off fills the screen. " +
+			"Screen shake 0% turns it off. Prompts: which buttons the HUD and hints name. The d-pad legend " +
+			"shows under your panel while prompts name controller buttons.", 7, DIM))
 	var reset := _button("Reset %s to defaults" % section, 8)
 	reset.pressed.connect(func() -> void:
 		for key: String in _keys():
@@ -81,7 +89,7 @@ func _build() -> void:
 func _keys() -> Array[String]:
 	if section == "sound":
 		return ["master_volume", "music_volume", "sfx_volume", "mute", "commentary"]
-	return ["window_mode", "vsync", "pixel_perfect", "screen_shake", "hitstop"]
+	return ["window_mode", "resolution", "text_size", "vsync", "pixel_perfect", "screen_shake", "hitstop", "prompts", "dpad_legend"]
 
 
 func _rebuild(focus_key: String) -> void:
@@ -146,11 +154,26 @@ func _cycle(key: String, label: String, options: Array[String], labels: Dictiona
 	row.add_child(b)
 
 
+func _text_size() -> void:
+	var row := _row("Text size")
+	var current := Settings.text_scale()
+	var b := _button(Settings.percent(current), 8)
+	b.custom_minimum_size = Vector2(120, 0)
+	b.pressed.connect(func() -> void:
+		var sizes := Settings.TEXT_SIZES
+		var next := sizes[(sizes.find(current) + 1) % sizes.size()]
+		Settings.set_value("text_size", next)
+		status.emit("Text size: %s" % Settings.percent(next))
+		_rebuild("text_size"))
+	_buttons["text_size"] = b
+	row.add_child(b)
+
+
 func _button(label: String, font_size: int) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	return b
 
 
@@ -164,6 +187,6 @@ func _wrapped(text: String, font_size: int, color: Color) -> Label:
 func _text(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label

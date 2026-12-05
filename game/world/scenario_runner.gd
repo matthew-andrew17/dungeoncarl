@@ -12,12 +12,16 @@ extends Node
 ##           by an HR rep up to its cap, then one fired and replaced (the prune drops a dead ghoul)
 ##   title   title screen: race / org pickers, every Options tab and button, then New Season ->
 ##           the Casting Call class pick -> in play
+##   lot     The Lot (M5): every booth's rows, buying an unlock / perk / drill / loadout, Stage Door ->
+##           a season with the outfit applied -> a won season pays Residuals -> Retire -> back in The
+##           Lot with the retiree standing there
 
 ## Buttons whose text contains one of these are never pressed (they leave the scene or quit).
-const SKIP := ["Quit", "Exit", "New Season", "Continue", "Resume", "Leave", "Title"]
+const SKIP := ["Quit", "Exit", "New Season", "Continue", "Resume", "Leave", "Title", "The Lot"]
 const MAX_PRESSES_PER_MENU := 160
 
-## The title scenario starts from main once; main reloads after New Season and must not restart it.
+## The title and lot scenarios start from main once, on the root; main reloads after New Season and
+## must not restart them.
 static var title_started := false
 
 var scenario := ""
@@ -40,8 +44,10 @@ func _ready() -> void:
 	# ...nor the saved season (New Season deletes it) or the field notes.
 	RunState.save_path = "user://scenario_run_save.json"
 	RunState.delete_save()
-	FieldNotes.active = FieldNotes.new()
-	FieldNotes.active.persist = false
+	# ...nor the career profile (automated runs already get an in-memory one; keep it, it may be a demo).
+	if Profile.active == null or Profile.active.persist:
+		Profile.active = Profile.automated()
+	FieldNotes.active = Profile.active.notes
 	_run.call_deferred()
 
 
@@ -54,6 +60,8 @@ func _run() -> void:
 			await _show()
 		"title":
 			await _title()
+		"lot":
+			await _lot()
 		_:
 			_fail("unknown scenario '%s'" % scenario)
 	if _failures.is_empty():
@@ -80,10 +88,44 @@ func _menus() -> void:
 	var shop := get_tree().get_first_node_in_group("fullscreen_menu") as ShopMenu
 	_expect(shop != null, "the Concierge opens")
 	if shop:
-		for tab: String in ShopMenu.TABS:
+		var sizes := {}
+		var panel := shop.get_child(1) as Control
+		for tab: String in ShopMenu.tabs():
 			shop.show_tab(tab)
 			await _frames(2)
+			sizes[panel.size] = tab
 			await _press_all(shop.get("_body") as Node, "shop " + tab)
+		_expect(sizes.size() == 1, "the Concierge window keeps one size on every tab (%s)" % [sizes])
+		# Buying keeps focus on the row you bought from (a second bundle is one more press).
+		shop.show_tab("services")
+		await _frames(2)
+		var rows := (shop.get("_rows") as Node).get_children().filter(func(n: Node) -> bool: return n is Button)
+		if rows.size() > 2:
+			var row_index := (rows[2] as Button).get_index()
+			(rows[2] as Button).grab_focus()
+			(rows[2] as Button).pressed.emit()
+			await _frames(3)
+			var focus := get_viewport().gui_get_focus_owner()
+			_expect(focus != null and focus.get_index() == row_index, "after a purchase focus stays on that row")
+		# Selling selects the next item in the bag, so you can keep going.
+		shop.show_tab("sell")
+		await _frames(2)
+		var inv := (shop.get("_body") as Node).find_children("*", "InventoryPanel", true, false)
+		if not inv.is_empty() and pc.build.bag.size() >= 2:
+			var cells := _buttons(inv[0]).filter(func(b: Button) -> bool: return b.has_meta(&"sel") and b.get_meta(&"sel").kind == "bag")
+			(cells[0] as Button).grab_focus()
+			(cells[0] as Button).pressed.emit()
+			await _frames(2)
+			var sells := _buttons(inv[0]).filter(func(b: Button) -> bool: return b.text.begins_with("Sell"))
+			var before := pc.build.bag.size()
+			if not sells.is_empty():
+				(sells[0] as Button).pressed.emit()
+				await _frames(3)
+				var focus := get_viewport().gui_get_focus_owner()
+				_expect(pc.build.bag.size() == before - 1, "Sell sells")
+				_expect(focus != null and focus.has_meta(&"sel") and focus.get_meta(&"sel").kind == "bag", "after a sale focus moves to the next bag item")
+		else:
+			_expect(false, "the Sell tab has an inventory with at least two bag items (bag %d)" % pc.build.bag.size())
 		# A box press either opens the next box or skips the running reveal: keep pressing the real
 		# Open buttons until the pile is gone (the original crash: the row freed itself mid-press).
 		shop.show_tab("boxes")
@@ -110,6 +152,15 @@ func _menus() -> void:
 			if page == "show":
 				var texts := (pause.get("_page_box") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 				_expect(texts.has("Express Delivery") and texts.has("THE SETS"), "the Show page lists Velocorp's quest and its sets")
+			if page == "guide" or page == "notebook":
+				var tabs: Array = PauseMenu.GUIDE_TABS if page == "guide" else PauseMenu.NOTEBOOK_TABS
+				for tab: Array in tabs:
+					hud.open_pause_page("%s_%s" % [page, tab[0]])
+					await _frames(2)
+					var title := (pause.get("_page_head") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+					_expect(title.has(">   " + str(tab[1])), "the %s header names the %s tab" % [page, tab[1]])
+					await _press_all(pause.get("_page_head") as Node, "pause %s %s tabs" % [page, tab[0]])
+					await _press_all(pause.get("_page_box") as Node, "pause %s %s" % [page, tab[0]])
 			await _press_all(pause.get("_page_box") as Node, "pause " + page)
 			if pause.is_capturing():
 				(pause.get("_controls") as ControlsPanel).cancel_capture()
@@ -203,17 +254,18 @@ func _show() -> void:
 		_expect(not contents.is_empty(), "box tier %d opens" % tier)
 		if contents.is_empty():
 			break
-	_stealth(pc, director)
+	await _stealth(pc, director)
 	await _ghouls(pc)
+	await _attack_styles(pc)
 
 
 ## Gravemark: the floor is on its own set, an enemy that spots you raises the alarm, alarmed enemies
-## don't shout on, and the HUD counter (floor_alerts) sees it all.
+## don't shout on; ambush hits count toward the Critics' Choice and unalerted residents toward Clean Exit.
 func _stealth(pc: PlayerCharacter, director: RunDirector) -> void:
 	var world := game.get("world") as Node2D
 	var map := game.get("map") as ArenaMap
 	var biome := game.get("biome") as BiomeDefinition
-	_expect(biome != null and biome.id == &"ossuary_set", "Gravemark opens on the Ossuary Set (got %s)" % (biome.id if biome else &"none"))
+	_expect(biome != null and biome.id == &"hollowmere_manor", "Gravemark opens in Hollowmere Manor (got %s)" % (biome.id if biome else &"none"))
 	_expect(StealthRules.alarm_radius > 0.0 and StealthRules.unseen_bonus > 0.0, "Gravemark's stealth rules are live")
 	var def := biome.enemies[&"grunt"] as EnemyDefinition
 	pc.health.set_max(100000, true)
@@ -224,6 +276,14 @@ func _stealth(pc: PlayerCharacter, director: RunDirector) -> void:
 		if map.has_line_of_sight(spot + EnemyBase.EYE_HEIGHT, here + EnemyBase.EYE_HEIGHT, 0.0, EnemyBase.SIGHT_MASK):
 			mate_spot = spot
 			break
+	# Throw Rock: the clack sends a resident to look, without it noticing anyone.
+	var rock_spot := here + Vector2(24, 0)
+	var curious := EnemyFactory.create(def, world, map, mate_spot)
+	world.add_child(curious)
+	_expect(LobbedProjectile.lure_enemies(get_tree(), rock_spot, 120.0) >= 1, "a thrown rock lures someone")
+	_expect(curious.target == null and curious.get("_last_seen") == rock_spot, "the lured resident searches the spot, unalerted")
+	curious.queue_free()
+	await _frames(1)
 	var spotter := EnemyFactory.create(def, world, map, here)
 	var mate := EnemyFactory.create(def, world, map, mate_spot)
 	var far := EnemyFactory.create(def, world, map, here + Vector2(StealthRules.alarm_radius + 60.0, 0))
@@ -235,7 +295,15 @@ func _stealth(pc: PlayerCharacter, director: RunDirector) -> void:
 	_expect(spotter.target != null, "the spotter has a contestant to shout about")
 	_expect(mate.is_aware(), "the alarm wakes a neighbour in sight")
 	_expect(not far.is_aware(), "the alarm has a radius and doesn't chain")
-	_expect(director.floor_alerts >= alerts + 2, "detections are counted for the Critics' Choice")
+	_expect(director.floor_alerts >= alerts + 2, "detections are counted")
+	var unalerted := director.unalerted_enemies()
+	_expect(far in unalerted and not (spotter in unalerted) and not (mate in unalerted), "Clean Exit counts only residents that never noticed anyone")
+	_expect(director.clean_exit_xp() > 0, "and pays XP for leaving them be")
+	var ambushes := director.floor_ambushes
+	var hit := DamageResult.new()
+	hit.is_ambush = true
+	EventBus.damage_dealt.emit(far, hit, pc)
+	_expect(director.floor_ambushes == ambushes + 1, "ambush hits are counted for the Critics' Choice")
 	for e: EnemyBase in [spotter, mate, far]:
 		e.queue_free()
 
@@ -278,6 +346,65 @@ func _ghouls(pc: PlayerCharacter) -> void:
 	EventBus.ghoul_raised.disconnect(count)
 	_expect(fired, "the HR rep raises ghouls up to its cap (raised %d)" % raised[0])
 	_expect(raised[0] > Generator.MAX_GHOULS, "a fired ghoul is pruned and replaced (raised %d)" % raised[0])
+
+
+## Fourth M4 playtest: every mob's attack style and every boss move runs live (telegraph, attack,
+## recover) and the styles that aim down a lane or at an area tell the bots where.
+func _attack_styles(pc: PlayerCharacter) -> void:
+	var world := game.get("world") as Node2D
+	var map := game.get("map") as ArenaMap
+	for file in DirAccess.get_files_at("res://data/enemies"):
+		var def := load("res://data/enemies/" + file) as EnemyDefinition
+		# Ghouls (the rehired) only exist as somebody's hires; their lunge is the grunt's.
+		if def == null or not def.behavior in [&"grunt", &"spitter", &"boss"] or def.family == &"rehired":
+			continue
+		var spot := Vector2.ZERO
+		for gap: float in ([24.0] if def.behavior == &"grunt" else [70.0, 50.0, 36.0]):
+			for i in 16:
+				var c := pc.global_position + Vector2.from_angle(TAU * i / 16.0) * gap
+				if spot == Vector2.ZERO and map.layout.is_walkable(map.world_to_cell(c)) and map.has_line_of_sight(c, pc.global_position, 0.0):
+					spot = c
+		if spot == Vector2.ZERO:
+			_fail("no room to test %s" % def.id)
+			continue
+		# Leftovers from earlier steps crowd the player and body-block melee styles.
+		for other in get_tree().get_nodes_in_group("enemies"):
+			other.queue_free()
+		await get_tree().physics_frame
+		var enemy := EnemyFactory.create(def, world, map, spot)
+		enemy.always_aggro = true
+		world.add_child(enemy)
+		enemy.alert()
+		var moves: Array = [null]
+		if enemy is Boss:
+			moves = def.boss_moves.map(func(m: StringName) -> int: return Boss.MOVE_IDS.find_key(m))
+		for move: Variant in moves:
+			if enemy is Boss:
+				var boss := enemy as Boss
+				boss.set("_move", move)
+				boss.set("_charge_dir", (pc.global_position - boss.global_position).normalized())
+				boss.call("_set_ai", EnemyBase.AI.TELEGRAPH)
+			var attacked := false
+			var zone := false
+			for frame in 60 * 6:
+				pc.health.set_max(100000, true)
+				await get_tree().physics_frame
+				if not is_instance_valid(enemy):
+					break
+				if enemy.ai == EnemyBase.AI.TELEGRAPH and not enemy.danger_zone().is_empty():
+					zone = true
+				if enemy.ai == EnemyBase.AI.ATTACK:
+					attacked = true
+				if attacked and enemy.ai == EnemyBase.AI.RECOVER:
+					break
+			var label := "%s %s" % [def.id, Boss.MOVE_IDS[move] if move != null else def.style()]
+			var state := "gone" if not is_instance_valid(enemy) else "ai=%s hp=%d dist=%.0f" % [EnemyBase.AI.find_key(enemy.ai), enemy.health.current, enemy.global_position.distance_to(pc.global_position)]
+			_expect(attacked, "%s attacks (%s)" % [label, state])
+			if move != null or def.style() != &"lob" and def.style() != &"puddle":
+				_expect(zone, "%s marks its danger zone for the bots" % label)
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+		await get_tree().physics_frame
 
 
 # --- title ---
@@ -343,6 +470,109 @@ func _title() -> void:
 	_expect(pc.build.has_class(), "the Casting Call pick sets a class")
 	_expect(get_tree().get_first_node_in_group("card_pickers") == null, "the Casting Call closes after the pick")
 	get_tree().paused = false
+
+
+# --- lot ---
+
+func _lot() -> void:
+	var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
+	_expect(hub != null, "--lot builds The Lot")
+	if hub == null:
+		return
+	_expect(game.get("director") == null and RunState.current == null, "The Lot has no run")
+	var p := Profile.active
+	p.grandfathered = false
+	p.residuals = 2000
+	p.series["velocorp"] = {"played": 3, "victories": 0, "best_floor": 4}
+	_expect(not p.is_available(&"race", &"goblin"), "goblins start locked on a fresh career")
+	# A Fighter retiree opens the Training Guild; a Hunter the Merch Store.
+	for klass: StringName in [&"fighter", &"hunter"]:
+		var build := CharacterBuild.new()
+		build.set_class(klass)
+		build.take(LootRoller.make_basic(GameContent.item_bases().values()[0], 3))
+		p.retire({"build": build.to_dict()}, GameContent.org(&"velocorp"), 0, "Test %s" % klass, 7)
+	_expect(p.facility_tier(&"training_guild") == 2 and p.facility_tier(&"merch_store") == 2, "retirees open facilities at their stars")
+	for booth: String in ["accounts", "fame", "training", "merch", "network", "stage"]:
+		var menu := hub.open_booth(booth)
+		await _frames(3)
+		_expect(menu != null and menu.row_texts().size() > 0, "the %s booth lists rows" % booth)
+		if menu == null:
+			continue
+		match booth:
+			"accounts":
+				_expect(menu.press_row("Species: Goblin") and p.is_available(&"race", &"goblin"), "Accounts Payable sells the goblin unlock")
+				await _frames(2)
+				menu.press_row("Signing Bonus")
+				await _frames(2)
+				_expect(p.has_perk(&"signing_bonus"), "Accounts Payable sells the signing bonus")
+			"training":
+				menu.press_row("Drill Might")
+				await _frames(2)
+				_expect(p.drill_level(&"might") == 1, "the Training Guild sells a drill")
+			"merch":
+				menu.press_row("Health Potion")
+				await _frames(2)
+				_expect(int(p.loadout.get("potion", 0)) == 1, "the Merch Store sells starting potions")
+				menu.press_row("Replica")
+				await _frames(2)
+				_expect(not p.preorder.is_empty(), "the Merch Store takes a pre-order")
+			"network":
+				menu.press_row("Open")
+				await _frames(2)
+				_expect(not p.has_key(MetaRules.NETWORK_OPENED), "the Network Door stays shut without every key")
+		if booth != "stage":
+			menu.close()
+			await _frames(2)
+	var stage := get_tree().get_first_node_in_group("fullscreen_menu") as LotMenu
+	var spent := 2000 - p.residuals
+	_expect(stage != null and stage.press_row("Start the season"), "the Stage Door starts a season")
+	game = null
+	var guard := 0
+	while guard < 600:
+		await _frames(1)
+		guard += 1
+		var scene := get_tree().current_scene
+		if scene and scene.get("director") != null and PlayerRegistry.count() > 0:
+			game = scene
+			break
+	_expect(game != null, "the season loads from The Lot")
+	if game == null:
+		return
+	await _frames(20)
+	var pc := _player()
+	_expect(int(pc.build.trained.get(&"might", 0)) >= 1, "the Training Guild drill is applied")
+	_expect(pc.gold >= MetaRules.SIGNING_BONUS_GOLD, "the signing bonus is paid")
+	_expect(pc.build.bag.size() + pc.build.equipment.size() >= 2, "the pre-order arrives")
+	_expect(p.preorder.is_empty() and p.loadout.is_empty(), "the pre-order and kit are used up")
+	var before := p.residuals
+	var director := game.get("director") as RunDirector
+	director.end_run(true)
+	await _frames(5)
+	_expect(p.residuals > before and p.seasons == 1, "a won season pays Residuals (spent %d, now %d)" % [spent, p.residuals])
+	_expect(p.has_key(&"velocorp_lanyard"), "winning Velocorp grants the lanyard")
+	var summary: RunSummary = null
+	for child in game.get_children():
+		if child is RunSummary:
+			summary = child
+	_expect(summary != null and summary.can_retire(), "the summary offers Retire after a win")
+	if summary == null:
+		return
+	summary.start_retire()
+	summary.reroll_name()
+	var retiree := summary.confirm_retire()
+	_expect(not retiree.is_empty() and p.retirees.size() == 3, "Retire adds an NPC")
+	_expect(not summary.can_retire(), "a contestant retires once")
+	game.go_to_lot()
+	hub = null
+	guard = 0
+	while guard < 600 and hub == null:
+		await _frames(1)
+		guard += 1
+		hub = get_tree().get_first_node_in_group("lot_hub") as LotHub
+	_expect(hub != null, "the summary goes back to The Lot")
+	await _frames(10)
+	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 3, "every retiree stands in The Lot")
+	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 6, "the facilities' booths are up")
 
 
 # --- helpers ---

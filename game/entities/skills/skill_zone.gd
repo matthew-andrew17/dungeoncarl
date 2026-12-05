@@ -37,6 +37,9 @@ func setup(p_faction: int, p_center: Vector2, p_offsets: PackedVector2Array, p_r
 
 
 func _ready() -> void:
+	# Enemy pools are hazards: bots step out of them like any other telegraphed threat.
+	if faction == Faction.ENEMY:
+		add_to_group("hazards")
 	_hitbox = Hitbox.new()
 	_hitbox.name = "Hitbox"
 	add_child(_hitbox)
@@ -51,7 +54,9 @@ func _ready() -> void:
 		shape.shape = circle
 		shape.position = offsets[i]
 		_hitbox.add_child(shape)
-	_hitbox.activate(spec)
+	# Enemy pools give a beat to step out before the first bite (it lands on top of an impact).
+	if faction != Faction.ENEMY:
+		_hitbox.activate(spec)
 
 
 func _physics_process(delta: float) -> void:
@@ -64,6 +69,19 @@ func _physics_process(delta: float) -> void:
 		_tick_t -= tick
 		_hitbox.activate(spec)
 	queue_redraw()
+
+
+func is_telegraphing() -> bool:
+	return faction == Faction.ENEMY
+
+
+func telegraph_progress() -> float:
+	return 1.0
+
+
+func danger_zone() -> Dictionary:
+	# Lingering: already active, so step out of it (a roll would be wasted on it).
+	return {"position": global_position + offsets[0], "radius": radius, "lingering": true}
 
 
 func _draw() -> void:

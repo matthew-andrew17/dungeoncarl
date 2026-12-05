@@ -39,6 +39,35 @@ func test_all_org_and_curve_data_is_valid() -> void:
 		assert_eq((curve as LevelCurve).validate(), PackedStringArray(), curve.resource_path)
 
 
+func test_all_unlock_data_is_valid_and_targets_real_content() -> void:
+	var unlocks := _resources_in("res://data/unlocks")
+	assert_true(unlocks.size() >= 1, "found unlock data")
+	for res in unlocks:
+		var def := res as UnlockDefinition
+		assert_true(def != null, "%s is an UnlockDefinition" % res.resource_path)
+		assert_eq(def.validate(), PackedStringArray(), res.resource_path)
+		match def.kind:
+			&"race": assert_true(GameContent.race(def.target) != null, "%s unlocks a real species" % def.id)
+			&"org": assert_true(GameContent.orgs().has(def.target), "%s unlocks a real show" % def.id)
+			&"perk": assert_true(def.target in [&"signing_bonus", &"green_room_discount", &"union_rep"], "%s is a perk Profile knows" % def.id)
+	assert_true(Profile.gate_for(&"race", GameContent.DEFAULT_RACE) == null, "the default species is never locked")
+	assert_true(Profile.gate_for(&"org", &"velocorp") == null, "the first show is never locked")
+
+
+func test_bosses_only_pick_their_own_moves() -> void:
+	var curator: EnemyDefinition = load("res://data/enemies/ossuary_curator.tres")
+	var boss := Boss.new()
+	boss.definition = curator
+	assert_eq(boss.move_candidates(20.0, true), [Boss.Move.SLAM] as Array[Boss.Move], "close: slam only (no cleave)")
+	assert_eq(boss.move_candidates(150.0, true), [Boss.Move.CHARGE, Boss.Move.LINE] as Array[Boss.Move], "ranged: no barrage")
+	assert_eq(boss.move_candidates(150.0, false), [] as Array[Boss.Move], "ranged moves need sight")
+	for id: StringName in Boss.SHOUTS:
+		var def: EnemyDefinition = load("res://data/enemies/%s.tres" % id)
+		for move: StringName in Boss.SHOUTS[id]:
+			assert_true(def.boss_moves.has(move), "%s shouts for a move it knows: %s" % [id, move])
+	boss.free()
+
+
 func test_enemy_validator_reports_problems() -> void:
 	var def := EnemyDefinition.new()
 	def.behavior = &"interpretive_dance"
@@ -90,7 +119,7 @@ func test_all_build_content_is_valid() -> void:
 		assert_eq(s.validate(), PackedStringArray(), String(s.id))
 	assert_true(GameContent.races().size() >= 3, "found races")
 	for r: RaceDefinition in GameContent.races().values():
-		assert_eq(r.validate(), PackedStringArray(), String(r.id))
+		assert_eq(r.validate(GameContent.item_bases()), PackedStringArray(), String(r.id))
 	assert_true(GameContent.selectable_classes().size() >= 3, "found selectable classes")
 	assert_true(GameContent.classes().has(GameContent.UNCLASSED), "the unclassed kit exists")
 	for c: ClassDefinition in GameContent.classes().values():

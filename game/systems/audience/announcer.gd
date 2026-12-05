@@ -3,15 +3,21 @@ extends Node
 ## Routes event-bus events to the two voices (GAME_DESIGN §6 "Voices"), with every line in data
 ## (BarkBook, data/barks/*.json):
 ## - the System AI: the dungeon's administrator. Sarcastic, insulting and bureaucratic; it runs the
-##   game and doesn't care about the show. Its lines go out as announcer_line (HUD toasts).
+##   game and doesn't care about the show. Its lines go out as announcer_line (HUD toasts); routine
+##   chatter (ASIDES) goes out as announcer_aside, at most one per ASIDE_GAP seconds.
 ## - the season's show-runner (one voice per org): cares only about the show (ratings, hype, the
 ##   edit). Its lines go out as showrunner_line (the HUD's ON AIR banner).
 ## Achievements, bestiary and notebook are awarded by ProgressTracker.
 
 const LOW_HP := 0.3
+## System AI events that are colour, not information: rate-limited and dropped by a busy HUD.
+const ASIDES: Array[String] = ["alert", "trap", "secret", "ambush", "wave", "level", "panic", "ghoul",
+	"ally", "leader_kill", "dark_floor", "patron_signed", "box_awarded"]
+const ASIDE_GAP := 20.0
 
 var book: BarkBook
 var _time := 0.0
+var _last_aside := -INF
 
 
 func _ready() -> void:
@@ -84,8 +90,16 @@ func _on_died(entity: Node, _killer: Node) -> void:
 
 
 func _system(event: String, vars: Dictionary = {}, index: int = -1) -> void:
+	var aside := event in ASIDES
+	if aside and _time - _last_aside < ASIDE_GAP:
+		return
 	var text := book.line("system", event, _time, Rng.stream(&"announcer"), Settings.max_spice(), index, vars)
-	if text != "":
+	if text == "":
+		return
+	if aside:
+		_last_aside = _time
+		EventBus.announcer_aside.emit(text)
+	else:
 		EventBus.announcer_line.emit(text)
 
 

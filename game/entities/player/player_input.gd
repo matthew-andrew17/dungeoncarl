@@ -7,7 +7,8 @@ enum Source { ANY, KEYBOARD_MOUSE, GAMEPAD, BOT }
 
 const DEADZONE := 0.25
 const STICK_AIM_DISTANCE := 90.0
-## Right-stick deflection sets how far aimed skills reach (stick_reach 0..1); this much tilt is "full".
+## Right-stick deflection as a 0..1 reach (stick_reach; kept for menus and bots, aimed skills now slide
+## a target with aim_stick instead); this much tilt is "full".
 const STICK_FULL_TILT := 0.9
 ## stick_reach falls at most this fast per second, so letting the stick spring back to centre
 ## (on release) barely shortens the throw.
@@ -28,6 +29,8 @@ var aim: Vector2 = Vector2.RIGHT
 var aim_distance: float = STICK_AIM_DISTANCE
 ## Gamepad range control: 0 = an aimed skill's minimum range, 1 = its full reach.
 var stick_reach: float = 0.6
+## Raw right stick past the deadzone (gamepad only; ZERO otherwise): slides the aimed-skill target.
+var aim_stick: Vector2 = Vector2.ZERO
 var attack_held: bool = false
 var attack_pressed: bool = false
 ## Per skill slot (skill_1..skill_4).
@@ -63,7 +66,7 @@ static func blank_raw() -> Dictionary:
 	return {"move": Vector2.ZERO, "aim": Vector2.ZERO, "aim_distance": STICK_AIM_DISTANCE,
 		"attack": false, "skill_1": false, "skill_2": false, "skill_3": false, "skill_4": false,
 		"dodge": false, "interact": false, "sneak": false, "potion": false, "mana_potion": false,
-		"level_up": false, "ammo": false, "finisher": false, "pointer": false, "reach": -1.0}
+		"level_up": false, "ammo": false, "finisher": false, "pointer": false, "reach": -1.0, "stick": Vector2.ZERO}
 
 
 static func _any_button(raw: Dictionary) -> bool:
@@ -98,6 +101,7 @@ func poll(owner_node: Node2D, delta: float) -> void:
 				_using_gamepad = true
 			elif kbm_active:
 				_using_gamepad = false
+			Keybinds.last_input_pad = _using_gamepad
 			if _using_gamepad:
 				raw = pad
 	if source == Source.GAMEPAD or (source == Source.ANY and _using_gamepad):
@@ -111,6 +115,7 @@ func _apply(raw: Dictionary, delta: float = 0.0) -> void:
 				"potion", "mana_potion", "level_up", "ammo", "finisher"]:
 			_edge(StringName(key), raw[key])
 		move = Vector2.ZERO
+		aim_stick = Vector2.ZERO
 		attack_held = false
 		attack_pressed = false
 		sneak_held = false
@@ -134,6 +139,7 @@ func _apply(raw: Dictionary, delta: float = 0.0) -> void:
 	elif move.length() > 0.1 and (_using_gamepad or source == Source.GAMEPAD):
 		aim = move.normalized()
 	aim_is_pointer = raw.pointer
+	aim_stick = raw.stick
 	var reach: float = raw.reach
 	if reach >= 0.0:
 		stick_reach = reach if reach > stick_reach else move_toward(stick_reach, reach, STICK_REACH_FALL * delta)
@@ -194,6 +200,7 @@ func _read_pad(pad: int, raw: Dictionary) -> void:
 	var right := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
 	if right.length() >= DEADZONE:
 		raw.aim = right
+		raw.stick = right.limit_length(1.0)
 		raw.reach = clampf(inverse_lerp(DEADZONE, STICK_FULL_TILT, right.length()), 0.0, 1.0)
 	raw.aim_distance = STICK_AIM_DISTANCE
 	for key: String in ["attack", "skill_1", "skill_2", "skill_3", "skill_4", "dodge", "interact", "sneak",

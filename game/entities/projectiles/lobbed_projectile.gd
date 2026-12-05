@@ -23,6 +23,13 @@ var noise: float = 0.0
 var cluster: int = 0
 ## True for one of those bomblets (drawn smaller, with a blinking fuse).
 var bomblet: bool = false
+## Leaves a lingering pool where it lands (puddle spitters): seconds, bite interval and damage per bite.
+var puddle_time: float = 0.0
+var puddle_tick: float = 0.5
+var puddle_spec: DamageSpec = null
+## A thrown rock (Throw Rock): no blast, just a clatter. Unaware enemies within this radius that can
+## hear it (line of sight, or very close through a wall) walk over to look. Nobody is alerted.
+var lure: float = 0.0
 const BOMBLET_FLIGHT := 0.4
 const BOMBLET_STAGGER := 0.1
 const BOMBLET_SPREAD := 1.4
@@ -91,7 +98,15 @@ func _physics_process(delta: float) -> void:
 
 func _explode() -> void:
 	var parent := get_parent()
+	if lure > 0.0:
+		lure_enemies(get_tree(), target, lure)
+		parent.add_child(FloatingText.new().setup(target + Vector2(0, -8), "clack", Color(0.85, 0.85, 0.8), 6, 0.6))
+		queue_free()
+		return
 	parent.add_child(Explosion.new().setup(faction, target, radius, spec, color, noise))
+	if puddle_time > 0.0 and puddle_spec:
+		SkillZone.ground_layer(parent).add_child(SkillZone.new().setup(faction, target, PackedVector2Array(), radius * 0.8,
+			puddle_time, puddle_tick, puddle_spec, color.darkened(0.2)))
 	if cluster > 0 and spec:
 		var small := DamageSpec.new(spec.amount * 0.5, spec.knockback * 0.5)
 		small.damage_type = spec.damage_type
@@ -109,8 +124,29 @@ func _explode() -> void:
 	queue_free()
 
 
+## Sends unaware enemies that can hear a point to investigate it. Returns how many went.
+static func lure_enemies(tree: SceneTree, point: Vector2, radius: float) -> int:
+	var sent := 0
+	for node in tree.get_nodes_in_group("enemies"):
+		var e := node as EnemyBase
+		if e == null or not e.is_alive() or e.target != null:
+			continue
+		var d := e.global_position.distance_to(point)
+		if d <= radius and (d <= EnemyBase.NOISE_THROUGH_WALLS or e.can_see(point)):
+			e.investigate(point)
+			sent += 1
+	return sent
+
+
 func _draw() -> void:
 	var marker := target - position
+	if lure > 0.0:
+		draw_arc(marker, lure, 0.0, TAU, 40, Color(color, 0.25), 1.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+		draw_circle(Vector2.ZERO, 2.0, Color(0, 0, 0, 0.35))
+		draw_set_transform(Vector2.ZERO)
+		draw_circle(Vector2(0, -4.0 * arc_height * _t * (1.0 - _t) - 2.0), 2.0, color)
+		return
 	draw_circle(marker, radius, Color(color, 0.1 + 0.2 * _t))
 	draw_circle(marker, radius * _t, Color(color, 0.25))
 	draw_arc(marker, radius, 0.0, TAU, 28, Color(color, 0.9), 1.0)

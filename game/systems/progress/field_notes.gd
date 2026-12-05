@@ -11,6 +11,7 @@ const VERSION := 1
 ## Notebook entries, unlocked by discovering the thing. System AI voice.
 const NOTEBOOK := {
 	"crate": ["Supply Crate", "Breakable. Mostly air, occasionally gold. Placed by me, to watch you hit boxes."],
+	"office_furniture": ["Office Furniture", "Desks, ficus, water coolers, the copier. Breakable, block movement, contain nothing. Like the people who sat at them."],
 	"lockbox": ["Unattended Lockbox", "Found in vaults. Always loot. Never ask who it belonged to; they're busy being dead."],
 	"liability_plate": ["Liability Waiver Plate", "Spike trap. Telegraphs, then stabs anyone on it, including the locals. Step off it. That's the whole puzzle."],
 	"stairwell": ["Stairwell Hatch", "Leads down. Everyone alive must be present and someone must press the button. Teamwork. Ugh."],
@@ -18,11 +19,21 @@ const NOTEBOOK := {
 	"green_room": ["Green Room", "Union-mandated safe room: no violence, a concierge who resents you, and a save point. The strike timer does not care that you're on break."],
 	"overtime": ["Overtime", "When the strike timer hits zero the crew strikes the set around you. Lighting rigs fall where you stand. Keep moving, or buy a Contractual Extension."],
 	"skill_tree": ["The Skill Org Chart", "Every class, every skill and what each one takes to unlock, now in your Field Guide. Skills you haven't been offered stay redacted. Ambition is a privilege."],
-	"critics_choice": ["Critics' Choice", "Gravemark's floor quest: reach the stairs having been spotted by only a handful of residents and every contestant gets a Silver box. Progress is on your HUD (SPOTTED) and on the pause menu's Show page. Murder quietly; the critics are watching."],
+	"critics_choice": ["Critics' Choice", "Gravemark's floor quest: land a handful of ambush hits on one floor (strike something that hasn't noticed anyone, by sneaking up or shooting first) and every contestant gets a Silver box at the stairs. Its sister, Clean Exit, pays XP for every resident you leave none the wiser when you take the stairs. Progress is on your HUD (AMBUSH) and the pause menu's Show page. Murder patiently, or not at all; the critics love both."],
 	"express_delivery": ["Express Delivery", "Velocorp's floor quest: reach the stairs with half the strike timer still on the clock and every contestant gets a Bronze box. Chad calls it 'pacing'. The pause menu's Show page keeps score."],
 	"sets": ["Sets", "Each show films its season on several sets, in order. New set, new locals, new floor plans, same you. The pause menu's Show page lists them."],
 	"cracked_wall": ["Cracked Walls", "Some walls have hairline cracks. Hit them enough and they stop being walls. Behind them: rooms I hid, loot I resent giving you, and no guards, because the guards couldn't find them either."],
+	"hype": ["Hype", "The audience meter under your health. Kills, streaks, ambushes, crits and near misses fill it; standing around drains it. Each tier pays more gold and XP, and a full meter arms a Finisher. Viewers are fickle; so am I."],
+	"loot_boxes": ["Loot Boxes", "Sponsored containers, Bronze to Legendary, handed out for quests, bosses and other displays of compliance. Open them in the Green Room or wherever you like. The odds are disclosed nowhere."],
+	"ghouls": ["The Rehired", "Corpse-raisers (HR, script doctors) beam the dead back onto the payroll. Burnt or blasted bodies come back crispy and fast. Kill the raiser first, or leave nothing to raise."],
+	"darkness": ["Available Light", "Some sets are shot dark. You see what your torch, braziers and candles light; the locals see the same. Shadows are cover. Light is a spotlight. Choose."],
 }
+## The notebook's chapters, in reading order. Every NOTEBOOK id appears in exactly one.
+const CHAPTERS := [
+	["The Set", ["crate", "office_furniture", "lockbox", "liability_plate", "cracked_wall", "stairwell", "green_room", "darkness"]],
+	["Show Business", ["sets", "overtime", "critics_choice", "express_delivery", "loot_boxes"]],
+	["Technique", ["ambush", "hype", "ghouls", "skill_tree"]],
+]
 
 ## The notes for this session (main sets it up; null when nothing is tracking).
 static var active: FieldNotes = null
@@ -39,6 +50,8 @@ var armory: Dictionary = {}
 ## skill id -> times seen (held, offered on a card or the Casting Call, or licensable)
 var skills: Dictionary = {}
 var career := AchievementBook.new()
+## Set when the notes live inside a Profile (M5): save() saves the whole profile instead.
+var owner_save: Callable = Callable()
 
 
 ## Returns true the first time this species is ever seen.
@@ -142,6 +155,8 @@ static func load_from(p_path: String = DEFAULT_PATH) -> FieldNotes:
 
 
 func save() -> bool:
+	if owner_save.is_valid():
+		return owner_save.call()
 	if not persist:
 		return false
 	var file := FileAccess.open(path, FileAccess.WRITE)

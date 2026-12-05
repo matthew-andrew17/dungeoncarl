@@ -48,6 +48,10 @@ extends Resource
 @export_group("Passives")
 @export var modifiers: PackedStringArray = []
 
+@export_group("Retirement")
+## The Lot facility a retired contestant of this class opens or upgrades (MetaRules.FACILITIES).
+@export var retire_facility: StringName = &"merch_store"
+
 @export_group("Look")
 @export var accent: Color = Color.WHITE
 

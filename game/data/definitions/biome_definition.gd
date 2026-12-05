@@ -4,6 +4,7 @@ extends Resource
 ## Pure data; numbers here are what designers tune (see GAME_DESIGN §7 and §9).
 
 const LAYOUT_STYLES: Array[String] = ["dungeon", "caverns", "open_plan", "manor"]
+const EXIT_STYLES: Array[String] = ["stairs", "ladder", "door"]
 
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -34,6 +35,10 @@ const LAYOUT_STYLES: Array[String] = ["dungeon", "caverns", "open_plan", "manor"
 @export_range(0.0, 1.0) var prefab_chance: float = 0.7
 ## Extra corridors beyond the spanning tree, as a fraction of rooms (loops make floors less linear).
 @export_range(0.0, 1.0) var loop_fraction: float = 0.25
+
+## How this set's floors are left: "door" (a fire exit), "ladder" (down a hole) or "stairs" (the
+## classic hatch). One is picked per floor from the list.
+@export var exit_styles: PackedStringArray = PackedStringArray(["stairs"])
 
 @export_group("Encounters")
 ## Enemy kind -> EnemyDefinition (its budget_cost is what packs spend).
@@ -121,6 +126,9 @@ func validate() -> PackedStringArray:
 		errors.append("%s: palette needs 3 floor, 3 wall and 2 pit colours" % id)
 	if not LAYOUT_STYLES.has(layout_style):
 		errors.append("%s: unknown layout_style '%s'" % [id, layout_style])
+	for s in exit_styles:
+		if not EXIT_STYLES.has(s):
+			errors.append("%s: unknown exit style '%s'" % [id, s])
 	if min_leaf * 2 > max_leaf + 1:
 		errors.append("%s: min_leaf too large for max_leaf" % id)
 	if boss == null:

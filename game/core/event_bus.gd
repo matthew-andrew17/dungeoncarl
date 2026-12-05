@@ -15,6 +15,8 @@ signal wave_cleared(index: int, total: int)
 signal arena_cleared()
 signal achievement_unlocked(title: String, description: String)
 signal announcer_line(text: String)
+## Low-value System AI chatter (alerts, traps, bestiary): the HUD drops it when its notice stack is busy.
+signal announcer_aside(text: String)
 ## A sound enemies can hear: idle packs within radius (and in line of sight) wake up.
 signal noise_emitted(position: Vector2, radius: float, source: Node)
 signal enemy_alerted(enemy: Node, target: Node)

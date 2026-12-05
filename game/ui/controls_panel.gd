@@ -17,7 +17,7 @@ const CAPTURE_GRACE := 0.12
 const FIXED_CONTROLS := [
 	["Move", "(rebind above)", "Left stick"],
 	["Aim", "Mouse", "Right stick"],
-	["Aimed range", "Mouse distance", "Right stick tilt"],
+	["Aimed target", "Mouse position", "Right stick slides it"],
 	["Pause / Resume", "Esc", "START"],
 	["Join as new player", "-", "START (unused pad)"],
 	["Menus: move / select / back", "Arrows / Enter / Esc", "D-pad / A / B"],
@@ -203,7 +203,7 @@ func _button(label: String, font_size: int) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return b
 
@@ -226,6 +226,6 @@ func _wrapped(text: String, font_size: int, color: Color) -> Label:
 func _text(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label

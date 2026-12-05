@@ -27,3 +27,5 @@ item_drop_chance = 0.1
 xp_value = 7
 budget_cost = 3
 behavior = &"generator"
+family = &"management"
+attack_style = &"lob"

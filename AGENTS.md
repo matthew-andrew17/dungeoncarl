@@ -15,8 +15,9 @@ first; it is the shortest path to being productive and not breaking things.
 strike timer, boss, save/resume) and M3 (builds: species, Casting Call classes, attributes, mana, data-driven skills
 with ranks, level-up cards, items with affixes, inventory) and M4 (the show: Gravemark org with LightMap darkness,
 hype meter and finisher, data-driven barks with an ON AIR show-runner banner, loot boxes, two patrons, pack leaders,
-morale/fear, the ghoul-raising Generator, the Trash Panda ally, M4 achievements) are done, including seven M3 playtest
-passes (see the "M3 playtest" tables and the M4 section in the ROADMAP). Next: the M4 playtest, then M5 (meta).
+morale/fear, the ghoul-raising Generator, the Trash Panda ally, M4 achievements) and M5 (meta: Profile save with
+Residuals/Fame/unlocks in `systems/meta`, The Lot hub, retirement, Training Guild and Merch Store, the Network Door) are
+done, with seven M3 and five M4 playtest passes (see the ROADMAP). Next: the M5 playtest, then M6 (vertical slice).
 
 ## 2. Commands
 Godot 4.7.2 standard build (not .NET). On this dev machine it lives at
@@ -29,7 +30,7 @@ godot --headless -s res://tools/dev.gd -- setup        # import; needed after cl
 godot --headless -s res://tools/dev.gd -- test         # unit tests (~2 min)
 godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark (~8-9 min)
 godot --headless -s res://tools/dev.gd -- smoke floor  # one suite
-godot --headless -s res://tools/dev.gd -- scenario     # in-game scripted checks that press real buttons: menus, show, title (~30 s)
+godot --headless -s res://tools/dev.gd -- scenario     # in-game scripted checks that press real buttons: menus, show, title, lot (~40 s)
 godot --headless -s res://tools/dev.gd -- ci           # exactly what CI runs: setup + test + scenarios + all smoke suites
 godot --headless -s res://tools/dev.gd -- bench 3      # difficulty benchmark: N bot seasons, average damage/time/level per floor
 godot --headless -s res://tools/dev.gd -- balance 5    # paper balance table (BalanceSim): kit DPS and seconds-to-kill by depth
@@ -47,7 +48,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --perf=N --scenario=menus|show|title --title --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up`. Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network`. Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
@@ -58,7 +59,7 @@ game/
               and gamepad, user://keybinds.cfg; install_ui_actions adds pad A/B to ui_accept/ui_cancel); Settings (volumes and video options,
               user://settings.cfg, applied to audio buses / window / GameFeel; UI in ui/settings_panel.gd)
   data/       content as Resources (.tres): races, classes, skills, items/bases, items/affixes, ammo, enemies, characters, biomes (room prefabs as ASCII, packs, budgets, boss),
-              orgs (show-runner season rules: multipliers + difficulty ramp), patrons (PatronDefinition), barks/*.json (System AI + per-org show-runner lines),
+              orgs (show-runner season rules: multipliers + difficulty ramp, residuals_mult, victory key), patrons (PatronDefinition), unlocks (UnlockDefinition: the meta unlock pool), barks/*.json (System AI + per-org show-runner lines),
               progression (level curves)
   systems/    pure-ish logic: stats (StatBlock/Modifier, Attributes, ResourcePool for mana, ModifierText "armor +4"),
               build (GameContent loads all build data; CharacterBuild = race + class + skills/ranks + slots + perks +
@@ -66,7 +67,8 @@ game/
               loot (incl. LootBox tiers/rolls), audience (HypeMeter, BarkBook + Announcer, ShowTracker: hype/patron favour/
               boxes from gameplay events), progress (AchievementBook, Achievements data, FieldNotes
               bestiary/notebook/armory/seen skills saved to user://, ProgressTracker wiring events to them), progression (Experience),
-              run (RunState: the season + JSON save; StrikeClock; ShopCatalog)
+              run (RunState: the season + JSON save; StrikeClock; ShopCatalog), meta (Profile: the career save in
+              user://profile.json that owns FieldNotes, with migration; MetaRules: Residuals, Fame, retirement, facility prices)
   entities/   player (PlayerInput → intents → PlayerCharacter, which owns a CharacterBuild; SkillCaster turns a skill
               def into nodes; BotBrain produces the same intents), skills (SkillProjectile, SkillZone, SkillTrap,
               VisionBeacon, RemoteCharge), enemies
@@ -75,12 +77,13 @@ game/
               ShopTerminal, Door (Green Room doors), SecretWall (cracked walls), FallingRig overtime hazard), projectiles, pickups (gold/health/XP), effects
   world/      main.gd (the game scene; builds everything in code), RunDirector (season rules on a floor: timer,
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
-              generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena)
+              generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena), LotHub (The Lot:
+              main.gd builds it instead of a floor when LotHub.pending; booths are LotKiosk props, retirees LotRetiree)
   ui/         title screen (own scene; species picker), HUD (strike timer, boss bar, level-up picker hook),
               CardPicker (level-up cards, Casting Call), PauseMenu (sidebar, Inventory, Character sheet, key
               rebinding, pages, settings, exit), InventoryPanel (equipment + bag + compare; also the shop's Sell tab),
-              ShopMenu (Services / Gear / Sell / Loot Boxes / Sponsors tabs), LootBoxReveal, RunSummary
-              (death/victory), TargetFrame, WorldPrompt (on-top world text), minimap, debug overlay, generation debug tools
+              ShopMenu (Services / Gear / Sell / Loot Boxes tabs; Sponsors behind Features.SPONSORS), LootBoxReveal, RunSummary
+              (death/victory, Residuals payout, retirement), LotMenu (booth rows with blockers), TargetFrame, WorldPrompt (on-top world text), minimap, debug overlay, generation debug tools
   tools/      dev.gd (entry point), checked_run.gd, dump_floor.gd
   tests/      run_tests.gd (runner) + unit/test_*.gd
 ```
@@ -120,7 +123,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New show quest | A field on `OrgDefinition` (like `express_fraction` / `critics_alerts`), applied in `ShowObjectives.configure` (or `StealthRules`), checked and rewarded in `RunDirector._on_stairs_used` (count it with `run.add_stat`), a row in `ShowObjectives.rows` (the pause menu's Show page) and a `FieldNotes.NOTEBOOK` entry discovered in `ProgressTracker._on_floor_started`. |
 | New gameplay event | Signal on `core/event_bus.gd`; emit from gameplay, listen in UI/audience. |
 | New bark | `data/barks/<speaker or org>.json`: `{"speaker", "org"?, "barks": [{"event", "cooldown", "spice" (0-2), "lines"}]}`. System AI lines go in `system.json`; show-runner lines in the org's file and only about the show. Hook new events up in `Announcer._ready` (EventBus signal → `_system(event)` / `_showrunner(event)`); `BarkBook.validate_dir` (unit test) checks every file and that each org is voiced. |
-| New patron | `data/patrons/<id>.tres` (`PatronDefinition`): likes / dislikes (ShowTracker event -> favour), `tier_thresholds`, `tier_powers` (modifier strings) and `tier_power_text`. It appears in the Sponsors tab automatically; the validator runs in `test_show.gd`. New favour events are emitted from `ShowTracker`. |
+| New patron | `data/patrons/<id>.tres` (`PatronDefinition`): likes / dislikes (ShowTracker event -> favour), `tier_thresholds`, `tier_powers` (modifier strings) and `tier_power_text`. It appears in the Sponsors tab automatically (while `Features.SPONSORS` is on; shelved for now); the validator runs in `test_show.gd`. New favour events are emitted from `ShowTracker`. |
 | New achievement | A row in `systems/progress/achievements.gd` (`RUN` tiers, `CAREER` tiers or `ONE_OFFS`); new counters go in `Achievements.validate` and get counted in `ProgressTracker`. Unit tests validate the tables. |
 | New interaction prompt / world label | Child `WorldPrompt` (draws above walls and fog, hidden outside vision), not `draw_string` on a floor node. |
 | New notebook entry | `FieldNotes.NOTEBOOK` + a `_discover(id)` call in `ProgressTracker`. Enemies need `display_name` + `description` (validator enforces). Automated runs (bots, smoke, screenshots) never write the player's notes file. |

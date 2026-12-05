@@ -8,9 +8,16 @@ extends Control
 const PANEL_SIZE := Vector2(132, 68)
 const LEVEL_FLASH := 1.2
 const AMMO_ROW := 11.0
+## Height of the d-pad legend strip under the panel (gamepad prompts only).
+const DPAD_ROW := 10.0
+const DPAD_ARROWS: Array[String] = ["^", "v", "<", ">"]
 
 var player: PlayerCharacter
 var _flash := 0.0
+## Rows the quiver line needed last frame (it wraps when many arrow kinds are held).
+var _quiver_rows := 1
+## Panels on the bottom edge grow upwards: their bottom stays here (-1 = top panel, grows down).
+var bottom_edge := -1.0
 
 
 func _ready() -> void:
@@ -25,7 +32,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	if is_instance_valid(player):
-		size.y = PANEL_SIZE.y + (AMMO_ROW if player.uses_ammo() else 0.0)
+		size.y = PANEL_SIZE.y + (AMMO_ROW * _quiver_rows if player.uses_ammo() else 0.0) \
+			+ (DPAD_ROW if _shows_dpad() else 0.0)
+		if bottom_edge >= 0.0:
+			position.y = bottom_edge - size.y
 	queue_redraw()
 
 
@@ -69,38 +79,77 @@ func _draw() -> void:
 		var gold := Color(1.0, 0.85, 0.3, pulse)
 		draw_rect(Rect2(Vector2.ZERO, size), gold, false, 1.0)
 		draw_string(font, Vector2(4, 34), "UP!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, gold)
-		draw_string(font, Vector2(4, 43), "[%s]" % Keybinds.short_label(&"level_up"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, gold)
+		draw_string(font, Vector2(4, 43), "[%s]" % _prompt(&"level_up"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, gold)
 	if player.uses_ammo():
 		_draw_quiver(font)
 	_draw_hype(font)
 	_draw_light(font)
+	if _shows_dpad():
+		_draw_dpad(font)
 	if player.safe:
 		draw_string(font, Vector2(4, 56), "SAFE", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.5, 1.0, 0.65))
 
 
-## Bow users: every arrow kind held with its count (plain arrows never run out); the loaded one is boxed.
+## Prompts name gamepad buttons when the setting says so, or (auto) while this player is on a pad.
+func _pad_prompts() -> bool:
+	match String(Settings.get_value("prompts")):
+		"controller": return true
+		"keyboard": return false
+	return player.input != null and player.input.is_using_gamepad()
+
+
+func _prompt(action: StringName) -> String:
+	return Keybinds.prompt_label(action, _pad_prompts())
+
+
+func _shows_dpad() -> bool:
+	return bool(Settings.get_value("dpad_legend")) and _pad_prompts()
+
+
+## A strip under the panel naming what each d-pad direction does.
+func _draw_dpad(font: Font) -> void:
+	var y := size.y - DPAD_ROW
+	draw_rect(Rect2(3, y, size.x - 3, 1), Color(1, 1, 1, 0.12))
+	var names := Keybinds.dpad_actions()
+	var x := 6.0
+	for i in names.size():
+		if names[i] == "":
+			continue
+		draw_string(font, Vector2(x, y + 8), DPAD_ARROWS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(1.0, 0.85, 0.3))
+		draw_string(font, Vector2(x + 6, y + 8), names[i], HORIZONTAL_ALIGNMENT_LEFT, 24, 6, Color(0.8, 0.8, 0.85))
+		x += 31.0
+
+
+## Bow users: every arrow kind held with its count (plain arrows never run out). The loaded kind is
+## boxed and named; the rest are a colour chip and a count, wrapping to a second row if need be.
 func _draw_quiver(font: Font) -> void:
 	var b := player.build
 	var loaded := b.loaded_ammo()
-	var y := PANEL_SIZE.y + 1.0
-	draw_string(font, Vector2(4, y + 7), "[%s]" % Keybinds.short_label(&"ammo"), HORIZONTAL_ALIGNMENT_LEFT, 22, 5, Color(0.7, 0.7, 0.75))
+	draw_string(font, Vector2(4, PANEL_SIZE.y + 8), "[%s]" % _prompt(&"ammo"), HORIZONTAL_ALIGNMENT_LEFT, 22, 5, Color(0.7, 0.7, 0.75))
 	var entries: Array = [["Plain", "inf", Color(0.85, 0.8, 0.7), loaded == null]]
 	for def: AmmoDefinition in GameContent.ammo_list():
 		if b.ammo_count(def.id) > 0:
 			entries.append([def.display_name.get_slice(" ", 0), str(b.ammo_count(def.id)), def.color, loaded == def])
 	var x := 26.0
+	var row := 0
 	for e: Array in entries:
-		var text := "%s %s" % [e[0], e[1]]
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 4.0
-		if x + w > size.x - 2.0:
-			draw_string(font, Vector2(x, y + 7), "...", HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.7, 0.7, 0.75))
-			break
+		var is_loaded: bool = e[3]
+		var text: String = "%s %s" % [e[0], e[1]] if is_loaded else str(e[1])
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + (4.0 if is_loaded else 9.0)
+		if x + w > PANEL_SIZE.x - 2.0 and x > 26.0:
+			row += 1
+			x = 26.0
+		var y := PANEL_SIZE.y + 1.0 + row * AMMO_ROW
 		var color: Color = e[2]
-		if e[3]:
+		if is_loaded:
 			draw_rect(Rect2(x - 1.0, y, w, 9.0), Color(color, 0.25))
 			draw_rect(Rect2(x - 1.0, y, w, 9.0), color, false, 1.0)
-		draw_string(font, Vector2(x + 1.0, y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, color if e[3] else color.darkened(0.25))
+			draw_string(font, Vector2(x + 1.0, y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, color)
+		else:
+			draw_rect(Rect2(x, y + 2.0, 4.0, 5.0), color)
+			draw_string(font, Vector2(x + 6.0, y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, color.darkened(0.15))
 		x += w + 2.0
+	_quiver_rows = row + 1
 
 
 ## Dark floors: how lit the contestant's spot is (dark = shorter sight, enemies notice later).
@@ -125,7 +174,7 @@ func _draw_hype(font: Font) -> void:
 	if hype.is_full():
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 110.0)
 		draw_rect(bar.grow(1), Color(color, pulse), false, 1.0)
-		draw_string(font, Vector2(84, 65), "FINISHER [%s]" % Keybinds.short_label(&"finisher"), HORIZONTAL_ALIGNMENT_LEFT, 46, 6, Color(color, pulse))
+		draw_string(font, Vector2(84, 65), "FINISHER [%s]" % _prompt(&"finisher"), HORIZONTAL_ALIGNMENT_LEFT, 46, 6, Color(color, pulse))
 	else:
 		draw_string(font, Vector2(84, 65), HypeMeter.TIER_NAMES[tier], HORIZONTAL_ALIGNMENT_LEFT, 46, 5, color)
 	if player.patron != &"":
@@ -152,7 +201,7 @@ func _draw_slot(rect: Rect2, slot: int, font: Font) -> void:
 		draw_rect(rect.grow(-2), Color(1, 0.3, 0.2, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0)), false, 1.0)
 	var short := def.display_name.substr(0, 4).to_upper()
 	draw_string(font, rect.position + Vector2(2, 8), short, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color.WHITE)
-	draw_string(font, rect.position + Vector2(2, 14), Keybinds.short_label(StringName("skill_%d" % (slot + 1))),
+	draw_string(font, rect.position + Vector2(2, 14), _prompt(StringName("skill_%d" % (slot + 1))),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 5, Color(0.8, 0.8, 0.8))
 
 func _draw_cooldown(rect: Rect2, ready_ratio: float, color: Color) -> void:

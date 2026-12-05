@@ -4,9 +4,13 @@ extends RefCounted
 ## leans toward the class's families so a Pyromancer mostly finds staves rather than everyone's
 ## swords. Names are built from affix labels, plus a System AI "brand" on Epic and Legendary drops.
 
-const RARITY_WEIGHTS := [60.0, 26.0, 10.0, 3.5, 0.5]
+const RARITY_WEIGHTS := [70.0, 22.0, 6.5, 1.3, 0.2]
 ## Each depth (and each point of bonus) moves this much weight from Common to the better tiers.
-const DEPTH_SHIFT := 4.0
+const DEPTH_SHIFT := 3.0
+## Depth at which Epic / Legendary drops reach full weight; they are off on floor 1 (Epic) and up to
+## floor 2 (Legendary) unless a source guarantees them (min_rarity: boxes, bosses).
+const EPIC_FULL_AT := 4
+const LEGENDARY_FULL_AT := 6
 ## Chance a drop is picked from the class's families (when there are any).
 const SMART_LOOT := 0.4
 const BRANDS := ["Sponsored", "Limited-Edition", "Influencer's", "Prototype", "Recalled", "Artisanal",
@@ -16,9 +20,15 @@ const BRANDS := ["Sponsored", "Limited-Edition", "Influencer's", "Prototype", "R
 static func roll_rarity(rng: RandomNumberGenerator, depth: int, bonus: float = 0.0, min_rarity: int = 0) -> int:
 	var weights: Array[float] = []
 	var shift := minf(DEPTH_SHIFT * (maxi(1, depth) - 1 + bonus), 45.0)
-	var gain := [-1.0, 0.45, 0.33, 0.16, 0.06]
+	var gain := [-1.0, 0.5, 0.33, 0.13, 0.04]
+	var reach := maxf(0.0, depth - 1 + bonus)
+	var gate: Array[float] = [1.0, 1.0, 1.0, clampf(reach / (EPIC_FULL_AT - 1), 0.0, 1.0),
+		clampf((reach - 1.0) / (LEGENDARY_FULL_AT - 2), 0.0, 1.0)]
 	for i in RARITY_WEIGHTS.size():
-		weights.append(maxf(0.0, RARITY_WEIGHTS[i] + shift * gain[i]) if i >= min_rarity else 0.0)
+		var w: float = maxf(0.0, RARITY_WEIGHTS[i] + shift * gain[i]) * gate[i]
+		weights.append(w if i >= min_rarity else 0.0)
+	if weights.max() <= 0.0:
+		return min_rarity
 	var total := 0.0
 	for w in weights:
 		total += w

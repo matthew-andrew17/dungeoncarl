@@ -1,0 +1,230 @@
+extends TestCase
+## M5 meta progression: MetaRules numbers and the Profile (Residuals, Fame, unlocks, retirement,
+## facilities, outfit, central thread, save / load / migration).
+
+const TEMP_PATH := "user://test_profile.json"
+const TEMP_LEGACY := "user://test_profile_legacy_notes.json"
+
+
+func _cleanup() -> void:
+	for path in [TEMP_PATH, TEMP_LEGACY]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _fresh() -> Profile:
+	var p := Profile.new()
+	p.persist = false
+	return p
+
+
+func _retiree(p: Profile, klass: StringName, org: StringName = &"velocorp", bailouts := 0) -> Dictionary:
+	var build := CharacterBuild.new()
+	if klass != &"":
+		build.set_class(klass)
+	var item := LootRoller.make_basic(GameContent.item_bases().values()[0], 4)
+	item.rarity = Item.Rarity.EPIC
+	item.mods = PackedStringArray(Array(item.mods) + ["might +5", "agility +5", "vitality +5"])
+	build.take(item)
+	return p.retire({"build": build.to_dict()}, GameContent.org(org), bailouts, "Test", 8)
+
+
+func test_residuals_reward_progress_and_scale_with_the_show() -> void:
+	assert_eq(MetaRules.residuals(0, 0, 0, 1, false), 2, "a floor-1 wipe still pays a little")
+	assert_eq(MetaRules.residuals(3, 30, 2, 6, false), 30 + 10 + 10 + 12)
+	assert_eq(MetaRules.residuals(5, 0, 0, 0, true), 100, "a win adds the bonus")
+	assert_eq(MetaRules.residuals(5, 0, 0, 0, true, 1.5), 150)
+
+
+func test_fame_titles_climb_and_top_out() -> void:
+	assert_eq(MetaRules.fame_title(0), "Background Extra")
+	assert_eq(MetaRules.fame_title(12), "Fan Favourite")
+	assert_eq(MetaRules.next_title_at(0), 5)
+	assert_eq(MetaRules.next_title_at(1000), -1)
+
+
+func test_record_season_pays_tracks_the_series_and_grants_the_key_on_a_win() -> void:
+	var p := _fresh()
+	var velocorp := GameContent.org(&"velocorp")
+	var loss := p.record_season(velocorp, 2, 9, 0, 4, false)
+	assert_eq(int(loss.residuals), MetaRules.residuals(2, 9, 0, 4, false, velocorp.residuals_mult))
+	assert_eq(str(loss.key_name), "")
+	var win := p.record_season(velocorp, 5, 60, 3, 9, true)
+	assert_eq(str(win.key_name), velocorp.victory_key_name)
+	assert_true(p.has_key(velocorp.victory_key))
+	assert_eq(str(p.record_season(velocorp, 5, 0, 0, 9, true).key_name), "", "the key is only news once")
+	var s := p.series_stats(&"velocorp")
+	assert_eq([int(s.played), int(s.victories), int(s.best_floor)], [3, 2, 5])
+	assert_eq(p.seasons, 3)
+	assert_eq(p.residuals, p.residuals_total)
+	assert_true(int(win.fame_after) > int(win.fame_before), "winning raises Fame")
+
+
+func test_gated_content_needs_its_unlock_and_grandfathering_frees_species_and_shows() -> void:
+	var p := _fresh()
+	assert_eq(p.available_races(), [GameContent.DEFAULT_RACE] as Array[StringName])
+	assert_false(p.is_available(&"org", &"gravemark"))
+	var goblin := Profile.gate_for(&"race", &"goblin")
+	assert_eq(p.unlock_blocker(goblin), "Needs R%d." % goblin.cost)
+	p.residuals = goblin.cost
+	assert_true(p.buy_unlock(goblin))
+	assert_eq(p.residuals, 0)
+	assert_true(p.is_available(&"race", &"goblin"))
+	assert_false(p.buy_unlock(goblin), "can't buy twice")
+	var gravemark := Profile.gate_for(&"org", &"gravemark")
+	p.residuals = 1000
+	assert_true(p.unlock_blocker(gravemark).begins_with("Needs %d Fame" % gravemark.fame), "Fame gates some unlocks")
+	var old := _fresh()
+	old.grandfathered = true
+	assert_true(old.is_available(&"org", &"gravemark") and old.is_available(&"race", &"hill_dwarf"))
+	assert_false(old.has_perk(&"signing_bonus"), "grandfathering never hands out perks")
+
+
+func test_retirement_stars_open_facilities_by_class() -> void:
+	var gravemark := GameContent.org(&"gravemark")
+	var velocorp := GameContent.org(&"velocorp")
+	assert_eq(MetaRules.retirement_stars(velocorp, 1), 1)
+	assert_eq(MetaRules.retirement_stars(velocorp, 0), 2, "no Bailouts used: +1")
+	assert_eq(MetaRules.retirement_stars(gravemark, 0), 3, "a show that pays above base: +1")
+	var p := _fresh()
+	assert_eq(p.facility_tier(&"training_guild"), 0)
+	var r := _retiree(p, &"fighter", &"velocorp", 2)
+	assert_eq(str(r.facility), "training_guild")
+	assert_eq(int(r.stars), 1)
+	assert_eq(p.facility_tier(&"training_guild"), 1)
+	assert_eq(str(_retiree(p, &"hunter").facility), "merch_store")
+	assert_eq(str(_retiree(p, &"").facility), "merch_store", "an unclassed winner opens the Merch Store")
+	_retiree(p, &"pyromancer", &"gravemark")
+	assert_eq(p.facility_tier(&"training_guild"), MetaRules.MAX_TIER, "tiers cap")
+	assert_false((r.item as Dictionary).is_empty(), "the signature item is kept")
+
+
+func test_training_drills_are_capped_by_tier_and_priced_per_level() -> void:
+	var p := _fresh()
+	p.residuals = 1000
+	assert_false(p.buy_drill(&"might"), "no guild, no drills")
+	_retiree(p, &"fighter", &"velocorp", 1)
+	assert_true(p.buy_drill(&"might"))
+	assert_eq(p.residuals, 1000 - MetaRules.drill_cost(1))
+	assert_false(p.buy_drill(&"might"), "tier 1 caps a drill at +1")
+	assert_false(p.buy_starting_skill(GameContent.generic_skills()[0]), "starting skills need tier 2")
+	_retiree(p, &"fighter", &"velocorp", 1)
+	assert_true(p.buy_drill(&"might"))
+	assert_eq(p.drill_level(&"might"), 2)
+	assert_true(p.buy_starting_skill(GameContent.generic_skills()[0]))
+	assert_false(p.buy_drill(&"luck"), "only real attributes")
+
+
+func test_replicas_are_capped_by_tier_and_trimmed() -> void:
+	var item := LootRoller.make_basic(GameContent.item_bases().values()[0], 6)
+	var implicits := item.mods.size()
+	item.rarity = Item.Rarity.LEGENDARY
+	item.mods = PackedStringArray(Array(item.mods) + ["might +1", "agility +1", "intellect +1", "vitality +1", "charisma +1"])
+	var copy := MetaRules.replica(item, 1)
+	assert_eq(copy.rarity, Item.Rarity.UNCOMMON)
+	assert_eq(copy.mods.size(), implicits + 1, "extra affixes are trimmed to the capped rarity")
+	assert_eq(copy.item_level, 1)
+	assert_true(copy.name.begins_with("Replica "))
+	assert_false(MetaRules.replica(copy, 3).name.begins_with("Replica Replica"))
+	assert_eq(MetaRules.replica(item, 3).rarity, Item.Rarity.EPIC, "even a tier 3 store can't copy a Legendary")
+
+
+func test_outfit_applies_drills_perks_and_uses_up_p1_orders() -> void:
+	var p := _fresh()
+	p.residuals = 5000
+	_retiree(p, &"fighter")
+	_retiree(p, &"hunter")
+	p.unlocks = {"signing_bonus": true, "union_rep": true}
+	assert_true(p.buy_drill(&"vitality"))
+	assert_true(p.buy_starting_skill(GameContent.generic_skills()[0]))
+	assert_true(p.buy_preorder(0))
+	assert_false(p.buy_preorder(1), "one pre-order per season")
+	assert_true(p.buy_loadout(&"potion") and p.buy_loadout(&"flaming_arrows"))
+	var second := CharacterBuild.new()
+	var extras2 := p.outfit(second, false)
+	assert_eq(int(second.trained.get(&"vitality", 0)), 1, "every contestant gets the drills")
+	assert_true(second.knows(GameContent.generic_skills()[0]))
+	assert_eq([int(extras2.gold), int(extras2.bailouts), (extras2.items as Array).size()], [MetaRules.SIGNING_BONUS_GOLD, 1, 0],
+		"perks for all; orders only for player 1")
+	var first := CharacterBuild.new()
+	var extras := p.outfit(first, true)
+	assert_eq((extras.items as Array).size(), 1)
+	assert_eq(int(extras.potions), 1)
+	assert_eq(int(first.ammo.get(&"flaming_arrows", 0)), 10)
+	assert_true(p.preorder.is_empty() and p.loadout.is_empty(), "orders are used up")
+
+
+func test_network_door_needs_every_key_and_pays_once() -> void:
+	var p := _fresh()
+	assert_false(p.open_network())
+	assert_false(p.prop_master_open())
+	p.series["gravemark"] = {"played": 1, "victories": 0, "best_floor": MetaRules.PROP_MASTER_FLOOR}
+	assert_true(p.prop_master_open())
+	for key in MetaRules.NETWORK_KEYS:
+		p.grant_key(key)
+	var fame := p.fame()
+	assert_true(p.open_network())
+	assert_eq(p.residuals, MetaRules.NETWORK_REWARD)
+	assert_eq(p.fame(), fame + MetaRules.NETWORK_FAME)
+	assert_false(p.open_network(), "only once")
+
+
+func test_profile_round_trips_through_a_file() -> void:
+	_cleanup()
+	var p := Profile.new()
+	p.path = TEMP_PATH
+	p.residuals = 77
+	p.record_season(GameContent.org(&"gravemark"), 3, 12, 1, 5, false)
+	p.unlocks["goblin"] = true
+	p.training["might"] = 2
+	p.starting_skill = String(GameContent.generic_skills()[0])
+	p.loadout["potion"] = 2
+	_retiree(p, &"hunter")
+	p.notes.record_kill(&"unpaid_intern", "Unpaid Intern")
+	assert_true(p.notes.save(), "saving the notes saves the profile they live in")
+	var loaded := Profile.load_from(TEMP_PATH, "")
+	assert_eq(loaded.residuals, p.residuals)
+	assert_eq(loaded.series_stats(&"gravemark"), p.series_stats(&"gravemark"))
+	assert_true(loaded.unlocks.has("goblin"))
+	assert_eq(loaded.drill_level(&"might"), 2)
+	assert_eq(loaded.starting_skill, p.starting_skill)
+	assert_eq(int(loaded.loadout.potion), 2)
+	assert_eq(loaded.retirees.size(), 1)
+	assert_eq(loaded.notes.kills_of(&"unpaid_intern"), 1)
+	assert_eq(loaded.fame(), p.fame())
+	assert_eq(loaded.path, TEMP_PATH)
+	_cleanup()
+
+
+func test_legacy_field_notes_migrate_into_a_grandfathered_profile() -> void:
+	_cleanup()
+	var notes := FieldNotes.new()
+	notes.path = TEMP_LEGACY
+	notes.record_kill(&"unpaid_intern", "Unpaid Intern")
+	assert_true(notes.save())
+	var p := Profile.load_from(TEMP_PATH, TEMP_LEGACY)
+	assert_true(p.grandfathered)
+	assert_eq(p.notes.kills_of(&"unpaid_intern"), 1)
+	assert_eq(p.path, TEMP_PATH, "it saves to the new file")
+	var fresh := Profile.load_from(TEMP_PATH, "")
+	assert_false(fresh.grandfathered, "a brand-new career is not grandfathered")
+	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
+	file.store_string("{ not json")
+	file.close()
+	assert_eq(Profile.load_from(TEMP_PATH, "").residuals, 0, "an unreadable profile starts fresh")
+	_cleanup()
+
+
+func test_unpersisted_profiles_never_write() -> void:
+	_cleanup()
+	var p := Profile.automated()
+	p.path = TEMP_PATH
+	assert_false(p.save())
+	assert_false(p.notes.save())
+	assert_false(FileAccess.file_exists(TEMP_PATH))
+
+
+func test_retiree_names_are_stable_per_seed() -> void:
+	assert_eq(MetaRules.retiree_name(&"goblin", 4), MetaRules.retiree_name(&"goblin", 4))
+	assert_false(MetaRules.retiree_name(&"human", 1).is_empty())
+	assert_false(MetaRules.bark(&"training_guild", 0) == MetaRules.bark(&"training_guild", 1))

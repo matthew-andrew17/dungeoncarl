@@ -1,0 +1,471 @@
+class_name Profile
+extends RefCounted
+## The player's career across seasons (M5, GAME_DESIGN §8), saved apart from the run save as
+## user://profile.json with a versioned migration. Holds the Field Notes (bestiary, notebook, armory,
+## skills seen, career achievements; they used to live in user://field_notes.json), Residuals, per-series
+## progress, the cross-series key ledger (central thread), bought unlocks, Training Guild drills, Merch
+## Store orders and the retirees standing in The Lot. Fame is derived, never stored.
+## Pure apart from file IO; unit tested with temporary paths.
+
+const DEFAULT_PATH := "user://profile.json"
+const LEGACY_NOTES_PATH := FieldNotes.DEFAULT_PATH
+const VERSION := 1
+
+## The profile for this session (main / the title screen load it; null before that).
+static var active: Profile = null
+
+var path := DEFAULT_PATH
+## False for bots, smoke tests and scenarios: track in memory, never write.
+var persist := true
+## Profiles made from pre-M5 field notes (and automated runs) have every species and show unlocked,
+## so nobody who played before The Lot existed gets locked out.
+var grandfathered := false
+var notes := FieldNotes.new()
+var residuals := 0
+var residuals_total := 0
+var seasons := 0
+## org id -> {"played", "victories", "best_floor"}
+var series: Dictionary = {}
+## cross-series key id -> true (central thread)
+var ledger: Dictionary = {}
+## UnlockDefinition id -> true
+var unlocks: Dictionary = {}
+## attribute -> drill level (Training Guild)
+var training: Dictionary = {}
+## A generic skill every new contestant starts with (Training Guild tier 2; "" = none).
+var starting_skill := ""
+## A pre-ordered replica (Item.to_dict) for P1's next season; {} = none.
+var preorder: Dictionary = {}
+## Starting consumables for the next season: MetaRules.LOADOUT id -> count.
+var loadout: Dictionary = {}
+## Retired contestants: {name, race, class, facility, stars, org, level, item (Item.to_dict or {}), season}
+var retirees: Array[Dictionary] = []
+
+
+func _init() -> void:
+	_bind_notes()
+
+
+## An in-memory profile for automated runs: nothing saved, nothing locked, no bonuses bought.
+static func automated() -> Profile:
+	var profile := Profile.new()
+	profile.persist = false
+	profile.grandfathered = true
+	profile.notes.persist = false
+	return profile
+
+
+## Loads the session's profile on first use (automated runs get an in-memory one) and points the
+## Field Notes at it.
+static func ensure(automated_run: bool) -> Profile:
+	if active == null:
+		active = automated() if automated_run else load_from()
+		FieldNotes.active = active.notes
+	return active
+
+
+## A sample career for screenshots and scenarios (--demo-profile): money, a run of seasons, one retiree
+## at each facility and the Velocorp key. In memory only.
+static func demo() -> Profile:
+	var p := automated()
+	p.grandfathered = false
+	p.residuals = 640
+	p.residuals_total = 1310
+	p.seasons = 7
+	p.series = {"velocorp": {"played": 5, "victories": 2, "best_floor": 5}, "gravemark": {"played": 2, "victories": 0, "best_floor": 3}}
+	p.ledger = {"velocorp_lanyard": true}
+	p.unlocks = {"goblin": true}
+	var axe := LootRoller.make_basic(GameContent.item_bases().values()[0], 4)
+	axe.rarity = Item.Rarity.RARE
+	p.retirees.append({"name": "Brenda the Adequate", "race": "human", "class": "fighter", "facility": "training_guild", "stars": 2,
+		"org": "velocorp", "level": 9, "item": axe.to_dict(), "season": 3})
+	p.retirees.append({"name": "Snikt No Relation", "race": "goblin", "class": "hunter", "facility": "merch_store", "stars": 1,
+		"org": "velocorp", "level": 8, "item": axe.to_dict(), "season": 6})
+	return p
+
+
+# --- Fame -------------------------------------------------------------------------------------
+
+## Best floor reached per show, +3 per season won, +2 per retirement star, +1 per 4 career
+## achievements, and a bonus for opening the Network Door.
+func fame() -> int:
+	var total := 0
+	for org: String in series:
+		var s: Dictionary = series[org]
+		total += int(s.best_floor) + 3 * int(s.victories)
+	for r in retirees:
+		total += 2 * int(r.get("stars", 1))
+	total += notes.career.unlocked.size() / 4
+	if has_key(MetaRules.NETWORK_OPENED):
+		total += MetaRules.NETWORK_FAME
+	return total
+
+
+func fame_title() -> String:
+	return MetaRules.fame_title(fame())
+
+
+func series_stats(org: StringName) -> Dictionary:
+	return series.get(String(org), {"played": 0, "victories": 0, "best_floor": 0})
+
+
+# --- Unlocks ------------------------------------------------------------------------------------
+
+## The unlock that gates a species or show (null: nothing gates it, so it's always available).
+static func gate_for(kind: StringName, target: StringName) -> UnlockDefinition:
+	for def: UnlockDefinition in GameContent.unlock_list():
+		if def.kind == kind and def.target == target:
+			return def
+	return null
+
+
+func is_bought(def: UnlockDefinition) -> bool:
+	return def != null and (grandfathered and def.kind != &"perk" or unlocks.has(String(def.id)))
+
+
+func is_available(kind: StringName, target: StringName) -> bool:
+	var gate := gate_for(kind, target)
+	return gate == null or is_bought(gate)
+
+
+func has_perk(id: StringName) -> bool:
+	var def := gate_for(&"perk", id)
+	return def != null and unlocks.has(String(def.id))
+
+
+## Ids of the races (or orgs) on offer, in picker order.
+func available_races() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for r: RaceDefinition in GameContent.race_list():
+		if is_available(&"race", r.id):
+			out.append(r.id)
+	return out
+
+
+func available_orgs() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for o: OrgDefinition in GameContent.org_list():
+		if is_available(&"org", o.id):
+			out.append(o.id)
+	return out
+
+
+## Why an unlock can't be bought right now ("" = it can).
+func unlock_blocker(def: UnlockDefinition) -> String:
+	if is_bought(def):
+		return "Already yours."
+	if fame() < def.fame:
+		return "Needs %d Fame (%s)." % [def.fame, MetaRules.fame_title(def.fame)]
+	if residuals < def.cost:
+		return "Needs R%d." % def.cost
+	return ""
+
+
+func buy_unlock(def: UnlockDefinition) -> bool:
+	if unlock_blocker(def) != "":
+		return false
+	residuals -= def.cost
+	unlocks[String(def.id)] = true
+	return true
+
+
+func spend(amount: int) -> bool:
+	if amount < 0 or residuals < amount:
+		return false
+	residuals -= amount
+	return true
+
+
+func has_key(key: StringName) -> bool:
+	return ledger.has(String(key))
+
+
+func grant_key(key: StringName) -> bool:
+	if key == &"" or has_key(key):
+		return false
+	ledger[String(key)] = true
+	return true
+
+
+# --- Seasons ------------------------------------------------------------------------------------
+
+## Books a finished season: pays Residuals, updates the series record and grants the show's key on a
+## first win. Returns {residuals, fame_before, fame_after, key_name ("" if none was new)}.
+func record_season(org: OrgDefinition, floors: int, kills: int, achievements: int, level: int, victory: bool) -> Dictionary:
+	var before := fame()
+	var pay := MetaRules.residuals(floors, kills, achievements, level, victory, org.residuals_mult)
+	residuals += pay
+	residuals_total += pay
+	seasons += 1
+	var s := series_stats(org.id).duplicate()
+	s.played = int(s.played) + 1
+	s.victories = int(s.victories) + (1 if victory else 0)
+	s.best_floor = maxi(int(s.best_floor), floors)
+	series[String(org.id)] = s
+	var key_name := ""
+	if victory and grant_key(org.victory_key):
+		key_name = org.victory_key_name
+	return {"residuals": pay, "fame_before": before, "fame_after": fame(), "key_name": key_name}
+
+
+## Turns a winning contestant (a RunState player record) into a Lot NPC. Returns the retiree.
+func retire(record: Dictionary, org: OrgDefinition, bailouts_used: int, stage_name: String, level: int) -> Dictionary:
+	var build := CharacterBuild.from_dict(record.get("build", {}))
+	var best: Item = null
+	for slot: StringName in build.equipment:
+		var item := build.equipment[slot] as Item
+		if best == null or item.score() > best.score():
+			best = item
+	var retiree := {"name": stage_name, "race": String(build.race), "class": String(build.klass),
+		"facility": String(build.class_def().retire_facility if build.class_def() else &"merch_store"), "stars": MetaRules.retirement_stars(org, bailouts_used),
+		"org": String(org.id), "level": level, "item": best.to_dict() if best else {}, "season": seasons}
+	retirees.append(retiree)
+	return retiree
+
+
+## A facility's tier: the stars of everyone retired there, capped (0 = not open yet).
+func facility_tier(facility: StringName) -> int:
+	var stars := 0
+	for r in retirees:
+		if StringName(str(r.get("facility", ""))) == facility:
+			stars += int(r.get("stars", 1))
+	return mini(MetaRules.MAX_TIER, stars)
+
+
+func retirees_at(facility: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in retirees:
+		if StringName(str(r.get("facility", ""))) == facility:
+			out.append(r)
+	return out
+
+
+# --- Facilities ---------------------------------------------------------------------------------
+
+func drill_level(attribute: StringName) -> int:
+	return int(training.get(String(attribute), 0))
+
+
+## Why the next drill level can't be bought ("" = it can).
+func drill_blocker(attribute: StringName) -> String:
+	var tier := facility_tier(&"training_guild")
+	if tier <= 0:
+		return "The Training Guild isn't open. Retire a Fighter or Pyromancer."
+	if drill_level(attribute) >= tier:
+		return "Tier %d caps drills at +%d. Retire more students to raise it." % [tier, tier]
+	if residuals < MetaRules.drill_cost(drill_level(attribute) + 1):
+		return "Needs R%d." % MetaRules.drill_cost(drill_level(attribute) + 1)
+	return ""
+
+
+func buy_drill(attribute: StringName) -> bool:
+	if not Attributes.ALL.has(attribute) or drill_blocker(attribute) != "":
+		return false
+	residuals -= MetaRules.drill_cost(drill_level(attribute) + 1)
+	training[String(attribute)] = drill_level(attribute) + 1
+	return true
+
+
+func starting_skill_blocker(skill: StringName) -> String:
+	if facility_tier(&"training_guild") < MetaRules.STARTING_SKILL_TIER:
+		return "Needs a tier %d Training Guild." % MetaRules.STARTING_SKILL_TIER
+	if String(skill) == starting_skill:
+		return "Already taught."
+	if not GameContent.generic_skills().has(skill):
+		return "Not a general skill."
+	if residuals < MetaRules.STARTING_SKILL_COST:
+		return "Needs R%d." % MetaRules.STARTING_SKILL_COST
+	return ""
+
+
+func buy_starting_skill(skill: StringName) -> bool:
+	if starting_skill_blocker(skill) != "":
+		return false
+	residuals -= MetaRules.STARTING_SKILL_COST
+	starting_skill = String(skill)
+	return true
+
+
+## Why a replica of retiree i's signature item can't be ordered ("" = it can).
+func preorder_blocker(index: int) -> String:
+	var tier := facility_tier(&"merch_store")
+	if tier <= 0:
+		return "The Merch Store isn't open. Retire a Hunter (or an unclassed survivor)."
+	if index < 0 or index >= retirees.size() or (retirees[index].get("item", {}) as Dictionary).is_empty():
+		return "Nothing to copy."
+	if not preorder.is_empty():
+		return "One pre-order per season."
+	var item := MetaRules.replica(Item.from_dict(retirees[index].item), tier)
+	if residuals < MetaRules.replica_cost(item.rarity):
+		return "Needs R%d." % MetaRules.replica_cost(item.rarity)
+	return ""
+
+
+func buy_preorder(index: int) -> bool:
+	if preorder_blocker(index) != "":
+		return false
+	var item := MetaRules.replica(Item.from_dict(retirees[index].item), facility_tier(&"merch_store"))
+	residuals -= MetaRules.replica_cost(item.rarity)
+	preorder = item.to_dict()
+	return true
+
+
+func loadout_blocker(id: StringName) -> String:
+	var entry: Dictionary = MetaRules.LOADOUT.get(id, {})
+	if entry.is_empty():
+		return "Not stocked."
+	if facility_tier(&"merch_store") < int(entry.tier):
+		return "Needs a tier %d Merch Store." % int(entry.tier)
+	if int(loadout.get(String(id), 0)) >= int(entry.max):
+		return "Limit %d per season." % int(entry.max)
+	if residuals < int(entry.cost):
+		return "Needs R%d." % int(entry.cost)
+	return ""
+
+
+func buy_loadout(id: StringName) -> bool:
+	if loadout_blocker(id) != "":
+		return false
+	residuals -= int(MetaRules.LOADOUT[id].cost)
+	loadout[String(id)] = int(loadout.get(String(id), 0)) + 1
+	return true
+
+
+## Kits out a fresh contestant for a new season: drills and the starting skill go on the build; perks
+## and (for player 1 only, used up) the pre-order and loadout come back as extras for the player:
+## {gold, bailouts, potions, mana_potions, items: Array[Item]}. Ammo goes straight on the build.
+func outfit(build: CharacterBuild, first: bool) -> Dictionary:
+	var extras := {"gold": 0, "bailouts": 0, "potions": 0, "mana_potions": 0, "items": []}
+	for attr: String in training:
+		if int(training[attr]) > 0:
+			build.train(StringName(attr), int(training[attr]))
+	if starting_skill != "":
+		build.learn(StringName(starting_skill))
+	if has_perk(&"signing_bonus"):
+		extras.gold += MetaRules.SIGNING_BONUS_GOLD
+	if has_perk(&"union_rep"):
+		extras.bailouts += 1
+	if not first:
+		return extras
+	if not preorder.is_empty():
+		(extras.items as Array).append(Item.from_dict(preorder))
+		preorder = {}
+	for id: String in loadout:
+		var count := int(loadout[id])
+		match StringName(id):
+			&"potion": extras.potions += count
+			&"mana_potion": extras.mana_potions += count
+			_:
+				var rounds := int(MetaRules.LOADOUT.get(StringName(id), {}).get("rounds", 0))
+				if GameContent.ammo_def(StringName(id)) and rounds > 0:
+					build.add_ammo(StringName(id), rounds * count)
+	loadout = {}
+	return extras
+
+
+## Concierge price multiplier from profile perks.
+func price_mult() -> float:
+	return MetaRules.GREEN_ROOM_DISCOUNT if has_perk(&"green_room_discount") else 1.0
+
+
+# --- Central thread -----------------------------------------------------------------------------
+
+func prop_master_open() -> bool:
+	return int(series_stats(MetaRules.PROP_MASTER_ORG).best_floor) >= MetaRules.PROP_MASTER_FLOOR
+
+
+func network_ready() -> bool:
+	for key in MetaRules.NETWORK_KEYS:
+		if not has_key(key):
+			return false
+	return true
+
+
+## Opens the Network Door once (pays out); false if a key is missing or it's already open.
+func open_network() -> bool:
+	if not network_ready() or has_key(MetaRules.NETWORK_OPENED):
+		return false
+	grant_key(MetaRules.NETWORK_OPENED)
+	residuals += MetaRules.NETWORK_REWARD
+	residuals_total += MetaRules.NETWORK_REWARD
+	return true
+
+
+# --- Persistence --------------------------------------------------------------------------------
+
+func _bind_notes() -> void:
+	notes.persist = persist
+	notes.owner_save = save
+
+
+func to_dict() -> Dictionary:
+	return {"version": VERSION, "grandfathered": grandfathered, "notes": notes.to_dict(), "residuals": residuals,
+		"residuals_total": residuals_total, "seasons": seasons, "series": series, "ledger": ledger, "unlocks": unlocks,
+		"training": training, "starting_skill": starting_skill, "preorder": preorder, "loadout": loadout,
+		"retirees": retirees}
+
+
+## Brings older save data up to VERSION. Version 0 is the pre-M5 field_notes.json itself.
+static func migrate(data: Dictionary) -> Dictionary:
+	var d := data.duplicate(true)
+	var version := int(d.get("version", 0)) if d.has("notes") or d.has("residuals") else 0
+	if version == 0:
+		d = {"version": 1, "grandfathered": true, "notes": data.duplicate(true)}
+	return d
+
+
+static func from_dict(data: Dictionary) -> Profile:
+	var d := migrate(data)
+	var p := Profile.new()
+	p.grandfathered = bool(d.get("grandfathered", false))
+	p.notes = FieldNotes.from_dict(d.get("notes", {}) if d.get("notes", {}) is Dictionary else {})
+	p.residuals = maxi(0, int(d.get("residuals", 0)))
+	p.residuals_total = maxi(p.residuals, int(d.get("residuals_total", 0)))
+	p.seasons = maxi(0, int(d.get("seasons", 0)))
+	var raw_series: Dictionary = d.get("series", {})
+	for org: Variant in raw_series:
+		var s: Dictionary = raw_series[org]
+		p.series[str(org)] = {"played": int(s.get("played", 0)), "victories": int(s.get("victories", 0)),
+			"best_floor": int(s.get("best_floor", 0))}
+	for key: Variant in d.get("ledger", {}):
+		p.ledger[str(key)] = true
+	for key: Variant in d.get("unlocks", {}):
+		p.unlocks[str(key)] = true
+	var raw_training: Dictionary = d.get("training", {})
+	for attr: Variant in raw_training:
+		p.training[str(attr)] = clampi(int(raw_training[attr]), 0, MetaRules.MAX_TIER)
+	p.starting_skill = str(d.get("starting_skill", ""))
+	p.preorder = d.get("preorder", {}) if d.get("preorder", {}) is Dictionary else {}
+	var raw_loadout: Dictionary = d.get("loadout", {})
+	for id: Variant in raw_loadout:
+		p.loadout[str(id)] = int(raw_loadout[id])
+	for r: Variant in d.get("retirees", []):
+		if r is Dictionary:
+			p.retirees.append(r)
+	p._bind_notes()
+	return p
+
+
+## Loads the profile, or migrates the pre-M5 field notes into a new (grandfathered) one, or starts fresh.
+static func load_from(p_path: String = DEFAULT_PATH, legacy_path: String = LEGACY_NOTES_PATH) -> Profile:
+	var profile := Profile.new()
+	var source := p_path if FileAccess.file_exists(p_path) else (legacy_path if legacy_path != "" and FileAccess.file_exists(legacy_path) else "")
+	if source != "":
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(source)) == OK and json.data is Dictionary:
+			profile = from_dict(json.data)
+		else:
+			push_warning("Profile: %s is unreadable; starting fresh" % source)
+	profile.path = p_path
+	return profile
+
+
+func save() -> bool:
+	if not persist:
+		return false
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_warning("Profile: can't write %s" % path)
+		return false
+	file.store_string(JSON.stringify(to_dict(), "\t"))
+	return true

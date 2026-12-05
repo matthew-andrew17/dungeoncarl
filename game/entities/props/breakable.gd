@@ -1,12 +1,16 @@
 class_name Breakable
 extends Node2D
-## Smashable prop: a crate (sometimes coins, rarely an item) or a vault loot chest (a pile of coins,
-## a health orb and one or two items).
+## Smashable prop: a crate (sometimes coins, rarely an item), a vault loot chest (a pile of coins,
+## a health orb and one or two items) or office furniture (desks, plants, water coolers, copiers:
+## obstacles first, loot almost never).
 ## Blocks movement and pathfinding while intact, but is not cover, so attacks can reach it.
 ## Only players can damage it (its hurtbox is on the enemy side).
 
 const CRATE := &"crate"
 const CHEST := &"chest"
+## Office furniture kinds and their health (open-plan floors).
+const FURNITURE := {&"desk": 30, &"plant": 8, &"cooler": 12, &"copier": 45}
+const FURNITURE_COIN_CHANCE := 0.2
 const CRATE_ITEM_CHANCE := 0.04
 const BREAK_NOISE := 120.0
 
@@ -32,7 +36,7 @@ func _ready() -> void:
 	add_to_group("breakables")
 	health = HealthComponent.new()
 	add_child(health)
-	health.set_max(60 if kind == CHEST else 18, true)
+	health.set_max(FURNITURE.get(kind, 60 if kind == CHEST else 18), true)
 	health.damaged.connect(func(_r: DamageResult) -> void:
 		_flash = 0.1
 		queue_redraw())
@@ -64,6 +68,9 @@ func _process(delta: float) -> void:
 func _on_broken() -> void:
 	map.set_cell_blocked(cell, false)
 	var rng := Rng.stream(&"loot")
+	if FURNITURE.has(kind):
+		_break_furniture(rng)
+		return
 	var coins := rng.randi_range(10, 16) if kind == CHEST else (rng.randi_range(1, 3) if rng.randf() < 0.5 else 0)
 	Pickup.spawn_gold(world, LootDropper.scaled_gold(coins), global_position, rng)
 	if kind == CHEST:
@@ -81,12 +88,25 @@ func _on_broken() -> void:
 	queue_free()
 
 
+func _break_furniture(rng: RandomNumberGenerator) -> void:
+	if rng.randf() < FURNITURE_COIN_CHANCE:
+		Pickup.spawn_gold(world, LootDropper.scaled_gold(rng.randi_range(1, 2)), global_position, rng)
+	world.add_child.call_deferred(Puff.new().setup(global_position, Color("9a9a9a") if kind == &"copier" else Color("8a6a4a")))
+	EventBus.prop_broken.emit(kind, global_position)
+	var player := PlayerRegistry.get_nearest(global_position)
+	if player:
+		EventBus.noise_emitted.emit(global_position, BREAK_NOISE, player)
+	queue_free()
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, 9.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	var white := _flash > 0.0
-	if kind == CHEST:
+	if FURNITURE.has(kind):
+		_draw_furniture(white)
+	elif kind == CHEST:
 		_draw_box(Vector2(9, 4.5), 9.0, Color("c9a227"), Color("8a6d12"), Color("6b540c"), white)
 		draw_rect(Rect2(-1.5, -9, 3, 4), Color.WHITE if white else Color("f4e4a1"))
 	else:
@@ -107,3 +127,24 @@ func _draw_box(half: Vector2, h: float, top: Color, left: Color, right: Color, w
 	draw_colored_polygon(PackedVector2Array([w, s, s + Vector2(0, h), w + Vector2(0, h)]), left)
 	draw_colored_polygon(PackedVector2Array([s, e, e + Vector2(0, h), s + Vector2(0, h)]), right)
 	draw_colored_polygon(PackedVector2Array([n, e, s, w]), top)
+
+
+func _draw_furniture(white: bool) -> void:
+	var w := func(c: Color) -> Color: return Color.WHITE if white else c
+	match kind:
+		&"desk":
+			_draw_box(Vector2(10, 5), 6.0, Color("b8a68a"), Color("7a6a54"), Color("5e5040"), white)
+			draw_rect(Rect2(-3, -16, 7, 5), w.call(Color("2a2e38")))
+			draw_rect(Rect2(-2, -15, 5, 3), w.call(Color("6fb3d8")))
+			draw_line(Vector2(0.5, -11), Vector2(0.5, -9), w.call(Color("2a2e38")), 1.0)
+		&"plant":
+			_draw_box(Vector2(4, 2), 5.0, Color("9a5a3a"), Color("74402a"), Color("5c3220"), white)
+			for leaf: Vector2 in [Vector2(-3, -10), Vector2(3, -10), Vector2(0, -13), Vector2(-1, -8), Vector2(2, -7)]:
+				draw_circle(leaf, 3.0, w.call(Color("3f8a3a")))
+		&"cooler":
+			_draw_box(Vector2(4, 2), 9.0, Color("e8e8e8"), Color("b8b8b8"), Color("9a9a9a"), white)
+			draw_circle(Vector2(0, -14), 4.0, w.call(Color(0.55, 0.78, 0.95, 0.9)))
+			draw_rect(Rect2(-1, -7, 2, 1), w.call(Color("3a6aa0")))
+		&"copier":
+			_draw_box(Vector2(8, 4), 11.0, Color("d0d0c8"), Color("9a9a92"), Color("7a7a72"), white)
+			draw_rect(Rect2(-5, -14, 6, 2), w.call(Color("5fd068")))
