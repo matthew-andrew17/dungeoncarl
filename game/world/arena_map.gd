@@ -65,7 +65,7 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = n
 				continue
 			floor_layer.set_cell(cell, ArenaTiles.floor_source(cell), Vector2i.ZERO)
 			if layout.is_wall(cell):
-				var source := ArenaTiles.LOW_WALL if layout.is_front_edge(cell) else ArenaTiles.WALL
+				var source := ArenaTiles.LOW_WALL if layout.is_front_edge(cell) else (ArenaTiles.WALL if layout.is_secret(cell) else ArenaTiles.wall_source(cell, tileset))
 				wall_layer.set_cell(cell, source, Vector2i.ZERO)
 				# Cracked walls own their collision (SecretWall) so it can go away when smashed.
 				if not layout.is_secret(cell):

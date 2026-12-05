@@ -71,18 +71,29 @@ func test_enemy_sprites_exist_with_the_animations_enemies_play() -> void:
 
 func test_painted_sewer_tiles_match_the_tile_shapes() -> void:
 	var images := ArenaTiles.painted_images(&"sewers")
-	assert_eq(images.size(), 6)
+	assert_eq(images.size(), 9)
 	var floor := Vector2i(ArenaTiles.TILE_SIZE)
 	for id in [ArenaTiles.FLOOR_A, ArenaTiles.FLOOR_B, ArenaTiles.FLOOR_C, ArenaTiles.PIT]:
 		assert_eq(images[id].get_size(), floor)
-	assert_eq(images[ArenaTiles.WALL].get_size(), floor + Vector2i(0, ArenaTiles.WALL_HEIGHT))
+	for id in [ArenaTiles.WALL, ArenaTiles.WALL_B, ArenaTiles.WALL_C, ArenaTiles.WALL_D]:
+		assert_eq(images[id].get_size(), floor + Vector2i(0, ArenaTiles.WALL_HEIGHT))
 	assert_eq(images[ArenaTiles.LOW_WALL].get_size(), floor + Vector2i(0, ArenaTiles.LOW_WALL_HEIGHT))
 	assert_true(ArenaTiles.painted_images(&"").is_empty())
 	var biome := load("res://data/biomes/sewers.tres") as BiomeDefinition
 	var ts := ArenaTiles.create_tileset(biome)
-	assert_eq(ts.get_source_count(), 6)
-	var wall := ts.get_source(ArenaTiles.WALL) as TileSetAtlasSource
-	assert_eq(wall.get_tile_data(Vector2i.ZERO, 0).texture_origin, Vector2i(0, ArenaTiles.WALL_HEIGHT / 2))
+	assert_eq(ts.get_source_count(), 9)
+	for id in [ArenaTiles.WALL, ArenaTiles.WALL_D]:
+		var wall := ts.get_source(id) as TileSetAtlasSource
+		assert_eq(wall.get_tile_data(Vector2i.ZERO, 0).texture_origin, Vector2i(0, ArenaTiles.WALL_HEIGHT / 2))
+	# Variants show up, mostly plain; a tileset without them (placeholder colours) only uses WALL.
+	var counts := {}
+	for y in 40:
+		for x in 40:
+			var id := ArenaTiles.wall_source(Vector2i(x, y), ts)
+			counts[id] = int(counts.get(id, 0)) + 1
+	assert_eq(counts.size(), 4)
+	assert_true(int(counts[ArenaTiles.WALL]) > 800, "mostly plain walls")
+	assert_eq(ArenaTiles.wall_source(Vector2i(3, 5), ArenaTiles.create_tileset(null)), ArenaTiles.WALL)
 
 
 func test_contestant_frames_locate_head_and_torso_for_gear() -> void:

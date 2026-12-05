@@ -10,6 +10,10 @@ const FLOOR_C := 2
 const PIT := 3
 const WALL := 4
 const LOW_WALL := 5
+## Worn variants of the full wall (painted tilesets only): slime drips, an outflow pipe, cracks.
+const WALL_B := 6
+const WALL_C := 7
+const WALL_D := 8
 const WALL_HEIGHT := 24
 const LOW_WALL_HEIGHT := 6
 
@@ -51,7 +55,7 @@ static func painted_images(art: StringName) -> Array[Image]:
 
 static func _origin(id: int) -> Vector2i:
 	match id:
-		WALL: return Vector2i(0, WALL_HEIGHT / 2)
+		WALL, WALL_B, WALL_C, WALL_D: return Vector2i(0, WALL_HEIGHT / 2)
 		LOW_WALL: return Vector2i(0, LOW_WALL_HEIGHT / 2)
 	return Vector2i.ZERO
 
@@ -64,6 +68,20 @@ static func floor_source(cell: Vector2i) -> int:
 	if h < 30:
 		return FLOOR_B
 	return FLOOR_A
+
+
+## Deterministic wall variation: mostly the plain wall, some worn ones where the tileset has them.
+## Cracked (secret) walls stay plain so their own cracks read.
+static func wall_source(cell: Vector2i, ts: TileSet) -> int:
+	var h := absi(cell.x * 83492791 ^ cell.y * 19349663) % 100
+	var pick := WALL
+	if h < 12:
+		pick = WALL_B
+	elif h < 22:
+		pick = WALL_C
+	elif h < 34:
+		pick = WALL_D
+	return pick if ts.has_source(pick) else WALL
 
 
 static func _add(ts: TileSet, id: int, image: Image, origin: Vector2i) -> void:

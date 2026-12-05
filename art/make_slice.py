@@ -9,7 +9,7 @@ sheets plus a generated GDScript metadata class. Re-run after editing a grid:
 Outputs (committed, imported by Godot):
     game/assets/sprites/contestant.png      the player (palette-swapped in game: skin, jacket, accent)
     game/assets/sprites/unpaid_intern.png   the Unpaid Intern
-    game/assets/tiles/sewers.png            the Sewers tileset (floors, sludge, wall, low wall)
+    game/assets/tiles/sewers.png            the Sewers tileset (floors, sludge, wall, low wall, wall variants)
     game/assets/sprites/sprite_meta.gd      frame layout, animations and hand anchors
     game/assets/shaders/palette_keys.gdshaderinc   the swap key colours for the sprite shader
 
@@ -546,24 +546,84 @@ def pit_tile() -> Image.Image:
     return img
 
 
-def block_tile(height: int) -> Image.Image:
+## Wall variants (ArenaTiles.WALL, WALL_B..WALL_D): the same block, so runs of wall read as one
+## structure, with different wear so they don't repeat: plain, slime drips, a rusty outflow pipe,
+## and cracked, missing bricks.
+WALL_VARIANTS = ("plain", "drips", "pipe", "cracked")
+
+
+def cap_color(x, y, height, variant):
+    # One continuous stone surface: no per-tile rim, so neighbouring caps join up. Coarse noise in
+    # screen space (shared by every variant), so the seams between tiles are invisible.
+    c = SEWER["cap"]
+    n = h32(x // 3, y // 2, 21) % 9
+    if n == 0:
+        c = SEWER["cap_hi"]
+    elif n == 1:
+        c = mix(SEWER["cap"], SEWER["stone_lo"], 0.6)
+    if height > 10 and variant in ("drips", "cracked") and h32(x, y, 31 + len(variant)) % 7 == 0:
+        c = SEWER["moss"] if h32(x, y, 5) % 2 else SEWER["moss_hi"]
+    return c
+
+
+def face_color(u, vy, left, height, variant, salt):
+    # Small bricks (6x3, running bond with a jittered offset per course) under a coping course.
+    if height > 10 and vy < 3:
+        c = SEWER["cap_hi"] if vy < 1 else SEWER["cap"]
+        if (u + 2) % 10 == 0 and vy >= 1:
+            c = SEWER["mortar"]
+        return c if left else scale(c, 0.82)
+    row = int((vy - (3 if height > 10 else 0)) // 3)
+    shift = (row * 3 + h32(row, 0, salt) % 2) % 6
+    rvy = (vy - (3 if height > 10 else 0)) % 3
+    col = (u + shift) // 6
+    mortar = rvy < 1 or ((u + shift) % 6) == 0
+    base = (SEWER["brick_hi"], SEWER["brick"]) if left else (SEWER["brick"], SEWER["brick_lo"])
+    k = h32(row, col, 2 + salt) % 7
+    c = SEWER["mortar"] if mortar else (base[0] if k < 2 else (SEWER["brick_dk"] if k == 6 else base[1]))
+    if not mortar and rvy >= 2 and k != 6:
+        c = scale(c, 0.9)
+    # Grime from the waterline.
+    if vy > height - 3:
+        c = mix(c, SEWER["sludge"], 0.55)
+    elif vy > height - 6:
+        c = mix(c, SEWER["sludge"], 0.2)
+    if height <= 10:
+        return c
+    if variant == "drips":
+        for (du, start) in ((4, 0.35), (11, 0.55)):
+            if u == du and vy > height * start:
+                c = SEWER["slime"] if int(vy) % 3 else SEWER["slime_hi"]
+            if u == du + 1 and vy > height * start + 4:
+                c = mix(c, SEWER["slime"], 0.5)
+    elif variant == "pipe":
+        # A rusty outflow pipe mid-face with a stain running down to the floor.
+        cu, cv = 8, 10
+        d = (u - cu) ** 2 + ((vy - cv) * 1.3) ** 2
+        if d <= 9:
+            c = SEWER["iron"] if d <= 3 else (SEWER["rust"] if (u + int(vy)) % 3 else SEWER["rust_lo"])
+        elif abs(u - cu) <= 1 and vy > cv + 2:
+            c = mix(c, SEWER["slime"] if u == cu else SEWER["rust_lo"], 0.7 if u == cu else 0.4)
+    elif variant == "cracked":
+        # A crack zig-zagging down, and a missing brick.
+        crack = {5: 9, 6: 9, 7: 10, 8: 10, 9: 11, 10: 11, 11: 10, 12: 11, 13: 12, 14: 12, 15: 13, 16: 13}
+        if int(vy) in crack and u == crack[int(vy)]:
+            c = SEWER["mortar"]
+        if 3 <= u <= 7 and 15 <= vy < 17:
+            c = SEWER["mortar"] if vy < 16 else SEWER["brick_dk"]
+    return c
+
+
+def block_tile(height: int, variant: str = "plain") -> Image.Image:
     w, h = TW, TH + height
     img = blank(w, h)
     half = TH // 2
+    salt = WALL_VARIANTS.index(variant)
     for y in range(h):
         for x in range(w):
             d = in_diamond(x, y, cy=half)
             if d <= 1.0:
-                # The cap: worn stone with a mossy lip on the front edges.
-                c = SEWER["cap"]
-                if d > 0.82:
-                    if y > half:
-                        c = SEWER["moss"] if h32(x, y, 5) % 3 else SEWER["moss_hi"]
-                    else:
-                        c = SEWER["cap_hi"]
-                elif h32(x, y, 9) % 17 == 0:
-                    c = SEWER["cap_hi"]
-                img.putpixel((x, y), c + (255,))
+                img.putpixel((x, y), cap_color(x, y, height, variant) + (255,))
                 continue
             left = x < w // 2
             edge = half + (x * 0.5 if left else (w - x) * 0.5)
@@ -571,26 +631,13 @@ def block_tile(height: int) -> Image.Image:
                 continue
             vy = y + 0.5 - edge             # depth down the face
             u = x if left else (w - 1 - x)  # along the face
-            row = int(vy // 4)
-            shift = 4 if row % 2 else 0
-            mortar = (vy % 4) < 1 or ((u + shift) % 8) == 0
-            base = (SEWER["brick_hi"], SEWER["brick"]) if left else (SEWER["brick"], SEWER["brick_lo"])
-            c = SEWER["mortar"] if mortar else (base[0] if h32(row, (u + shift) // 8, 2) % 3 == 0 else base[1])
-            if not mortar and h32(x, y, 4) % 23 == 0:
-                c = SEWER["brick_dk"]
-            # Grime rising from the waterline, and the odd slime drip.
-            if vy > height - 3:
-                c = mix(c, SEWER["sludge"], 0.55)
-            if height > 10 and left and u in (5, 13) and vy > height * (0.45 if u == 5 else 0.6):
-                c = SEWER["slime"] if int(vy) % 3 else SEWER["slime_hi"]
-            if height > 10 and not left and u == 9 and 3 < vy < 7:
-                c = SEWER["rust"]
-            img.putpixel((x, y), c + (255,))
+            img.putpixel((x, y), face_color(u, vy, left, height, variant, salt) + (255,))
     return img
 
 
 def build_tiles() -> list[tuple[int, int, int, int]]:
     tiles = [floor_tile(0), floor_tile(1), floor_tile(2), pit_tile(), block_tile(WALL_H), block_tile(LOW_H)]
+    tiles += [block_tile(WALL_H, v) for v in WALL_VARIANTS[1:]]
     sheet = blank(TW * len(tiles), TH + WALL_H)
     rects = []
     for i, t in enumerate(tiles):
@@ -599,7 +646,6 @@ def build_tiles() -> list[tuple[int, int, int, int]]:
     os.makedirs(TILES, exist_ok=True)
     sheet.save(os.path.join(TILES, "sewers.png"))
     return rects
-
 
 # --- Metadata ------------------------------------------------------------------------------------
 
@@ -641,7 +687,7 @@ def write_meta(sheets: dict, tiles: list) -> None:
     lines += [
         "}",
         "",
-        "## Tile regions in ArenaTiles source order: floor A, B, C, pit, wall, low wall.",
+        "## Tile regions in ArenaTiles source order: floor A, B, C, pit, wall, low wall, wall B, C, D.",
         "const TILESETS := {",
         '\t&"sewers": {"path": "res://assets/tiles/sewers.png", "regions": %s},' % gd_value(tiles),
         "}",
