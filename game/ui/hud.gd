@@ -35,6 +35,8 @@ var _boss_bar: Control
 var _on_air: PanelContainer
 var _on_air_text: Label
 var _on_air_tween: Tween
+var _on_air_dot: Label
+var _on_air_blink: Tween
 
 
 func _ready() -> void:
@@ -170,16 +172,20 @@ func _attribute_card(player: PlayerCharacter, attr: StringName) -> Dictionary:
 		"text": "%d -> %d%s\n%s" % [now, now + 1, "  (class main)" if main else "", Attributes.BLURBS.get(attr, "")]}
 
 
-## The ON AIR chyron: the org's show-runner, in the org's accent colour.
+## The ON AIR chyron, a broadcast lower third (docs/ART_DIRECTION.md, style B): a red LIVE tab
+## with a blinking dot, the org's show-runner in its accent colour, the line, and an accent rule.
 func _build_on_air() -> void:
 	var org := GameContent.org(RunState.current.org_id if RunState.current else &"")
 	_on_air = PanelContainer.new()
 	_on_air.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.02, 0.05, 0.6)
+	style.bg_color = Color(0.04, 0.02, 0.06, 0.72)
 	style.border_color = org.accent
-	style.border_width_left = 2
-	style.set_content_margin_all(3)
+	style.border_width_bottom = 1
+	style.content_margin_left = 0
+	style.content_margin_right = 4
+	style.content_margin_top = 0
+	style.content_margin_bottom = 2
 	_on_air.add_theme_stylebox_override("panel", style)
 	_on_air.custom_minimum_size.x = ON_AIR_WIDTH
 	_on_air.modulate.a = 0.0
@@ -191,19 +197,43 @@ func _build_on_air() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	_on_air.add_child(box)
-	var head := _make_label(5, HORIZONTAL_ALIGNMENT_LEFT)
-	_root.remove_child(head)
-	head.text = "ON AIR  %s" % org.showrunner_name
-	head.add_theme_color_override("font_color", org.accent)
-	head.add_theme_constant_override("outline_size", 2)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 3)
 	box.add_child(head)
+	var tab := PanelContainer.new()
+	var tab_style := StyleBoxFlat.new()
+	tab_style.bg_color = Color(0.82, 0.1, 0.12)
+	tab_style.content_margin_left = 2
+	tab_style.content_margin_right = 3
+	tab.add_theme_stylebox_override("panel", tab_style)
+	head.add_child(tab)
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 1)
+	tab.add_child(tab_row)
+	_on_air_dot = _make_label(5, HORIZONTAL_ALIGNMENT_LEFT)
+	_root.remove_child(_on_air_dot)
+	_on_air_dot.text = "\u25cf"
+	tab_row.add_child(_on_air_dot)
+	var live := _make_label(5, HORIZONTAL_ALIGNMENT_LEFT)
+	_root.remove_child(live)
+	live.text = "LIVE"
+	tab_row.add_child(live)
+	var name_label := _make_label(5, HORIZONTAL_ALIGNMENT_LEFT)
+	_root.remove_child(name_label)
+	name_label.text = org.showrunner_name.to_upper()
+	name_label.add_theme_color_override("font_color", org.accent)
+	name_label.add_theme_constant_override("outline_size", 2)
+	head.add_child(name_label)
 	_on_air_text = _make_label(7, HORIZONTAL_ALIGNMENT_LEFT)
 	_root.remove_child(_on_air_text)
 	_on_air_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_on_air_text.add_theme_constant_override("outline_size", 2)
 	_on_air_text.add_theme_constant_override("line_spacing", -3)
 	_on_air_text.custom_minimum_size.x = ON_AIR_WIDTH - 10
-	box.add_child(_on_air_text)
+	var text_margin := MarginContainer.new()
+	text_margin.add_theme_constant_override("margin_left", 4)
+	text_margin.add_child(_on_air_text)
+	box.add_child(text_margin)
 
 
 func show_on_air(text: String) -> void:
@@ -211,6 +241,10 @@ func show_on_air(text: String) -> void:
 	if _on_air_tween:
 		_on_air_tween.kill()
 	_on_air.modulate.a = ON_AIR_ALPHA
+	if _on_air_blink == null or not _on_air_blink.is_valid():
+		_on_air_blink = _on_air_dot.create_tween().set_loops()
+		_on_air_blink.tween_property(_on_air_dot, "modulate:a", 0.15, 0.4)
+		_on_air_blink.tween_property(_on_air_dot, "modulate:a", 1.0, 0.4)
 	_on_air_tween = _on_air.create_tween()
 	_on_air_tween.tween_interval(ON_AIR_TIME)
 	_on_air_tween.tween_property(_on_air, "modulate:a", 0.0, 0.6)

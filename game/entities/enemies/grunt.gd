@@ -146,6 +146,8 @@ func _draw() -> void:
 	if _slam_flash > 0.0:
 		draw_arc(Vector2.ZERO, _slam_radius * (1.2 - _slam_flash), 0.0, TAU, 28, Color(0.9, 0.8, 0.6, _slam_flash * 3.0), 2.0)
 	_draw_shadow(body_radius + 1.0)
+	if sprite:
+		return
 	# Bigger grunt-types (Shift Supervisor) draw scaled up.
 	var s := body_radius / 6.0
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))

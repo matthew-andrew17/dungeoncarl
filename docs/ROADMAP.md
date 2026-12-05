@@ -870,7 +870,13 @@ Done. See the detailed plan above. Original scope:
 ### M6 — Vertical Slice (🚧 started 2026-12-17)
 - **Started:** four art-direction options with concept mockups in [ART_DIRECTION.md](ART_DIRECTION.md).
   **Style locked**: A Prime-Time 16-bit base + B broadcast UI/lighting + D impact FX, with per-biome dials
-  (accent ramps, ambient light, overlay strength, chyron, impact flavour, props). Next: first art slice. Dev tooling landed first: title Options **Game** tab (reset career, reset all
+  (accent ramps, ambient light, overlay strength, chyron, impact flavour, props).
+  **First art slice landed** (ART_DIRECTION "First slice status"): the contestant sprite (all players and
+  species, palette-swapped, front/back views, 7 animations, weapon on a hand anchor), the Unpaid Intern
+  sprite and its corpse, the painted Sewers tileset, and a broadcast lower-third chyron. Source:
+  `art/make_slice.py`; in game: `ActorSprite` + `actor_sprite.gdshader`, `EnemyDefinition.sprite`,
+  `BiomeDefinition.tile_art`. Next: weapon sprites per family, the other Sewers enemies, Sewers props and
+  lighting, then the Cubicle Farm dials. Dev tooling landed first: title Options **Game** tab (reset career, reset all
   settings, Dev tools toggle, a season launcher for show/species/class/floor/level/gold/items/ranks/ammo,
   god mode), a pause-menu **Dev Tools** page (god mode, level, heal, gold, items, hype, kill all, reveal,
   teleport to exit, jump to floor), CLI `--dev-tools`, `--god`, `--open=dev`, and a `dev` scenario.

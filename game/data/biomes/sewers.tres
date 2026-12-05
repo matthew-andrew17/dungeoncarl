@@ -110,6 +110,7 @@ rows = PackedStringArray("..........", ".~~....~~.", ".~~.e..~~.", "..........",
 [resource]
 script = ExtResource("1_biome")
 id = &"sewers"
+tile_art = &"sewers"
 display_name = "The Sewers"
 blurb = "Welcome to the Sewers, the dungeon's entry-level position. The pay is nothing and the smell is a perk. Everything down here is loud, wet and in a hurry."
 prefabs = Array[ExtResource("2_room")]([SubResource("start_drop_zone"), SubResource("start_orientation"), SubResource("stairs_next_episode"), SubResource("stairs_service_elevator"), SubResource("vault_lockbox"), SubResource("vault_plunger"), SubResource("combat_pipe_junction"), SubResource("combat_sludge_channel"), SubResource("combat_grotto"), SubResource("combat_rat_office"), SubResource("combat_liability"), SubResource("combat_cistern"), SubResource("combat_breakroom"), SubResource("combat_overflow")])

@@ -5,6 +5,7 @@ Hack-and-slash combat, lots of builds and loot, and runs shaped by the show-runn
 
 - Design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 - Roadmap and milestone plans: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Art direction and pipeline: [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)
 - AI developers: [AGENTS.md](AGENTS.md)
 
 **Status:** M4: the show. Pick a **show** on the title screen: the fast, loot-heavy **Velocorp** mini-season (the Sewers, then the Cubicle Farm) or
@@ -108,7 +109,9 @@ Automated runs (bots, smoke tests, screenshots) never write the run save or the 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).
 ## Project layout
 ```
+art/          make_slice.py: the pixel-art rig that generates the M6 sprites, tiles and SpriteMeta (py art\make_slice.py)
 game/
+  assets/     generated art (sprites, tiles, shaders); see docs/ART_DIRECTION.md "Pipeline"
   core/       autoloads (EventBus, PlayerRegistry, Rng, GameFeel, DebugFlags) + shared constants
   systems/    stats (StatBlock, attributes, mana pool), build (races/classes/skills content, CharacterBuild, level-up
               offers, perks, balance sim), combat (incl. status effects), loot (items, affixes, roller, drops, loot boxes),

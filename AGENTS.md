@@ -145,6 +145,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New run-state field | Add it to `RunState` (`to_dict`/`from_dict`, keep old saves loading or bump `VERSION`) and to `test_run_loop.gd`. |
 | New class_name script | Run `dev.gd -- setup` afterwards or other scripts won't resolve it. |
 | New player action | Add it to `Keybinds.ACTIONS` (label, two key defaults, two pad defaults; Start and Guide are reserved), read it in `PlayerInput._read_kbm` (`Keybinds.is_pressed`) / `_read_pad` (`Keybinds.is_pad_pressed`) as an intent. `ControlsPanel` (pause menu and title Options) picks it up automatically. Prompts should use `Keybinds.short_label(action)` / `pad_label`, never a hard-coded key. |
+| New sprite / art | Edit the part grids, poses or tiles in `art/make_slice.py`, run `py art\make_slice.py` from the repo root (Pillow), then `dev.gd -- setup` to import. Never hand-edit its outputs (`game/assets/sprites/*`, `sprite_meta.gd`, `game/assets/tiles/*`, `palette_keys.gdshaderinc`). Enemies opt in with `EnemyDefinition.sprite` (sheet needs idle/run/windup/attack/hurt/death); biomes with `BiomeDefinition.tile_art`. `ActorSprite` plays sheets; `test_art.gd` checks sheet sizes, hands per frame and tile shapes. See docs/ART_DIRECTION.md "Pipeline". |
 | New terrain char | `ArenaLayout` legend (`+` door: walkable, listed in `door_cells`; `%` cracked wall: a wall until `open_cell`, but `is_passable` for reachability). Keep `FloorPlan.validate`, `ArenaMap.build`, the minimap colour and `FogOfWar` opacity in sync. |
 
 ## 6. Pitfalls we have hit

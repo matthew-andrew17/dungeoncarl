@@ -1,5 +1,6 @@
 class_name ArenaTiles
-## Builds the placeholder isometric TileSet procedurally (programmer art until M6).
+## Builds the isometric TileSet: from the biome's painted sheet (BiomeDefinition.tile_art, M6 art)
+## or, until a biome has one, procedurally from its placeholder colours.
 ## 32×16 diamond tiles; walls are 24 px tall blocks, front-edge walls are low (6 px).
 
 const TILE_SIZE := Vector2i(32, 16)
@@ -22,6 +23,11 @@ static func create_tileset(biome: BiomeDefinition = null) -> TileSet:
 	ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
 	ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
 	ts.tile_size = TILE_SIZE
+	var images := painted_images(pal.tile_art)
+	if not images.is_empty():
+		for id in images.size():
+			_add(ts, id, images[id], _origin(id))
+		return ts
 	_add(ts, FLOOR_A, _floor_image(fc[0], 1), Vector2i.ZERO)
 	_add(ts, FLOOR_B, _floor_image(fc[1], 2), Vector2i.ZERO)
 	_add(ts, FLOOR_C, _floor_image(fc[2], 3), Vector2i.ZERO)
@@ -29,6 +35,25 @@ static func create_tileset(biome: BiomeDefinition = null) -> TileSet:
 	_add(ts, WALL, _block_image(WALL_HEIGHT, wc[0], wc[1], wc[2]), Vector2i(0, WALL_HEIGHT / 2))
 	_add(ts, LOW_WALL, _block_image(LOW_WALL_HEIGHT, wc[0], wc[1], wc[2]), Vector2i(0, LOW_WALL_HEIGHT / 2))
 	return ts
+
+
+## The painted tiles of a sheet, one image per source id (FLOOR_A..LOW_WALL); empty when there is none.
+static func painted_images(art: StringName) -> Array[Image]:
+	var images: Array[Image] = []
+	if art == &"" or not SpriteMeta.TILESETS.has(art):
+		return images
+	var info: Dictionary = SpriteMeta.TILESETS[art]
+	var sheet := (load(str(info.path)) as Texture2D).get_image()
+	for rect: Rect2i in info.regions:
+		images.append(sheet.get_region(rect))
+	return images
+
+
+static func _origin(id: int) -> Vector2i:
+	match id:
+		WALL: return Vector2i(0, WALL_HEIGHT / 2)
+		LOW_WALL: return Vector2i(0, LOW_WALL_HEIGHT / 2)
+	return Vector2i.ZERO
 
 
 ## Deterministic floor variation: mostly A, some B, a little accent C.

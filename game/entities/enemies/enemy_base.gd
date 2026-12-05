@@ -86,6 +86,8 @@ var _seen_reported := false
 var _last_seen := Vector2.INF
 var _search_time := 0.0
 var _last_damage_type: StringName = &"physical"
+## Set when the definition has a sprite sheet (ActorSprite); otherwise the script draws the body.
+var sprite: ActorSprite
 
 
 func setup(p_definition: EnemyDefinition, p_world: Node2D, p_map: ArenaMap, p_position: Vector2) -> void:
@@ -115,6 +117,12 @@ func _ready() -> void:
 		fog_visibility = 0.0
 	modulate.a = fog_visibility
 	EventBus.noise_emitted.connect(_on_noise)
+	if definition.sprite != &"":
+		sprite = ActorSprite.create(definition.sprite)
+		if sprite:
+			sprite.scale = Vector2.ONE * (body_radius / 6.0)
+			add_child(sprite)
+			_update_sprite(0.0)
 
 
 func is_aware() -> bool:
@@ -282,8 +290,14 @@ func _physics_process(delta: float) -> void:
 	if ai == AI.DEAD:
 		_state_time += delta
 		var k := clampf(_state_time / DEATH_TIME, 0.0, 1.0)
-		modulate.a = (1.0 - k) * fog_visibility
-		scale = Vector2(1.0 + k * 0.4, 1.0 - k * 0.6)
+		if sprite:
+			# The death animation plays out, and the corpse keeps its last frame.
+			modulate.a = fog_visibility
+			sprite.set_flash(0.0)
+			sprite.show_progress(&"death", k)
+		else:
+			modulate.a = (1.0 - k) * fog_visibility
+			scale = Vector2(1.0 + k * 0.4, 1.0 - k * 0.6)
 		if k >= 1.0:
 			Corpse.spawn(self, _last_damage_type)
 			queue_free()
@@ -335,7 +349,33 @@ func _physics_process(delta: float) -> void:
 
 	velocity = Tuning.iso(desired) + _tick_knockback(delta)
 	move_and_slide()
+	if sprite:
+		_update_sprite(delta)
 	queue_redraw()
+
+
+## Sprite animation from the AI state: wind-up while telegraphing (flickering red, like the
+## code-drawn look), attack, run when moving, idle otherwise.
+func _update_sprite(delta: float) -> void:
+	sprite.set_facing(facing)
+	var red := false
+	match ai:
+		AI.TELEGRAPH:
+			sprite.play(&"windup")
+			red = int(_state_time * 20.0) % 2 == 0
+		AI.ATTACK:
+			sprite.show_progress(&"attack", _state_time / maxf(0.01, _attack_duration()))
+		_:
+			sprite.play(&"run" if velocity.length() > 8.0 else &"idle")
+	if ai != AI.ATTACK:
+		sprite.advance(delta)
+	if _flash > 0.0 and ai in [AI.IDLE, AI.CHASE, AI.RECOVER]:
+		sprite.show_progress(&"hurt", 0.0)
+	sprite.set_flash(1.0 if _flash > 0.0 else 0.0)
+	if red:
+		sprite.set_tint(Color(1.0, 0.25, 0.2), 0.55)
+	else:
+		sprite.show_status(self)
 
 
 func _acquire_target() -> void:

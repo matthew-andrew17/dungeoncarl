@@ -25,6 +25,11 @@ const WEAPON_LOOKS := {&"folding_chair": "chair", &"claw_hammer": "hammer", &"ru
 	&"mop_staff": "staff", &"hobby_bow": "bow", &"sword": "sword", &"blunt": "hammer", &"staff": "staff", &"bow": "bow"}
 ## Half-arc (radians) each weapon sweeps through a melee swing: heavy things swing wide.
 const SWING_ARCS := {"chair": 1.4, "hammer": 1.5, "sword": 1.1, "staff": 0.7, "bow": 0.5, "fists": 0.5}
+const SPRITE_SHEET := &"contestant"
+## Sneaking squashes the sprite to this height.
+const SNEAK_CROUCH := 0.75
+## Seconds the death animation takes to topple.
+const DEATH_ANIM_TIME := 0.45
 const COMBO_WINDOW := 0.3
 const CHAIN_FROM_RECOVERY := 0.4
 const ATTACK_MOVE_FACTOR := 0.25
@@ -105,6 +110,9 @@ var _attack_buffer: float = 0.0
 var _attack_spent := false
 var _swing_dir: Vector2 = Vector2.RIGHT
 var _state_time: float = 0.0
+var _sprite: ActorSprite
+var _weapon_layer: Node2D
+var _overlay: Node2D
 var _dodge_dir: Vector2 = Vector2.RIGHT
 var _dodge_def: SkillDefinition
 var _dodge_params: Dictionary = {}
@@ -168,7 +176,18 @@ func _ready() -> void:
 	add_child(melee_hitbox)
 	melee_hitbox.setup(Faction.PLAYER, 15.0)
 	melee_hitbox.origin_node = self
-	add_child(OcclusionSilhouette.new().setup(self, color, 23.0, 6.0))
+	add_child(OcclusionSilhouette.new().setup(self, color, 26.0, 6.0))
+	_sprite = ActorSprite.create(SPRITE_SHEET)
+	add_child(_sprite)
+	_weapon_layer = Node2D.new()
+	_weapon_layer.name = "Weapon"
+	_weapon_layer.draw.connect(_draw_weapon)
+	add_child(_weapon_layer)
+	_overlay = Node2D.new()
+	_overlay.name = "Overlay"
+	_overlay.draw.connect(_draw_overlay)
+	add_child(_overlay)
+	_update_sprite(0.0)
 	_aim_guide = Node2D.new()
 	_aim_guide.name = "AimGuide"
 	_aim_guide.z_index = 6
@@ -601,7 +620,10 @@ func _physics_process(delta: float) -> void:
 	velocity = Tuning.iso(move_velocity) + _tick_knockback(delta)
 	move_and_slide()
 	_update_visibility()
+	_update_sprite(delta)
 	queue_redraw()
+	_weapon_layer.queue_redraw()
+	_overlay.queue_redraw()
 	_aim_guide.queue_redraw()
 
 
@@ -1156,53 +1178,75 @@ func _update_visibility() -> void:
 
 # --- Drawing ----------------------------------------------------------------------------------------
 
+## The sprite (ActorSprite, a child) shows the body; the parent draws what lies under it.
 func _draw() -> void:
+	_draw_shadow(8.0 if state == State.DEAD else 7.0)
+	if state == State.DASH:
+		for i in 3:
+			draw_circle(Vector2(0, -6) - _dash_dir * (6.0 + i * 5.0), 4.0 - i, Color(_dash_def.color, 0.5 - i * 0.15))
+
+
+## Picks the sprite's animation, view and colours from the contestant's state: the jacket is the
+## player colour, the skin the species', the collar the class accent (the jacket's own when unclassed).
+func _update_sprite(delta: float) -> void:
 	var race := build.race_def()
-	var skin_base := race.skin_color
-	if state == State.DEAD:
-		_draw_shadow(8.0)
-		draw_rect(Rect2(-8, -4, 16, 5), color.darkened(0.5))
-		draw_circle(Vector2(9, -2), 3.0, skin_base.darkened(0.3))
-		return
-	_draw_shadow(7.0)
-	var body := _body_color(color)
-	if state == State.DODGE or state == State.DASH:
-		var spin := _state_time * 30.0
-		draw_circle(Vector2(0, -6), 6.0, body)
-		draw_line(Vector2(0, -6), Vector2(0, -6) + Vector2.from_angle(spin) * 5.0, body.darkened(0.4), 2.0)
-		if state == State.DASH:
-			for i in 3:
-				draw_circle(Vector2(0, -6) - _dash_dir * (6.0 + i * 5.0), 4.0 - i, Color(_dash_def.color, 0.5 - i * 0.15))
-		return
+	var crouch := SNEAK_CROUCH if is_sneaking() else 1.0
+	_sprite.scale = Vector2(1.0, race.height * crouch)
+	var accent := build.class_def().accent if build.has_class() else color
+	_sprite.set_swap(race.skin_color, color, accent)
+	_sprite.set_facing(_swing_dir if state == State.ATTACK else facing)
+	match state:
+		State.DEAD:
+			_sprite.show_progress(&"death", _state_time / DEATH_ANIM_TIME)
+		State.DODGE, State.DASH:
+			_sprite.play(&"roll")
+			_sprite.advance(delta)
+		State.ATTACK:
+			_sprite.show_progress(&"attack", _attack_progress())
+		State.SKILL, State.AIM, State.DRAW:
+			_sprite.play(&"cast")
+			_sprite.advance(delta)
+		State.MOVE:
+			_sprite.play(&"run")
+			_sprite.advance(delta, 0.6 if crouch < 1.0 else 1.0)
+		_:
+			_sprite.play(&"idle")
+			_sprite.advance(delta)
+	if _flash > 0.0 and state in [State.IDLE, State.MOVE]:
+		_sprite.show_progress(&"hurt", 0.0)
+	_sprite.set_flash(1.0 if _flash > 0.0 else 0.0)
+	_sprite.show_status(self)
+	if crouch < 1.0 and not (is_burning() or is_rooted() or is_slowed()):
+		_sprite.set_tint(Color.BLACK, 0.25)
+	# The weapon goes behind the body when facing away from the camera.
+	var behind := _sprite.view == 1
+	if (_weapon_layer.get_index() < _sprite.get_index()) != behind:
+		move_child(_weapon_layer, _sprite.get_index() if behind else _sprite.get_index() + 1)
+	_weapon_layer.visible = state not in [State.DEAD, State.DODGE, State.DASH]
 
-	var skin := _body_color(skin_base)
-	var crouch := 0.75 if is_sneaking() else 1.0
-	if crouch < 1.0:
-		body = body.darkened(0.25)
-		skin = skin.darkened(0.25)
-	var height := race.height * crouch
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, height))
-	var bob := sin(_state_time * (9.0 if crouch < 1.0 else 18.0)) if state == State.MOVE else 0.0
-	draw_rect(Rect2(-4, -6, 3, 6), body.darkened(0.45))
-	draw_rect(Rect2(1, -6 + absf(bob) * 0.5, 3, 6 - absf(bob) * 0.5), body.darkened(0.45))
-	draw_rect(Rect2(-5, -16, 10, 11), body)
-	draw_rect(Rect2(-5, -9, 10, 1), body.darkened(0.3))
-	if build.has_class():
-		draw_rect(Rect2(-5, -16, 10, 2), build.class_def().accent)
-	draw_circle(Vector2(0, -19), 4.0, skin)
-	draw_circle(Vector2(facing.x * 2.0, -19.5 + facing.y), 1.0, Color.BLACK)
-	_draw_weapon(height)
 
+## 0..1 through the attack animation: wind-up on the first frame, the active window across the
+## middle two, recovery on the last.
+func _attack_progress() -> float:
+	match _phase:
+		Phase.WINDUP:
+			return 0.0
+		Phase.ACTIVE:
+			return 0.25 + 0.49 * clampf(_phase_time / float(_combo[_combo_index].active), 0.0, 1.0)
+	return 0.9
+
+
+## Above the sprite: the swing arc and, in co-op, the player tag.
+func _draw_overlay() -> void:
 	if is_attack_active():
 		var step: Dictionary = _combo[_combo_index]
 		var a := _swing_dir.angle()
 		var r := float(step.reach) + float(step.radius) * 0.6
 		var arc := Color(1, 1, 1, 0.85) if _attack_chains else Color(_attack_def.color, 0.9)
-		draw_arc(Vector2(0, -6), r, a - 1.1, a + 1.1, 14, arc, 3.0)
-
-	if PlayerRegistry.count() > 1:
+		_overlay.draw_arc(Vector2(0, -6), r, a - 1.1, a + 1.1, 14, arc, 3.0)
+	if PlayerRegistry.count() > 1 and state != State.DEAD:
 		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(-6, -26), "P%d" % (player_index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
+		_overlay.draw_string(font, Vector2(-6, -31 * _sprite.scale.y), "P%d" % (player_index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
 
 
 ## What the contestant visibly holds: the worn weapon's base (or family), else the basic attack's
@@ -1217,7 +1261,7 @@ func weapon_look() -> String:
 	return str(basic_params().get("weapon", "chair"))
 
 
-func _draw_weapon(height: float) -> void:
+func _draw_weapon() -> void:
 	var weapon := weapon_look()
 	var angle := facing.angle()
 	if state == State.ATTACK:
@@ -1228,42 +1272,43 @@ func _draw_weapon(height: float) -> void:
 			Phase.ACTIVE: t = lerpf(-1.0, 1.0, _phase_time / float(_combo[_combo_index].active))
 			Phase.RECOVERY: t = 1.0
 		angle = _swing_dir.angle() + t * float(SWING_ARCS.get(weapon, 1.1)) * swing
-	draw_set_transform(Vector2(0, -11 * height), angle)
+	# The shapes start a few pixels out from their pivot; pull it back so the grip sits in the hand.
+	_weapon_layer.draw_set_transform(_sprite.hand_anchor() - Vector2.from_angle(angle) * 4.0, angle)
 	match weapon:
 		"sword":
-			draw_rect(Rect2(4, -1, 3, 3), Color("8d6e63"))
-			draw_rect(Rect2(7, -3, 1, 7), Color("bdbdbd"))
-			draw_rect(Rect2(8, -1, 11, 2), Color("e0e0e0"))
+			_weapon_layer.draw_rect(Rect2(4, -1, 3, 3), Color("8d6e63"))
+			_weapon_layer.draw_rect(Rect2(7, -3, 1, 7), Color("bdbdbd"))
+			_weapon_layer.draw_rect(Rect2(8, -1, 11, 2), Color("e0e0e0"))
 		"staff":
-			draw_line(Vector2(2, 0), Vector2(16, 0), Color("8d6e63"), 2.0)
+			_weapon_layer.draw_line(Vector2(2, 0), Vector2(16, 0), Color("8d6e63"), 2.0)
 			var glow := basic_def().color
-			draw_circle(Vector2(17, 0), 2.5, glow)
-			draw_circle(Vector2(17, 0), 1.2, glow.lightened(0.6))
+			_weapon_layer.draw_circle(Vector2(17, 0), 2.5, glow)
+			_weapon_layer.draw_circle(Vector2(17, 0), 1.2, glow.lightened(0.6))
 		"bow":
 			var pull := 4.0 * draw_charge()
-			draw_arc(Vector2(6, 0), 7.0, -1.2, 1.2, 10, Color("a1887f"), 1.5)
+			_weapon_layer.draw_arc(Vector2(6, 0), 7.0, -1.2, 1.2, 10, Color("a1887f"), 1.5)
 			var top := Vector2(6, 0) + Vector2.from_angle(-1.2) * 7.0
 			var bottom := Vector2(6, 0) + Vector2.from_angle(1.2) * 7.0
 			var nock := Vector2(top.x - pull, 0)
-			draw_line(top, nock, Color(1, 1, 1, 0.8), 1.0)
-			draw_line(nock, bottom, Color(1, 1, 1, 0.8), 1.0)
+			_weapon_layer.draw_line(top, nock, Color(1, 1, 1, 0.8), 1.0)
+			_weapon_layer.draw_line(nock, bottom, Color(1, 1, 1, 0.8), 1.0)
 			if state == State.DRAW:
-				draw_line(nock, Vector2(14, 0), Color("d7ccc8"), 1.0)
+				_weapon_layer.draw_line(nock, Vector2(14, 0), Color("d7ccc8"), 1.0)
 		"hammer":
-			draw_line(Vector2(2, 0), Vector2(13, 0), Color("8d6e63"), 2.0)
-			draw_rect(Rect2(12, -4, 4, 8), Color("9e9e9e"))
-			draw_rect(Rect2(12, -4, 4, 8), Color("616161"), false, 1.0)
-			draw_line(Vector2(12, 4), Vector2(10, 6), Color("616161"), 1.0)
+			_weapon_layer.draw_line(Vector2(2, 0), Vector2(13, 0), Color("8d6e63"), 2.0)
+			_weapon_layer.draw_rect(Rect2(12, -4, 4, 8), Color("9e9e9e"))
+			_weapon_layer.draw_rect(Rect2(12, -4, 4, 8), Color("616161"), false, 1.0)
+			_weapon_layer.draw_line(Vector2(12, 4), Vector2(10, 6), Color("616161"), 1.0)
 		"fists":
 			# Bare knuckles: a fist that jabs out on the active frames.
 			var jab := 6.0 if state == State.ATTACK and _phase == Phase.ACTIVE else 0.0
-			draw_circle(Vector2(5 + jab, 0), 2.5, Color("e0b48c"))
-			draw_arc(Vector2(5 + jab, 0), 2.5, 0.0, TAU, 8, Color("8d6e63"), 1.0)
+			_weapon_layer.draw_circle(Vector2(5 + jab, 0), 2.5, Color("e0b48c"))
+			_weapon_layer.draw_arc(Vector2(5 + jab, 0), 2.5, 0.0, TAU, 8, Color("8d6e63"), 1.0)
 		_:
 			# The folding chair: the unclassed contestant's gimmick weapon.
-			draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))
-			draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
-	draw_set_transform(Vector2.ZERO)
+			_weapon_layer.draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))
+			_weapon_layer.draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
+	_weapon_layer.draw_set_transform(Vector2.ZERO)
 
 
 ## Aiming previews: reach ring plus the landing area (lob arc, zone line, trap, scouting circle),

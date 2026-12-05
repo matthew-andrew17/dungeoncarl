@@ -18,6 +18,8 @@ const EXIT_STYLES: Array[String] = ["stairs", "ladder", "door"]
 @export var floor_colors: PackedColorArray = PackedColorArray([Color("3d4650"), Color("394149"), Color("37452f")])
 @export var wall_colors: PackedColorArray = PackedColorArray([Color("6b5d52"), Color("4a3f37"), Color("3a312b")])
 @export var pit_colors: PackedColorArray = PackedColorArray([Color(0.02, 0.05, 0.04), Color(0.1, 0.18, 0.12)])
+## Painted tile sheet (SpriteMeta.TILESETS, from art/make_slice.py); empty = the placeholder colours.
+@export var tile_art: StringName = &""
 
 @export_group("Layout")
 ## How the floor is put together (FloorGenerator): "dungeon" rooms joined by corridors; "caverns"

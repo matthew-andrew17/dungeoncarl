@@ -47,6 +47,8 @@ const STYLE_TEXT := {
 @export var boss_moves: Array[StringName] = []
 @export var color: Color = Color.WHITE
 @export var body_radius: float = 6.0
+## Animated sprite sheet (SpriteMeta.SHEETS); empty = drawn in code by its script.
+@export var sprite: StringName = &""
 
 @export_group("Stats")
 @export var max_health: float = 30.0
@@ -114,6 +116,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: missing id" % who)
 	if display_name.strip_edges() == "" or description.strip_edges() == "":
 		errors.append("%s: display_name and description are required (bestiary)" % who)
+	if sprite != &"" and not SpriteMeta.SHEETS.has(sprite):
+		errors.append("%s: unknown sprite sheet %s" % [who, sprite])
 	if not KNOWN_BEHAVIORS.has(behavior):
 		errors.append("%s: unknown behavior '%s' (known: %s)" % [who, behavior, KNOWN_BEHAVIORS])
 	for field: String in ["max_health", "move_speed", "body_radius", "attack_range", "attack_time", "recover_time"]:

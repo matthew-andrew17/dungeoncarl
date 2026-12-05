@@ -19,6 +19,11 @@ var body_radius: float = 6.0
 var color: Color = Color(0.5, 0.5, 0.5)
 var _splat := PackedVector2Array()
 var _flip := 1.0
+## Sprite enemies leave their last death frame (texture, region within it, scale, feet offset).
+var sprite_texture: Texture2D
+var sprite_region := Rect2()
+var sprite_scale := Vector2.ONE
+var sprite_offset := Vector2.ZERO
 
 
 ## Spawns a corpse for an enemy (at the ground layer of its world), trimming the oldest over the cap.
@@ -35,6 +40,14 @@ static func spawn(enemy: EnemyBase, p_damage_type: StringName) -> Corpse:
 	corpse.color = enemy.definition.color
 	corpse.position = enemy.global_position
 	corpse._flip = -1.0 if enemy.facing.x < 0.0 else 1.0
+	if enemy.sprite:
+		var spr := enemy.sprite
+		spr.show_progress(&"death", 1.0)
+		corpse.sprite_texture = spr.texture
+		var size := Vector2(SpriteMeta.FRAME)
+		corpse.sprite_region = Rect2(Vector2(spr.frame % spr.hframes, spr.frame / spr.hframes) * size, size)
+		corpse.sprite_scale = spr.scale * Vector2(-1.0 if spr.flip_h else 1.0, 1.0)
+		corpse.sprite_offset = spr.offset - size * 0.5
 	SkillZone.ground_layer(enemy.world).add_child(corpse)
 	return corpse
 
@@ -55,6 +68,13 @@ func splat_color() -> Color:
 
 func _draw() -> void:
 	draw_colored_polygon(_splat, Color(splat_color(), 0.55))
+	if sprite_texture:
+		var burnt := damage_type == &"fire" or damage_type == &"blast"
+		draw_set_transform(Vector2.ZERO, 0.0, sprite_scale)
+		draw_texture_rect_region(sprite_texture, Rect2(sprite_offset, sprite_region.size), sprite_region,
+				Color(0.35, 0.3, 0.28) if burnt else Color(0.8, 0.8, 0.8))
+		draw_set_transform(Vector2.ZERO)
+		return
 	var s := body_radius / 6.0
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s * _flip, s * 0.45))
 	var body := color.darkened(0.45)

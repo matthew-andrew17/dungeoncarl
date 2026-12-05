@@ -160,11 +160,52 @@ Weapons are separate sprites layered on a hand anchor, so classes don't need a s
 
 ## Pipeline
 
-1. Aseprite source files in `art/src/` (not shipped), one file per actor, tags per animation.
-2. Export sprite sheets + JSON to `game/assets/sprites/` (CLI `aseprite -b --sheet ... --data ...`).
-3. Import into `SpriteFrames` resources; actors move from code-drawn placeholders to `AnimatedSprite2D`
-   inside `.tscn` scenes (planned since M0).
-4. Tiles: a `TileSet` per biome with autotile terrains replacing the procedural decorate step.
-5. Style guide locked here: master palette `.gpl`, sizes, outline rule, frame budgets, per-show accents.
+**Now (first slice): a Python pixel rig.** `art/make_slice.py` (Python 3 + Pillow) is the source of the
+slice art. Body parts are hand-pixelled character grids; a small rig places them per pose (head bob, arm
+swing, leg stride, lean, topple), then an auto-outline adds the 1 px dark coloured outline. Run it from the
+repo root after editing a grid or pose, then re-import in Godot (`dev.gd -- setup`):
 
-The first slice after the pick: the player, the goblin intern, one Velocorp sewer tileset, and the chyron UI.
+```
+py art\make_slice.py                       # writes the game assets
+py art\make_slice.py --preview <folder>    # also writes 4x/6x preview PNGs
+```
+
+It writes (do not hand-edit; they are regenerated):
+
+| Output | What |
+|---|---|
+| `game/assets/sprites/contestant.png`, `unpaid_intern.png` | 32×32 frames; columns are frames, rows are animations; front-view rows then back-view rows |
+| `game/assets/sprites/sprite_meta.gd` | `SpriteMeta`: frame size, feet origin (16, 29), per-sheet animations (row, frames, fps, loop), the front hand per frame, tile regions |
+| `game/assets/tiles/sewers.png` | the Sewers tiles in `ArenaTiles` source order: floor A/B/C, pit, wall (32×40), low wall (32×22) |
+| `game/assets/shaders/palette_keys.gdshaderinc` | the palette-swap key colours |
+
+In the game:
+
+- **`ActorSprite`** (`entities/actor_sprite.gd`, a `Sprite2D`) plays a sheet: two drawn views ("front",
+  "back"), both facing right, mirrored for left (`set_facing`). Clock-driven animations `play`/`advance`;
+  state-timed ones (attack phases, death) use `show_progress`. `hand_anchor()` is where the weapon goes.
+- **`actor_sprite.gdshader`** swaps the key ramps (skin, outfit, accent; a light/mid/dark ramp each) for
+  per-actor colours, and does the status tint and white hit flash. The contestant's jacket is the player
+  colour, the skin the species', the collar the class accent; one sheet covers every player and species.
+- **Weapons** are still drawn in code, on a layer that follows the hand anchor and goes behind the body
+  when facing away. Weapon sprites per family are the next step.
+- **Enemies** opt in with `EnemyDefinition.sprite`; the rest stay code-drawn. Sprite enemies' corpses keep
+  the last death frame.
+- **Tiles**: `BiomeDefinition.tile_art` names a sheet in `SpriteMeta.TILESETS`; biomes without one keep
+  the procedural placeholder colours.
+
+**Later:** move to Aseprite sources in `art/src/` (one file per actor, a tag per animation, exported with
+`aseprite -b --sheet ... --data ...`) when the actor count makes the Python rig slow to work with, and add
+autotile terrains (wall corners, floor edges) per biome. Species-specific heads and silhouettes, the 2
+extra (up/down) views and a master palette `.gpl` are open.
+
+## First slice status (2026-12-17)
+
+| Piece | State |
+|---|---|
+| Contestant (all players, all species) | ✅ idle 4, run 6, attack 4, cast 2, hurt 1, roll 4, death 4; front and back views; palette swap; weapon on hand anchor |
+| Unpaid Intern (goblin) | ✅ idle 4, run 6, wind-up 2 (red flicker on the telegraph), attack 2, hurt 1, death 4; corpse uses the last death frame |
+| Sewers tileset | ✅ flagstone, moss and crack, rusty grate, sludge pit, brick wall with mossy cap and slime drips, low wall |
+| Chyron | ✅ broadcast lower third: red LIVE tab with a blinking dot, show-runner in the org accent, accent rule |
+| Screenshots | [Sewers](art/slice/slice1_sewers.png), [co-op fight](art/slice/slice1_coop_fight.png) |
+| Known compromises | Species height squashes the sprite vertically (uneven pixel rows on goblins and dwarves); mirroring flips asymmetric details (the intern's mug); weapons are still code-drawn |
