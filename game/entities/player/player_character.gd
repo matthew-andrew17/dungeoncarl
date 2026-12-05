@@ -127,6 +127,10 @@ var _skill_buffer: Array[float] = []
 ## Tumble rank 3: the next bow shot within this many seconds is fully drawn.
 var _quickdraw: float = 0.0
 var _shot_timer: float = 0.0
+## Bow follow-through: seconds left of the release (string snap, recoil, streak) and how drawn it was.
+var _loosed: float = 0.0
+var _loosed_power: float = 0.0
+const LOOSE_TIME := 0.3
 var _aim_slot: int = -1
 var _dash_def: SkillDefinition
 var _dash_params: Dictionary = {}
@@ -691,6 +695,7 @@ func _tick_timers(delta: float) -> void:
 	_quickdraw = maxf(0.0, _quickdraw - delta)
 	_combo_window = maxf(0.0, _combo_window - delta)
 	_shot_timer = maxf(0.0, _shot_timer - delta)
+	_loosed = maxf(0.0, _loosed - delta)
 	_deny_timer = maxf(0.0, _deny_timer - delta)
 	_finisher_lock = maxf(0.0, _finisher_lock - delta)
 	for id: StringName in cooldowns.keys():
@@ -756,6 +761,8 @@ func _try_basic_attack() -> bool:
 				var spec := SkillCaster.make_spec(self, def, p, float(p.damage))
 				SkillCaster.apply_ammo(self, def, shot, spec)
 				SkillCaster.fire_projectiles(self, def, shot, spec, facing)
+				_loosed = LOOSE_TIME
+				_loosed_power = 0.3
 				if def.noise > 0.0:
 					EventBus.noise_emitted.emit(global_position, def.noise, self)
 			else:
@@ -857,6 +864,8 @@ func _loose_arrow() -> void:
 	var def := basic_def()
 	var p := basic_params()
 	var t := draw_charge() if state == State.DRAW and _state_time >= MIN_DRAW else 0.0
+	_loosed = LOOSE_TIME
+	_loosed_power = maxf(t, 0.3)
 	if _quickdraw > 0.0:
 		t = 1.0
 		_quickdraw = 0.0
@@ -1350,15 +1359,7 @@ func _draw_weapon() -> void:
 			_weapon_layer.draw_circle(Vector2(17, 0), 2.5, glow)
 			_weapon_layer.draw_circle(Vector2(17, 0), 1.2, glow.lightened(0.6))
 		"bow":
-			var pull := 4.0 * draw_charge()
-			_weapon_layer.draw_arc(Vector2(6, 0), 7.0, -1.2, 1.2, 10, Color("a1887f"), 1.5)
-			var top := Vector2(6, 0) + Vector2.from_angle(-1.2) * 7.0
-			var bottom := Vector2(6, 0) + Vector2.from_angle(1.2) * 7.0
-			var nock := Vector2(top.x - pull, 0)
-			_weapon_layer.draw_line(top, nock, Color(1, 1, 1, 0.8), 1.0)
-			_weapon_layer.draw_line(nock, bottom, Color(1, 1, 1, 0.8), 1.0)
-			if state == State.DRAW:
-				_weapon_layer.draw_line(nock, Vector2(14, 0), Color("d7ccc8"), 1.0)
+				_draw_bow(angle)
 		"hammer":
 			_weapon_layer.draw_line(Vector2(2, 0), Vector2(13, 0), Color("8d6e63"), 2.0)
 			_weapon_layer.draw_rect(Rect2(12, -4, 4, 8), Color("9e9e9e"))
@@ -1375,6 +1376,54 @@ func _draw_weapon() -> void:
 			_weapon_layer.draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
 	_weapon_layer.draw_set_transform(Vector2.ZERO)
 
+
+## The bow's three beats: carried low at rest; raised and drawn (limbs bend, the string and the
+## drawing hand come back, an arrow is nocked, a tremble and a glint at full draw); then the
+## release (the string snaps and quivers, the bow kicks back, a streak follows the arrow out).
+func _draw_bow(angle: float) -> void:
+	var c := draw_charge()
+	var drawing := state == State.DRAW
+	var r := _loosed / LOOSE_TIME
+	var at := _sprite.hand_anchor() - Vector2.from_angle(angle) * 4.0
+	if not drawing and r <= 0.0 and state != State.ATTACK:
+		# Carried at the side, tipped toward the floor.
+		angle += 0.75 * (1.0 if cos(angle) >= 0.0 else -1.0)
+	if drawing and c >= 1.0:
+		at += Vector2(0, sin(_state_time * 55.0) * 0.6)
+	at -= Vector2.from_angle(angle) * 2.5 * r
+	_weapon_layer.draw_set_transform(at, angle)
+	var wood := Color("a1887f")
+	var span := lerpf(1.25, 1.0, c)
+	var bend := lerpf(7.0, 6.0, c)
+	var top := Vector2(6, 0) + Vector2.from_angle(-span) * bend
+	var bottom := Vector2(6, 0) + Vector2.from_angle(span) * bend
+	_weapon_layer.draw_arc(Vector2(6, 0), bend, -span, span, 10, wood, 1.5)
+	_weapon_layer.draw_rect(Rect2(11, -1, 2, 2), wood.darkened(0.4))
+	var pull := 2.0 + 6.0 * c if drawing else sin(r * 26.0) * 2.5 * r
+	var nock := Vector2(top.x - pull, 0)
+	var string := Color(1, 1, 1, 0.85)
+	_weapon_layer.draw_line(top, nock, string, 1.0)
+	_weapon_layer.draw_line(nock, bottom, string, 1.0)
+	if drawing:
+		var shaft := Color("d7ccc8")
+		var tip := nock + Vector2(15, 0)
+		_weapon_layer.draw_line(nock, tip, shaft, 1.0)
+		_weapon_layer.draw_colored_polygon(PackedVector2Array([tip + Vector2(2, 0), tip + Vector2(-1, -1.5), tip + Vector2(-1, 1.5)]), Color("cfd8dc"))
+		var fletch := basic_def().color
+		_weapon_layer.draw_line(nock + Vector2(1, 0), nock + Vector2(-1, -2), fletch, 1.0)
+		_weapon_layer.draw_line(nock + Vector2(1, 0), nock + Vector2(-1, 2), fletch, 1.0)
+		_weapon_layer.draw_circle(nock + Vector2(-1, 0), 1.6, look().skin)
+		if c >= 1.0:
+			var glint := 0.5 + 0.5 * sin(_state_time * 12.0)
+			_weapon_layer.draw_circle(tip + Vector2(1, 0), 1.5 + glint, Color(1, 1, 0.8, 0.35 + 0.4 * glint))
+	elif r > 0.0:
+		var reach := 10.0 + 22.0 * _loosed_power
+		var gone := (1.0 - r) * reach
+		for i in 3:
+			var y := float(i - 1) * 1.5
+			_weapon_layer.draw_line(Vector2(10 + gone, y), Vector2(10 + gone + reach * 0.5 * (1.0 - absf(y) * 0.2), y),
+				Color(1, 1, 0.9, 0.6 * r * (1.0 if i == 1 else 0.5)), 1.0)
+	_weapon_layer.draw_set_transform(Vector2.ZERO)
 
 ## Aiming previews: reach ring plus the landing area (lob arc, zone line, trap, scouting circle),
 ## or the bow's current range while drawing.
