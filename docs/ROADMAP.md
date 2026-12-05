@@ -867,7 +867,13 @@ Done. See the detailed plan above. Original scope:
   - Start with two series formats: the existing **roguelike season** and a stub **campaign** format
     (persistent character, no permadeath) to prove the gating works.
 
-### M6 — Vertical Slice
+### M6 — Vertical Slice (🚧 started 2026-12-17)
+- **Started:** four art-direction options with concept mockups in [ART_DIRECTION.md](ART_DIRECTION.md).
+  **Style locked**: A Prime-Time 16-bit base + B broadcast UI/lighting + D impact FX, with per-biome dials
+  (accent ramps, ambient light, overlay strength, chyron, impact flavour, props). Next: first art slice. Dev tooling landed first: title Options **Game** tab (reset career, reset all
+  settings, Dev tools toggle, a season launcher for show/species/class/floor/level/gold/items/ranks/ammo,
+  god mode), a pause-menu **Dev Tools** page (god mode, level, heal, gold, items, hype, kill all, reveal,
+  teleport to exit, jump to floor), CLI `--dev-tools`, `--god`, `--open=dev`, and a `dev` scenario.
 - Act 1 complete and polished: 3 floors, 1 special floor, an act boss.
 - Final art direction locked: one biome tileset, the player character, 6 enemies.
 - **Weapons look and attack differently** (M3 playtest): a sprite per weapon base, and per-family attack
@@ -917,7 +923,7 @@ Done. See the detailed plan above. Original scope:
 |---|---|
 | Scope creep | Vertical-slice gate (M6); content only in M8; strict out-of-scope lists per milestone |
 | Isometric tech pitfalls | M0-03 spike first; keep entity origins at the feet; avoid tall overlapping colliders |
-| Art bottleneck | Placeholders until M6; lock the style guide (palette, sizes) at M6 start |
+| Art bottleneck | Placeholders until M6; lock the style guide (palette, sizes) at M6 start (✅ style locked 2026-12-17, docs/ART_DIRECTION.md) |
 | Balance across many combinations | Validators + simulator from M3; smart loot; the relaxed-difficulty target gives slack |
 | Co-op retrofit cost | Readiness rules from M0; the M0-15 spike; local co-op before more content |
 | Long runs feel grindy | Org-driven pacing, short early floors, suspend/resume, frequent loot boxes |

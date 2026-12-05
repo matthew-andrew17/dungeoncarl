@@ -20,6 +20,8 @@ extends Node2D
 ##   --bailouts=N      every contestant starts the season with N Sponsor Bailouts (default: the org's, 0)
 ##   --ammo=N          each new contestant gets N rounds of every special ammo, the first one loaded
 ##   --prompts=STYLE   on-screen prompts for this run only: auto, keyboard or controller
+##   --dev-tools       Dev tools on for this session (title Options > Game launcher, pause-menu Dev Tools page)
+##   --god             god mode: contestants take no damage (also on the Dev Tools page)
 ##   --debug           start with the F3 debug overlay and hitboxes on
 ##   --genview         start with the F6 generation visualizer on
 ##   --fog=MODE        fog of war: hybrid (default on floors: line of sight + a short see-around-corners
@@ -35,7 +37,7 @@ extends Node2D
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
 ##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker)
 ##                     or, in The Lot, "lot_stage" / "lot_accounts" / "lot_fame" / "lot_training" / "lot_merch" / "lot_prop" / "lot_network"
-##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot); exit 0 on pass
+##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -94,10 +96,10 @@ func _ready() -> void:
 		LotHub.arg_consumed = true
 		LotHub.pending = true
 		get_tree().root.add_child.call_deferred(ScenarioRunner.new().setup(self, "lot"))
-	if str(_options.get("scenario", "")) == "title" and not ScenarioRunner.title_started:
+	if str(_options.get("scenario", "")) in ["title", "dev"] and not ScenarioRunner.title_started:
 		# The runner lives on the root so it survives title -> New Season -> game.
 		ScenarioRunner.title_started = true
-		get_tree().root.add_child.call_deferred(ScenarioRunner.new().setup(null, "title"))
+		get_tree().root.add_child.call_deferred(ScenarioRunner.new().setup(null, str(_options.scenario)))
 		get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
 		return
 	if _options.has("title"):
@@ -198,6 +200,7 @@ func _ready() -> void:
 	add_child(hud)
 
 	_spawn_party()
+	DevTools.launch = {}
 
 	LightMap.current = null
 	if plan and org.darkness > 0.0:
@@ -261,7 +264,7 @@ func _ready() -> void:
 			Profile.active.retirees.size(), PlayerRegistry.count()])
 	else:
 		print("[arena] seed=%d players=%d" % [run_seed, PlayerRegistry.count()])
-	if _options.has("scenario") and director and not str(_options.scenario) in ["title", "lot"]:
+	if _options.has("scenario") and director and not str(_options.scenario) in ["title", "lot", "dev"]:
 		add_child(ScenarioRunner.new().setup(self, str(_options.scenario)))
 
 
@@ -307,6 +310,7 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 		player.load_record(record)
 		if (record.get("build", {}) as Dictionary).is_empty() and int(run.stats.floors) == 0:
 			_outfit(player, index == 0)
+			DevTools.outfit(player)
 	var classes := str(_options.get("class", "")).split(",", false)
 	if not classes.is_empty():
 		var want := StringName(classes[index % classes.size()])
@@ -315,26 +319,11 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 		if not player.build.has_class() and player.build.set_class(want):
 			player.refresh_build()
 	if _options.has("ranks"):
-		var b := player.build
-		var r := int(_options.ranks)
-		for _pass in 2:  # twice: tree skills unlock once their requirement is ranked
-			for s in b.class_def().skill_pool:
-				b.learn(s)
-			for s: StringName in b.skills.keys():
-				b.skills[s] = clampi(r, 1, GameContent.skill(s).max_rank)
-		b.basic_rank = clampi(r, 1, 5)
-		b.dodge_rank = clampi(r, 1, 5)
-		player.refresh_build()
+		DevTools.grant_ranks(player, int(_options.ranks))
 	if _options.has("items"):
-		var rng := Rng.stream(&"debug_items")
-		for _i in int(_options["items"]):
-			var item := LootRoller.roll(rng, depth, GameContent.item_bases().values(), GameContent.affixes().values())
-			if item:
-				player.take_item(item)
+		DevTools.grant_items(player, int(_options["items"]), depth)
 	if _options.has("ammo"):
-		for def: AmmoDefinition in GameContent.ammo_list():
-			player.build.add_ammo(def.id, int(_options.ammo))
-		player.build.cycle_ammo()
+		DevTools.grant_ammo(player, int(_options.ammo))
 	return player
 
 
@@ -470,7 +459,7 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"inventory", "character", "show", "notebook", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary":
+			"inventory", "character", "show", "notebook", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary", "dev":
 				if str(_options.open) == "guide_tree" and FieldNotes.active:
 					FieldNotes.active.record_discovery("skill_tree")
 				var hud := get_tree().get_first_node_in_group("hud") as Hud
@@ -628,3 +617,7 @@ func _parse_args() -> void:
 		_options[parts[0]] = parts[1] if parts.size() > 1 else true
 	if _options.has("prompts"):
 		Settings.override("prompts", _options["prompts"])
+	if _options.has("dev-tools"):
+		Settings.override("dev_tools", true)
+	if _options.has("god"):
+		DevTools.god_mode = true

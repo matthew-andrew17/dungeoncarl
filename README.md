@@ -88,7 +88,7 @@ exit code or missing expected output). From `game/`:
 godot --headless -s res://tools/dev.gd -- setup     # first time, and after adding class_name scripts
 godot --headless -s res://tools/dev.gd -- test      # unit tests
 godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark
-godot --headless -s res://tools/dev.gd -- scenario  # in-game scripted button/flow checks: menus, show, title, lot
+godot --headless -s res://tools/dev.gd -- scenario  # in-game scripted button/flow checks: menus, show, title, lot, dev
 godot --headless -s res://tools/dev.gd -- ci        # everything CI runs
 godot --headless -s res://tools/dev.gd -- bench 3   # difficulty benchmark: 3 bot seasons, averages per floor
 godot --headless -s res://tools/dev.gd -- balance 5 # paper balance: kit DPS and seconds-to-kill per class, enemy and depth
@@ -102,7 +102,7 @@ Game options (after `--`): `--seed=N` (run seed; skips the title screen), `--dep
 `--class=fighter,pyromancer,hunter` (contestant i gets class i from the start), `--items=N` (start with N random items),
 `--ranks=N` (learn the whole class skill pool at rank N), `--bailouts=N` (start the season with N Sponsor Bailouts), `--perf=N` (print frame stats every second, quit after N s),
 `--prompts=auto|keyboard|controller` (HUD prompt style for this session, not saved), `--title` (go to the title screen), `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career; automated runs only), `--screenshot=PATH --screenshot-frames=N` (works while paused) and
-`--open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network` (opens that UI before the shot; shop views add 3 loot boxes and some hype; `lot_*` needs `--lot`).
+`--open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network|dev|options_game` (opens that UI before the shot; shop views add 3 loot boxes and some hype; `lot_*` needs `--lot`; `dev` needs `--dev-tools`). `--dev-tools` enables the dev tools (title Options > Game launcher, pause-menu Dev Tools page); `--god` starts in god mode (player takes no damage).
 Automated runs (bots, smoke tests, screenshots) never write the run save or the profile.
 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).

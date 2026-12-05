@@ -9,7 +9,7 @@ extends SceneTree
 ##   test             unit tests
 ##   smoke [suite..]  bot smoke tests; suites: floor, floors3, coop, arena, season, classes, gravemark
 ##                    (default: all)
-##   scenario [name..] in-game scripted UI / system checks; scenarios: menus, show, title (default: all)
+##   scenario [name..] in-game scripted UI / system checks; scenarios: menus, show, title, lot, dev (default: all)
 ##   ci               setup + test + every scenario + every smoke suite (what CI runs)
 ##   bench [N]        difficulty benchmark: the bot plays N full seasons (default 3) and prints the
 ##                    average damage taken, time and level per floor (should rise gently)
@@ -59,6 +59,8 @@ const SCENARIO_SUITES := {
 	# The Lot (M5): every booth, purchases, Stage Door -> outfitted season -> won -> Residuals ->
 	# Retire -> back in The Lot. The career profile is in memory only.
 	"lot": [["--scenario=lot"], 300.0, "\\[scenario\\] lot result=pass"],
+	# Options > Game: Dev tools, Reset career (in memory), launcher -> floor 3 -> Dev Tools page -> floor 4.
+	"dev": [["--scenario=dev"], 300.0, "\\[scenario\\] dev result=pass"],
 }
 
 

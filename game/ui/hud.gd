@@ -309,6 +309,8 @@ func _process(_delta: float) -> void:
 				text += "   AMBUSH %d/%d" % [mini(director.floor_ambushes, StealthRules.critics_ambushes), StealthRules.critics_ambushes]
 			var urgent := director.is_overtime() or director.clock.left <= 60.0
 			_wave_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35) if urgent else Color.WHITE)
+		if DevTools.god_mode:
+			text += "   GOD MODE"
 		_wave_label.text = text
 	_boss_bar.queue_redraw()
 	var modal := get_tree().get_first_node_in_group("modal_prompt") != null

@@ -42,8 +42,10 @@ var _options_panel: ControlsPanel
 var _options_pages := {}
 var _options_tabs := {}
 var _options_tab := "sound"
-const OPTION_TABS: Array[String] = ["sound", "video", "controls"]
+const OPTION_TABS: Array[String] = ["sound", "video", "controls", "game"]
 var _options_status: Label
+## Options tab to reopen after the title rebuilds itself (a career reset).
+static var _reopen_tab := ""
 
 
 func _ready() -> void:
@@ -51,7 +53,14 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_saved = RunState.load_from() if RunState.has_save() else null
 	Profile.ensure(false)
+	DevTools.launch = {}
+	if _reopen_tab != "":
+		_options_tab = _reopen_tab
+		_reopen_tab = ""
+		_open_options.call_deferred()
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--dev-tools":
+			Settings.override("dev_tools", true)
 		if arg.begins_with("--screenshot="):
 			_shot_path = arg.trim_prefix("--screenshot=")
 		if arg.begins_with("--open=options"):
@@ -185,6 +194,12 @@ static func resume_season(saved: RunState) -> void:
 	ProgressTracker.run_book = AchievementBook.from_dict(saved.achievements)
 
 
+## Options > Game > Launch season (Dev tools).
+func _dev_launch(cfg: Dictionary) -> void:
+	DevTools.launch_season(cfg)
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
 func _continue() -> void:
 	if _saved == null:
 		_status.text = "No saved season. You'd remember. Probably."
@@ -307,7 +322,7 @@ func _info_org() -> void:
 
 
 func _info_options() -> void:
-	_show_info("OPTIONS", "Sound (volumes, mute), Video (window mode, VSync, pixel-perfect scaling, screen shake, hit-stop) and Controls (rebind keys and gamepad buttons, Steam Deck back paddles included). Sound and video are also on the pause menu's Settings page, controls on its Controls page. Changes save immediately.")
+	_show_info("OPTIONS", "Sound (volumes, mute), Video (window mode, VSync, pixel-perfect scaling, screen shake, hit-stop), Controls (rebind keys and gamepad buttons, Steam Deck back paddles included) and Game (reset the career to zero, reset everything to defaults, Dev tools). Sound and video are also on the pause menu's Settings page, controls on its Controls page. Changes save immediately.")
 
 
 func _info_quit() -> void:
@@ -363,6 +378,15 @@ func _open_options() -> void:
 		pages.add_child(_options_panel)
 		_options_pages["controls"] = _options_panel
 		_options_panel.status.connect(func(text: String) -> void: _options_status.text = text)
+		var game := GameOptionsPanel.new()
+		game.status.connect(func(text: String) -> void: _options_status.text = text)
+		game.launch_requested.connect(_dev_launch)
+		game.lot_requested.connect(_go_to_lot)
+		game.career_reset.connect(func() -> void:
+			_reopen_tab = "game"
+			get_tree().reload_current_scene.call_deferred())
+		pages.add_child(game)
+		_options_pages["game"] = game
 		var back := Button.new()
 		back.text = "Back (Esc / B)   Tabs: Q / E, LB / RB"
 		back.add_theme_font_size_override("font_size", UiUtil.font_size(9))

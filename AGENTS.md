@@ -30,7 +30,7 @@ godot --headless -s res://tools/dev.gd -- setup        # import; needed after cl
 godot --headless -s res://tools/dev.gd -- test         # unit tests (~2 min)
 godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark (~8-9 min)
 godot --headless -s res://tools/dev.gd -- smoke floor  # one suite
-godot --headless -s res://tools/dev.gd -- scenario     # in-game scripted checks that press real buttons: menus, show, title, lot (~40 s)
+godot --headless -s res://tools/dev.gd -- scenario     # in-game scripted checks that press real buttons: menus, show, title, lot, dev (~40 s)
 godot --headless -s res://tools/dev.gd -- ci           # exactly what CI runs: setup + test + scenarios + all smoke suites
 godot --headless -s res://tools/dev.gd -- bench 3      # difficulty benchmark: N bot seasons, average damage/time/level per floor
 godot --headless -s res://tools/dev.gd -- balance 5    # paper balance table (BalanceSim): kit DPS and seconds-to-kill by depth
@@ -48,7 +48,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network`. Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen

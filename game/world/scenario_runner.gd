@@ -12,12 +12,15 @@ extends Node
 ##           by an HR rep up to its cap, then one fired and replaced (the prune drops a dead ghoul)
 ##   title   title screen: race / org pickers, every Options tab and button, then New Season ->
 ##           the Casting Call class pick -> in play
+##   dev     Options > Game: Dev tools on, Reset career (in memory), the launcher -> a season on floor 3
+##           with class, level, gold and god mode -> every Dev Tools pause button -> Go to floor 4
 ##   lot     The Lot (M5): every booth's rows, buying an unlock / perk / drill / loadout, Stage Door ->
 ##           a season with the outfit applied -> a won season pays Residuals -> Retire -> back in The
 ##           Lot with the retiree standing there
 
 ## Buttons whose text contains one of these are never pressed (they leave the scene or quit).
-const SKIP := ["Quit", "Exit", "New Season", "Continue", "Resume", "Leave", "Title", "The Lot"]
+const SKIP := ["Quit", "Exit", "New Season", "Continue", "Resume", "Leave", "Title", "The Lot", "Reset career",
+	"Really wipe", "Launch season", "Go to floor"]
 const MAX_PRESSES_PER_MENU := 160
 
 ## The title and lot scenarios start from main once, on the root; main reloads after New Season and
@@ -62,6 +65,8 @@ func _run() -> void:
 			await _title()
 		"lot":
 			await _lot()
+		"dev":
+			await _dev()
 		_:
 			_fail("unknown scenario '%s'" % scenario)
 	if _failures.is_empty():
@@ -470,6 +475,123 @@ func _title() -> void:
 	_expect(pc.build.has_class(), "the Casting Call pick sets a class")
 	_expect(get_tree().get_first_node_in_group("card_pickers") == null, "the Casting Call closes after the pick")
 	get_tree().paused = false
+
+
+# --- dev ---
+
+func _dev() -> void:
+	var title := await _wait_title(0)
+	if title == null:
+		return
+	Settings.set_value("dev_tools", false)
+	title._options_tab = "game"
+	title._open_options()
+	await _frames(2)
+	var panel := (title.get("_options_pages") as Dictionary).get("game") as GameOptionsPanel
+	_expect(panel != null, "Options has a Game tab")
+	if panel == null:
+		return
+	_press_text(panel, "Off")
+	await _frames(2)
+	_expect(DevTools.enabled(), "the Dev tools toggle turns them on")
+	_expect(_find_button(panel, "Launch season") != null, "Dev tools show the season launcher")
+	Profile.active.residuals = 500
+	var title_id := title.get_instance_id()
+	_press_text(panel, "Reset career")
+	await _frames(2)
+	_expect(Profile.active.residuals == 500, "one press only arms the career reset")
+	_press_text(panel, "Really wipe")
+	await _frames(2)
+	_expect(Profile.active.residuals == 0 and not Profile.active.grandfathered, "the second press resets the career")
+	title = await _wait_title(title_id)
+	if title == null:
+		return
+	_expect(title._options and title._options.visible and title._options_tab == "game", "the title comes back on Options > Game")
+	panel = (title.get("_options_pages") as Dictionary).get("game") as GameOptionsPanel
+	var klass: ClassDefinition = GameContent.selectable_classes()[0]
+	GameOptionsPanel.cfg = {"org": "gravemark", "race": "goblin", "class": String(klass.id), "depth": 3, "level": 6,
+		"gold": 777, "items": 2, "ranks": 2, "ammo": 5, "bailouts": 2, "god": true}
+	await _frames(1)
+	panel._build()
+	_press_text(panel, "Launch season")
+	var guard := 0
+	game = null
+	while guard < 600:
+		await _frames(1)
+		guard += 1
+		var scene := get_tree().current_scene
+		if scene and scene.get("director") != null and PlayerRegistry.count() > 0:
+			game = scene
+			break
+	_expect(game != null, "Launch season starts a floor")
+	if game == null:
+		return
+	await _frames(10)
+	var pc := _player()
+	var run := RunState.current
+	_expect(run.depth == 3 and run.org_id == &"gravemark", "the launch starts Gravemark floor 3 (got %s floor %d)" % [run.org_id, run.depth])
+	_expect(pc.build.klass == klass.id, "the launch sets the class")
+	_expect(pc.experience.level == 6 and pc.build.picks > 0, "the launch reaches level 6 with picks banked (level %d)" % pc.experience.level)
+	_expect(pc.gold >= 777 and pc.bailouts >= 2, "the launch adds gold and bailouts")
+	_expect(DevTools.launch.is_empty(), "the launch is used up once the party spawns")
+	var hit := DamageResult.new()
+	hit.amount = 50
+	_expect(DevTools.god_mode and not pc.health.apply_damage(hit), "god mode: the contestant ignores damage")
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	var pause := hud.get("_pause_menu") as PauseMenu
+	hud.open_pause_page("dev")
+	await _frames(2)
+	var gold := pc.gold
+	await _press_all(pause.get("_page_box") as Node, "pause dev")
+	_expect(pc.experience.level >= 7 and pc.gold >= gold + 500, "+1 level and +$500 work")
+	var go := _find_button(pause.get("_page_box") as Node, "Go to floor")
+	_expect(go != null, "the Dev Tools page has Go to floor")
+	if go:
+		var level := pc.experience.level
+		go.pressed.emit()
+		guard = 0
+		while guard < 600:
+			await _frames(1)
+			guard += 1
+			var scene := get_tree().current_scene
+			if scene != game and scene and scene.get("director") != null and PlayerRegistry.count() > 0:
+				break
+		await _frames(10)
+		_expect(RunState.current.depth == 4, "Go to floor jumps to floor 4 (on %d)" % RunState.current.depth)
+		_expect(_player() != null and _player().experience.level == level, "the jump keeps the contestant")
+	DevTools.god_mode = false
+	Settings.set_value("dev_tools", false)
+	get_tree().paused = false
+
+
+## The current title screen once it's loaded (and isn't the old one, when the title rebuilds itself).
+func _wait_title(old_id: int) -> TitleScreen:
+	var guard := 0
+	while guard < 120:
+		var title := get_tree().current_scene as TitleScreen
+		if title and title.get_instance_id() != old_id and title.is_node_ready():
+			await _frames(2)
+			return title
+		await _frames(1)
+		guard += 1
+	_fail("the title screen loads")
+	return null
+
+
+func _find_button(root: Node, text: String) -> Button:
+	for node in root.find_children("*", "Button", true, false):
+		var b := node as Button
+		if b.text.contains(text) and b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+func _press_text(root: Node, text: String) -> void:
+	var b := _find_button(root, text)
+	_expect(b != null, "a '%s' button" % text)
+	if b:
+		_presses += 1
+		b.pressed.emit()
 
 
 # --- lot ---

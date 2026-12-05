@@ -46,6 +46,7 @@ var _tree_group: StringName = &""
 var _beast_family := "workforce"
 var _beast_id: StringName = &""
 var _notebook_tab := "notes"
+var _dev_floor := 0
 
 
 func _ready() -> void:
@@ -81,10 +82,14 @@ func _ready() -> void:
 		{"id": "guide", "label": "Field Guide", "page": true},
 		{"id": "notebook", "label": "Notebook", "page": true},
 		{"id": "settings", "label": "Settings", "page": true},
+	]
+	if DevTools.enabled():
+		_sections.append({"id": "dev", "label": "Dev Tools", "page": true})
+	_sections.append_array([
 		{"id": "new_season", "label": "New Season", "confirm": "Abandon this run and start over?"},
 		{"id": "title", "label": "Quit to Title", "confirm": "Back to the title? You'll resume from the last save."},
 		{"id": "exit", "label": "Exit Game", "confirm": "Quit to desktop? You'll resume from the last save."},
-	]
+	])
 	for s in _sections:
 		if s.id == "new_season":
 			side.add_child(HSeparator.new())
@@ -247,6 +252,7 @@ func _show_page(id: String) -> void:
 		"show": _build_show_page()
 		"notebook": _build_notebook_page()
 		"settings": _build_settings_page()
+		"dev": _build_dev_page()
 	_page_head.visible = _page_head.get_child_count() > 0
 	_restore_scroll.call_deferred(keep_scroll)
 	if not refocus.is_empty():
@@ -370,6 +376,115 @@ func _build_settings_page() -> void:
 	_page_box.add_child(radius_row)
 	_page_box.add_child(_wrapped("HYBRID sees around corners a little; LINE_OF_SIGHT is strict; RADIUS ignores walls. Radius is clamped to %d-%d px. Also on F4 and PgUp / PgDn." % [
 		int(FogOfWar.MIN_VISION_RADIUS), int(FogOfWar.MAX_VISION_RADIUS)], 8, Color(0.7, 0.7, 0.75)))
+
+
+# --- Dev tools (Options > Game > Dev tools) ---
+
+func _build_dev_page() -> void:
+	var scene := get_tree().current_scene
+	var run := RunState.current
+	var players := PlayerRegistry.get_players()
+	_page_box.add_child(_text("DEV TOOLS", 9, GOLD))
+	_page_box.add_child(_wrapped("Test shortcuts. The season still counts toward your career (Options > Game > Reset career starts clean). Turn this page off in Options > Game.", 8, DIM))
+	var grid := _dev_grid()
+	_dev_button(grid, "God mode: %s" % ("ON" if DevTools.god_mode else "off"), func() -> String:
+		DevTools.god_mode = not DevTools.god_mode
+		return "God mode on. Nothing can hurt you. Except the reviews." if DevTools.god_mode else "God mode off. Mortality restored.")
+	_dev_button(grid, "+1 level", func() -> String:
+		for p in players:
+			var pc := p as PlayerCharacter
+			DevTools.reach_level(pc, pc.experience.level + 1)
+		return "Everyone gained a level. Press the level-up key to spend it.")
+	_dev_button(grid, "Full heal", func() -> String:
+		for p in players:
+			var pc := p as PlayerCharacter
+			pc.health.heal(pc.health.max_health)
+			pc.mana.fill()
+		return "Health and mana full.")
+	_dev_button(grid, "+$500", func() -> String:
+		for p in players:
+			(p as PlayerCharacter).gold += 500
+		return "+$500 each. Don't spend it all on dignity.")
+	_dev_button(grid, "Random item", func() -> String:
+		for p in players:
+			DevTools.grant_items(p as PlayerCharacter, 1, run.depth if run else 1)
+		return "One random item each (worn if the slot was empty, else in the bag).")
+	_dev_button(grid, "+10 ammo", func() -> String:
+		for p in players:
+			DevTools.grant_ammo(p as PlayerCharacter, 10)
+		return "+10 of every special ammo.")
+	_dev_button(grid, "Max hype", func() -> String:
+		for p in players:
+			(p as PlayerCharacter).add_hype(&"boss_kill", 3.0)
+		return "The crowd is on its feet. Use the finisher.")
+	_dev_button(grid, "Skills to rank 5", func() -> String:
+		for p in players:
+			DevTools.grant_ranks(p as PlayerCharacter, 5)
+		return "Whole class skill pool learned at rank 5 (needs a class).")
+	_dev_button(grid, "+R500 Residuals", func() -> String:
+		Profile.active.residuals += 500
+		Profile.active.residuals_total += 500
+		Profile.active.save()
+		return "+R500 Residuals (career). Spend them in The Lot.")
+	if run == null or not scene.has_method("load_floor"):
+		return
+	_page_box.add_child(_text("THIS FLOOR", 9, GOLD))
+	var floor_grid := _dev_grid()
+	_dev_button(floor_grid, "Kill all enemies", func() -> String:
+		return "%d enemies removed from the cast list." % DevTools.kill_all(get_tree()))
+	_dev_button(floor_grid, "Reveal map", func() -> String:
+		var fog := get_tree().get_first_node_in_group("fog_of_war") as FogOfWar
+		if fog:
+			fog.set_mode(VisionGrid.Mode.OFF)
+		return "Fog off (Settings > Admin or F4 brings it back).")
+	_dev_button(floor_grid, "Teleport to exit", func() -> String:
+		var exit := get_tree().get_first_node_in_group("stairs") as Node2D
+		if exit == null:
+			return "No exit on this floor."
+		for p in players:
+			(p as Node2D).global_position = exit.global_position + Vector2(0, 24)
+		return "Next to the exit. Resume and walk in.")
+	if _dev_floor <= 0:
+		_dev_floor = mini(run.depth + 1, run.season_floors)
+	var jump := HBoxContainer.new()
+	jump.add_theme_constant_override("separation", 4)
+	_page_box.add_child(jump)
+	jump.add_child(_text("Jump to floor:", 8, Color(0.9, 0.9, 1.0)))
+	for step: int in [-1, 1]:
+		var b := _button("-" if step < 0 else "+", 8)
+		b.custom_minimum_size = Vector2(20, 0)
+		b.pressed.connect(func() -> void:
+			_dev_floor = clampi(_dev_floor + step, 1, run.season_floors)
+			_show_page("dev"))
+		jump.add_child(b)
+	var go := _button("Go to floor %d of %d%s" % [_dev_floor, run.season_floors,
+		" (finale)" if _dev_floor == run.season_floors else ""], 8)
+	go.pressed.connect(func() -> void:
+		var target := _dev_floor
+		_dev_floor = 0
+		scene.load_floor(run.run_seed, target))
+	jump.add_child(go)
+
+
+func _dev_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 3)
+	_page_box.add_child(grid)
+	return grid
+
+
+## A dev action button: runs `action` (which returns a status line) and redraws the page.
+func _dev_button(parent: Control, label: String, action: Callable) -> void:
+	var b := _button(label, 8)
+	b.custom_minimum_size = Vector2(PAGE_WIDTH / 3.0 - 4.0, 0)
+	b.pressed.connect(func() -> void:
+		var line: String = action.call()
+		if visible:
+			_status.text = line
+			_show_page("dev"))
+	parent.add_child(b)
 
 
 # --- Character (build, equipment, bag) ---

@@ -15,6 +15,8 @@ var grace_period: float = 0.0
 var invulnerable: bool = false
 ## Set while standing in a safe zone (Green Room): no damage, no hit flash.
 var shielded: bool = false
+## A contestant's health (Dev tools god mode makes these ignore damage).
+var player: bool = false
 var _grace_left: float = 0.0
 
 
@@ -35,7 +37,7 @@ func is_alive() -> bool:
 
 
 func is_invulnerable() -> bool:
-	return invulnerable or shielded or _grace_left > 0.0
+	return invulnerable or shielded or _grace_left > 0.0 or (player and DevTools.god_mode)
 
 
 func grant_grace(seconds: float) -> void:

@@ -155,6 +155,7 @@ func _ready() -> void:
 	collision_layer = Layers.PLAYERS
 	collision_mask = Layers.WORLD | Layers.PITS
 	health.grace_period = HIT_GRACE
+	health.player = true
 	input.name = "Input"
 	add_child(input)
 	_offer_rng.seed = hash("offers:%d" % player_index)
@@ -1149,7 +1150,7 @@ func _set_state(new_state: State) -> void:
 
 func _update_visibility() -> void:
 	var blinking := state != State.DODGE and state != State.DASH and state != State.DEAD \
-		and health.is_invulnerable() and not safe
+		and health.is_invulnerable() and not safe and not DevTools.god_mode
 	modulate.a = 0.45 if blinking and int(Time.get_ticks_msec() / 70.0) % 2 == 0 else 1.0
 
 

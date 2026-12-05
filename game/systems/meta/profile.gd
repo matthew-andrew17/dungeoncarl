@@ -460,6 +460,36 @@ static func load_from(p_path: String = DEFAULT_PATH, legacy_path: String = LEGAC
 	return profile
 
 
+## Options > Game > Reset career. In-memory profiles (bots, scenarios) are replaced without touching disk.
+static func reset_career() -> Profile:
+	if active == null or active.persist:
+		return wipe()
+	RunState.delete_save()
+	RunState.current = null
+	active = Profile.new()
+	active.persist = false
+	active._bind_notes()
+	FieldNotes.active = active.notes
+	return active
+
+
+## Deletes the profile, the pre-M5 field notes and the saved season,
+## then makes a fresh (not grandfathered) profile the active one and saves it. Settings and key
+## bindings are left alone.
+static func wipe(p_path: String = DEFAULT_PATH, legacy_path: String = LEGACY_NOTES_PATH, run_path: String = "") -> Profile:
+	for file: String in [p_path, legacy_path]:
+		if file != "" and FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+	RunState.delete_save(run_path)
+	RunState.current = null
+	var profile := Profile.new()
+	profile.path = p_path
+	active = profile
+	FieldNotes.active = profile.notes
+	profile.save()
+	return profile
+
+
 func save() -> bool:
 	if not persist:
 		return false

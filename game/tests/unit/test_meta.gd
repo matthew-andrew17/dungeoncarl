@@ -228,3 +228,31 @@ func test_retiree_names_are_stable_per_seed() -> void:
 	assert_eq(MetaRules.retiree_name(&"goblin", 4), MetaRules.retiree_name(&"goblin", 4))
 	assert_false(MetaRules.retiree_name(&"human", 1).is_empty())
 	assert_false(MetaRules.bark(&"training_guild", 0) == MetaRules.bark(&"training_guild", 1))
+
+
+func test_wipe_deletes_the_career_and_starts_a_fresh_locked_profile() -> void:
+	var run_path := "user://test_profile_run_save.json"
+	var old_active := Profile.active
+	var old_notes := FieldNotes.active
+	var old_run := RunState.current
+	var rich := Profile.new()
+	rich.path = TEMP_PATH
+	rich.grandfathered = true
+	rich.residuals = 900
+	rich.save()
+	for path: String in [TEMP_LEGACY, run_path]:
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string("{}")
+		f.close()
+	var fresh := Profile.wipe(TEMP_PATH, TEMP_LEGACY, run_path)
+	assert_false(FileAccess.file_exists(TEMP_LEGACY), "pre-M5 notes deleted, so they can't re-migrate")
+	assert_false(FileAccess.file_exists(run_path), "saved season deleted")
+	assert_true(Profile.active == fresh and FieldNotes.active == fresh.notes, "the fresh profile is the active one")
+	assert_true(RunState.current == null)
+	var reloaded := Profile.load_from(TEMP_PATH, TEMP_LEGACY)
+	assert_eq(reloaded.residuals, 0, "the saved profile is empty")
+	assert_false(reloaded.grandfathered, "everything is locked again")
+	Profile.active = old_active
+	FieldNotes.active = old_notes
+	RunState.current = old_run
+	_cleanup()

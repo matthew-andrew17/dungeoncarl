@@ -651,10 +651,11 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-15 | Fifth M4 playtest response: video **Text size** and **Window size** options. Species starting weapons (human chair, goblin bow, dwarf hammer). **Throw Rock**, a lure that sends mobs to search without alerting them. Door exits stand against a wall. Fewer, longer notices (2 at once, 7 s, a queue; routine chatter is a droppable aside). Slower loot: steeper rarity curve, Epic and Legendary unlocked by depth. A post-tutorial difficulty step (+15% enemy health and damage from floor 2; floor 1 unchanged). Denser offices. **Sponsors shelved** (`Features.SPONSORS`). |
 
 | 2026-12-16 | M5 Meta: a versioned **profile save** (`user://profile.json`) absorbs the Field Notes; **Residuals** every season and a derived **Fame** with titles; species, Gravemark and three perks bought from an **unlock pool**; **The Lot**, a walkable hub with booths; **retirement** after a win turns player 1 into a Lot NPC that opens or upgrades the **Training Guild** or **Merch Store**; the first central-thread gate, the **Network Door** (two cross-show keys). Old field notes migrate into a grandfathered profile. |
+| 2026-12-17 | Options **Game** tab: reset career (two-press confirm, wipes profile and run save), reset all settings and controls, and a **Dev tools** toggle that unlocks a season launcher (any show, species, class, floor, level, gold, items, ranks, ammo, bailouts) and a pause-menu Dev Tools page. **God mode** is session-only and blocks only player damage. M6 starts with four art-direction options; the **style is locked** as A Prime-Time 16-bit (32 px, 1 px coloured outline, 4 diagonals drawn as 2 + mirror) with B's broadcast UI and lighting and D's impact FX, varied **per biome** by a set of dials (docs/ART_DIRECTION.md). |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
-- Art pipeline: asset packs vs. commission vs. self-made. Placeholder art until M6.
+- Art pipeline: asset packs vs. commission vs. self-made. Style locked in [ART_DIRECTION.md](ART_DIRECTION.md): self-made in Aseprite, asset packs allowed as a repainted base.
 - Exact tile/sprite resolution. Proposed: 32×16 iso tiles, ~32 px tall characters, 640×360 base resolution.
 - Controls: mouse + keyboard and gamepad (twin-stick) both first-class from M0.
 - Monetization/platform (Steam?) is not relevant until M6.
