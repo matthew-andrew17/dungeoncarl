@@ -117,6 +117,11 @@ func _menus() -> void:
 		await _frames(2)
 		var inv := (shop.get("_body") as Node).find_children("*", "InventoryPanel", true, false)
 		if not inv.is_empty() and pc.build.bag.size() >= 2:
+			var dolls := (inv[0] as Node).find_children("*", "PaperDoll", true, false)
+			var boxes := _buttons(inv[0]).filter(func(b: Button) -> bool: return b.has_meta(&"sel") and b.get_meta(&"sel").kind == "equip")
+			_expect(dolls.size() == 1 and boxes.size() == Item.SLOTS.size(), "the paper doll has a box per slot")
+			for box: Button in boxes:
+				_expect(box.get_parent() == dolls[0] and box.find_children("*", "ItemIcon", false, false).size() == 1, "slot boxes sit on the doll with a picture")
 			var cells := _buttons(inv[0]).filter(func(b: Button) -> bool: return b.has_meta(&"sel") and b.get_meta(&"sel").kind == "bag")
 			(cells[0] as Button).grab_focus()
 			(cells[0] as Button).pressed.emit()

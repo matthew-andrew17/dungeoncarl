@@ -1,0 +1,88 @@
+class_name ContestantLook
+extends RefCounted
+## How a contestant looks, derived from their build: species (skin, hair, height, width, ears,
+## beard), the player colour on the jacket, the class accent on the collar, and what they wear.
+## Worn gear recolours the sprite's hair (a hat or helmet), tee (body armour) and sneakers (feet),
+## and adds small shapes the palette can't (a brim, a vest's stripes, gloves, a pendant): see
+## ActorSprite.set_look. Pure: the player, the inventory's paper doll and the Lot's retirees all
+## build one from a CharacterBuild.
+
+## The sprite's own hair, tee and sneakers (art/make_slice.py PLAYER_PAL) when nothing covers them.
+const DEFAULT_SHIRT := Color("d9d4c7")
+const DEFAULT_SHOES := Color("d23a3a")
+## Extra shapes by item base (anything else is just recoloured). Head: brim, cone, dome. Body:
+## stripes, box, sparkle. Hands: mitts (bigger than gloves).
+const SHAPES := {
+	&"hard_hat": &"brim", &"tinfoil_hat": &"cone", &"bike_helmet": &"dome",
+	&"hi_vis_vest": &"stripes", &"cardboard_armor": &"box", &"sequin_jacket": &"sparkle",
+	&"oven_mitts": &"mitts",
+}
+
+var skin := Color("e8c39e")
+var outfit := Color.WHITE
+var accent := Color.WHITE
+var hair := Color("7a4a2a")
+var height := 1.0
+var width := 1.0
+var ears: StringName = &""
+var beard := false
+## The colour a worn head piece paints over the hair (alpha 0: bare head).
+var head := Color(0, 0, 0, 0)
+var head_shape: StringName = &""
+var shirt := DEFAULT_SHIRT
+var body_shape: StringName = &""
+var body := Color(0, 0, 0, 0)
+var hands := Color(0, 0, 0, 0)
+var hands_shape: StringName = &""
+var shoes := DEFAULT_SHOES
+var amulet := Color(0, 0, 0, 0)
+var ring := Color(0, 0, 0, 0)
+
+
+## outfit is the player colour (the jacket); bases (id -> ItemBaseDefinition) gives the worn items'
+## colours, falling back to their rarity colour when a base is unknown.
+static func for_build(build: CharacterBuild, p_outfit: Color, bases: Dictionary = {}) -> ContestantLook:
+	var look := ContestantLook.new()
+	look.outfit = p_outfit
+	look.accent = build.class_def().accent if build.has_class() else p_outfit
+	var race := build.race_def()
+	if race:
+		look.skin = race.skin_color
+		look.hair = race.hair_color
+		look.height = race.height
+		look.width = race.width
+		look.ears = race.ears
+		look.beard = race.beard
+	var item := build.equipped(&"head")
+	if item:
+		look.head = item_color(item, bases)
+		look.head_shape = SHAPES.get(item.base, &"")
+	item = build.equipped(&"body")
+	if item:
+		look.body = item_color(item, bases)
+		look.shirt = look.body
+		look.body_shape = SHAPES.get(item.base, &"")
+	item = build.equipped(&"hands")
+	if item:
+		look.hands = item_color(item, bases)
+		look.hands_shape = SHAPES.get(item.base, &"")
+	item = build.equipped(&"feet")
+	if item:
+		look.shoes = item_color(item, bases)
+	item = build.equipped(&"amulet")
+	if item:
+		look.amulet = item_color(item, bases)
+	item = build.equipped(&"ring")
+	if item:
+		look.ring = item_color(item, bases)
+	return look
+
+
+static func item_color(item: Item, bases: Dictionary) -> Color:
+	var base := bases.get(item.base) as ItemBaseDefinition
+	return base.color if base else item.color()
+
+
+## The colour the sprite's hair pixels take: the head piece, else the species' hair.
+func hair_paint() -> Color:
+	return head if head.a > 0.0 else hair

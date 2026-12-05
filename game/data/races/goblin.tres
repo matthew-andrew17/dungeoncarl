@@ -17,4 +17,6 @@ charisma = 12
 modifiers = PackedStringArray("gold_find +0.1", "shop_discount +0.08")
 skin_color = Color(0.55, 0.75, 0.4, 1)
 height = 0.75
+hair_color = Color(0.16, 0.2, 0.12, 1)
+ears = &"pointed"
 starting_weapon = &"hobby_bow"

@@ -31,6 +31,15 @@ extends Resource
 @export var skin_color: Color = Color("e8c39e")
 ## Drawn height multiplier (dwarves are short; goblins shorter).
 @export var height: float = 1.0
+## Drawn width multiplier (dwarves are built like filing cabinets).
+@export var width: float = 1.0
+@export var hair_color: Color = Color("7a4a2a")
+## Ear shape drawn on the head: "" (hidden by hair) or "pointed".
+@export var ears: StringName = &""
+## A beard in the hair colour (front view).
+@export var beard: bool = false
+
+const EAR_SHAPES: Array[StringName] = [&"", &"pointed"]
 
 
 func attribute(stat: StringName) -> int:
@@ -58,6 +67,10 @@ func validate(item_bases: Dictionary = {}) -> PackedStringArray:
 		errors.append("%s: extra_offer_cards must be 0..2" % who)
 	if height < 0.6 or height > 1.3:
 		errors.append("%s: height %.2f is outside 0.6..1.3" % [who, height])
+	if width < 0.8 or width > 1.3:
+		errors.append("%s: width %.2f is outside 0.8..1.3" % [who, width])
+	if not EAR_SHAPES.has(ears):
+		errors.append("%s: ears '%s' is not one of %s" % [who, ears, EAR_SHAPES])
 	if starting_weapon != &"" and not item_bases.is_empty():
 		var base := item_bases.get(starting_weapon) as ItemBaseDefinition
 		if base == null or base.slot != &"weapon":

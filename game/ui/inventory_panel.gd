@@ -11,6 +11,8 @@ extends VBoxContainer
 
 const SLOT_WIDTH := 150.0
 const CELL := Vector2(62, 30)
+## Item pictures in bag cells.
+const ICON := 14.0
 const BAG_COLUMNS := 4
 const DETAIL_HEIGHT := 64.0
 const ACTION_HEIGHT := 14.0
@@ -72,12 +74,15 @@ func rebuild() -> void:
 	gear.custom_minimum_size.x = SLOT_WIDTH
 	row.add_child(gear)
 	gear.add_child(_text("EQUIPPED", 9, GOLD))
+	var doll := PaperDoll.new().setup(player.look())
+	gear.add_child(doll)
 	for slot: StringName in Item.SLOTS:
 		var item := b.equipped(slot)
-		var label := "%s: %s" % [Item.SLOT_LABELS[slot], item.name if item else "-"]
-		var button := _slot_button(label, item.color() if item else DIM, Vector2(SLOT_WIDTH, 13))
-		_wire(button, {"kind": "equip", "key": slot})
-		gear.add_child(button)
+		var box := _slot_button("", item.color() if item else DIM, PaperDoll.BOX)
+		box.tooltip_text = "%s: %s" % [Item.SLOT_LABELS[slot], item.name if item else "empty"]
+		box.add_child(_icon(item, slot, PaperDoll.BOX))
+		_wire(box, {"kind": "equip", "key": slot})
+		doll.add_box(slot, box)
 
 	var bag_box := VBoxContainer.new()
 	bag_box.add_theme_constant_override("separation", 1)
@@ -99,7 +104,12 @@ func rebuild() -> void:
 		var mark := "+ " if _is_upgrade(item) else ""
 		var cell := _slot_button("%s%s\n%s" % [mark, _short(item.name), Item.SLOT_LABELS[item.slot]], item.color(), CELL)
 		cell.add_theme_font_size_override("font_size", UiUtil.font_size(7))
-		cell.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		for state in [&"normal", &"hover", &"pressed", &"focus", &"disabled"]:
+			var style := cell.get_theme_stylebox(state) as StyleBoxFlat
+			if style:
+				style.content_margin_left = ICON + 4
+		cell.add_child(_icon(item, item.slot, Vector2(ICON + 4, CELL.y)))
 		_wire(cell, {"kind": "bag", "key": i})
 		grid.add_child(cell)
 	bag_box.add_child(_text("+ = better than what you wear (by rarity and depth)", 7, DIM))
@@ -275,8 +285,8 @@ func _show_detail() -> void:
 	var sel := _preview if not _preview.is_empty() else _selected
 	var item := _item_for(sel)
 	if item == null:
-		_detail.add_child(_wrapped("Pick an item to inspect it: click or A selects, B lets go. Double-click wears or takes off. " +
-			"New finds wear themselves if the slot is empty.", 8, DIM))
+		_detail.add_child(_worn_list())
+		_detail.add_child(_wrapped("Click or A picks an item, B lets go, double-click wears or takes off.", 7, DIM))
 		return
 	var b := player.build
 	_detail.add_child(detail_label(item.name, 8, item.color(), _detail_width()))
@@ -295,6 +305,23 @@ func _show_detail() -> void:
 		_actions(sel, item, _action_row)
 	else:
 		_action_row.add_child(_text("Click / A to select for Wear, Take off or Sell.", 7, DIM))
+
+
+## Everything worn, slot by slot, in rarity colours (the detail box with nothing picked).
+func _worn_list() -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 0)
+	for slot: StringName in Item.SLOTS:
+		var item := player.build.equipped(slot)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		row.custom_minimum_size.x = _detail_width() / 2.0 - 12.0
+		row.add_child(_text(Item.SLOT_LABELS[slot] + ":", 7, DIM))
+		row.add_child(_text(item.name if item else "-", 7, item.color() if item else DIM))
+		grid.add_child(row)
+	return grid
 
 
 ## What a quiver entry does (hover / focus): name, rounds, effect and the System AI's description.
@@ -426,7 +453,16 @@ func _is_upgrade(item: Item) -> bool:
 
 
 func _short(text: String) -> String:
-	return text if text.length() <= 12 else text.substr(0, 11) + "."
+	return text if text.length() <= 10 else text.substr(0, 9) + "."
+
+
+## An item picture filling a box (inset), ignoring the mouse so the button underneath gets it.
+static func _icon(item: Item, slot: StringName, box: Vector2) -> ItemIcon:
+	var icon := ItemIcon.new().setup(item, slot)
+	var side := minf(box.x, box.y) - 6.0
+	icon.position = Vector2((box.x - side) * 0.5, (box.y - side) * 0.5)
+	icon.size = Vector2(side, side)
+	return icon
 
 
 static func _slot_button(label: String, color: Color, min_size: Vector2) -> Button:

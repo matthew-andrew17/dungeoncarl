@@ -460,3 +460,31 @@ func test_skill_tree_layout_puts_the_kit_on_top_and_children_under_parents() -> 
 	assert_almost((at[&"sig"].col + at[&"roll"].col) * 0.5, 1.0, 0.001, "the kit band is centred")
 	var general := SkillTree.layout([{"id": &"x", "depth": 0, "role": SkillTree.GENERAL}, {"id": &"y", "depth": 0, "role": SkillTree.GENERAL}])
 	assert_eq([general.cols, general.tiers, general.nodes[0].tier], [2, 1, 0], "no kit: skills start on tier 0")
+
+
+func test_contestant_look_follows_species_and_gear() -> void:
+	var bases := GameContent.item_bases()
+	var dwarf := CharacterBuild.create(&"hill_dwarf")
+	var look := ContestantLook.for_build(dwarf, Color.RED, bases)
+	var race := GameContent.race(&"hill_dwarf")
+	assert_eq(look.skin, race.skin_color)
+	assert_eq(look.hair_paint(), race.hair_color, "bare head: the species' hair")
+	assert_true(look.beard and look.width > 1.0, "dwarves are bearded and broad")
+	assert_eq(look.accent, Color.RED, "unclassed: the collar matches the jacket")
+	assert_eq(look.shirt, ContestantLook.DEFAULT_SHIRT)
+	assert_eq(ContestantLook.for_build(CharacterBuild.create(&"goblin"), Color.RED, bases).ears, &"pointed")
+	dwarf.set_class(&"fighter")
+	for id: StringName in [&"hard_hat", &"hi_vis_vest", &"oven_mitts", &"steel_toes", &"coach_whistle"]:
+		dwarf.take(LootRoller.make_basic(bases[id], 1))
+	look = ContestantLook.for_build(dwarf, Color.RED, bases)
+	assert_eq(look.accent, GameContent.get_class_def(&"fighter").accent)
+	assert_eq(look.hair_paint(), bases[&"hard_hat"].color, "a hat covers the hair")
+	assert_eq(look.head_shape, &"brim")
+	assert_eq(look.shirt, bases[&"hi_vis_vest"].color)
+	assert_eq(look.body_shape, &"stripes")
+	assert_eq([look.hands, look.hands_shape], [bases[&"oven_mitts"].color, &"mitts"])
+	assert_eq(look.shoes, bases[&"steel_toes"].color)
+	assert_eq(look.amulet, bases[&"coach_whistle"].color)
+	assert_eq(look.ring.a, 0.0, "no ring worn")
+	for shape_base: StringName in ContestantLook.SHAPES:
+		assert_true(bases.has(shape_base), "shape for a real base: %s" % shape_base)

@@ -115,6 +115,8 @@ var _attack_spent := false
 var _swing_dir: Vector2 = Vector2.RIGHT
 var _state_time: float = 0.0
 var _sprite: ActorSprite
+## The species-and-gear look the sprite wears; rebuilt (null) whenever the build changes.
+var _look: ContestantLook = null
 var _weapon_layer: Node2D
 var _overlay: Node2D
 var _dodge_dir: Vector2 = Vector2.RIGHT
@@ -405,6 +407,7 @@ func choose_offer(index: int) -> bool:
 
 ## Re-derives stats after the build changed (offer, class, equipment). Keeps health and mana ratios.
 func refresh_build() -> void:
+	_look = null
 	_apply_level_stats()
 	# A new weapon mid-swing or mid-draw: drop the old attack rather than finish it with the new one.
 	if (state == State.DRAW or (state == State.ATTACK and _attack_chains)) and _attack_def != basic_def():
@@ -1198,11 +1201,11 @@ func _draw() -> void:
 ## Picks the sprite's animation, view and colours from the contestant's state: the jacket is the
 ## player colour, the skin the species', the collar the class accent (the jacket's own when unclassed).
 func _update_sprite(delta: float) -> void:
-	var race := build.race_def()
 	var crouch := SNEAK_CROUCH if is_sneaking() else 1.0
-	_sprite.scale = Vector2(1.0, race.height * crouch)
-	var accent := build.class_def().accent if build.has_class() else color
-	_sprite.set_swap(race.skin_color, color, accent)
+	if _look == null or _look.outfit != color:
+		_look = look()
+		_sprite.set_look(_look)
+	_sprite.scale = Vector2(_look.width, _look.height * crouch)
 	_sprite.set_facing(_swing_dir if state == State.ATTACK else facing)
 	match state:
 		State.DEAD:
@@ -1232,6 +1235,11 @@ func _update_sprite(delta: float) -> void:
 	if (_weapon_layer.get_index() < _sprite.get_index()) != behind:
 		move_child(_weapon_layer, _sprite.get_index() if behind else _sprite.get_index() + 1)
 	_weapon_layer.visible = state not in [State.DEAD, State.DODGE, State.DASH]
+
+
+## How this contestant looks now: species, player colour, class accent and worn gear.
+func look() -> ContestantLook:
+	return ContestantLook.for_build(build, color, GameContent.item_bases())
 
 
 ## 0..1 through the attack animation: wind-up on the first frame, the active window across the

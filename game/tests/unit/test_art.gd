@@ -83,3 +83,35 @@ func test_painted_sewer_tiles_match_the_tile_shapes() -> void:
 	assert_eq(ts.get_source_count(), 6)
 	var wall := ts.get_source(ArenaTiles.WALL) as TileSetAtlasSource
 	assert_eq(wall.get_tile_data(Vector2i.ZERO, 0).texture_origin, Vector2i(0, ArenaTiles.WALL_HEIGHT / 2))
+
+
+func test_contestant_frames_locate_head_and_torso_for_gear() -> void:
+	var marks: Array = ActorSprite.rig_landmarks(&"contestant")
+	var meta: Dictionary = SpriteMeta.SHEETS[&"contestant"]
+	assert_eq(marks.size(), int(meta.columns) * int(meta.rows))
+	var columns := int(meta.columns)
+	for anim: String in meta.anims:
+		var info: Dictionary = meta.anims[anim]
+		for view in 2:
+			for i in int(info.count):
+				var n := (view * int(meta.view_rows) + int(info.row)) * columns + i
+				var label := "%s %s frame %d" % [anim, ActorSprite.VIEWS[view], i]
+				assert_true(marks[n].hair.size.x >= 5, "hair found (hats sit on it): " + label)
+				if anim != "death":
+					assert_true(marks[n].torso.size.x >= 6, "torso found (vests sit on it): " + label)
+	assert_true(ActorSprite.rig_landmarks(&"no_such_sheet").is_empty())
+
+
+func test_contestant_sheet_still_has_the_gear_colours_the_shader_swaps() -> void:
+	# actor_sprite.gdshader recolours these authored PLAYER_PAL colours (hair, tee, sneakers).
+	var img := (load(str(SpriteMeta.SHEETS[&"contestant"].path)) as Texture2D).get_image()
+	var wanted := {"7a4a2a": false, "4e2e1a": false, "d9d4c7": false, "aaa496": false, "d23a3a": false, "8e2228": false}
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				var hex := c.to_html(false)
+				if wanted.has(hex):
+					wanted[hex] = true
+	for hex: String in wanted:
+		assert_true(wanted[hex], "contestant.png still uses #%s" % hex)

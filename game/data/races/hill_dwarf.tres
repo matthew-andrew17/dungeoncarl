@@ -17,4 +17,7 @@ charisma = 9
 modifiers = PackedStringArray("armor +4", "max_health +10")
 skin_color = Color(0.86, 0.66, 0.52, 1)
 height = 0.82
+width = 1.18
+hair_color = Color(0.78, 0.36, 0.16, 1)
+beard = true
 starting_weapon = &"claw_hammer"
