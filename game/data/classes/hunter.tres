@@ -26,3 +26,5 @@ accent = Color(0.55, 0.8, 0.4, 1)
 retire_facility = &"merch_store"
 guild_name = "The Hide & Seek Lodge"
 guild_line = "Quiet. You're scaring the targets. Gold on the stump, then we practise."
+finisher = &"arrow_rain"
+finisher_name = "Ratings Downpour"

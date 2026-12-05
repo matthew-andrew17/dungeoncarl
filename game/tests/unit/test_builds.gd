@@ -488,3 +488,17 @@ func test_contestant_look_follows_species_and_gear() -> void:
 	assert_eq(look.ring.a, 0.0, "no ring worn")
 	for shape_base: StringName in ContestantLook.SHAPES:
 		assert_true(bases.has(shape_base), "shape for a real base: %s" % shape_base)
+
+func test_retirees_look_like_they_finished() -> void:
+	var bases := GameContent.item_bases()
+	var look := ContestantLook.for_retiree({"race": "goblin", "class": "hunter", "wear": {"head": "hard_hat", "feet": "foam_clogs"}}, bases)
+	assert_eq(look.skin, GameContent.race(&"goblin").skin_color)
+	assert_eq(look.accent, GameContent.get_class_def(&"hunter").accent)
+	assert_eq(look.hair_paint(), bases[&"hard_hat"].color)
+	assert_eq(look.shoes, bases[&"foam_clogs"].color)
+	assert_eq(look.shirt, ContestantLook.DEFAULT_SHIRT, "nothing else worn: not even the class weapon's kit")
+	var old := ContestantLook.for_retiree({"race": "hill_dwarf", "class": "fighter",
+		"item": LootRoller.make_basic(bases[&"hi_vis_vest"], 2).to_dict()}, bases)
+	assert_eq(old.shirt, bases[&"hi_vis_vest"].color, "older retirees wear their signature item")
+	assert_true(old.beard)
+	assert_eq(ContestantLook.for_retiree({}, bases).skin, GameContent.race(&"human").skin_color, "an empty record still draws")

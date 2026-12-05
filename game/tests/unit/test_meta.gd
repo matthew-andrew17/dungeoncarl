@@ -315,3 +315,20 @@ func test_wipe_deletes_the_career_and_starts_a_fresh_locked_profile() -> void:
 	FieldNotes.active = old_notes
 	RunState.current = old_run
 	_cleanup()
+
+
+func test_retirement_records_what_they_wore() -> void:
+	var p := _fresh()
+	var r := _retiree(p, &"fighter")
+	var wear: Dictionary = r.get("wear", {})
+	assert_eq(wear.get("weapon"), "rusty_longsword", "the class weapon")
+	assert_eq(wear.size(), 2, "the weapon and the epic find")
+
+func test_the_lot_suggests_a_next_step() -> void:
+	var p := _fresh()
+	assert_true(p.next_step().contains("Stage Door"), "first: film a season")
+	p.seasons = 1
+	p.residuals = 10
+	assert_true(p.next_step().begins_with("Saving for"), "then: what the cheapest unlock costs")
+	p.residuals = 5000
+	assert_true(p.next_step().contains("You can afford"))

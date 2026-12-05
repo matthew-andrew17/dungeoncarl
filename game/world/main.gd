@@ -494,7 +494,7 @@ func _on_frame() -> void:
 					pc.global_position = hall.coach.global_position + Vector2(0, 14)
 					camera.global_position = pc.global_position
 					hall.open_for(pc)
-			"lot_stage", "lot_accounts", "lot_fame", "lot_merch", "lot_prop", "lot_network":
+			"lot_stage", "lot_tour", "lot_accounts", "lot_fame", "lot_merch", "lot_prop", "lot_network":
 				var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
 				if hub:
 					hub.open_booth(str(_options.open).trim_prefix("lot_"))

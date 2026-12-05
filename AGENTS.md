@@ -48,7 +48,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|guild|lot_stage|lot_accounts|lot_fame|lot_merch|lot_prop|lot_network|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|guild|lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_prop|lot_network|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen

@@ -78,6 +78,30 @@ static func for_build(build: CharacterBuild, p_outfit: Color, bases: Dictionary 
 	return look
 
 
+## A retiree as they finished (Profile.retire stores "wear": slot -> item base id and "color"); older
+## retirees without it wear their signature item over the class colours.
+static func for_retiree(data: Dictionary, bases: Dictionary = {}) -> ContestantLook:
+	var build := CharacterBuild.create(StringName(str(data.get("race", "human"))))
+	var klass := StringName(str(data.get("class", "")))
+	if klass != &"" and GameContent.get_class_def(klass):
+		build.set_class(klass)
+	for slot: StringName in Item.SLOTS:
+		build.equipment.erase(slot)
+	var wear: Dictionary = data.get("wear", {})
+	var item_data: Variant = data.get("item", {})
+	if wear.is_empty() and item_data is Dictionary and not (item_data as Dictionary).is_empty():
+		var signature := Item.from_dict(item_data)
+		if signature:
+			wear = {String(signature.slot): String(signature.base)}
+	for slot: String in wear:
+		var base := bases.get(StringName(str(wear[slot]))) as ItemBaseDefinition
+		if base and Item.SLOTS.has(StringName(slot)):
+			build.equipment[StringName(slot)] = LootRoller.make_basic(base, 1)
+	var outfit := Color.html(str(data.color)) if data.has("color") and Color.html_is_valid(str(data.color)) \
+		else (build.class_def().accent.darkened(0.25) if build.has_class() else Color("5a6b8c"))
+	return for_build(build, outfit, bases)
+
+
 static func item_color(item: Item, bases: Dictionary) -> Color:
 	var base := bases.get(item.base) as ItemBaseDefinition
 	return base.color if base else item.color()

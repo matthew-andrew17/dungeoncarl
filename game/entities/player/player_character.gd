@@ -143,6 +143,9 @@ var favour: int = 0
 var patron_best: int = 0
 ## Kills counted for the finisher in flight (ShowTracker adds them while finisher_window > 0).
 var finisher_window: float = 0.0
+## The finisher being performed (its effect node) and how long the contestant is still locked in it.
+var _finisher: Finisher = null
+var _finisher_lock: float = 0.0
 var finisher_kills: int = 0
 var _hype_tier: int = 0
 var _buffs: Dictionary = {}
@@ -539,7 +542,7 @@ func _check_hype_tier() -> void:
 
 ## Spends full hype on the finisher. False (with a nudge) if the meter isn't full.
 func try_finisher() -> bool:
-	if not is_alive() or safe or finisher_window > 0.0:
+	if not is_alive() or safe or finisher_window > 0.0 or state in [State.DODGE, State.DASH]:
 		return false
 	if not hype.is_full():
 		if _deny_timer <= 0.0 and world:
@@ -549,10 +552,17 @@ func try_finisher() -> bool:
 		return false
 	hype.spend()
 	_check_hype_tier()
+	var klass := build.class_def()
+	var kind: StringName = klass.finisher if klass else &"confetti"
 	finisher_kills = 0
-	finisher_window = FINISHER_WINDOW
-	var amount := finisher_damage()
-	var spec := DamageSpec.new(amount, 260.0)
+	finisher_window = Finisher.duration_of(kind) + FINISHER_WINDOW * 0.4
+	# The contestant stands and performs: any swing or draw in progress is dropped.
+	if state != State.IDLE:
+		melee_hitbox.deactivate()
+		_combo_window = 0.0
+		_set_state(State.IDLE)
+	_finisher_lock = Finisher.lock_of(kind)
+	var spec := DamageSpec.new(finisher_damage(), 260.0)
 	spec.damage_type = &"blast"
 	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
 	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
@@ -560,14 +570,33 @@ func try_finisher() -> bool:
 	spec.shake = 7.0
 	spec.source = self
 	if world:
-		world.add_child(Explosion.new().setup(Faction.PLAYER, global_position, FINISHER_RADIUS, spec,
-			Color(1.0, 0.4, 0.85), 0.0))
-		var title := FINISHER_TITLES[Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()]
-		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -40), title, Color(1.0, 0.5, 0.9), 12, 1.6))
+		_finisher = Finisher.new().setup(kind, global_position, FINISHER_RADIUS, spec, _finisher_targets(),
+			Rng.stream(&"finisher").randi())
+		var name_text: String = klass.finisher_name if klass and klass.finisher_name != "" else "Season Finale"
+		var tag := FINISHER_TITLES[Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()]
+		_finisher.title = "%s  -  %s" % [name_text.to_upper(), tag]
+		_finisher.title_color = klass.accent if klass and build.has_class() else Color(1.0, 0.5, 0.9)
+		world.add_child(_finisher)
 	health.heal(ceili(health.max_health * 0.15))
-	GameFeel.hitstop(0.12)
-	GameFeel.shake(9.0, 0.35)
+	GameFeel.shake(4.0, 0.2)
 	return true
+
+
+## Living enemies inside the finisher's reach, nearest first (arrows and fireworks aim at them).
+func _finisher_targets() -> Array[Vector2]:
+	var found: Array = []
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var e := node as Node2D
+		if e == null or not is_instance_valid(e) or e.is_queued_for_deletion():
+			continue
+		var d := e.global_position.distance_to(global_position)
+		if d <= FINISHER_RADIUS and (not e.has_method("is_alive") or e.call("is_alive")):
+			found.append([d, e.global_position])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var out: Array[Vector2] = []
+	for f: Array in found:
+		out.append(f[1])
+	return out
 
 
 ## Finisher damage before armour (base x level factor x DAMAGE stat).
@@ -585,7 +614,7 @@ func _physics_process(delta: float) -> void:
 	input.poll(self, delta)
 	_tick_timers(delta)
 	safe = state != State.DEAD and GreenRoom.is_safe(get_tree(), global_position)
-	health.shielded = safe
+	health.shielded = safe or _finisher_lock > 0.0
 	if not input.attack_held:
 		_attack_spent = false
 	if input.attack_pressed and not safe and state != State.AIM:
@@ -609,6 +638,26 @@ func _physics_process(delta: float) -> void:
 			try_finisher()
 
 	var move_velocity := Vector2.ZERO
+	if _finisher_lock > 0.0 and state != State.DEAD:
+		# Performing: rooted, and nothing queued up fires afterwards.
+		_attack_buffer = 0.0
+		_dodge_buffer = 0.0
+		_skill_buffer.fill(0.0)
+	else:
+		move_velocity = _process_state(delta)
+
+	velocity = Tuning.iso(move_velocity) + _tick_knockback(delta)
+	move_and_slide()
+	_update_visibility()
+	_update_sprite(delta)
+	queue_redraw()
+	_weapon_layer.queue_redraw()
+	_overlay.queue_redraw()
+	_aim_guide.queue_redraw()
+
+
+func _process_state(delta: float) -> Vector2:
+	var move_velocity := Vector2.ZERO
 	match state:
 		State.DEAD:
 			_process_dead()
@@ -628,15 +677,7 @@ func _physics_process(delta: float) -> void:
 			move_velocity = _process_dodge()
 		State.DASH:
 			move_velocity = _process_dash()
-
-	velocity = Tuning.iso(move_velocity) + _tick_knockback(delta)
-	move_and_slide()
-	_update_visibility()
-	_update_sprite(delta)
-	queue_redraw()
-	_weapon_layer.queue_redraw()
-	_overlay.queue_redraw()
-	_aim_guide.queue_redraw()
+	return move_velocity
 
 
 func _tick_timers(delta: float) -> void:
@@ -651,6 +692,7 @@ func _tick_timers(delta: float) -> void:
 	_combo_window = maxf(0.0, _combo_window - delta)
 	_shot_timer = maxf(0.0, _shot_timer - delta)
 	_deny_timer = maxf(0.0, _deny_timer - delta)
+	_finisher_lock = maxf(0.0, _finisher_lock - delta)
 	for id: StringName in cooldowns.keys():
 		cooldowns[id] = maxf(0.0, float(cooldowns[id]) - delta)
 	if is_alive():
@@ -1224,6 +1266,12 @@ func _update_sprite(delta: float) -> void:
 		_:
 			_sprite.play(&"idle")
 			_sprite.advance(delta)
+	if _finisher_lock > 0.0 and state != State.DEAD:
+		_sprite.play(&"cast")
+	# The finisher's jump (the shadow stays on the floor).
+	var lift := _finisher.lift() if is_instance_valid(_finisher) else 0.0
+	_sprite.position.y = -lift
+	_weapon_layer.position.y = -lift
 	if _flash > 0.0 and state in [State.IDLE, State.MOVE]:
 		_sprite.show_progress(&"hurt", 0.0)
 	_sprite.set_flash(1.0 if _flash > 0.0 else 0.0)

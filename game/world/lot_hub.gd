@@ -12,35 +12,52 @@ static var pending := false
 ## --lot is read once, so starting a season from The Lot doesn't send you straight back.
 static var arg_consumed := false
 
+## Four districts around a plaza: Stage Street (north: the Stage Door, the Studio Tour), the Front
+## Office (west room: Accounts Payable, the Wall of Fame), the Retiree Lounge (east room: the Merch
+## Store and everyone who retired) and the Back Lot (south, through two gates: the Prop Master and
+## the Network Door). Pillars are the street's light rigs.
 const ROWS := [
-	"##########################",
-	"#........................#",
-	"#........................#",
-	"#..O..................O..#",
-	"#........................#",
-	"#........................#",
-	"#........................#",
-	"#...........P............#",
-	"#........................#",
-	"#........................#",
-	"#..O..................O..#",
-	"#........................#",
-	"#........................#",
-	"##########################",
+	"##############################",
+	"#............................#",
+	"#...O....................O...#",
+	"#............................#",
+	"#######................#######",
+	"#.....#................#.....#",
+	"#.....#................#.....#",
+	"#............................#",
+	"#............................#",
+	"#.....#.......P........#.....#",
+	"#.....#................#.....#",
+	"#.....#................#.....#",
+	"#######................#######",
+	"#########....####....#########",
+	"#............................#",
+	"#..O......................O..#",
+	"#............................#",
+	"##############################",
 ]
 const FLOOR_COLORS := [Color("4a4038"), Color("463d36"), Color("4d443a")]
 const WALL_COLORS := [Color("7a6a5a"), Color("5c4f43"), Color("463b32")]
-const STAGE_DOOR := Vector2i(12, 2)
-const ACCOUNTS := Vector2i(6, 11)
-const FAME_WALL := Vector2i(19, 11)
-const TRAINING := Vector2i(5, 4)
-const MERCH := Vector2i(20, 4)
-const PROP_MASTER := Vector2i(19, 7)
-const NETWORK := Vector2i(12, 12)
+const STAGE_DOOR := Vector2i(14, 1)
+const TOUR := Vector2i(11, 6)
+const ACCOUNTS := Vector2i(2, 6)
+const FAME_WALL := Vector2i(2, 10)
+const MERCH := Vector2i(27, 5)
+## Where retirees stand in the Lounge, in order; later ones mingle on the plaza.
+const LOUNGE: Array[Vector2i] = [Vector2i(24, 9), Vector2i(27, 9), Vector2i(24, 11), Vector2i(28, 11), Vector2i(26, 7), Vector2i(28, 7)]
+const PROP_MASTER := Vector2i(6, 15)
+const NETWORK := Vector2i(14, 16)
+## District signs: cell, name, what happens there.
+const DISTRICTS := [
+	[Vector2i(20, 2), "STAGE STREET", "seasons start here"],
+	[Vector2i(9, 8), "FRONT OFFICE", "unlocks and records"],
+	[Vector2i(20, 8), "RETIREE LOUNGE", "your old contestants"],
+	[Vector2i(20, 15), "BACK LOT", "props and the Network Door"],
+]
+const TOUR_COLOR := Color(0.95, 0.95, 0.6)
 const STAGE_COLOR := Color(1.0, 0.85, 0.3)
 const ACCOUNTS_COLOR := Color(0.55, 0.9, 1.0)
 const FAME_COLOR := Color(1.0, 0.6, 0.85)
-const TRAINING_COLOR := Color(1.0, 0.55, 0.35)
 const MERCH_COLOR := Color(0.6, 1.0, 0.6)
 const PROP_COLOR := Color(0.75, 0.6, 1.0)
 const NETWORK_COLOR := Color(0.9, 0.9, 0.95)
@@ -73,6 +90,13 @@ func _ready() -> void:
 	add_to_group("lot_hub")
 	var profile := Profile.active
 	_kiosk(STAGE_DOOR, "Stage Door", ">", STAGE_COLOR, _open_stage)
+	_kiosk(TOUR, "Studio Tour", "?", TOUR_COLOR, _open_tour)
+	for d: Array in DISTRICTS:
+		var sign := WorldPrompt.new()
+		sign.position = map.cell_to_world(d[0]) + Vector2(0, -6)
+		sign.text = "%s: %s" % [d[1], d[2]]
+		sign.color = Color(0.85, 0.8, 0.7, 0.45)
+		world.add_child(sign)
 	_kiosk(ACCOUNTS, "Accounts Payable", "R", ACCOUNTS_COLOR, _open_accounts)
 	_kiosk(FAME_WALL, "Wall of Fame", "*", FAME_COLOR, _open_fame)
 	if profile.facility_tier(&"merch_store") > 0:
@@ -80,15 +104,12 @@ func _ready() -> void:
 	if profile.prop_master_open():
 		_kiosk(PROP_MASTER, "Prop Master", "P", PROP_COLOR, _open_prop_master)
 	_kiosk(NETWORK, "Network Door", "N", NETWORK_COLOR, _open_network)
-	var counts := {}
 	for i in profile.retirees.size():
 		var r: Dictionary = profile.retirees[i]
-		var facility := StringName(str(r.get("facility", "")))
-		var anchor: Vector2i = {&"training_guild": TRAINING, &"merch_store": MERCH}.get(facility, Vector2i(12, 7))
-		var n := int(counts.get(facility, 0))
-		counts[facility] = n + 1
-		var offset := Vector2i(2 + n % 3, n / 3 - 1) if facility != &"" else Vector2i(-3 + n % 6, 2 + n / 6)
-		world.add_child(LotRetiree.new().setup(map.cell_to_world(anchor + offset), r, i))
+		# Everyone retires to the Lounge, in rows; the overflow mingles on the plaza.
+		var n := i - LOUNGE.size()
+		var cell := LOUNGE[i] if n < 0 else Vector2i(9 + (n % 6) * 2, 10 + (n / 6) * 2)
+		world.add_child(LotRetiree.new().setup(map.cell_to_world(cell), r, i))
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -105,7 +126,7 @@ func _ready() -> void:
 	_refresh_banner()
 	if profile.seasons == 0 and profile.retirees.is_empty():
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
-			EventBus.announcer_line.emit("Welcome to The Lot. Walk to the Stage Door to start a season. Everything else here costs Residuals, which you don't have."))
+			EventBus.announcer_line.emit("Welcome to The Lot. The Studio Tour explains things, if you read. The Stage Door starts a season. Everything else costs Residuals, which you don't have."))
 
 
 func _kiosk(cell: Vector2i, label: String, glyph: String, color: Color, open: Callable) -> void:
@@ -121,7 +142,8 @@ func header() -> String:
 
 func _refresh_banner() -> void:
 	if _banner:
-		_banner.text = "THE LOT   -   %s" % header()
+		var hint := Profile.active.next_step()
+		_banner.text = "THE LOT   -   %s%s" % [header(), "\n" + hint if hint != "" else ""]
 
 
 func _menu(title: String, blurb: String, color: Color, rows: Callable) -> LotMenu:
@@ -134,8 +156,32 @@ func _menu(title: String, blurb: String, color: Color, rows: Callable) -> LotMen
 
 ## Opens a booth by name (scenario runner and screenshots).
 func open_booth(id: String) -> LotMenu:
-	var opener: Callable = {"stage": _open_stage, "accounts": _open_accounts, "fame": _open_fame, "merch": _open_merch, "prop": _open_prop_master, "network": _open_network}.get(id, Callable())
+	var opener: Callable = {"stage": _open_stage, "tour": _open_tour, "accounts": _open_accounts, "fame": _open_fame, "merch": _open_merch, "prop": _open_prop_master, "network": _open_network}.get(id, Callable())
 	return opener.call(null) if opener.is_valid() else null
+
+
+# --- Studio Tour ------------------------------------------------------------------------------------
+
+func _open_tour(_pc: PlayerCharacter) -> LotMenu:
+	return _menu("STUDIO TOUR", "The System AI: \"Welcome to orientation. It's mandatory, unpaid and, like you, brief.\"", TOUR_COLOR, _tour_rows)
+
+
+## How the meta works, one topic a row, with where you stand on each.
+func _tour_rows() -> Array:
+	var p := Profile.active
+	var classes := p.available_classes().map(func(k: ClassDefinition) -> String: return k.display_name)
+	var casting := GameContent.org(&"velocorp").casting_call_floor
+	return [
+		{"text": "Seasons and shows", "color": STAGE_COLOR, "detail": "A season is one run: floors down to a boss, against the strike timer. Each show has its own rules, sets and pay rate. Start or resume one at the Stage Door. You have filmed %d." % p.seasons},
+		{"text": "Residuals", "color": ACCOUNTS_COLOR, "detail": "Paid after every season, win or lose: floors, kills, achievements, levels, and a bonus for a win, times the show's pay rate. Spent at Accounts Payable in the Front Office. You hold R%d." % p.residuals},
+		{"text": "Fame", "color": FAME_COLOR, "detail": "Not spent, just had: best floors, wins, retirements and achievements add up to a title on the Wall of Fame. Some unlocks want Fame as well as Residuals. You are %s (%d)." % [p.fame_title(), p.fame()]},
+		{"text": "Unlocks", "color": ACCOUNTS_COLOR, "detail": "Species, shows, classes and perks are bought at Accounts Payable. What you own appears on the Stage Door and at the Casting Call; what you don't says what it costs."},
+		{"text": "Classes", "color": Color(1.0, 0.75, 0.5), "detail": "Every contestant starts unclassed and picks a class at the Casting Call (floor %d). Basic classes are bought with Residuals; advanced ones are earned by challenges. On your books: %s." % [casting, ", ".join(classes)]},
+		{"text": "Retirement", "color": Color(1.0, 0.9, 0.6), "detail": "Win a season, then choose Retire on the summary screen: your contestant moves into the Retiree Lounge, looking exactly as they finished, and stops being your problem. %d retired so far." % p.retirees.size()},
+		{"text": "Guild Halls", "color": GuildHall.ACCENT, "detail": "Each retiree opens their class's Guild Hall: a safe side room in later seasons (from the Casting Call on) where gold buys skill ranks. More retirement stars, a higher tier and more ranks per floor."},
+		{"text": "Merch Store", "color": MERCH_COLOR, "detail": "Hunters and unclassed retirees open the Merch Store in the Lounge: pre-order a replica of a retiree's signature item, or a starting loadout."},
+		{"text": "The Network Door", "color": NETWORK_COLOR, "detail": "In the Back Lot. It wants a key from each of two shows. Nobody knows what's behind it, which is the most honest thing about this studio."},
+	]
 
 
 # --- Stage Door -------------------------------------------------------------------------------------

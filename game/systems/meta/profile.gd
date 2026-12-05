@@ -198,6 +198,26 @@ func unlock_blocker(def: UnlockDefinition) -> String:
 	return ""
 
 
+## One line on what to do next in the meta (The Lot's banner): the first season, an unlock you can
+## afford or are saving for, then retiring. "" once there's nothing obvious left.
+func next_step() -> String:
+	if seasons == 0:
+		return "Next: start a season at the Stage Door."
+	var saving: UnlockDefinition = null
+	for def: UnlockDefinition in GameContent.unlock_list():
+		if is_bought(def) or def.is_earned() or fame() < def.fame:
+			continue
+		if residuals >= def.cost:
+			return "You can afford %s at Accounts Payable (R%d)." % [def.display_name, def.cost]
+		if saving == null or def.cost < saving.cost:
+			saving = def
+	if saving:
+		return "Saving for %s: R%d of R%d." % [saving.display_name, residuals, saving.cost]
+	if retirees.is_empty():
+		return "Next: win a season and retire to open a Guild Hall for that class."
+	return ""
+
+
 func buy_unlock(def: UnlockDefinition) -> bool:
 	if unlock_blocker(def) != "":
 		return false
@@ -250,13 +270,15 @@ func record_season(org: OrgDefinition, floors: int, kills: int, achievements: in
 func retire(record: Dictionary, org: OrgDefinition, bailouts_used: int, stage_name: String, level: int) -> Dictionary:
 	var build := CharacterBuild.from_dict(record.get("build", {}))
 	var best: Item = null
+	var wear := {}
 	for slot: StringName in build.equipment:
 		var item := build.equipment[slot] as Item
+		wear[String(slot)] = String(item.base)
 		if best == null or item.score() > best.score():
 			best = item
 	var retiree := {"name": stage_name, "race": String(build.race), "class": String(build.klass),
 		"facility": String(build.class_def().retire_facility if build.class_def() else &"merch_store"), "stars": MetaRules.retirement_stars(org, bailouts_used),
-		"org": String(org.id), "level": level, "item": best.to_dict() if best else {}, "season": seasons}
+		"org": String(org.id), "level": level, "item": best.to_dict() if best else {}, "season": seasons, "wear": wear}
 	retirees.append(retiree)
 	claim_challenges()
 	return retiree

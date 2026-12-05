@@ -255,7 +255,21 @@ func _show() -> void:
 		pc.add_hype(&"boss_kill")
 	_expect(pc.try_finisher(), "the finisher fires at full hype")
 	_expect(not pc.hype.is_full(), "the finisher spends the hype")
-	await _frames(60)
+	var moves := game.find_children("*", "Finisher", true, false)
+	_expect(moves.size() == 1 and (moves[0] as Finisher).kind == pc.build.class_def().finisher, "the class's own finisher plays")
+	await _frames(2)
+	_expect(pc.health.shielded, "the contestant is shielded while performing")
+	for kind: StringName in Finisher.KINDS:
+		var spec := DamageSpec.new(30.0, 100.0)
+		var plan := Finisher.new().setup(kind, Vector2.ZERO, 120.0, spec, [Vector2(30, 0)] as Array[Vector2], 1)
+		var total := 0.0
+		for h: Dictionary in plan.hits():
+			total += float(h.mult)
+			_expect(float(h.t) < Finisher.duration_of(kind) and Vector2(h.pos).length() <= 120.0, "%s hits land in time and reach" % kind)
+		_expect(total >= 0.9, "%s deals about a full finisher (%.2f)" % [kind, total])
+		plan.free()
+	await _frames(90)
+	_expect(game.find_children("*", "Finisher", true, false).is_empty() and not pc.health.shielded, "the finisher ends and the shield drops")
 	for def: PatronDefinition in GameContent.patron_list():
 		_expect(director.sign_patron(pc, def.id) == "", "signing %s" % def.id)
 		var liked: StringName = def.likes.keys()[0]
@@ -630,7 +644,8 @@ func _lot() -> void:
 	_expect(p.guild_tier(&"fighter") == 2 and p.guild_tier(&"hunter") == 2 and p.facility_tier(&"merch_store") == 2,
 		"retirees open guilds and facilities at their stars")
 	_expect(hub.open_booth("training") == null, "The Lot has no Training Guild booth any more")
-	for booth: String in ["accounts", "fame", "merch", "network", "stage"]:
+	_expect(p.next_step() != "", "The Lot suggests a next step")
+	for booth: String in ["tour", "accounts", "fame", "merch", "network", "stage"]:
 		var menu := hub.open_booth(booth)
 		await _frames(3)
 		_expect(menu != null and menu.row_texts().size() > 0, "the %s booth lists rows" % booth)
