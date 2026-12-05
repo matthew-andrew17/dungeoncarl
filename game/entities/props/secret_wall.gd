@@ -99,14 +99,19 @@ func _on_broken() -> void:
 
 
 func _draw() -> void:
-	var h := float(ArenaTiles.WALL_HEIGHT)
 	var hx := ArenaTiles.TILE_SIZE.x * 0.5
 	var hy := ArenaTiles.TILE_SIZE.y * 0.5
 	var col := Color(1, 1, 1, 0.9) if _flash > 0.0 else CRACK
 	for c in cells:
 		var p := map.cell_to_world(c) - position
-		if map.layout.is_front_edge(c):
-			h = ArenaTiles.LOW_WALL_HEIGHT
+		var h := float(ArenaTiles.LOW_WALL_HEIGHT if map.layout.is_front_edge(c) else ArenaTiles.WALL_HEIGHT)
+		# A crack across the top cap too: from a room above (north of) the wall the faces point away
+		# from the camera's side of you, and on a low front-edge wall they're only a few pixels tall.
+		var top := p + Vector2(0, -h)
+		var cap := PackedVector2Array([top + Vector2(-hx * 0.55, -hy * 0.1), top + Vector2(-hx * 0.2, hy * 0.2),
+			top + Vector2(hx * 0.05, -hy * 0.25), top + Vector2(hx * 0.3, hy * 0.15), top + Vector2(hx * 0.55, -hy * 0.05)])
+		draw_polyline(cap, col, 1.0)
+		draw_line(cap[2], cap[2] + Vector2(1, -hy * 0.35), col, 1.0)
 		# Hairline cracks on the two camera-facing faces (bottom-left and bottom-right).
 		var s := p + Vector2(0, hy)
 		var w := p + Vector2(-hx, 0)

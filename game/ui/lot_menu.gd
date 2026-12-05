@@ -4,8 +4,9 @@ extends CanvasLayer
 ## (Residuals, Fame), a list of rows in a fixed scrolling box, a fixed detail box for the focused row
 ## and a status line. The rows come from a provider so the window rebuilds after every purchase,
 ## keeping focus on the same row. Pauses the game.
-## Rows: {text, detail, color?, blocker? ("" = can press), action?: Callable -> String status}.
-## Mouse, keyboard (W/S, Enter, Esc) and gamepad (D-pad, A, B / START leave).
+## Rows: {text, detail, color?, blocker? ("" = can press), action?: Callable -> String status,
+## step?: Callable(dir: int) -> String status (a "< value >" row: left / right cycle it)}.
+## Mouse, keyboard (W/S, A/D, Enter, Esc) and gamepad (D-pad, A, B / START leave).
 
 signal changed
 
@@ -25,6 +26,7 @@ var _rows: VBoxContainer
 var _detail: VBoxContainer
 var _header: Label
 var _status: Label
+var _stick_held := false
 
 
 func setup(p_title: String, p_blurb: String, p_accent: Color, p_rows: Callable, p_header: Callable) -> LotMenu:
@@ -88,7 +90,7 @@ func _ready() -> void:
 	_status.custom_minimum_size = Vector2(ROW_WIDTH, 22)
 	_status.max_lines_visible = 2
 	box.add_child(_status)
-	box.add_child(_label("Click, or W/S + Enter   Esc: leave   (pad: D-pad, A, B leave)", 7, Color(0.6, 0.62, 0.68),
+	box.add_child(_label("Click, or W/S + Enter, A/D change < >   Esc: leave   (pad: D-pad, A, B leave)", 7, Color(0.6, 0.62, 0.68),
 		HORIZONTAL_ALIGNMENT_CENTER))
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -164,6 +166,47 @@ func _set_detail(text: String) -> void:
 	UiUtil.clear(_detail)
 	if text != "":
 		_detail.add_child(InventoryPanel.detail_label(text, 7, Color(0.85, 0.85, 0.9), DETAIL_WIDTH))
+
+
+## Left / right on a row with a `step` (Show, Species) cycles it. Runs in _input because the GUI's own
+## focus navigation would otherwise eat ui_left / ui_right and jump to some other row.
+func _input(event: InputEvent) -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus == null or focus.get_parent() != _rows:
+		return
+	var dir := 0
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	var motion := event as InputEventJoypadMotion
+	if key and key.pressed:
+		dir = {KEY_A: -1, KEY_LEFT: -1, KEY_D: 1, KEY_RIGHT: 1}.get(key.keycode, 0)
+	elif pad and pad.pressed:
+		dir = {JOY_BUTTON_DPAD_LEFT: -1, JOY_BUTTON_DPAD_RIGHT: 1}.get(pad.button_index, 0)
+	elif motion and motion.axis == JOY_AXIS_LEFT_X:
+		# The list is vertical, so the stick's x axis is ours: one step per push past the threshold.
+		get_viewport().set_input_as_handled()
+		var held := absf(motion.axis_value) > 0.6
+		if held and not _stick_held:
+			dir = 1 if motion.axis_value > 0.0 else -1
+		_stick_held = held
+	if dir == 0:
+		return
+	get_viewport().set_input_as_handled()
+	step_row(focus.get_index(), dir)
+
+
+## Cycles row `index` by `dir` (-1 / +1) when it has a `step` callable; false otherwise.
+func step_row(index: int, dir: int) -> bool:
+	if index < 0 or index >= _rows.get_child_count():
+		return false
+	var row: Dictionary = (_rows.get_child(index) as Button).get_meta(&"row")
+	var step: Callable = row.get("step", Callable())
+	if not step.is_valid():
+		return false
+	_status.text = str(step.call(dir))
+	changed.emit()
+	rebuild.call_deferred(index)
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -11,6 +11,9 @@ const AMMO_ROW := 11.0
 ## Height of the d-pad legend strip under the panel (gamepad prompts only).
 const DPAD_ROW := 10.0
 const DPAD_ARROWS: Array[String] = ["^", "v", "<", ">"]
+## Height of the LEVEL UP strip (only while a pick or attribute points are banked). It has its own row
+## because the pad label ("D-Right") is wider than the panel's left column and ran into the skill slots.
+const LEVEL_ROW := 10.0
 
 var player: PlayerCharacter
 var _flash := 0.0
@@ -32,7 +35,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	if is_instance_valid(player):
-		size.y = PANEL_SIZE.y + (AMMO_ROW * _quiver_rows if player.uses_ammo() else 0.0) \
+		size.y = PANEL_SIZE.y + _ammo_height() + (LEVEL_ROW if player.build.has_level_up() else 0.0) \
 			+ (DPAD_ROW if _shows_dpad() else 0.0)
 		if bottom_edge >= 0.0:
 			position.y = bottom_edge - size.y
@@ -78,8 +81,10 @@ func _draw() -> void:
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0)
 		var gold := Color(1.0, 0.85, 0.3, pulse)
 		draw_rect(Rect2(Vector2.ZERO, size), gold, false, 1.0)
-		draw_string(font, Vector2(4, 34), "UP!", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, gold)
-		draw_string(font, Vector2(4, 43), "[%s]" % _prompt(&"level_up"), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, gold)
+		var y := PANEL_SIZE.y + _ammo_height()
+		draw_rect(Rect2(3, y, size.x - 3, 1), Color(1, 1, 1, 0.12))
+		draw_string(font, Vector2(6, y + 8), "LEVEL UP  [%s]" % _prompt(&"level_up"), HORIZONTAL_ALIGNMENT_LEFT,
+			size.x - 10, 7, gold)
 	if player.uses_ammo():
 		_draw_quiver(font)
 	_draw_hype(font)
@@ -100,6 +105,10 @@ func _pad_prompts() -> bool:
 
 func _prompt(action: StringName) -> String:
 	return Keybinds.prompt_label(action, _pad_prompts())
+
+
+func _ammo_height() -> float:
+	return AMMO_ROW * _quiver_rows if player.uses_ammo() else 0.0
 
 
 func _shows_dpad() -> bool:

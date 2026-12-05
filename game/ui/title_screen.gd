@@ -126,7 +126,7 @@ func _ready() -> void:
 	var line := _label(SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, Color(0.75, 0.85, 1.0))
 	line.position = Vector2(MENU_X, 330)
 	add_child(line)
-	var hint := _label("Mouse, or W/S + Enter.  A/D: change show / species.  Esc: quit.  Pad: D-pad, A, LB/RB change, Y continue.", 7, DIM)
+	var hint := _label("Mouse, or W/S + Enter.  A/D: change show / species.  Esc: quit.  Pad: D-pad, A, left/right or LB/RB change, Y continue.", 7, DIM)
 	hint.position = Vector2(MENU_X, 344)
 	add_child(hint)
 
@@ -248,10 +248,18 @@ func _refresh_org() -> void:
 	_org_button.add_theme_color_override("font_hover_color", org.accent)
 
 
+## Right click steps back; left / right (D-pad, stick, arrow keys) cycle. Handled here, on the button,
+## because otherwise the GUI's focus navigation takes ui_left / ui_right and jumps to another button.
 func _on_picker_input(event: InputEvent, cycle: Callable) -> void:
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
 		cycle.call(-1)
+		accept_event()
+	elif event.is_action_pressed(&"ui_left", true):
+		cycle.call(-1)
+		accept_event()
+	elif event.is_action_pressed(&"ui_right", true):
+		cycle.call(1)
 		accept_event()
 
 

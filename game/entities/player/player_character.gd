@@ -18,7 +18,11 @@ const ATTACK_BUFFER := 0.35
 const STICK_MIN_AIM := 40.0
 ## Gamepad aiming: the right stick slides the target this fast (px/s at full tilt), so it can be
 ## parked exactly on a spot; it starts at this fraction of the way from the minimum to the reach.
-const PAD_CURSOR_SPEED := 120.0
+## Holding the stick ramps up to PAD_CURSOR_FAST over PAD_CURSOR_RAMP seconds, so long throws are
+## quick while a small nudge stays precise. (Playtest: 120 px/s felt slow.)
+const PAD_CURSOR_SPEED := 200.0
+const PAD_CURSOR_FAST := 360.0
+const PAD_CURSOR_RAMP := 0.35
 const PAD_CURSOR_START := 0.6
 ## Item base or family -> held-weapon drawing (see weapon_look).
 const WEAPON_LOOKS := {&"folding_chair": "chair", &"claw_hammer": "hammer", &"rusty_longsword": "sword",
@@ -271,6 +275,8 @@ func can_cast(def: SkillDefinition) -> bool:
 ## The skill being aimed (AIM state), or null.
 ## Gamepad aim target relative to the contestant while aiming (ZERO = not placed yet).
 var _pad_cursor := Vector2.ZERO
+## Seconds the aim stick has been pushed past half tilt (drives the cursor speed ramp).
+var _pad_cursor_hold := 0.0
 
 
 func aiming_def() -> SkillDefinition:
@@ -331,7 +337,10 @@ func _steer_pad_cursor(def: SkillDefinition) -> void:
 	if _pad_cursor == Vector2.ZERO:
 		var near := minf(maxf(float(p.get("min_range", 0.0)), STICK_MIN_AIM), reach)
 		_pad_cursor = facing * lerpf(near, reach, PAD_CURSOR_START)
-	_pad_cursor = _clamp_cursor(_pad_cursor + input.aim_stick * PAD_CURSOR_SPEED * get_physics_process_delta_time(), p, reach)
+	var delta := get_physics_process_delta_time()
+	_pad_cursor_hold = _pad_cursor_hold + delta if input.aim_stick.length() > 0.5 else 0.0
+	var speed := lerpf(PAD_CURSOR_SPEED, PAD_CURSOR_FAST, clampf(_pad_cursor_hold / PAD_CURSOR_RAMP, 0.0, 1.0))
+	_pad_cursor = _clamp_cursor(_pad_cursor + input.aim_stick * speed * delta, p, reach)
 	facing = _pad_cursor.normalized()
 
 

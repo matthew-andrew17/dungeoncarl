@@ -168,15 +168,13 @@ func _stage_rows() -> Array:
 	var races := p.available_races()
 	rows.append({"text": "Show:  < %s >" % org.display_name, "color": org.accent,
 		"detail": "%s. Show-runner: %s. \"%s\"\n%s%s" % [org.genre, org.showrunner_name, org.tagline, TitleScreen.org_summary(org), ""],
-		"action": func() -> String:
-			RunState.chosen_org = orgs[(orgs.find(RunState.chosen_org) + 1) % orgs.size()]
-			return "" if orgs.size() > 1 else "Only one show is taking your calls. Accounts Payable sells introductions."})
+		"action": func() -> String: return _step_org(orgs, 1),
+		"step": func(dir: int) -> String: return _step_org(orgs, dir)})
 	rows.append({"text": "Species:  < %s >" % race.display_name, "color": Color(0.75, 0.9, 1.0),
 		"detail": "%s\n%s\nMIG %d  AGI %d  INT %d  VIT %d  CHA %d" % [race.description, race.passive_text, race.might,
 			race.agility, race.intellect, race.vitality, race.charisma],
-		"action": func() -> String:
-			RunState.chosen_race = races[(races.find(RunState.chosen_race) + 1) % races.size()]
-			return "" if races.size() > 1 else "Only humans on the books. Accounts Payable can fix that, for a fee."})
+		"action": func() -> String: return _step_race(races, 1),
+		"step": func(dir: int) -> String: return _step_race(races, dir)})
 	var replacing := RunState.has_save()
 	rows.append({"text": "Start the season" if _confirm != "start" else "Start the season: sure? (replaces your save)",
 		"color": STAGE_COLOR, "detail": "%d floors of %s. %s" % [org.season_floors, org.display_name, _outfit_note()],
@@ -187,6 +185,16 @@ func _stage_rows() -> Array:
 			_start()
 			return ""})
 	return rows
+
+
+func _step_org(orgs: Array, dir: int) -> String:
+	RunState.chosen_org = orgs[wrapi(orgs.find(RunState.chosen_org) + dir, 0, orgs.size())]
+	return "" if orgs.size() > 1 else "Only one show is taking your calls. Accounts Payable sells introductions."
+
+
+func _step_race(races: Array, dir: int) -> String:
+	RunState.chosen_race = races[wrapi(races.find(RunState.chosen_race) + dir, 0, races.size())]
+	return "" if races.size() > 1 else "Only humans on the books. Accounts Payable can fix that, for a fee."
 
 
 ## What the profile adds to a fresh contestant (Stage Door detail).

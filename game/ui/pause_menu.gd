@@ -95,6 +95,7 @@ func _ready() -> void:
 			side.add_child(HSeparator.new())
 		var b := _button(s.label)
 		b.pressed.connect(_on_section.bind(String(s.id)))
+		b.gui_input.connect(_on_sidebar_input.bind(String(s.id)))
 		side.add_child(b)
 		_buttons[s.id] = b
 
@@ -167,9 +168,21 @@ func resume() -> void:
 
 
 ## Gamepad B: from inside a page back to its sidebar entry; from the sidebar, resume.
+## LB / RB (or Q / E) step through the tabs of a tabbed page (Field Guide, Notebook).
 func _unhandled_input(event: InputEvent) -> void:
+	if not visible or is_capturing():
+		return
+	var step := 0
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo:
+		step = {KEY_Q: -1, KEY_E: 1}.get(key.keycode, 0)
 	var pad := event as InputEventJoypadButton
-	if not visible or pad == null or not pad.pressed or pad.button_index != JOY_BUTTON_B or is_capturing():
+	if pad and pad.pressed:
+		step = {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}.get(pad.button_index, 0)
+	if step != 0 and step_tab(step):
+		get_viewport().set_input_as_handled()
+		return
+	if pad == null or not pad.pressed or pad.button_index != JOY_BUTTON_B:
 		return
 	get_viewport().set_input_as_handled()
 	var focus := get_viewport().gui_get_focus_owner()
@@ -177,6 +190,64 @@ func _unhandled_input(event: InputEvent) -> void:
 		(_buttons[_page] as Button).grab_focus()
 	else:
 		resume()
+
+
+## Right from the sidebar enters the page at its first control (its tabs, or the top of the body), rather
+## than wherever Godot's nearest-neighbour search lands, which was often a control higher up the page.
+## Right on a page entry that isn't open yet opens it first.
+func _on_sidebar_input(event: InputEvent, id: String) -> void:
+	if not event.is_action_pressed(&"ui_right", true):
+		return
+	accept_event()
+	var section: Dictionary = {}
+	for s in _sections:
+		if s.id == id:
+			section = s
+	if not section.get("page", false):
+		return
+	if _page != id:
+		_show_page(id)
+	_focus_page_start.call_deferred()
+
+
+func _focus_page_start() -> void:
+	var target := _first_focusable(_page_head)
+	if target == null:
+		target = _first_focusable(_page_box)
+	if target:
+		target.grab_focus()
+
+
+## Moves the open tabbed page (Field Guide, Notebook) one tab left (-1) or right (+1), wrapping.
+## False when the page has no tabs.
+func step_tab(step: int) -> bool:
+	var tabs: Array = []
+	var current := ""
+	match _page:
+		"guide":
+			tabs = GUIDE_TABS
+			current = _guide_tab
+		"notebook":
+			tabs = NOTEBOOK_TABS
+			current = _notebook_tab
+		_:
+			return false
+	var i := 0
+	for j in tabs.size():
+		if tabs[j][0] == current:
+			i = j
+	var next: String = tabs[wrapi(i + step, 0, tabs.size())][0]
+	if _page == "guide":
+		_guide_tab = next
+	else:
+		_notebook_tab = next
+	var focus := get_viewport().gui_get_focus_owner()
+	var on_tab := focus != null and str(focus.get_meta("focus_key", "")).begins_with(_page + "_")
+	_show_page(_page)
+	if on_tab:
+		# Focus follows the tab you moved to (queued after _show_page's own restore).
+		_restore_focus.call_deferred({"key": "%s_%s" % [_page, next]})
+	return true
 
 
 func _on_section(id: String) -> void:

@@ -166,6 +166,15 @@ func _menus() -> void:
 					_expect(title.has(">   " + str(tab[1])), "the %s header names the %s tab" % [page, tab[1]])
 					await _press_all(pause.get("_page_head") as Node, "pause %s %s tabs" % [page, tab[0]])
 					await _press_all(pause.get("_page_box") as Node, "pause %s %s" % [page, tab[0]])
+			if page == "guide" or page == "notebook":
+				# LB / RB: the last tab steps right onto the first (wraps) and back.
+				var tabs: Array = PauseMenu.GUIDE_TABS if page == "guide" else PauseMenu.NOTEBOOK_TABS
+				hud.open_pause_page("%s_%s" % [page, tabs[-1][0]])
+				await _frames(2)
+				_expect(pause.step_tab(1) and pause.get("_%s_tab" % page) == tabs[0][0], "RB wraps the %s to its first tab" % page)
+				await _frames(2)
+				_expect(pause.step_tab(-1) and pause.get("_%s_tab" % page) == tabs[-1][0], "LB steps the %s back" % page)
+				await _frames(2)
 			await _press_all(pause.get("_page_box") as Node, "pause " + page)
 			if pause.is_capturing():
 				(pause.get("_controls") as ControlsPanel).cancel_capture()
@@ -642,6 +651,16 @@ func _lot() -> void:
 				menu.press_row("Open")
 				await _frames(2)
 				_expect(not p.has_key(MetaRules.NETWORK_OPENED), "the Network Door stays shut without every key")
+			"stage":
+				# Left / right cycle the Species row (goblins were bought above, so there are two).
+				var row := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Species"))
+				var before := RunState.chosen_race
+				_expect(row >= 0 and menu.step_row(row, 1), "the Stage Door's Species row steps right")
+				await _frames(2)
+				_expect(RunState.chosen_race != before, "stepping the Species row changes the species")
+				menu.step_row(row, -1)
+				await _frames(2)
+				_expect(RunState.chosen_race == before, "stepping back left restores it")
 		if booth != "stage":
 			menu.close()
 			await _frames(2)
