@@ -738,7 +738,7 @@ Questions for the next playtest:
 - **Central thread, first gate** (design §3): the Network Door needs the **Velocorp Staff Lanyard** (win a Velocorp season)
   and the **Gravemark Shooting Script**, sold by a Prop Master who appears in The Lot once a Gravemark season reaches
   floor 3. Opening it pays R150 and +5 Fame. What lies behind it is M8.
-- Options: `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career for screenshots), `--open=lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network`.
+- Options: `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career for screenshots), `--open=lot_stage|lot_accounts|lot_fame|lot_merch|lot_prop|lot_network`.
 - Tests: `test_meta.gd` (Residuals, Fame, gating, retirement, facilities, replicas, outfit, the Network Door, save /
   load / migration, corrupt files, unpersisted profiles); unlock data validation; a `lot` scenario that walks the booths.
 
@@ -757,6 +757,17 @@ Questions for the playtest:
 3. Is The Lot easy to get around? Which booths need furniture, signs or merging?
 4. Retiring: does it feel like a reward? Should a loss at a late floor also allow it?
 5. Do drills, starting skills and pre-orders change how a new season starts enough to notice?
+
+### First M5 playtest (meta, controller and visuals)
+| Note | Response |
+|---|---|
+| Level-up prompt clashes with the HUD on a pad | The `LEVEL UP [key]` prompt has its own strip under the player panel. |
+| Field Guide tabs on LB / RB | LB / RB (and Q / E) step the Field Guide and notebook tabs. |
+| Stage Door and Dev Tools rows ignore left / right | Lot rows with choices step with left / right (D-pad, stick, A / D); the title's pickers too. |
+| Grenade aim slow on a pad | The sliding target is faster (200 px/s) and ramps to 360 px/s while held. |
+| Cracked walls invisible from the room above | The crack is drawn on the wall's top cap as well as its face. |
+| Classes should be unlockable, Fighter only at first | `UnlockDefinition` kind `class`: Hunter (R50) and Pyromancer (R80) are bought at Accounts Payable; advanced classes will be **earned** by challenges (`MetaRules.CHALLENGES`: win a season, win Gravemark, retire two contestants, reach Fan Favourite), claimed at the end of a season or a retirement. The Casting Call only offers unlocked classes (all of them on grandfathered profiles). |
+| Training guilds as class safe rooms in a run | The Lot's Training Guild is replaced by **Guild Halls**: from the Casting Call floor (not the boss floor), each floor may have a side room for the contestant's class (The Sweat Lodge, The Hide & Seek Lodge, The Burn Ward). It opens once a contestant of that class has retired; its tier is their stars (max 3). The coach sells skill ranks for gold (`MetaRules.guild_rank_cost`: 50 + 35 per rank), up to the tier per floor. Safe like the Green Room, but no autosave. `--open=guild`. |
 
 ---
 

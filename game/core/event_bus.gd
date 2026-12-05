@@ -36,6 +36,8 @@ signal floor_cleared(depth: int)
 ## Strike timer warning (seconds left); 0 means overtime has started.
 signal strike_warning(seconds_left: int)
 signal green_room_entered(player: Node)
+## A contestant bought a skill rank from a Guild Hall coach.
+signal guild_rank_bought(player: Node, skill: StringName)
 signal item_bought(player: Node, item_id: String)
 ## The run was autosaved ("stairs" or "green_room").
 signal run_saved(reason: String)

@@ -80,6 +80,65 @@ func test_gated_content_needs_its_unlock_and_grandfathering_frees_species_and_sh
 	assert_false(old.has_perk(&"signing_bonus"), "grandfathering never hands out perks")
 
 
+func test_classes_start_with_the_fighter_and_unlock_by_residuals_or_challenge() -> void:
+	var p := _fresh()
+	assert_eq(p.available_classes().map(func(c: ClassDefinition) -> StringName: return c.id), [&"fighter"],
+		"a fresh career only casts Fighters")
+	var hunter := Profile.gate_for(&"class", &"hunter")
+	assert_true(hunter != null and not hunter.is_earned(), "the Hunter is bought")
+	p.residuals = hunter.cost
+	assert_true(p.buy_unlock(hunter))
+	assert_true(p.available_classes().any(func(c: ClassDefinition) -> bool: return c.id == &"hunter"))
+	var old := _fresh()
+	old.grandfathered = true
+	assert_eq(old.available_classes().size(), GameContent.selectable_classes().size(), "grandfathered careers keep every class")
+	# An advanced (earned) unlock: not for sale, and its challenge reads the career.
+	var advanced := UnlockDefinition.new()
+	advanced.id = &"test_advanced"
+	advanced.display_name = "Class: Test"
+	advanced.description = "Test."
+	advanced.kind = &"class"
+	advanced.target = &"fighter"
+	advanced.challenge = &"win_season"
+	assert_eq(advanced.validate(), PackedStringArray())
+	p.residuals = 9999
+	assert_true(p.unlock_blocker(advanced).begins_with("Earned, not sold"))
+	assert_false(p.buy_unlock(advanced), "earned unlocks can't be bought")
+	assert_false(p.challenge_met(&"win_season"))
+	p.record_season(GameContent.org(&"velocorp"), 5, 0, 0, 9, true)
+	assert_true(p.challenge_met(&"win_season"))
+	assert_false(p.challenge_met(&"retire_two"))
+	_retiree(p, &"fighter")
+	_retiree(p, &"hunter")
+	assert_true(p.challenge_met(&"retire_two"))
+	advanced.challenge = &"nonsense"
+	assert_eq(advanced.validate().size(), 1, "unknown challenges are caught")
+
+
+func test_guild_halls_open_per_class_and_price_ranks_in_gold() -> void:
+	var p := _fresh()
+	assert_eq(p.guild_tier(&"hunter"), 0, "closed until a Hunter retires")
+	_retiree(p, &"hunter", &"velocorp", 2)
+	assert_eq(p.guild_tier(&"hunter"), 1)
+	assert_eq(p.guild_tier(&"fighter"), 0, "each class has its own hall")
+	_retiree(p, &"hunter", &"gravemark", 0)
+	assert_eq(p.guild_tier(&"hunter"), MetaRules.MAX_TIER, "tiers cap")
+	assert_eq(str(p.guild_coach(&"hunter").get("class", "")), "hunter")
+	assert_eq(MetaRules.guild_rank_cost(1), MetaRules.GUILD_RANK_BASE + MetaRules.GUILD_RANK_STEP)
+	assert_true(MetaRules.guild_rank_cost(3) > MetaRules.guild_rank_cost(1), "higher ranks cost more")
+	var build := CharacterBuild.new()
+	build.set_class(&"hunter")
+	var offered := MetaRules.guild_skills(build)
+	assert_true(offered.has(&"volley"), "the starting skill can be ranked")
+	assert_true(offered.has(build.basic_attack()) and offered.has(build.dodge_skill()), "so can the weapon attack and the dodge")
+	assert_false(offered.has(&"bear_trap"), "only known skills")
+	while build.rank(&"volley") < GameContent.skill(&"volley").max_rank:
+		build.rank_up(&"volley")
+	assert_false(MetaRules.guild_skills(build).has(&"volley"), "maxed skills drop off")
+	for klass: ClassDefinition in GameContent.selectable_classes():
+		assert_true(klass.guild_name != "", "%s has a Guild Hall" % klass.id)
+
+
 func test_retirement_stars_open_facilities_by_class() -> void:
 	var gravemark := GameContent.org(&"gravemark")
 	var velocorp := GameContent.org(&"velocorp")

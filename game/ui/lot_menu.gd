@@ -27,6 +27,8 @@ var _detail: VBoxContainer
 var _header: Label
 var _status: Label
 var _stick_held := false
+## The Lot's booths spend Residuals, so every purchase saves the profile; in-run menus (Guild Hall) don't.
+var saves_profile := true
 
 
 func setup(p_title: String, p_blurb: String, p_accent: Color, p_rows: Callable, p_header: Callable) -> LotMenu:
@@ -137,7 +139,7 @@ func _press(index: int) -> void:
 	if not is_inside_tree():
 		return
 	_status.text = said
-	if Profile.active:
+	if saves_profile and Profile.active:
 		Profile.active.save()
 	changed.emit()
 	rebuild.call_deferred(index)

@@ -29,6 +29,9 @@ var door_wall: Vector2i = Vector2i(-1, -1)
 ## Index of the Green Room in rooms (-1 = none) and its shop terminal cell.
 var green_room: int = -1
 var terminal_cell: Vector2i = Vector2i(-1, -1)
+## Index of the Guild Hall in rooms (-1 = none) and its coach's cell.
+var guild_room: int = -1
+var guild_cell: Vector2i = Vector2i(-1, -1)
 ## {kind: StringName, cell: Vector2i} on the boss floor, else empty.
 var boss: Dictionary = {}
 ## Green Room doors: each an Array[Vector2i] of adjacent '+' cells (one door per corridor mouth).
@@ -73,7 +76,7 @@ func room_at(cell: Vector2i) -> int:
 func fingerprint() -> String:
 	var parts := PackedStringArray()
 	parts.append("\n".join(rows))
-	parts.append(str(start_cell) + str(stairs_cell) + str(terminal_cell) + str(boss))
+	parts.append(str(start_cell) + str(stairs_cell) + str(terminal_cell) + str(guild_cell) + str(boss))
 	for pack in packs:
 		parts.append(str(pack.anchor) + str(pack.enemies))
 	for p in props:
@@ -96,6 +99,8 @@ func to_ascii() -> String:
 			put.call(e.cell, {&"spitter": "s", &"supervisor": "v"}.get(e.kind, "g"))
 	if green_room >= 0:
 		put.call(terminal_cell, "G")
+	if guild_room >= 0:
+		put.call(guild_cell, "K")
 	if not boss.is_empty():
 		put.call(boss.cell, "B")
 	put.call(stairs_cell, "S")
@@ -142,6 +147,12 @@ func validate() -> PackedStringArray:
 		for pack in packs:
 			if int(pack.room) == green_room:
 				errors.append("pack %d spawned inside the green room" % pack.id)
+	if guild_room >= 0:
+		if not reach.has(guild_cell):
+			errors.append("guild coach %s unreachable" % guild_cell)
+		for pack in packs:
+			if int(pack.room) == guild_room:
+				errors.append("pack %d spawned inside the guild hall" % pack.id)
 	if not boss.is_empty() and not reach.has(boss.cell):
 		errors.append("boss at %s unreachable" % boss.cell)
 	return errors

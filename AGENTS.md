@@ -16,7 +16,7 @@ strike timer, boss, save/resume) and M3 (builds: species, Casting Call classes, 
 with ranks, level-up cards, items with affixes, inventory) and M4 (the show: Gravemark org with LightMap darkness,
 hype meter and finisher, data-driven barks with an ON AIR show-runner banner, loot boxes, two patrons, pack leaders,
 morale/fear, the ghoul-raising Generator, the Trash Panda ally, M4 achievements) and M5 (meta: Profile save with
-Residuals/Fame/unlocks in `systems/meta`, The Lot hub, retirement, Training Guild and Merch Store, the Network Door) are
+Residuals/Fame/unlocks in `systems/meta`, The Lot hub, retirement, Merch Store, the Network Door; retirees now open in-run class Guild Halls) are
 done, with seven M3 and five M4 playtest passes (see the ROADMAP). Next: the M5 playtest, then M6 (vertical slice).
 
 ## 2. Commands
@@ -48,7 +48,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|guild|lot_stage|lot_accounts|lot_fame|lot_merch|lot_prop|lot_network|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen

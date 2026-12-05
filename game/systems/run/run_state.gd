@@ -70,7 +70,7 @@ func add_stat(key: String, amount: int = 1) -> void:
 
 func begin_floor(p_depth: int) -> void:
 	depth = maxi(1, p_depth)
-	checkpoint = {"depth": depth, "spawn": "start", "dead": [], "broken": [], "fog": {}, "timer_left": -1.0, "cleared": false}
+	checkpoint = {"depth": depth, "spawn": "start", "dead": [], "broken": [], "fog": {}, "timer_left": -1.0, "cleared": false, "guild": {}}
 
 
 func is_final_floor() -> bool:
@@ -125,7 +125,8 @@ static func from_dict(d: Dictionary) -> RunState:
 	var cp: Dictionary = d.checkpoint
 	run.checkpoint = {"depth": int(cp.get("depth", run.depth)), "spawn": String(cp.get("spawn", "start")),
 		"dead": Array(cp.get("dead", [])), "broken": Array(cp.get("broken", [])), "fog": cp.get("fog", {}),
-		"timer_left": float(cp.get("timer_left", -1.0)), "cleared": bool(cp.get("cleared", false))}
+		"timer_left": float(cp.get("timer_left", -1.0)), "cleared": bool(cp.get("cleared", false)),
+		"guild": cp.get("guild", {}) if cp.get("guild", {}) is Dictionary else {}}
 	for entry: Dictionary in d.get("floor_log", []):
 		run.floor_log.append(entry)
 	run.outcome = String(d.get("outcome", ""))

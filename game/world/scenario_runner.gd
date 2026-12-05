@@ -616,14 +616,16 @@ func _lot() -> void:
 	p.residuals = 2000
 	p.series["velocorp"] = {"played": 3, "victories": 0, "best_floor": 4}
 	_expect(not p.is_available(&"race", &"goblin"), "goblins start locked on a fresh career")
-	# A Fighter retiree opens the Training Guild; a Hunter the Merch Store.
+	# Retirees open their class's Guild Hall (in the dungeon); a Hunter also opens the Merch Store.
 	for klass: StringName in [&"fighter", &"hunter"]:
 		var build := CharacterBuild.new()
 		build.set_class(klass)
 		build.take(LootRoller.make_basic(GameContent.item_bases().values()[0], 3))
 		p.retire({"build": build.to_dict()}, GameContent.org(&"velocorp"), 0, "Test %s" % klass, 7)
-	_expect(p.facility_tier(&"training_guild") == 2 and p.facility_tier(&"merch_store") == 2, "retirees open facilities at their stars")
-	for booth: String in ["accounts", "fame", "training", "merch", "network", "stage"]:
+	_expect(p.guild_tier(&"fighter") == 2 and p.guild_tier(&"hunter") == 2 and p.facility_tier(&"merch_store") == 2,
+		"retirees open guilds and facilities at their stars")
+	_expect(hub.open_booth("training") == null, "The Lot has no Training Guild booth any more")
+	for booth: String in ["accounts", "fame", "merch", "network", "stage"]:
 		var menu := hub.open_booth(booth)
 		await _frames(3)
 		_expect(menu != null and menu.row_texts().size() > 0, "the %s booth lists rows" % booth)
@@ -636,10 +638,10 @@ func _lot() -> void:
 				menu.press_row("Signing Bonus")
 				await _frames(2)
 				_expect(p.has_perk(&"signing_bonus"), "Accounts Payable sells the signing bonus")
-			"training":
-				menu.press_row("Drill Might")
+				_expect(p.available_classes().size() == 1, "a fresh career only casts Fighters")
+				menu.press_row("Class: Hunter")
 				await _frames(2)
-				_expect(p.drill_level(&"might") == 1, "the Training Guild sells a drill")
+				_expect(p.is_available(&"class", &"hunter"), "Accounts Payable sells the Hunter")
 			"merch":
 				menu.press_row("Health Potion")
 				await _frames(2)
@@ -681,8 +683,37 @@ func _lot() -> void:
 		return
 	await _frames(20)
 	var pc := _player()
-	_expect(int(pc.build.trained.get(&"might", 0)) >= 1, "the Training Guild drill is applied")
 	_expect(pc.gold >= MetaRules.SIGNING_BONUS_GOLD, "the signing bonus is paid")
+	# A Guild Hall (normally generated from the Casting Call floor on): the Hunter retiree opened the
+	# Hunters' hall at tier 2, so a Hunter can buy two ranks this floor and no more.
+	var rect := Rect2i((game.get("map") as ArenaMap).world_to_cell(pc.global_position) - Vector2i(2, 2), Vector2i(5, 5))
+	var hall := GuildHall.new()
+	hall.setup(rect, game.get("map") as ArenaMap)
+	(game.get("world") as Node).add_child(hall)
+	var coach := LotKiosk.new().setup(pc.global_position, "Guild Coach", "G", GuildHall.ACCENT, Callable())
+	(game.get("world") as Node).add_child(coach)
+	hall.coach = coach
+	_expect(GreenRoom.is_safe(get_tree(), pc.global_position), "a Guild Hall is a safe room")
+	pc.build.set_class(&"hunter")
+	pc.refresh_build()
+	pc.gold = 1000
+	var guild_menu: LotMenu = hall.open_for(pc)
+	await _frames(3)
+	_expect(guild_menu.row_texts().size() >= 2, "the Hunters' coach lists skills to rank up")
+	var volley := pc.build.rank(&"volley")
+	_expect(guild_menu.press_row("Volley"), "the coach sells a rank of Volley")
+	await _frames(2)
+	_expect(pc.build.rank(&"volley") == volley + 1 and pc.gold == 1000 - MetaRules.guild_rank_cost(volley), "a rank costs gold")
+	guild_menu.press_row("Volley")
+	await _frames(2)
+	var spent_gold := pc.gold
+	guild_menu.press_row("Volley")
+	await _frames(2)
+	_expect(hall.bought(pc) == 2 and pc.gold == spent_gold, "tier 2 caps it at two ranks a floor")
+	guild_menu.close()
+	await _frames(2)
+	hall.queue_free()
+	coach.queue_free()
 	_expect(pc.build.bag.size() + pc.build.equipment.size() >= 2, "the pre-order arrives")
 	_expect(p.preorder.is_empty() and p.loadout.is_empty(), "the pre-order and kit are used up")
 	var before := p.residuals
@@ -713,7 +744,7 @@ func _lot() -> void:
 	_expect(hub != null, "the summary goes back to The Lot")
 	await _frames(10)
 	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 3, "every retiree stands in The Lot")
-	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 6, "the facilities' booths are up")
+	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 5, "the booths are up (stage, accounts, fame, merch, network)")
 
 
 # --- helpers ---

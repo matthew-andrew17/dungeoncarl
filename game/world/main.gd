@@ -35,8 +35,9 @@ extends Node2D
 ##   --demo-profile    automated runs use a sample career (Residuals, retirees, keys) instead of an empty one
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
-##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker)
-##                     or, in The Lot, "lot_stage" / "lot_accounts" / "lot_fame" / "lot_training" / "lot_merch" / "lot_prop" / "lot_network"
+##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker),
+##                     "guild" (teleports P1 to the floor's Guild Hall coach and opens it; needs depth >= 2)
+##                     or, in The Lot, "lot_stage" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_prop" / "lot_network"
 ##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
@@ -167,6 +168,9 @@ func _ready() -> void:
 		biome = org.biome_for(depth)
 		var gen := FloorGenerator.new(biome, org)
 		gen.boss_floor = run.is_final_floor()
+		# Guild Halls from the Casting Call floor on (not on the finale). Depends only on the show and
+		# depth, so a seed still gives the same floor whatever the career has unlocked.
+		gen.with_guild = depth >= org.casting_call_floor and not gen.boss_floor
 		plan = gen.generate(depth, run_seed)
 		map.build(world, Array(plan.rows), biome)
 	effects_root = Node2D.new()
@@ -484,7 +488,13 @@ func _on_frame() -> void:
 					pc.global_position = exit.global_position + Vector2(0, 24)
 					camera.global_position = pc.global_position
 					print("[game] exit style=%s" % exit.get("style"))
-			"lot_stage", "lot_accounts", "lot_fame", "lot_training", "lot_merch", "lot_prop", "lot_network":
+			"guild":
+				var hall := get_tree().get_first_node_in_group("guild_halls") as GuildHall
+				if pc and hall and hall.coach:
+					pc.global_position = hall.coach.global_position + Vector2(0, 14)
+					camera.global_position = pc.global_position
+					hall.open_for(pc)
+			"lot_stage", "lot_accounts", "lot_fame", "lot_merch", "lot_prop", "lot_network":
 				var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
 				if hub:
 					hub.open_booth(str(_options.open).trim_prefix("lot_"))

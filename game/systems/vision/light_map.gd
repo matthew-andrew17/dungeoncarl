@@ -41,7 +41,7 @@ static func from_plan(plan: FloorPlan, p_darkness: float) -> LightMap:
 		var rect: Rect2i = room.rect
 		if room.get("hidden", false):
 			continue
-		var lit: bool = i == plan.green_room or room.get("role", "") in ["start", "stairs", "boss"]
+		var lit: bool = i == plan.green_room or i == plan.guild_room or room.get("role", "") in ["start", "stairs", "boss"]
 		if not lit and absf(float(hash("lamp:%d:%d" % [plan.floor_seed, i]) % 1000)) / 1000.0 >= ROOM_LAMP_CHANCE:
 			continue
 		lm.add_lamp(room.get("center", rect.get_center()), maxf(rect.size.x, rect.size.y) * 0.5 + 2.0)

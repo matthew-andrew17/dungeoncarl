@@ -150,10 +150,47 @@ func available_orgs() -> Array[StringName]:
 	return out
 
 
+## Classes the Casting Call offers, in its order (never empty: the first class is the fallback).
+func available_classes() -> Array:
+	var all := GameContent.selectable_classes()
+	var out: Array = all.filter(func(c: ClassDefinition) -> bool: return is_available(&"class", c.id))
+	return out if not out.is_empty() else all.slice(0, 1)
+
+
+## Whether the career has met a MetaRules.CHALLENGES goal.
+func challenge_met(id: StringName) -> bool:
+	match id:
+		&"win_season":
+			for org: String in series:
+				if int(series[org].get("victories", 0)) > 0:
+					return true
+			return false
+		&"win_gravemark":
+			return int(series_stats(&"gravemark").victories) > 0
+		&"retire_two":
+			return retirees.size() >= 2
+		&"fan_favourite":
+			return fame() >= 12
+	return false
+
+
+## Grants every earned unlock whose challenge is now met. Returns the newly granted definitions
+## (the run summary and The Lot announce them).
+func claim_challenges() -> Array[UnlockDefinition]:
+	var out: Array[UnlockDefinition] = []
+	for def: UnlockDefinition in GameContent.unlock_list():
+		if def.is_earned() and not unlocks.has(String(def.id)) and challenge_met(def.challenge):
+			unlocks[String(def.id)] = true
+			out.append(def)
+	return out
+
+
 ## Why an unlock can't be bought right now ("" = it can).
 func unlock_blocker(def: UnlockDefinition) -> String:
 	if is_bought(def):
 		return "Already yours."
+	if def.is_earned():
+		return "Earned, not sold: %s" % MetaRules.challenge_text(def.challenge)
 	if fame() < def.fame:
 		return "Needs %d Fame (%s)." % [def.fame, MetaRules.fame_title(def.fame)]
 	if residuals < def.cost:
@@ -205,7 +242,8 @@ func record_season(org: OrgDefinition, floors: int, kills: int, achievements: in
 	var key_name := ""
 	if victory and grant_key(org.victory_key):
 		key_name = org.victory_key_name
-	return {"residuals": pay, "fame_before": before, "fame_after": fame(), "key_name": key_name}
+	return {"residuals": pay, "fame_before": before, "fame_after": fame(), "key_name": key_name,
+		"earned": claim_challenges()}
 
 
 ## Turns a winning contestant (a RunState player record) into a Lot NPC. Returns the retiree.
@@ -220,6 +258,7 @@ func retire(record: Dictionary, org: OrgDefinition, bailouts_used: int, stage_na
 		"facility": String(build.class_def().retire_facility if build.class_def() else &"merch_store"), "stars": MetaRules.retirement_stars(org, bailouts_used),
 		"org": String(org.id), "level": level, "item": best.to_dict() if best else {}, "season": seasons}
 	retirees.append(retiree)
+	claim_challenges()
 	return retiree
 
 
@@ -230,6 +269,23 @@ func facility_tier(facility: StringName) -> int:
 		if StringName(str(r.get("facility", ""))) == facility:
 			stars += int(r.get("stars", 1))
 	return mini(MetaRules.MAX_TIER, stars)
+
+
+## A class's Guild Hall tier: the stars of every retiree of that class, capped (0 = still closed).
+func guild_tier(klass: StringName) -> int:
+	var stars := 0
+	for r in retirees:
+		if StringName(str(r.get("class", ""))) == klass:
+			stars += int(r.get("stars", 1))
+	return mini(MetaRules.MAX_TIER, stars)
+
+
+## The first retiree of a class (the Guild Hall's coach), or {}.
+func guild_coach(klass: StringName) -> Dictionary:
+	for r in retirees:
+		if StringName(str(r.get("class", ""))) == klass:
+			return r
+	return {}
 
 
 func retirees_at(facility: StringName) -> Array[Dictionary]:

@@ -35,7 +35,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 	var broken: Array = checkpoint.get("broken", [])
 	var health_scale := org.enemy_health_scale(plan.depth) if org else 1.0
 	var damage_scale := org.enemy_damage_scale(plan.depth) if org else 1.0
-	var out := {"stairs": null, "boss": null, "green_room": null, "terminal": null}
+	var out := {"stairs": null, "boss": null, "green_room": null, "terminal": null, "guild": null}
 
 	var stairs := Stairs.new().setup(map.cell_to_world(plan.stairs_cell), plan.depth)
 	stairs.final = not plan.boss.is_empty()
@@ -56,6 +56,14 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 		world.add_child(terminal)
 		out.green_room = room
 		out.terminal = terminal
+	if plan.guild_room >= 0:
+		var hall := GuildHall.new()
+		hall.setup(plan.rooms[plan.guild_room].rect, map)
+		decals.add_child(hall)
+		var coach := LotKiosk.new().setup(map.cell_to_world(plan.guild_cell), "Guild Coach", "G", GuildHall.ACCENT, Callable())
+		world.add_child(coach)
+		hall.coach = coach
+		out.guild = hall
 	for prop in plan.props:
 		if broken.has(prop_key(prop.cell)):
 			continue

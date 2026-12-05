@@ -74,6 +74,11 @@ func setup(p_game: Node, p_run: RunState, p_org: OrgDefinition, p_plan: FloorPla
 	var terminal := built.get("terminal") as ShopTerminal
 	if terminal:
 		terminal.open_shop = open_shop
+	var guild := built.get("guild") as GuildHall
+	if guild:
+		if not run.checkpoint.get("guild", null) is Dictionary:
+			run.checkpoint["guild"] = {}
+		guild.ledger = run.checkpoint["guild"]
 	var left := float(run.checkpoint.get("timer_left", -1.0))
 	clock = StrikeClock.new(org.strike_time(plan.depth), left)
 
@@ -158,7 +163,8 @@ func _casting_call() -> void:
 
 func _open_casting_call(pc: PlayerCharacter) -> void:
 	_casting_opened = true
-	var classes := GameContent.selectable_classes()
+	# Only classes the career has unlocked (Fighter always; the rest from Accounts Payable or challenges).
+	var classes := Profile.active.available_classes() if Profile.active else GameContent.selectable_classes()
 	var cards: Array = []
 	for c: ClassDefinition in classes:
 		var start := GameContent.skill(c.starting_skill)

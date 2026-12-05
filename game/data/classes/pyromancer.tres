@@ -24,3 +24,5 @@ charisma_growth = 0
 modifiers = PackedStringArray("max_mana +15", "mana_regen +0.25")
 accent = Color(1, 0.5, 0.15, 1)
 retire_facility = &"training_guild"
+guild_name = "The Burn Ward"
+guild_line = "Everything in here is fireproof except you. Tuition is in gold, refunds in ash."

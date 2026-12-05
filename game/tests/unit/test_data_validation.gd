@@ -49,9 +49,13 @@ func test_all_unlock_data_is_valid_and_targets_real_content() -> void:
 		match def.kind:
 			&"race": assert_true(GameContent.race(def.target) != null, "%s unlocks a real species" % def.id)
 			&"org": assert_true(GameContent.orgs().has(def.target), "%s unlocks a real show" % def.id)
+			&"class":
+				var klass := GameContent.get_class_def(def.target)
+				assert_true(klass != null and klass.selectable, "%s unlocks a real Casting Call class" % def.id)
 			&"perk": assert_true(def.target in [&"signing_bonus", &"green_room_discount", &"union_rep"], "%s is a perk Profile knows" % def.id)
 	assert_true(Profile.gate_for(&"race", GameContent.DEFAULT_RACE) == null, "the default species is never locked")
 	assert_true(Profile.gate_for(&"org", &"velocorp") == null, "the first show is never locked")
+	assert_true(Profile.gate_for(&"class", &"fighter") == null, "the Fighter is never locked")
 
 
 func test_bosses_only_pick_their_own_moves() -> void:

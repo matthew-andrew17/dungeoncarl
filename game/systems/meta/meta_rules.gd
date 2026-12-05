@@ -7,7 +7,7 @@ extends RefCounted
 const MAX_TIER := 3
 ## Facilities a retiree can open (ClassDefinition.retire_facility). Tier = the stars of everyone retired there.
 const FACILITIES := {
-	&"training_guild": {"name": "Training Guild", "blurb": "Permanent drills: every new contestant starts with a few extra attribute points. Tier 2 teaches a starting skill."},
+	&"training_guild": {"name": "Guild Hall", "blurb": "Your class's Guild Hall opens in the dungeon: a safe room whose coach sells skill ranks for gold. More stars, more ranks per floor."},
 	&"merch_store": {"name": "Merch Store", "blurb": "Pre-order replicas of retired contestants' signature gear and starting consumables for your next season."},
 }
 ## Fame needed for each title, lowest first.
@@ -28,6 +28,21 @@ const LOADOUT := {
 	&"potion": {"name": "Health Potion", "cost": 15, "max": 3, "tier": 1},
 	&"mana_potion": {"name": "Mana Potion", "cost": 15, "max": 3, "tier": 1},
 	&"flaming_arrows": {"name": "10 Flaming Arrows", "cost": 20, "max": 2, "tier": 2, "rounds": 10},
+}
+
+## Guild Halls (in-run class safe rooms, which replaced The Lot's Training Guild booth): a skill rank
+## costs base + step * the rank it has now, in gold. A hall's tier (the stars of that class's
+## retirees, capped) is how many ranks each contestant may buy there per floor.
+const GUILD_RANK_BASE := 50
+const GUILD_RANK_STEP := 35
+
+## Career challenges that earn an unlock instead of buying it (UnlockDefinition.challenge; advanced
+## classes). Profile.challenge_met checks them; the text is what Accounts Payable shows.
+const CHALLENGES := {
+	&"win_season": {"text": "Win any season."},
+	&"win_gravemark": {"text": "Win a Gravemark season."},
+	&"retire_two": {"text": "Retire two contestants."},
+	&"fan_favourite": {"text": "Reach 12 Fame (Fan Favourite)."},
 }
 
 ## Central thread (GAME_DESIGN §3): the Network Door needs every key; one comes from a vendor in The Lot.
@@ -86,6 +101,30 @@ static func next_title_at(fame: int) -> int:
 ## Stars a retirement is worth: 1, +1 on a show that pays above base (Gravemark), +1 without a Bailout.
 static func retirement_stars(org: OrgDefinition, bailouts_used: int) -> int:
 	return mini(MAX_TIER, 1 + (1 if org and org.residuals_mult > 1.0 else 0) + (1 if bailouts_used == 0 else 0))
+
+
+static func guild_rank_cost(current_rank: int) -> int:
+	return GUILD_RANK_BASE + GUILD_RANK_STEP * maxi(0, current_rank)
+
+
+## Skills a Guild Hall coach can rank up for this build: its weapon attack, its dodge and every known
+## skill, each only while below its max rank.
+static func guild_skills(build: CharacterBuild) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var ids: Array[StringName] = [build.basic_attack(), build.dodge_skill()]
+	var known: Array = build.skills.keys()
+	known.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for s: StringName in known:
+		ids.append(s)
+	for id in ids:
+		var def := GameContent.skill(id)
+		if def and not out.has(id) and build.knows(id) and build.rank(id) < def.max_rank:
+			out.append(id)
+	return out
+
+
+static func challenge_text(id: StringName) -> String:
+	return str(CHALLENGES.get(id, {"text": String(id).capitalize()}).text)
 
 
 static func facility_name(facility: StringName) -> String:

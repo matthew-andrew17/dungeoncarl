@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"hunter"
+display_name = "Class: Hunter"
+description = "Puts the Hunter on the Casting Call sheet. Bows, traps, a raccoon with a union card. You'd think archery would be free. You'd think a lot of things."
+kind = &"class"
+target = &"hunter"
+cost = 50
+fame = 0
+order = -2

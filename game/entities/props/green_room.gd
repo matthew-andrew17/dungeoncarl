@@ -56,6 +56,11 @@ func _physics_process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	_draw_zone(TINT, EDGE)
+
+
+## Tinted floor diamonds and an outline round the room.
+func _draw_zone(tint: Color, edge: Color) -> void:
 	var half := Vector2(ArenaTiles.TILE_SIZE) * 0.5
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
@@ -64,7 +69,7 @@ func _draw() -> void:
 				continue
 			var c := map.cell_to_world(cell) - global_position
 			var diamond := PackedVector2Array([c + Vector2(0, -half.y), c + Vector2(half.x, 0), c + Vector2(0, half.y), c + Vector2(-half.x, 0)])
-			draw_colored_polygon(diamond, TINT)
+			draw_colored_polygon(diamond, tint)
 	var corners := PackedVector2Array([
 		map.cell_to_world(rect.position) + Vector2(0, -half.y),
 		map.cell_to_world(Vector2i(rect.end.x - 1, rect.position.y)) + Vector2(half.x, 0),
@@ -74,4 +79,4 @@ func _draw() -> void:
 	corners.append(corners[0])
 	for i in corners.size():
 		corners[i] -= global_position
-	draw_polyline(corners, EDGE, 1.0)
+	draw_polyline(corners, edge, 1.0)

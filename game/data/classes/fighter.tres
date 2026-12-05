@@ -24,3 +24,5 @@ charisma_growth = 0
 modifiers = PackedStringArray("armor +3")
 accent = Color(0.8, 0.82, 0.9, 1)
 retire_facility = &"training_guild"
+guild_name = "The Sweat Lodge"
+guild_line = "Form is temporary. Bruises are forever. Pay up and swing again."

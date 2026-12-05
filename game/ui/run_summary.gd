@@ -127,6 +127,8 @@ func _payout_text() -> String:
 	text += "  Fame %d%s: %s." % [after, " (+%d)" % (after - before) if after > before else "", MetaRules.fame_title(after)]
 	if str(payout.get("key_name", "")) != "":
 		text += "\nNEW KEY: %s. The Network Door in The Lot has noticed." % payout.key_name
+	for def: UnlockDefinition in payout.get("earned", []):
+		text += "\nEARNED: %s. Nobody sold it to you, which annoys Accounts Payable." % def.display_name
 	return text
 
 

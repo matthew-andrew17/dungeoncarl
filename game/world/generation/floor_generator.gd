@@ -43,6 +43,9 @@ var org: OrgDefinition = null
 var boss_floor := false
 ## Most floors get a Green Room (safe room with the shop and a save point).
 var with_green_room := true
+## A class Guild Hall (safe room with a coach who sells skill ranks for gold; it opens for a class
+## once a contestant of that class has retired). The run turns it on from the Casting Call floor.
+var with_guild := false
 ## Validation errors of the last attempt (empty when generation succeeded).
 var last_errors := PackedStringArray()
 
@@ -227,7 +230,25 @@ func _assign_roles(leaves: Array[Rect2i], adjacency: Array[PackedInt32Array]) ->
 		var green := _pick_green_room(roles, adjacency, a)
 		if green >= 0:
 			roles[green] = "green_room"
+	if with_guild:
+		var guild := _pick_guild(roles, adjacency)
+		if guild >= 0:
+			roles[guild] = "guild"
 	return roles
+
+
+## A plain combat room off the critical path, ideally a dead end (a side trip, like the vault).
+func _pick_guild(roles: PackedStringArray, adjacency: Array[PackedInt32Array]) -> int:
+	var best := -1
+	var best_score := INF
+	for i in roles.size():
+		if roles[i] != "combat":
+			continue
+		var score := (0.0 if adjacency[i].size() == 1 else 1.0) + (3.0 if _plan.critical_path.has(i) else 0.0) + _rng.randf()
+		if score < best_score:
+			best_score = score
+			best = i
+	return best
 
 
 ## A plain combat room roughly halfway (in room hops) between start and stairs, preferably off the
@@ -308,6 +329,8 @@ func _place_room(leaf: Rect2i, role: String, depth: int) -> void:
 	var pos := leaf.position + Vector2i.ONE + Vector2i(_rng.randi_range(0, avail.x - size.x), _rng.randi_range(0, avail.y - size.y))
 	if role == "green_room":
 		_plan.green_room = _plan.rooms.size()
+	if role == "guild":
+		_plan.guild_room = _plan.rooms.size()
 	var rect := Rect2i(pos, size)
 	_stamp(rows, pos)
 	if biome.layout_style == "manor":
@@ -375,6 +398,7 @@ func _procedural_room(avail: Vector2i, role: String) -> PackedStringArray:
 		"stairs": grid[center.y][center.x] = "S".unicode_at(0)
 		"vault": grid[center.y][center.x] = "c".unicode_at(0)
 		"green_room": grid[center.y][center.x] = "G".unicode_at(0)
+		"guild": grid[center.y][center.x] = "K".unicode_at(0)
 	if role == "combat":
 		for n in _rng.randi_range(0, 1):
 			var c := Vector2i(_rng.randi_range(1, w - 2), _rng.randi_range(1, h - 2))
@@ -403,6 +427,10 @@ func _stamp(rows: PackedStringArray, pos: Vector2i) -> void:
 					_plan.terminal_cell = cell
 					_occupied[cell] = true
 					ch = "."
+				"K":
+					_plan.guild_cell = cell
+					_occupied[cell] = true
+					ch = "."
 				"e", "b", "t", "c":
 					(markers[ch] as Array).append(cell)
 					ch = "."
@@ -418,10 +446,11 @@ func _stamp(rows: PackedStringArray, pos: Vector2i) -> void:
 func _open_plan() -> void:
 	for i in _plan.rooms.size():
 		var role: String = _plan.rooms[i].role
-		var walled := role == "green_room" or role == "vault" or (role == "combat" and _rng.randf() < OPEN_PLAN_WALLED)
+		var safe := role == "green_room" or role == "guild"
+		var walled := safe or role == "vault" or (role == "combat" and _rng.randf() < OPEN_PLAN_WALLED)
 		if walled:
 			_walled_rects.append((_plan.rooms[i].rect as Rect2i).grow(3))
-			_wall_ring(_plan.rooms[i].rect, 1 if role == "vault" else _rng.randi_range(1, 2) if role == "green_room" else 2)
+			_wall_ring(_plan.rooms[i].rect, 1 if role == "vault" else _rng.randi_range(1, 2) if safe else 2)
 	for y in range(1, _h - 1):
 		for x in range(1, _w - 1):
 			if _cell_at(Vector2i(x, y)) == VOID:
@@ -541,7 +570,7 @@ func _manor_doorway(a: int, b: int) -> void:
 func _erode_caverns() -> void:
 	var keep: Array[Rect2i] = []
 	for room in _plan.rooms:
-		if room.role == "green_room" or room.role == "vault":
+		if room.role in ["green_room", "guild", "vault"]:
 			keep.append((room.rect as Rect2i).grow(2))
 	var protected := func(c: Vector2i) -> bool:
 		if c.x < 2 or c.y < 2 or c.x >= _w - 2 or c.y >= _h - 2:
@@ -658,14 +687,15 @@ func _openings(rect: Rect2i) -> Array[Array]:
 ## The Green Room gets a door in every corridor mouth (doors block sight, and enemies can't pass
 ## them). A corridor that merely grazes the room along a side is walled off on that side instead.
 func _add_green_room_doors() -> void:
-	if _plan.green_room < 0:
-		return
-	for run in _openings(_plan.rooms[_plan.green_room].rect):
-		var is_door := run.size() <= DOOR_MAX_WIDTH
-		for c: Vector2i in run:
-			_set_cell(c, DOOR if is_door else WALL)
-		if is_door:
-			_plan.doors.append(run.duplicate())
+	for room: int in [_plan.green_room, _plan.guild_room]:
+		if room < 0:
+			continue
+		for run in _openings(_plan.rooms[room].rect):
+			var is_door := run.size() <= DOOR_MAX_WIDTH
+			for c: Vector2i in run:
+				_set_cell(c, DOOR if is_door else WALL)
+			if is_door:
+				_plan.doors.append(run.duplicate())
 
 
 ## Sometimes the vault is a hidden room: when it's a dead end with a single corridor mouth, that

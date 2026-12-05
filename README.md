@@ -27,7 +27,7 @@ the contestant swings a folding chair, and each class brings its own weapon. All
 loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
 shop, save point), Sponsor Bailouts (none to start; insurance is sold in the Green Room), enemy packs with levels around the floor's depth ("Lv 3 Unpaid Intern"), a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
 M4 (the show) and five M4 playtests are worked in. **M5 meta progression** adds a profile with Residuals and Fame, an unlock
-pool, **The Lot** hub (booths, retirees, the Network Door), retirement after a win and two facilities (Training Guild, Merch Store).
+pool, **The Lot** hub (booths, retirees, the Network Door), retirement after a win, the Merch Store, and class **Guild Halls** in runs (opened by retirees) where gold buys skill ranks. Classes past the Fighter are unlocked.
 
 ## Requirements
 - **Godot 4.7.2-stable** (pinned, standard build, not .NET). Download it from
@@ -103,7 +103,7 @@ Game options (after `--`): `--seed=N` (run seed; skips the title screen), `--dep
 `--class=fighter,pyromancer,hunter` (contestant i gets class i from the start), `--items=N` (start with N random items),
 `--ranks=N` (learn the whole class skill pool at rank N), `--bailouts=N` (start the season with N Sponsor Bailouts), `--perf=N` (print frame stats every second, quit after N s),
 `--prompts=auto|keyboard|controller` (HUD prompt style for this session, not saved), `--title` (go to the title screen), `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career; automated runs only), `--screenshot=PATH --screenshot-frames=N` (works while paused) and
-`--open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|lot_stage|lot_accounts|lot_fame|lot_training|lot_merch|lot_prop|lot_network|dev|options_game` (opens that UI before the shot; shop views add 3 loot boxes and some hype; `lot_*` needs `--lot`; `dev` needs `--dev-tools`). `--dev-tools` enables the dev tools (title Options > Game launcher, pause-menu Dev Tools page); `--god` starts in god mode (player takes no damage).
+`--open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|guild|lot_stage|lot_accounts|lot_fame|lot_merch|lot_prop|lot_network|dev|options_game` (opens that UI before the shot; shop views add 3 loot boxes and some hype; `lot_*` needs `--lot`; `dev` needs `--dev-tools`). `--dev-tools` enables the dev tools (title Options > Game launcher, pause-menu Dev Tools page); `--god` starts in god mode (player takes no damage).
 Automated runs (bots, smoke tests, screenshots) never write the run save or the profile.
 
 CI (GitHub Actions) runs the same commands on every push. AI assistants: start with [AGENTS.md](AGENTS.md).

@@ -373,3 +373,23 @@ func test_door_exits_sit_against_a_back_wall() -> void:
 				"%s seed %d: the wall is right behind the exit" % [id, s])
 			assert_true(lay.is_walkable(plan.stairs_cell), "%s seed %d: the exit mat is floor" % [id, s])
 	assert_true(doors > 5, "door exits happen (%d)" % doors)
+
+func test_guild_halls_are_safe_side_rooms_on_every_layout() -> void:
+	var with_hall := 0
+	for id: String in ["sewers", "cubicle_farm", "hollowmere_manor", "ossuary_set"]:
+		var gen := FloorGenerator.new(load("res://data/biomes/%s.tres" % id) as BiomeDefinition)
+		gen.with_guild = true
+		for s in 60:
+			var plan := gen.generate(2 + s % 3, s)
+			assert_eq(gen.last_errors, PackedStringArray(), "%s seed %d" % [id, s])
+			if plan.guild_room < 0:
+				continue
+			with_hall += 1
+			assert_true(plan.guild_room != plan.green_room, "%s seed %d: its own room" % [id, s])
+			assert_true((plan.rooms[plan.guild_room].rect as Rect2i).has_point(plan.guild_cell), "%s seed %d: coach inside" % [id, s])
+			for pack in plan.packs:
+				assert_true(int(pack.room) != plan.guild_room, "%s seed %d: no pack inside" % [id, s])
+		var again := FloorGenerator.new(load("res://data/biomes/%s.tres" % id) as BiomeDefinition)
+		again.with_guild = true
+		assert_eq(again.generate(3, 5).fingerprint(), gen.generate(3, 5).fingerprint(), "%s: deterministic" % id)
+	assert_true(with_hall > 200, "nearly every floor gets a hall (%d of 240)" % with_hall)

@@ -51,6 +51,11 @@ extends Resource
 @export_group("Retirement")
 ## The Lot facility a retired contestant of this class opens or upgrades (MetaRules.FACILITIES).
 @export var retire_facility: StringName = &"merch_store"
+## The class's Guild Hall, met as a safe room on floors from the Casting Call on. It opens once a
+## contestant of this class has retired (their stars set its tier); its coach sells skill ranks for gold.
+@export var guild_name: String = ""
+## The coach's greeting (their own voice: a retiree, not the System AI).
+@export var guild_line: String = ""
 
 @export_group("Look")
 @export var accent: Color = Color.WHITE
@@ -99,6 +104,8 @@ func validate(skills: Dictionary, item_bases: Dictionary = {}) -> PackedStringAr
 	var who := String(id) if id != &"" else resource_path
 	if id == &"" or display_name.strip_edges() == "" or description.strip_edges() == "" or role_text.strip_edges() == "":
 		errors.append("%s: id, display_name, description and role_text are required" % who)
+	if selectable and (guild_name.strip_edges() == "" or guild_line.strip_edges() == ""):
+		errors.append("%s: a selectable class needs a guild_name and guild_line" % who)
 	for family: Variant in signature_attacks:
 		var sig := skills.get(StringName(str(signature_attacks[family]))) as SkillDefinition
 		if sig == null or not sig.basic:

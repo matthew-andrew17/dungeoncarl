@@ -2,8 +2,9 @@ class_name LotHub
 extends Node
 ## The Lot (M5, GAME_DESIGN §8): the walkable studio backlot between seasons. main.gd builds the map
 ## from ROWS (no fog, no monsters, no run) and this node puts up the booths: the Stage Door (pick a
-## show and species, start or resume a season), Accounts Payable (unlocks), the Wall of Fame, the
-## Training Guild and Merch Store (opened by retirees), the Gravemark Prop Master and the Network Door
+## show and species, start or resume a season), Accounts Payable (unlocks: species, shows, classes,
+## perks), the Wall of Fame, the Merch Store (opened by retirees; class Guild Halls live in the
+## dungeon now, see GuildHall), the Gravemark Prop Master and the Network Door
 ## (central thread), plus every retiree standing about. A banner shows Residuals and Fame.
 
 ## True while the game scene should build The Lot instead of a floor (static: survives reloads).
@@ -74,8 +75,6 @@ func _ready() -> void:
 	_kiosk(STAGE_DOOR, "Stage Door", ">", STAGE_COLOR, _open_stage)
 	_kiosk(ACCOUNTS, "Accounts Payable", "R", ACCOUNTS_COLOR, _open_accounts)
 	_kiosk(FAME_WALL, "Wall of Fame", "*", FAME_COLOR, _open_fame)
-	if profile.facility_tier(&"training_guild") > 0:
-		_kiosk(TRAINING, "Training Guild", "T", TRAINING_COLOR, _open_training)
 	if profile.facility_tier(&"merch_store") > 0:
 		_kiosk(MERCH, "Merch Store", "$", MERCH_COLOR, _open_merch)
 	if profile.prop_master_open():
@@ -135,8 +134,7 @@ func _menu(title: String, blurb: String, color: Color, rows: Callable) -> LotMen
 
 ## Opens a booth by name (scenario runner and screenshots).
 func open_booth(id: String) -> LotMenu:
-	var opener: Callable = {"stage": _open_stage, "accounts": _open_accounts, "fame": _open_fame, "training": _open_training,
-		"merch": _open_merch, "prop": _open_prop_master, "network": _open_network}.get(id, Callable())
+	var opener: Callable = {"stage": _open_stage, "accounts": _open_accounts, "fame": _open_fame, "merch": _open_merch, "prop": _open_prop_master, "network": _open_network}.get(id, Callable())
 	return opener.call(null) if opener.is_valid() else null
 
 
@@ -177,7 +175,9 @@ func _stage_rows() -> Array:
 		"step": func(dir: int) -> String: return _step_race(races, dir)})
 	var replacing := RunState.has_save()
 	rows.append({"text": "Start the season" if _confirm != "start" else "Start the season: sure? (replaces your save)",
-		"color": STAGE_COLOR, "detail": "%d floors of %s. %s" % [org.season_floors, org.display_name, _outfit_note()],
+		"color": STAGE_COLOR, "detail": "%d floors of %s. %s\nClasses on the books for the Casting Call: %s. Accounts Payable sells more." % [
+			org.season_floors, org.display_name, _outfit_note(),
+			", ".join(PackedStringArray(p.available_classes().map(func(c: ClassDefinition) -> String: return c.display_name)))],
 		"action": func() -> String:
 			if replacing and _confirm != "start":
 				_confirm = "start"
@@ -244,8 +244,9 @@ func _accounts_rows() -> Array:
 	var rows: Array = []
 	for def: UnlockDefinition in GameContent.unlock_list():
 		var bought := p.is_bought(def)
-		rows.append({"text": "%s%s" % [def.display_name, "  (yours)" if bought else "  -  R%d%s" % [def.cost,
-			", Fame %d" % def.fame if def.fame > 0 else ""]],
+		var price := "  -  earned: %s" % MetaRules.challenge_text(def.challenge) if def.is_earned() \
+			else "  -  R%d%s" % [def.cost, ", Fame %d" % def.fame if def.fame > 0 else ""]
+		rows.append({"text": "%s%s" % [def.display_name, "  (yours)" if bought else price],
 			"color": Color(0.6, 1.0, 0.7) if bought else Color.WHITE, "detail": def.description,
 			"blocker": p.unlock_blocker(def),
 			"action": func() -> String:
@@ -292,39 +293,7 @@ func _fame_rows() -> Array:
 				" Signature item: %s." % (r.item as Dictionary).get("name", "") if not (r.get("item", {}) as Dictionary).is_empty() else ""]})
 	if p.retirees.is_empty():
 		rows.append({"text": "No retirees yet", "color": Color(0.6, 0.6, 0.68),
-			"detail": "Win a season and choose Retire on the summary screen: your contestant becomes an NPC here and opens a facility (Fighters and Pyromancers: Training Guild; Hunters and the unclassed: Merch Store)."})
-	return rows
-
-
-# --- Training Guild ---------------------------------------------------------------------------------
-
-func _open_training(_pc: PlayerCharacter) -> LotMenu:
-	var coaches := Profile.active.retirees_at(&"training_guild")
-	var coach := str(coaches[0].get("name", "A coach")) if not coaches.is_empty() else "A coach"
-	return _menu("TRAINING GUILD  (tier %d)" % Profile.active.facility_tier(&"training_guild"),
-		"%s: \"%s\"" % [coach, MetaRules.bark(&"training_guild", Profile.active.seasons)], TRAINING_COLOR, _training_rows)
-
-
-func _training_rows() -> Array:
-	var p := Profile.active
-	var rows: Array = []
-	for attr: StringName in Attributes.ALL:
-		var level := p.drill_level(attr)
-		rows.append({"text": "Drill %s: +%d  -  R%d" % [String(attr).capitalize(), level, MetaRules.drill_cost(level + 1)],
-			"detail": "Every new contestant starts with +1 %s per drill level (now +%d; this tier allows +%d)." % [
-				String(attr).capitalize(), level, p.facility_tier(&"training_guild")],
-			"blocker": p.drill_blocker(attr),
-			"action": func() -> String:
-				return "Drilled. Your future selves will be marginally less soft." if p.buy_drill(attr) else "No."})
-	for id: StringName in GameContent.generic_skills():
-		var skill := GameContent.skill(id)
-		var taught := p.starting_skill == String(id)
-		rows.append({"text": "Teach %s%s" % [skill.display_name, "  (taught)" if taught else "  -  R%d" % MetaRules.STARTING_SKILL_COST],
-			"color": Color(0.6, 1.0, 0.7) if taught else Color.WHITE,
-			"detail": "%s\nNew contestants start with it learned. One at a time; teaching another replaces it." % skill.description,
-			"blocker": p.starting_skill_blocker(id),
-			"action": func() -> String:
-				return "Curriculum updated: %s." % skill.display_name if p.buy_starting_skill(id) else "No."})
+			"detail": "Win a season and choose Retire on the summary screen: your contestant becomes an NPC here and opens their class's Guild Hall in the dungeon (a safe room where gold buys skill ranks). Hunters and the unclassed also open the Merch Store."})
 	return rows
 
 

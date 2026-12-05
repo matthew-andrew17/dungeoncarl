@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"pyromancer"
+display_name = "Class: Pyromancer"
+description = "Puts the Pyromancer on the Casting Call sheet. Fire, mostly. The fee covers the insurance rider, which covers nothing."
+kind = &"class"
+target = &"pyromancer"
+cost = 80
+fame = 0
+order = -1
