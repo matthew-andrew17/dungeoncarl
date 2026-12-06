@@ -187,6 +187,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
   hides it *under the floor*. Ground effects (zones, corpses) go on the `FloorDecals` layer via
   `SkillZone.ground_layer(world)`. Player-owned objects that enemies can't see (traps, Remote Charges) add an
   `OwnedMarker` child, which draws above the fog (z 6) so the player always knows where they are.
+- **Walls are free-form:** the grid (`ArenaLayout`) stays the truth for pathing, fog, minimap and `wall_height`, but what is drawn and collided with is `WallOutline`'s smoothed outline (`SmoothWalls` pieces + segment-chain collision on `WallCollision`). A cell the outline crosses has no wall tile. Cells that must stay square (doors, cracked walls, partitions) are pinned in `ArenaMap._is_pinned`; after changing walls at runtime go through `ArenaMap.open_cell`, which re-cuts the area. Wall tile art must keep the block layout (32x16 cap on top, left face x 0-15, right face x 16-31) because the shader samples it.
 - **Corpses** (group `corpses`) are left by every enemy, with `enemy_id` and the killing `damage_type`; capped
   per floor. They're inert for now, reserved for ghoul generators and necromancy.
 - **Gamepad and key events go only to the focused Control's `gui_input`; they don't bubble to parents.**

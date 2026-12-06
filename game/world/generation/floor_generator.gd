@@ -35,10 +35,12 @@ const MANOR_WALL_MAX := 3
 ## Caverns: per-pass chance that open-adjacent rock is eaten, and the rock column chance.
 const CAVE_EROSION: Array[float] = [0.45, 0.3, 0.2]
 const CAVE_COLUMNS := 0.04
-## Dungeon rooms (_roughen_rooms): chance per corner of an angled cut (up to this many cells), per
+## Dungeon rooms (_roughen_rooms): chance per corner of a shaped cut (up to this many cells), per
 ## side of the wall stepping in, and per side of an alcove.
 const ROUGH_CORNER_CHANCE := 0.8
 const ROUGH_CORNER_MAX := 3
+## Largest rounded corner (radius in cells).
+const ROUGH_ROUND_MAX := 5
 const ROUGH_NOTCH_CHANCE := 0.45
 const ROUGH_ALCOVE_CHANCE := 0.4
 
@@ -673,17 +675,17 @@ func _roughen_rooms() -> void:
 			if rect.has_point(c) and _cell_at(c) == FLOOR and not keep.has(c) and not _occupied.has(c) \
 					and not _touches_outside(c, rect) and not cut.has(c):
 				cut.append(c)
-		# Angled corners.
+		# Shaped corners: a 45-degree cut, a rounded one, or a long slope (2:1 either way). The walls
+		# draw the steps as straight slopes and curves (WallOutline).
 		var biggest := clampi(mini(rect.size.x, rect.size.y) / 4, 1, ROUGH_CORNER_MAX)
+		var round_max := clampi(mini(rect.size.x, rect.size.y) / 3, 2, ROUGH_ROUND_MAX)
 		for corner: Vector2i in [rect.position, Vector2i(rect.end.x - 1, rect.position.y),
 				Vector2i(rect.position.x, rect.end.y - 1), rect.end - Vector2i.ONE]:
 			if rng.randf() >= ROUGH_CORNER_CHANCE:
 				continue
-			var k := rng.randi_range(1, biggest)
 			var dir := Vector2i(1 if corner.x == rect.position.x else -1, 1 if corner.y == rect.position.y else -1)
-			for dy in k:
-				for dx in k - dy:
-					try_cut.call(corner + Vector2i(dx * dir.x, dy * dir.y))
+			for c in corner_cut(rng.randi_range(0, 3), rng.randi_range(1, biggest), round_max, rng):
+				try_cut.call(corner + Vector2i(c.x * dir.x, c.y * dir.y))
 		# Wall stepping in along a side.
 		for side in 4:
 			if rng.randf() >= ROUGH_NOTCH_CHANCE:
@@ -730,6 +732,33 @@ func _roughen_rooms() -> void:
 				for c in cells:
 					_set_cell(c, FLOOR)
 
+
+## Cells (offsets from the corner, pointing into the room) cut away by a corner shape: 0 a 45-degree
+## chamfer of k cells, 1 a quarter circle of radius 2..round_max, 2 and 3 a slope two cells along one
+## side for each cell along the other.
+static func corner_cut(shape: int, k: int, round_max: int, rng: RandomNumberGenerator) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	match shape:
+		1:
+			var r := rng.randi_range(2, round_max)
+			var c := r - 0.5
+			for dy in r:
+				for dx in r:
+					if Vector2(dx - c, dy - c).length() > r - 0.5:
+						cells.append(Vector2i(dx, dy))
+		2, 3:
+			var reach := k * 2 + 1
+			for dy in reach:
+				for dx in reach:
+					var a := dx if shape == 2 else dy
+					var b := dy if shape == 2 else dx
+					if a + 2 * b < reach:
+						cells.append(Vector2i(dx, dy))
+		_:
+			for dy in k:
+				for dx in k - dy:
+					cells.append(Vector2i(dx, dy))
+	return cells
 
 ## A cell `inset` steps in from one side of a rect (side 0 top, 1 bottom, 2 left, 3 right), `along`
 ## cells from that side's start; a negative inset is outside the rect.

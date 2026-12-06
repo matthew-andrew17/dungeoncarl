@@ -24,6 +24,31 @@ func test_different_seeds_and_depths_differ() -> void:
 	assert_true(base != gen.generate(2, 1).fingerprint(), "depth changes the floor")
 
 
+## Corner shapes: chamfers, quarter circles and 2:1 slopes, each a staircase the walls smooth out.
+func test_corner_cuts_come_in_shapes() -> void:
+	var rng := RandomNumberGenerator.new()
+	assert_eq(FloorGenerator.corner_cut(0, 3, 4, rng).size(), 6, "a 3-cell chamfer: 3 + 2 + 1")
+	# A radius-4 quarter circle: rows of 4, 2, 1, 1, symmetric about the diagonal.
+	rng.seed = 1
+	var round: Array[Vector2i] = []
+	while round.size() != 8:
+		round = FloorGenerator.corner_cut(1, 1, 4, rng)
+	for c in round:
+		assert_true(round.has(Vector2i(c.y, c.x)), "the curve is symmetric at %s" % c)
+	assert_false(round.has(Vector2i(1, 1)) and round.has(Vector2i(2, 2)), "the curve bows inwards")
+	# A 2:1 slope reaches twice as far along one side as the other.
+	var slope := FloorGenerator.corner_cut(2, 2, 4, rng)
+	var far := Vector2i.ZERO
+	for c in slope:
+		far = Vector2i(maxi(far.x, c.x), maxi(far.y, c.y))
+	assert_eq(far, Vector2i(4, 2), "five along, three down")
+	var other := FloorGenerator.corner_cut(3, 2, 4, rng)
+	far = Vector2i.ZERO
+	for c in other:
+		far = Vector2i(maxi(far.x, c.x), maxi(far.y, c.y))
+	assert_eq(far, Vector2i(2, 4), "and the other way round")
+
+
 ## Playtest: rooms felt too square. Dungeon rooms get angled corners (a rect corner that's wall),
 ## while walls step in along the sides and alcoves bulge out (see FloorGenerator._roughen_rooms).
 func test_dungeon_rooms_are_not_plain_rectangles() -> void:

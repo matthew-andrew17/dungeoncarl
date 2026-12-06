@@ -97,8 +97,15 @@ func rebuild(pinned: Callable, salt: int, region := Rect2i()) -> void:
 	outline = visual_outline(layout, pinned, salt)
 	if not local:
 		# The floor's edge against the void is smoothed too: walls stop at it and the floor beyond is masked.
-		silhouette = WallOutline.new(layout.width, layout.height,
-			func(c: Vector2i) -> bool: return layout.cell_char(c) != ArenaLayout.VOID, Callable(), salt + 1)
+		# Single void cells walled in on all four sides are filled, not left as holes in the wall tops.
+		var solid_ground := func(c: Vector2i) -> bool:
+			if layout.cell_char(c) != ArenaLayout.VOID:
+				return true
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if layout.cell_char(c + d) == ArenaLayout.VOID:
+					return false
+			return true
+		silhouette = WallOutline.new(layout.width, layout.height, solid_ground, Callable(), salt + 1)
 	var cells := {}
 	for c: Vector2i in outline.touched_cells():
 		cells[c] = true
@@ -138,8 +145,11 @@ func rebuild(pinned: Callable, salt: int, region := Rect2i()) -> void:
 		var pts := PackedVector2Array()
 		for g in poly:
 			pts.append(to_local_point(g))
-		if WallOutline.polygon_area(pts) > 0.25 and not Geometry2D.triangulate_polygon(pts).is_empty():
-			_void_mask.polys.append(pts)
+		# Grown a hair so no sliver of the floor tile's edge shows round it.
+		for grown in Geometry2D.offset_polygon(pts, 0.75, Geometry2D.JOIN_MITER):
+			if Geometry2D.is_polygon_clockwise(grown) == Geometry2D.is_polygon_clockwise(pts) \
+					and WallOutline.polygon_area(grown) > 0.25 and not Geometry2D.triangulate_polygon(grown).is_empty():
+				_void_mask.polys.append(grown)
 	_void_mask.queue_redraw()
 
 static func _intersect(a: Array[PackedVector2Array], b: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
