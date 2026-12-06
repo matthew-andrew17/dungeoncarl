@@ -35,6 +35,15 @@ var floor_layer: TileMapLayer
 var wall_layer: TileMapLayer
 ## Rubble and seeps at the foot of back walls (ArenaTiles.decor_source), over the floor.
 var decor_layer: TileMapLayer
+## Free-form walls (curves and slopes from WallOutline) instead of the cell staircase. Off: walls are
+## tiles with half-block wedges on diagonal steps.
+static var smooth := true
+var smooth_walls: SmoothWalls
+## The outline actors collide with (cracked walls count as open: they have their own collision).
+var collision_outline: WallOutline
+var _tileset: TileSet
+var _wall_body: StaticBody2D
+var _salt := 0
 
 
 func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = null) -> void:
@@ -58,8 +67,10 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = n
 	wall_layer.y_sort_enabled = true
 	y_sort_root.add_child(wall_layer)
 
-	var wall_body := _make_body("WallCollision", Layers.WORLD)
+	_tileset = tileset
+	_wall_body = _make_body("WallCollision", Layers.WORLD)
 	var pit_body := _make_body("PitCollision", Layers.PITS)
+	_salt = hash(layout.rows)
 
 	for y in layout.height:
 		for x in layout.width:
@@ -76,22 +87,24 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = n
 				if decor >= 0:
 					decor_layer.set_cell(cell, decor, Vector2i.ZERO)
 			if layout.is_wall(cell):
-				var low := layout.is_front_edge(cell)
-				var source := ArenaTiles.LOW_WALL if low else (ArenaTiles.WALL if layout.is_secret(cell) else ArenaTiles.wall_source(cell, tileset))
-				# Diagonal steps stand as half blocks (art and collision), so stepped walls read as slants.
-				var wedge := -1 if layout.is_secret(cell) else ArenaTiles.wedge_kind(cell, _is_open)
+				var source := wall_tile_source(cell)
+				# Without free-form walls, diagonal steps stand as half blocks (art and collision).
+				var wedge := -1 if smooth or layout.is_secret(cell) else ArenaTiles.wedge_kind(cell, _is_open)
 				if wedge >= 0 and tileset.has_source(ArenaTiles.WEDGE + wedge):
-					source = (ArenaTiles.LOW_WEDGE if low else ArenaTiles.WEDGE) + wedge
+					source = (ArenaTiles.LOW_WEDGE if layout.is_front_edge(cell) else ArenaTiles.WEDGE) + wedge
 				else:
 					wedge = -1
-				# Interior walls (open on opposite sides) get the biome's inner wall, e.g. cubicle partitions.
-				if wedge < 0 and not low and not layout.is_secret(cell) and tileset.has_source(ArenaTiles.INNER_WALL) \
-						and ArenaTiles.is_inner_wall(cell, _is_open):
-					source = ArenaTiles.INNER_WALL
 				wall_layer.set_cell(cell, source, Vector2i.ZERO)
 				# Cracked walls own their collision (SecretWall) so it can go away when smashed.
-				if not layout.is_secret(cell):
-					_add_diamond(wall_body, cell, wedge)
+				if not smooth and not layout.is_secret(cell):
+					_add_diamond(_wall_body, cell, wedge)
+	if smooth:
+		# Free-form walls: the outline (WallOutline) decides the shape, collision and art alike.
+		smooth_walls = SmoothWalls.new()
+		smooth_walls.setup(self, tileset)
+		y_sort_root.add_child(smooth_walls)
+		smooth_walls.rebuild(_is_pinned, _salt)
+		_rebuild_collision()
 
 
 func cell_to_world(cell: Vector2i) -> Vector2:
@@ -155,6 +168,28 @@ func open_cell(cell: Vector2i) -> void:
 		return
 	layout.open_cell(cell)
 	wall_layer.erase_cell(cell)
+	if smooth:
+		# The outline only changes within a few cells; tiles come back there and are re-cut.
+		var region := Rect2i(cell - Vector2i(4, 4), Vector2i(9, 9))
+		for y in range(region.position.y, region.end.y):
+			for x in range(region.position.x, region.end.x):
+				var c := Vector2i(x, y)
+				if layout.in_bounds(c) and layout.is_wall(c) and wall_layer.get_cell_source_id(c) < 0:
+					wall_layer.set_cell(c, wall_tile_source(c), Vector2i.ZERO)
+		smooth_walls.rebuild(_is_pinned, _salt, region)
+		_rebuild_collision()
+
+
+## The wall tile a cell shows: low on the front edge, the biome's inner wall for partitions (open on
+## opposite sides, e.g. cubicles), plain for cracked walls (their own cracks read), else a worn variant.
+func wall_tile_source(cell: Vector2i) -> int:
+	if layout.is_front_edge(cell):
+		return ArenaTiles.LOW_WALL
+	if layout.is_secret(cell):
+		return ArenaTiles.WALL
+	if _tileset.has_source(ArenaTiles.INNER_WALL) and ArenaTiles.is_inner_wall(cell, _is_open):
+		return ArenaTiles.INNER_WALL
+	return ArenaTiles.wall_source(cell, _tileset)
 
 
 ## Ray-based line of sight. With a radius, casts two parallel rays (a cheap "fat" ray).
@@ -209,6 +244,46 @@ func _add_diamond(body: StaticBody2D, cell: Vector2i, wedge: int = -1) -> void:
 	else:
 		poly.polygon = PackedVector2Array([c + Vector2(0, -hy), c + Vector2(hx, 0), c + Vector2(0, hy), c + Vector2(-hx, 0)])
 	body.add_child(poly)
+
+
+## Free-form wall collision: chains of segments along the collision outline, in chunks so the
+## broadphase stays useful. Pits keep their diamonds; cracked walls keep their own (SecretWall).
+func _rebuild_collision() -> void:
+	for child in _wall_body.get_children():
+		_wall_body.remove_child(child)
+		child.queue_free()
+	var open := func(c: Vector2i) -> bool:
+		return layout.cell_char(c) != ArenaLayout.VOID and (not layout.is_wall(c) or layout.is_secret(c))
+	collision_outline = WallOutline.new(layout.width, layout.height, open, _is_pinned, _salt)
+	const CHUNK := 32
+	for loop in collision_outline.loops:
+		var i := 0
+		while i < loop.size():
+			var segs := PackedVector2Array()
+			for k in range(i, mini(i + CHUNK, loop.size())):
+				segs.append(_grid_to_local(loop[k]))
+				segs.append(_grid_to_local(loop[(k + 1) % loop.size()]))
+			var shape := ConcavePolygonShape2D.new()
+			shape.segments = segs
+			var col := CollisionShape2D.new()
+			col.shape = shape
+			_wall_body.add_child(col)
+			i += CHUNK
+
+
+func _grid_to_local(g: Vector2) -> Vector2:
+	var o := floor_layer.map_to_local(Vector2i.ZERO)
+	return o + (floor_layer.map_to_local(Vector2i(1, 0)) - o) * g.x + (floor_layer.map_to_local(Vector2i(0, 1)) - o) * g.y
+
+
+## Cells whose corners stay square: doors and cracked walls (their own shapes), partitions.
+func _is_pinned(cell: Vector2i) -> bool:
+	if not layout.in_bounds(cell):
+		return false
+	if layout.is_door(cell) or layout.is_secret(cell):
+		return true
+	return layout.is_wall(cell) and _tileset.has_source(ArenaTiles.INNER_WALL) and not layout.is_front_edge(cell) \
+		and ArenaTiles.is_inner_wall(cell, _is_open)
 
 
 ## A full-height wall clutter can pile against (not a cracked wall or a front-edge low wall).
