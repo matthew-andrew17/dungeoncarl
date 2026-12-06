@@ -75,6 +75,12 @@ func test_biome_props_and_lamps_are_skinned() -> void:
 	assert_eq(_biome("ossuary_set").lamp_style, &"candles")
 	assert_eq(_biome("sewers").lamp_style, &"work_light")
 	assert_eq(StringName(_biome("cubicle_farm").prop_skins.get(&"desk", &"")), &"desk")
+	# A desk's monitor faces its chair: desks looking away from the camera show the case's back.
+	var farm := _biome("cubicle_farm")
+	assert_eq(FloorBuilder.prop_skin(farm, {"kind": &"desk", "cell": Vector2i.ZERO, "facing": Vector2i.DOWN}), &"desk")
+	assert_eq(FloorBuilder.prop_skin(farm, {"kind": &"desk", "cell": Vector2i.ZERO, "facing": Vector2i.UP}), &"desk_back")
+	assert_eq(FloorBuilder.prop_skin(farm, {"kind": &"desk", "cell": Vector2i.ZERO}), &"desk")
+	assert_eq(FloorBuilder.prop_skin(_biome("sewers"), {"kind": &"desk", "cell": Vector2i.ZERO, "facing": Vector2i.UP}), &"", "code-drawn desks stay code-drawn")
 
 
 func test_floor_decor_is_deterministic_and_on_floor() -> void:

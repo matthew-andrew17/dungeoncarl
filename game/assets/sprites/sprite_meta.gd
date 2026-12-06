@@ -40,14 +40,15 @@ const TILESETS := {
 const PROPS_PATH := "res://assets/sprites/props.png"
 const PROPS := {
 	&"desk": {"rect": Rect2i(0, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
-	&"plant": {"rect": Rect2i(48, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
-	&"cooler": {"rect": Rect2i(96, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
-	&"copier": {"rect": Rect2i(144, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
-	&"archive_box": {"rect": Rect2i(192, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
-	&"dust_sheet": {"rect": Rect2i(240, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
-	&"skull_pile": {"rect": Rect2i(288, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
-	&"candelabra": {"rect": Rect2i(336, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-7, -30), Vector2i(-1, -33), Vector2i(5, -30)]},
-	&"candles": {"rect": Rect2i(384, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-8, -9), Vector2i(-3, -15), Vector2i(2, -12), Vector2i(7, -6), Vector2i(-1, -7), Vector2i(5, -18)]},
+	&"desk_back": {"rect": Rect2i(48, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"plant": {"rect": Rect2i(96, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"cooler": {"rect": Rect2i(144, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"copier": {"rect": Rect2i(192, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"archive_box": {"rect": Rect2i(240, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"dust_sheet": {"rect": Rect2i(288, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"skull_pile": {"rect": Rect2i(336, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"candelabra": {"rect": Rect2i(384, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-7, -30), Vector2i(-1, -33), Vector2i(5, -30)]},
+	&"candles": {"rect": Rect2i(432, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-8, -9), Vector2i(-3, -15), Vector2i(2, -12), Vector2i(7, -6), Vector2i(-1, -7), Vector2i(5, -18)]},
 }
 
 ## Loot boxes (art/biome_art.py): one column per LootBox tier, row 0 closed, row 1 open.

@@ -76,7 +76,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			&"trap":
 				decals.add_child(SpikeTrap.new().setup(map.cell_to_world(prop.cell)))
 			&"crate", &"chest", &"desk", &"plant", &"cooler", &"copier":
-				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world, StringName(biome.prop_skins.get(prop.kind, &""))))
+				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world, prop_skin(biome, prop)))
 	for cells in plan.doors:
 		world.add_child(Door.new().setup(cells, map))
 	for cells in plan.secrets:
@@ -129,3 +129,15 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 
 static func prop_key(cell: Vector2i) -> String:
 	return "%d,%d" % [cell.x, cell.y]
+
+
+## The painted sprite for a plan prop: the biome's skin for its kind, turned round ("<skin>_back")
+## when the prop faces away from the camera (-y: a desk on the far side of a cubicle spine) and
+## such a sprite exists. Empty for code-drawn props.
+static func prop_skin(biome: BiomeDefinition, prop: Dictionary) -> StringName:
+	var skin := StringName(biome.prop_skins.get(prop.kind, &""))
+	if skin != &"" and (prop.get("facing", Vector2i.ZERO) as Vector2i).y < 0:
+		var back := StringName("%s_back" % skin)
+		if SpriteMeta.PROPS.has(back):
+			return back
+	return skin

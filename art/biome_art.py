@@ -714,15 +714,28 @@ class Prop:
         return self
 
 
-def desk():
+def desk(back=False):
+    """A cubicle desk. The monitor sits against the partition and faces the chair: `back` turns it
+    round (screen towards -iy, away from the camera), for desks on the far side of a spine."""
     s = Prop()
     s.box(9, 6, 8, CU["desk_hi"], CU["desk"], CU["desk_lo"])
+    if back:
+        s.box(3, 1.5, 1, CU["metal_hi"], CU["metal"], CU["metal"], z0=8, ox=3, oy=-4)
+        p = s.box(4, 3.5, 8, CU["case_hi"], CU["case"], CU["case_lo"], z0=8, ox=-2, oy=1)
+        for z in (2.5, 4, 5.5):  # vents on the case's back
+            s.line([p(-2.5, 3.5, z), p(2.5, 3.5, z)], CU["case_lo"])
+        s.box(1, 1, 3, CU["white"], CU["red"], CU["red"], z0=8, ox=6, oy=2)  # mug
+        return s.done()
     p = s.box(4, 3.5, 8, CU["case_hi"], CU["case"], CU["case_lo"], z0=8, ox=-2, oy=-1)
     s.poly([p(-3, 3.5, 1.5), p(3, 3.5, 1.5), p(3, 3.5, 6.5), p(-3, 3.5, 6.5)], CU["screen"])
     s.poly([p(-2, 3.5, 4.5), p(0.5, 3.5, 4.5), p(0.5, 3.5, 5.5), p(-2, 3.5, 5.5)], CU["screen_hi"])
     s.box(3, 1.5, 1, CU["metal_hi"], CU["metal"], CU["metal"], z0=8, ox=3, oy=4)
     s.box(1, 1, 3, CU["white"], CU["red"], CU["red"], z0=8, ox=6, oy=-1)  # mug
     return s.done()
+
+
+def desk_back():
+    return desk(back=True)
 
 
 def plant():
@@ -814,7 +827,7 @@ def candles():
     return s.done()
 
 
-PROPS = {"desk": desk, "plant": plant, "cooler": cooler, "copier": copier, "archive_box": archive_box,
+PROPS = {"desk": desk, "desk_back": desk_back, "plant": plant, "cooler": cooler, "copier": copier, "archive_box": archive_box,
          "dust_sheet": dust_sheet, "skull_pile": skull_pile, "candelabra": candelabra, "candles": candles}
 
 TILESETS = {"cubicle_farm": cubicle_tiles, "hollowmere_manor": manor_tiles, "ossuary_set": ossuary_tiles}

@@ -384,8 +384,9 @@ func test_layout_styles_are_playable_and_distinct() -> void:
 				if Breakable.FURNITURE.has(p.kind):
 					furniture += 1
 				if p.kind == &"desk":
-					var against := [Vector2i.UP, Vector2i.DOWN].any(func(d: Vector2i) -> bool: return lay.is_wall(p.cell + d))
-					assert_true(against, "%s seed %d: desk %s sits against its cubicle partition" % [id, s, p.cell])
+					var facing: Vector2i = p.get("facing", Vector2i.ZERO)
+					assert_true(facing == Vector2i.UP or facing == Vector2i.DOWN, "%s seed %d: desk %s faces along y" % [id, s, p.cell])
+					assert_true(lay.is_wall(p.cell - facing), "%s seed %d: desk %s backs onto its partition, monitor facing away" % [id, s, p.cell])
 			if plan.green_room >= 0:
 				var blocked := {}
 				for door: Array in plan.doors:

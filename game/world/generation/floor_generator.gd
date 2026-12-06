@@ -484,7 +484,7 @@ func _open_plan() -> void:
 
 ## One bank of `cubicles` cubicles a side: a partition spine along `spine` (x from spine.x), short
 ## partitions every third cell on both sides, and a desk against the spine in each cubicle, with
-## the cell beside it left open (the chair). Sometimes one-sided, sometimes with a plant, cooler or
+## the cell beside it left open (the chair); its monitor faces away from the spine. Sometimes one-sided, sometimes with a plant, cooler or
 ## copier at an end. False unless the whole footprint and a one-cell ring round it is bank space,
 ## so it never closes anything off. With `build` false it only checks (the spot stays empty).
 func _cubicle_bank(spine: Vector2i, cubicles: int, build: bool) -> bool:
@@ -506,7 +506,7 @@ func _cubicle_bank(spine: Vector2i, cubicles: int, build: bool) -> bool:
 		# One row per desk: a desk that can't stand (the exit landed beside it) leaves only its own
 		# cubicle empty.
 		for i in cubicles:
-			_furniture_rows.append({"cells": [Vector2i(spine.x + i * 3 + 1, spine.y + side)], "kinds": [&"desk"], "snug": true})
+			_furniture_rows.append({"cells": [Vector2i(spine.x + i * 3 + 1, spine.y + side)], "kinds": [&"desk"], "snug": true, "facing": Vector2i(0, side)})
 	if _rng.randf() < PARTITION_PROP_CHANCE:
 		var end := Vector2i(spine.x - 1, spine.y) if _rng.randf() < 0.5 else Vector2i(spine.x + width, spine.y)
 		_furniture_rows.append({"cells": [end], "kinds": [CLUSTER_ENDS[_rng.randi_range(0, CLUSTER_ENDS.size() - 1)]], "snug": true})
@@ -960,7 +960,7 @@ func _place_props(depth: int) -> void:
 		var cells: Array = row.cells
 		if cells.all(_snug_fits if row.get("snug", false) else _furniture_fits):
 			for i in cells.size():
-				_add_prop(row.kinds[i], cells[i])
+				_add_prop(row.kinds[i], cells[i], row.get("facing", Vector2i.ZERO))
 	for i in _plan.rooms.size():
 		var m: Dictionary = _markers[i]
 		for c: Vector2i in m.b:
@@ -1013,13 +1013,17 @@ func _snug_fits(cell: Vector2i) -> bool:
 	return _cell_distance(cell, _plan.start_cell) >= 4.0 and _cell_distance(cell, _plan.stairs_cell) >= 3.0
 
 
-func _add_prop(kind: StringName, cell: Vector2i) -> void:
+## `facing` (a grid direction, or zero) is which way a prop with a front looks: a desk's monitor.
+func _add_prop(kind: StringName, cell: Vector2i, facing := Vector2i.ZERO) -> void:
 	if _occupied.has(cell) or cell == _plan.start_cell or cell == _plan.stairs_cell or _cell_at(cell) != FLOOR:
 		return
 	if kind == &"trap" and _cell_distance(cell, _plan.start_cell) < 4.0:
 		return
 	_occupied[cell] = true
-	_plan.props.append({"kind": kind, "cell": cell})
+	var prop := {"kind": kind, "cell": cell}
+	if facing != Vector2i.ZERO:
+		prop["facing"] = facing
+	_plan.props.append(prop)
 
 
 func _place_boss() -> void:
