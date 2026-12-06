@@ -35,6 +35,12 @@ const MANOR_WALL_MAX := 3
 ## Caverns: per-pass chance that open-adjacent rock is eaten, and the rock column chance.
 const CAVE_EROSION: Array[float] = [0.45, 0.3, 0.2]
 const CAVE_COLUMNS := 0.04
+## Dungeon rooms (_roughen_rooms): chance per corner of an angled cut (up to this many cells), per
+## side of the wall stepping in, and per side of an alcove.
+const ROUGH_CORNER_CHANCE := 0.8
+const ROUGH_CORNER_MAX := 3
+const ROUGH_NOTCH_CHANCE := 0.45
+const ROUGH_ALCOVE_CHANCE := 0.4
 
 var biome: BiomeDefinition
 ## Optional season org: scales floor size and encounter budget.
@@ -117,6 +123,8 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 		_:
 			for e in _plan.edges:
 				_carve_corridor(_plan.rooms[e.x].center, _plan.rooms[e.y].center)
+			if biome.layout_style == "dungeon":
+				_roughen_rooms()
 	if biome.layout_style == "caverns":
 		_erode_caverns()
 	_wrap_walls()
@@ -601,6 +609,131 @@ func _erode_caverns() -> void:
 			var c := Vector2i(x, y)
 			if _cell_at(c) == FLOOR and _open_neighbours(c, true) == 8 and _open_space(c, 1) and _rng.randf() < CAVE_COLUMNS:
 				_set_cell(c, "O".unicode_at(0))
+
+
+## Dungeon floors: rooms lose their rectangle. Corners are cut at an angle, short stretches of wall
+## step in, and alcoves bulge out into the rock. Only plain floor in the room's outer band changes
+## (never a marker, the start, the stairs or a corridor mouth), a room that would split into pieces
+## is put back as it was, and the Green Room, Guild Hall and vault get no alcoves (their openings
+## become doors and cracked walls). Uses its own hashed RNG so the rest of the floor doesn't shift.
+func _roughen_rooms() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d:rough" % _rng.seed)
+	for i in _plan.rooms.size():
+		var room: Dictionary = _plan.rooms[i]
+		var rect: Rect2i = room.rect
+		if mini(rect.size.x, rect.size.y) < MIN_ROOM:
+			continue
+		var keep := {}
+		for cells: Array in (_markers[i] as Dictionary).values():
+			for c: Vector2i in cells:
+				keep[c] = true
+		for c: Vector2i in [_plan.start_cell, _plan.stairs_cell, _plan.terminal_cell, _plan.guild_cell]:
+			keep[c] = true
+		var before := _floor_components(rect)
+		var cut: Array[Vector2i] = []
+		var try_cut := func(c: Vector2i) -> void:
+			if rect.has_point(c) and _cell_at(c) == FLOOR and not keep.has(c) and not _occupied.has(c) \
+					and not _touches_outside(c, rect) and not cut.has(c):
+				cut.append(c)
+		# Angled corners.
+		var biggest := clampi(mini(rect.size.x, rect.size.y) / 4, 1, ROUGH_CORNER_MAX)
+		for corner: Vector2i in [rect.position, Vector2i(rect.end.x - 1, rect.position.y),
+				Vector2i(rect.position.x, rect.end.y - 1), rect.end - Vector2i.ONE]:
+			if rng.randf() >= ROUGH_CORNER_CHANCE:
+				continue
+			var k := rng.randi_range(1, biggest)
+			var dir := Vector2i(1 if corner.x == rect.position.x else -1, 1 if corner.y == rect.position.y else -1)
+			for dy in k:
+				for dx in k - dy:
+					try_cut.call(corner + Vector2i(dx * dir.x, dy * dir.y))
+		# Wall stepping in along a side.
+		for side in 4:
+			if rng.randf() >= ROUGH_NOTCH_CHANCE:
+				continue
+			var along := rect.size.x if side < 2 else rect.size.y
+			var length := rng.randi_range(2, 3)
+			if along < length + 6:
+				continue
+			var start := rng.randi_range(3, along - 3 - length)
+			var depth := 2 if mini(rect.size.x, rect.size.y) >= 12 and rng.randf() < 0.3 else 1
+			for n in length:
+				for d in depth:
+					try_cut.call(_side_cell(rect, side, start + n, d))
+		for c in cut:
+			_set_cell(c, VOID)
+		if _floor_components(rect) > before:
+			for c in cut:
+				_set_cell(c, FLOOR)
+		# Alcoves bulging outward, clear of everything else.
+		if room.role in ["green_room", "guild", "vault"]:
+			continue
+		for side in 4:
+			if rng.randf() >= ROUGH_ALCOVE_CHANCE:
+				continue
+			var along := rect.size.x if side < 2 else rect.size.y
+			var length := rng.randi_range(2, 4)
+			if along < length + 4:
+				continue
+			var start := rng.randi_range(2, along - 2 - length)
+			var depth := rng.randi_range(1, 2)
+			var cells: Array[Vector2i] = []
+			var ok := true
+			for n in length:
+				if _cell_at(_side_cell(rect, side, start + n, 0)) != FLOOR:
+					ok = false
+				for d in depth:
+					cells.append(_side_cell(rect, side, start + n, -1 - d))
+			for n in range(-2, length + 2):
+				for d in depth + 2:
+					var c := _side_cell(rect, side, start + n, -1 - d)
+					if c.x < 2 or c.y < 2 or c.x >= _w - 2 or c.y >= _h - 2 or _cell_at(c) != VOID:
+						ok = false
+			if ok:
+				for c in cells:
+					_set_cell(c, FLOOR)
+
+
+## A cell `inset` steps in from one side of a rect (side 0 top, 1 bottom, 2 left, 3 right), `along`
+## cells from that side's start; a negative inset is outside the rect.
+func _side_cell(rect: Rect2i, side: int, along: int, inset: int) -> Vector2i:
+	match side:
+		0: return Vector2i(rect.position.x + along, rect.position.y + inset)
+		1: return Vector2i(rect.position.x + along, rect.end.y - 1 - inset)
+		2: return Vector2i(rect.position.x + inset, rect.position.y + along)
+	return Vector2i(rect.end.x - 1 - inset, rect.position.y + along)
+
+
+## True when any neighbour outside the rect is open (a corridor mouth or a corridor alongside).
+func _touches_outside(cell: Vector2i, rect: Rect2i) -> bool:
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var n := cell + Vector2i(dx, dy)
+			if not rect.has_point(n) and _cell_at(n) != VOID:
+				return true
+	return false
+
+
+## 4-connected pieces of floor inside a rect.
+func _floor_components(rect: Rect2i) -> int:
+	var seen := {}
+	var pieces := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			if _cell_at(c) != FLOOR or seen.has(c):
+				continue
+			pieces += 1
+			var stack: Array[Vector2i] = [c]
+			seen[c] = true
+			while not stack.is_empty():
+				var p: Vector2i = stack.pop_back()
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var q := p + d
+					if rect.has_point(q) and _cell_at(q) == FLOOR and not seen.has(q):
+						seen[q] = true
+						stack.append(q)
+	return pieces
 
 
 ## Floor neighbours (4-way, or all 8 with `diagonal`).

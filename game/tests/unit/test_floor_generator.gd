@@ -24,6 +24,26 @@ func test_different_seeds_and_depths_differ() -> void:
 	assert_true(base != gen.generate(2, 1).fingerprint(), "depth changes the floor")
 
 
+## Playtest: rooms felt too square. Dungeon rooms get angled corners (a rect corner that's wall),
+## while walls step in along the sides and alcoves bulge out (see FloorGenerator._roughen_rooms).
+func test_dungeon_rooms_are_not_plain_rectangles() -> void:
+	var gen := FloorGenerator.new(_sewers())
+	var rooms := 0
+	var cut_corners := 0
+	for s in 40:
+		var plan := gen.generate(1 + s % 5, s)
+		assert_eq(gen.last_errors, PackedStringArray(), "seed %d" % s)
+		var lay := plan.layout()
+		for room: Dictionary in plan.rooms:
+			var r: Rect2i = room.rect
+			rooms += 1
+			for c: Vector2i in [r.position, Vector2i(r.end.x - 1, r.position.y), Vector2i(r.position.x, r.end.y - 1), r.end - Vector2i.ONE]:
+				if lay.is_wall(c):
+					cut_corners += 1
+					break
+	assert_true(cut_corners > rooms / 2, "most rooms lose a corner (%d of %d)" % [cut_corners, rooms])
+
+
 ## The M1 exit criterion: every seed yields a playable floor (reachability, props, roles).
 func test_thousand_seeds_are_playable() -> void:
 	var gen := FloorGenerator.new(_sewers())
