@@ -49,7 +49,7 @@ extends Resource
 @export var modifiers: PackedStringArray = []
 
 @export_group("Retirement")
-## The Lot facility a retired contestant of this class opens or upgrades (MetaRules.FACILITIES).
+## Unused since retirees are hired at Help Wanted signs (Profile.hire); kept so older data loads.
 @export var retire_facility: StringName = &"merch_store"
 ## The class's Guild Hall, met as a safe room on floors from the Casting Call on. It opens once a
 ## contestant of this class has retired (their stars set its tier); its coach sells skill ranks for gold.

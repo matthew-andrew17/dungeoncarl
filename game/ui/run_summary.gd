@@ -147,17 +147,17 @@ func _refresh_retire() -> void:
 	_hint.text = _hint_text()
 	match _retire_state:
 		"naming":
-			var record := run.player(0)
-			var build := CharacterBuild.from_dict(record.get("build", {}))
-			var facility: StringName = build.class_def().retire_facility if build.class_def() else &"merch_store"
-			_retire_label.text = "RETIRE as \"%s\"? %d star%s, joins the %s in The Lot.\n[Enter / A] Sign   [R / Y] Another name   [Esc / B] Not yet" % [
+			var build := CharacterBuild.from_dict(run.player(0).get("build", {}))
+			var hall := build.class_def().guild_name if build.class_def() else ""
+			_retire_label.text = "RETIRE as \"%s\"? %d star%s, looking for work in The Lot%s.\n[Enter / A] Sign   [R / Y] Another name   [Esc / B] Not yet" % [
 				_stage_name(), MetaRules.retirement_stars(org, int(run.stats.bailouts_used)),
-				"" if MetaRules.retirement_stars(org, int(run.stats.bailouts_used)) == 1 else "s", MetaRules.facility_name(facility)]
+				"" if MetaRules.retirement_stars(org, int(run.stats.bailouts_used)) == 1 else "s",
+				" (and coaching at %s)" % hall if hall != "" else ""]
 		"done":
-			_retire_label.text = "%s has retired to the %s. Their residuals are a rounding error; yours just went up." % [
-				retired.get("name", "?"), MetaRules.facility_name(StringName(str(retired.get("facility", ""))))]
+			_retire_label.text = "%s has retired to The Lot. Hire them at a Help Wanted sign. Their residuals are a rounding error; yours just went up." % \
+				retired.get("name", "?")
 		_:
-			_retire_label.text = "Retire player 1 and they become an NPC in The Lot, opening a facility for every future contestant." if can_retire() else ""
+			_retire_label.text = "Retire player 1 and they move to The Lot, where they can staff a facility for every future contestant." if can_retire() else ""
 
 
 func start_retire() -> void:

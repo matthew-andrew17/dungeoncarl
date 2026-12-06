@@ -37,7 +37,8 @@ extends Node2D
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
 ##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker),
 ##                     "guild" (teleports P1 to the floor's Guild Hall coach and opens it; needs depth >= 2)
-##                     or, in The Lot, "lot_stage" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_prop" / "lot_network"
+##                     or, in The Lot, "lot_stage" / "lot_tour" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_craft" /
+##                     "lot_help_merch" / "lot_help_craft" / "lot_prop" (or its construction plot) / "lot_network"
 ##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
 ##   --tips            show Orientation tips even in an automated run (they're off for bots and screenshots)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
@@ -86,6 +87,7 @@ func _ready() -> void:
 	_parse_args()
 	# Orientation tips are for people: automated runs skip them unless --tips asks (screenshots, demos).
 	TipTracker.enabled = not _is_automated() or _options.has("tips")
+	TipTracker.persist = not _is_automated()
 	GameFeel.reset()
 	EventBus.skill_cast.connect(func(_p: Node, _id: StringName) -> void: _casts += 1)
 	if not _show_connected:
@@ -206,6 +208,7 @@ func _ready() -> void:
 						roster.append(raised)
 		roster.append(biome.boss)
 	hud.roster = roster
+	hud.lot_mode = _is_lot()
 	add_child(hud)
 
 	_spawn_party()
@@ -499,7 +502,7 @@ func _on_frame() -> void:
 					pc.global_position = hall.coach.global_position + Vector2(0, 14)
 					camera.global_position = pc.global_position
 					hall.open_for(pc)
-			"lot_stage", "lot_tour", "lot_accounts", "lot_fame", "lot_merch", "lot_prop", "lot_network":
+			"lot_stage", "lot_tour", "lot_accounts", "lot_fame", "lot_merch", "lot_craft", "lot_help_merch", "lot_help_craft", "lot_prop", "lot_network":
 				var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
 				if hub:
 					hub.open_booth(str(_options.open).trim_prefix("lot_"))

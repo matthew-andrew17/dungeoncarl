@@ -840,6 +840,8 @@ def main() -> None:
     import biome_art
     tilesets, props, loot = biome_art.build(TILES, SPRITES)
     tilesets = dict({"sewers": build_tiles()}, **tilesets)
+    import lot_art
+    tilesets.update(lot_art.build(TILES, SPRITES))
     write_meta(sheets, tilesets, props, loot)
     if "--preview" in sys.argv:
         preview(sys.argv[sys.argv.index("--preview") + 1], list(sheets))

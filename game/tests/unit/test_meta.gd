@@ -139,35 +139,51 @@ func test_guild_halls_open_per_class_and_price_ranks_in_gold() -> void:
 		assert_true(klass.guild_name != "", "%s has a Guild Hall" % klass.id)
 
 
-func test_retirement_stars_open_facilities_by_class() -> void:
+func test_retirees_staff_facilities_through_help_wanted() -> void:
 	var gravemark := GameContent.org(&"gravemark")
 	var velocorp := GameContent.org(&"velocorp")
 	assert_eq(MetaRules.retirement_stars(velocorp, 1), 1)
 	assert_eq(MetaRules.retirement_stars(velocorp, 0), 2, "no Bailouts used: +1")
 	assert_eq(MetaRules.retirement_stars(gravemark, 0), 3, "a show that pays above base: +1")
 	var p := _fresh()
-	assert_eq(p.facility_tier(&"training_guild"), 0)
 	var r := _retiree(p, &"fighter", &"velocorp", 2)
-	assert_eq(str(r.facility), "training_guild")
 	assert_eq(int(r.stars), 1)
-	assert_eq(p.facility_tier(&"training_guild"), 1)
-	assert_eq(str(_retiree(p, &"hunter").facility), "merch_store")
-	assert_eq(str(_retiree(p, &"").facility), "merch_store", "an unclassed winner opens the Merch Store")
-	_retiree(p, &"pyromancer", &"gravemark")
-	assert_eq(p.facility_tier(&"training_guild"), MetaRules.MAX_TIER, "tiers cap")
 	assert_false((r.item as Dictionary).is_empty(), "the signature item is kept")
+	assert_eq(p.post_of(0), &"", "a new retiree is looking for work")
+	assert_eq(p.looking_for_work(), [0])
+	assert_eq(p.facility_tier(&"merch_store"), 0, "nobody hired: closed")
+	p.seasons = 1
+	assert_true(p.next_step_booth() in ["merch_store", "craft_services"], "the Lot points at a Help Wanted sign")
+	assert_true(p.hire_blocker(0, &"training_guild") != "", "Guild Halls aren't hiring: they open by class")
+	assert_true(p.hire(0, &"merch_store"))
+	assert_eq(p.facility_tier(&"merch_store"), 1, "the first hire opens it at their stars")
+	assert_false(p.hire(0, &"merch_store"), "already works there")
+	assert_true(p.hire(0, &"craft_services"), "staff can move")
+	assert_eq([p.facility_tier(&"merch_store"), p.facility_tier(&"craft_services")], [0, 1], "and the old post closes")
+	_retiree(p, &"hunter", &"gravemark", 0)
+	_retiree(p, &"")
+	assert_true(p.hire(1, &"craft_services") and p.hire(2, &"craft_services"))
+	assert_eq(p.facility_tier(&"craft_services"), MetaRules.MAX_TIER, "tiers cap")
+	_retiree(p, &"pyromancer")
+	assert_true(p.hire_blocker(3, &"craft_services").begins_with("Fully staffed"))
+	assert_true(p.dismiss(0))
+	assert_false(p.dismiss(0), "already looking")
+	p.retirees[3]["facility"] = "training_guild"
+	assert_eq(p.post_of(3), &"", "older saves' guild retirees are looking for work too")
 
 
 func test_training_drills_are_capped_by_tier_and_priced_per_level() -> void:
 	var p := _fresh()
 	p.residuals = 1000
 	assert_false(p.buy_drill(&"might"), "no guild, no drills")
-	_retiree(p, &"fighter", &"velocorp", 1)
+	var coach := _retiree(p, &"fighter", &"velocorp", 1)
+	coach["facility"] = "training_guild"
 	assert_true(p.buy_drill(&"might"))
 	assert_eq(p.residuals, 1000 - MetaRules.drill_cost(1))
 	assert_false(p.buy_drill(&"might"), "tier 1 caps a drill at +1")
 	assert_false(p.buy_starting_skill(GameContent.generic_skills()[0]), "starting skills need tier 2")
-	_retiree(p, &"fighter", &"velocorp", 1)
+	var coach2 := _retiree(p, &"fighter", &"velocorp", 1)
+	coach2["facility"] = "training_guild"
 	assert_true(p.buy_drill(&"might"))
 	assert_eq(p.drill_level(&"might"), 2)
 	assert_true(p.buy_starting_skill(GameContent.generic_skills()[0]))
@@ -191,14 +207,20 @@ func test_replicas_are_capped_by_tier_and_trimmed() -> void:
 func test_outfit_applies_drills_perks_and_uses_up_p1_orders() -> void:
 	var p := _fresh()
 	p.residuals = 5000
-	_retiree(p, &"fighter")
+	var coach := _retiree(p, &"fighter")
+	coach["facility"] = "training_guild"
 	_retiree(p, &"hunter")
 	p.unlocks = {"signing_bonus": true, "union_rep": true}
 	assert_true(p.buy_drill(&"vitality"))
 	assert_true(p.buy_starting_skill(GameContent.generic_skills()[0]))
+	assert_false(p.buy_preorder(0), "the Merch Store needs staff")
+	assert_false(p.buy_loadout(&"potion"), "so does Craft Services")
+	_retiree(p, &"")
+	assert_true(p.hire(1, &"merch_store") and p.hire(2, &"craft_services"))
 	assert_true(p.buy_preorder(0))
 	assert_false(p.buy_preorder(1), "one pre-order per season")
-	assert_true(p.buy_loadout(&"potion") and p.buy_loadout(&"flaming_arrows"))
+	assert_true(p.buy_loadout(&"potion"))
+	assert_true(p.buy_loadout(&"flaming_arrows"))
 	var second := CharacterBuild.new()
 	var extras2 := p.outfit(second, false)
 	assert_eq(int(second.trained.get(&"vitality", 0)), 1, "every contestant gets the drills")

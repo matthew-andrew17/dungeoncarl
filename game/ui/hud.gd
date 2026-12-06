@@ -31,6 +31,8 @@ var _cleared := false
 var _floor_title := ""
 ## Enemy types shown in the bestiary page (set by main before adding the HUD).
 var roster: Array[EnemyDefinition] = []
+## The Lot (set by main): no player panels or target frame; LotHub draws its own HUD.
+var lot_mode := false
 var _boss_bar: Control
 var _on_air: PanelContainer
 var _on_air_text: Label
@@ -349,7 +351,7 @@ func _process(_delta: float) -> void:
 	_boss_bar.queue_redraw()
 	var modal := get_tree().get_first_node_in_group("modal_prompt") != null
 	_pause_menu.visible = get_tree().paused and not modal
-	target_frame.visible = not get_tree().paused
+	target_frame.visible = not get_tree().paused and not lot_mode
 	_set_hud_hidden(_pause_menu.visible or get_tree().get_first_node_in_group("fullscreen_menu") != null)
 	if get_tree().paused:
 		_set_center("", "")
@@ -472,7 +474,7 @@ func _set_center(title: String, sub: String) -> void:
 
 func _add_panel(player: Node2D) -> void:
 	var pc := player as PlayerCharacter
-	if pc == null or _panels.has(pc):
+	if pc == null or _panels.has(pc) or lot_mode:
 		return
 	var panel := PlayerPanel.new()
 	panel.player = pc

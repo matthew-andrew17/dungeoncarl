@@ -3,9 +3,10 @@ extends Node2D
 ## A retired contestant standing in The Lot (M5): drawn as they finished their season (species, class
 ## collar and the gear they retired in, see ContestantLook.for_retiree) with their stars and a name tag.
 ## Walk up and they bark a line in their own voice; Interact for another. Facing drifts toward
-## whoever is nearby.
+## whoever is nearby. With wander(), they stroll about their spot while nobody is talking to them.
 
 const TALK_RADIUS := 30.0
+const WALK_SPEED := 16.0
 
 var data: Dictionary = {}
 var look: ContestantLook
@@ -14,6 +15,12 @@ var _prompt: WorldPrompt
 var _bark := 0
 var _near := false
 var _t := 0.0
+var _home := Vector2.ZERO
+var _wander := 0.0
+var _target := Vector2.ZERO
+var _wait := 0.0
+var _steps := 0
+var _walking := false
 
 
 func setup(p_position: Vector2, p_data: Dictionary, bark_seed: int) -> LotRetiree:
@@ -21,6 +28,15 @@ func setup(p_position: Vector2, p_data: Dictionary, bark_seed: int) -> LotRetire
 	data = p_data
 	_bark = bark_seed
 	look = ContestantLook.for_retiree(data, GameContent.item_bases())
+	_home = p_position
+	_target = p_position
+	return self
+
+
+## Strolls within radius px of where they were set up (pausing between legs).
+func wander(radius: float) -> LotRetiree:
+	_wander = radius
+	_wait = 1.0 + float(_bark % 5) * 0.7
 	return self
 
 
@@ -54,12 +70,49 @@ func _physics_process(delta: float) -> void:
 				_bark += 1
 	if _near and not was_near:
 		_bark += 1
+	_stroll(delta)
 	if _sprite:
-		_sprite.advance(delta)
+		_sprite.advance(delta, 0.6 if _walking else 1.0)
 	var name_tag := str(data.get("name", "A Retiree"))
 	_prompt.text = "%s: \"%s\"" % [name_tag, MetaRules.bark(StringName(str(data.get("facility", ""))), _bark)] if _near else name_tag
 	_prompt.color = Color(1.0, 0.9, 0.6) if _near else Color(1.0, 0.9, 0.6, 0.55)
 	queue_redraw()
+
+
+## Pick a spot near home (deterministic: hashed from the retiree and the leg), walk there, wait.
+func _stroll(delta: float) -> void:
+	if _wander <= 0.0:
+		return
+	if _near:
+		_set_walking(false)
+		return
+	if not _walking:
+		_wait -= delta
+		if _wait > 0.0:
+			return
+		_steps += 1
+		var h := absi(hash("%s:%d" % [data.get("name", ""), _steps]))
+		var angle := float(h % 360) * TAU / 360.0
+		var dist := _wander * (0.35 + float((h / 360) % 65) / 100.0)
+		_target = _home + Vector2.from_angle(angle) * dist * Vector2(1.0, 0.5)
+		_set_walking(true)
+	var to := _target - position
+	if to.length() <= WALK_SPEED * delta:
+		position = _target
+		_wait = 2.0 + float(absi(hash(_steps + _bark)) % 40) / 10.0
+		_set_walking(false)
+		return
+	position += to.normalized() * WALK_SPEED * delta
+	if _sprite:
+		_sprite.set_facing(to.normalized())
+
+
+func _set_walking(on: bool) -> void:
+	if _walking == on:
+		return
+	_walking = on
+	if _sprite:
+		_sprite.play(&"run" if on else &"idle")
 
 
 func _draw() -> void:

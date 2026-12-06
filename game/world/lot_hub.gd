@@ -1,81 +1,122 @@
 class_name LotHub
 extends Node
-## The Lot (M5, GAME_DESIGN §8): the walkable studio backlot between seasons. main.gd builds the map
-## from ROWS (no fog, no monsters, no run) and this node puts up the booths: the Stage Door (pick a
-## show and species, start or resume a season), Accounts Payable (unlocks: species, shows, classes,
-## perks), the Wall of Fame, the Merch Store (opened by retirees; class Guild Halls live in the
-## dungeon now, see GuildHall), the Gravemark Prop Master and the Network Door
-## (central thread), plus every retiree standing about. A banner shows Residuals and Fame.
+## The Lot (M5, GAME_DESIGN §8): the studio's space deck between seasons. main.gd builds the deck from
+## ROWS (no fog, no monsters, no run; the tiles are art/lot_art.py's space_lot set) and this node puts
+## up the buildings: the Stage Door (pick a show and species, start or resume a season), the Studio
+## Tour, Accounts Payable (unlocks), the Wall of Fame, the staffed facilities (the Merch Store and
+## Craft Services: closed until a retiree is hired at their Help Wanted sign, Profile.hire), the
+## Gravemark Prop Master (a construction plot until it opens) and the Network Door (central thread).
+## Retirees stroll about the lounge, crew drones fly about and the System AI makes announcements.
+## A guide beacon hangs over the booth Profile.next_step_booth() names; a Lot HUD replaces the run's.
 
 ## True while the game scene should build The Lot instead of a floor (static: survives reloads).
 static var pending := false
 ## --lot is read once, so starting a season from The Lot doesn't send you straight back.
 static var arg_consumed := false
 
-## Four districts around a plaza: Stage Street (north: the Stage Door, the Studio Tour), the Front
-## Office (west room: Accounts Payable, the Wall of Fame), the Retiree Lounge (east room: the Merch
-## Store and everyone who retired) and the Back Lot (south, through two gates: the Prop Master and
-## the Network Door). Pillars are the street's light rigs.
+## Station Deck 7: buildings stand against the two back bulkheads (Stage Street along the top right,
+## the Front Office down the top left), a lounge round the starfield skylight in the middle, and the
+## railings of the front edges look out on space (the deck is cut away at the front corner).
 const ROWS := [
-	"##############################",
-	"#............................#",
-	"#...O....................O...#",
-	"#............................#",
-	"#######................#######",
-	"#.....#................#.....#",
-	"#.....#................#.....#",
-	"#............................#",
-	"#............................#",
-	"#.....#.......P........#.....#",
-	"#.....#................#.....#",
-	"#.....#................#.....#",
-	"#######................#######",
-	"#########....####....#########",
-	"#............................#",
-	"#..O......................O..#",
-	"#............................#",
-	"##############################",
+	"##########################",
+	"#........................#",
+	"#........................#",
+	"#........................#",
+	"#........................#",
+	"#........................#",
+	"#........P...............#",
+	"#........................#",
+	"#...........~~...........#",
+	"#..........~~~~..........#",
+	"#..........~~~~..........#",
+	"#...........~~...........#",
+	"#........................#",
+	"#........................#",
+	"#..................#######",
+	"#..................#      ",
+	"#..................#      ",
+	"#..................#      ",
+	"#..................#      ",
+	"####################      ",
 ]
-const FLOOR_COLORS := [Color("4a4038"), Color("463d36"), Color("4d443a")]
-const WALL_COLORS := [Color("7a6a5a"), Color("5c4f43"), Color("463b32")]
-const STAGE_DOOR := Vector2i(14, 1)
-const TOUR := Vector2i(11, 6)
+const FLOOR_COLORS := [Color("2c3240"), Color("303747"), Color("343c4c")]
+const WALL_COLORS := [Color("7d8798"), Color("566072"), Color("3d4555")]
+## Building feet (cells). Stage Street runs along the top right bulkhead, the Front Office down the left.
+const TOUR := Vector2i(6, 3)
+const STAGE_DOOR := Vector2i(10, 2)
+const MERCH := Vector2i(14, 2)
+const CRAFT := Vector2i(20, 2)
+## Each staffed facility's Help Wanted sign stands three cells along from it.
+const HELP_OFFSET := Vector2i(3, 0)
 const ACCOUNTS := Vector2i(2, 6)
 const FAME_WALL := Vector2i(2, 10)
-const MERCH := Vector2i(27, 5)
-## Where retirees stand in the Lounge, in order; later ones mingle on the plaza.
-const LOUNGE: Array[Vector2i] = [Vector2i(24, 9), Vector2i(27, 9), Vector2i(24, 11), Vector2i(28, 11), Vector2i(26, 7), Vector2i(28, 7)]
-const PROP_MASTER := Vector2i(6, 15)
-const NETWORK := Vector2i(14, 16)
-## District signs: cell, name, what happens there.
-const DISTRICTS := [
-	[Vector2i(20, 2), "STAGE STREET", "seasons start here"],
-	[Vector2i(9, 8), "FRONT OFFICE", "unlocks and records"],
-	[Vector2i(20, 8), "RETIREE LOUNGE", "your old contestants"],
-	[Vector2i(20, 15), "BACK LOT", "props and the Network Door"],
+const PROP_MASTER := Vector2i(2, 14)
+const NETWORK := Vector2i(2, 17)
+## Where retirees hang about, round the skylight; later ones mingle by the front railing.
+const LOUNGE: Array[Vector2i] = [Vector2i(10, 8), Vector2i(15, 8), Vector2i(10, 12), Vector2i(15, 11), Vector2i(13, 13), Vector2i(16, 10)]
+## Deck furniture: art id, cell.
+const DECOR := [
+	[&"crate", Vector2i(2, 2)], [&"crate", Vector2i(3, 2)], [&"crate", Vector2i(2, 3)],
+	[&"lamp_pylon", Vector2i(8, 5)], [&"lamp_pylon", Vector2i(19, 6)], [&"lamp_pylon", Vector2i(5, 8)],
+	[&"lamp_pylon", Vector2i(5, 16)], [&"lamp_pylon", Vector2i(17, 13)],
+	[&"bench", Vector2i(11, 7)], [&"bench", Vector2i(11, 13)], [&"planter", Vector2i(16, 8)], [&"planter", Vector2i(9, 10)],
+	[&"camera", Vector2i(23, 11)], [&"camera", Vector2i(16, 17)], [&"crate", Vector2i(24, 13)], [&"crate", Vector2i(23, 13)],
+	[&"planter", Vector2i(17, 16)],
 ]
-const TOUR_COLOR := Color(0.95, 0.95, 0.6)
+## The cells drones fly over (a rectangle of the deck).
+const DRONE_AREA := Rect2i(3, 4, 18, 10)
+const DRONES := 3
+## Seconds between the System AI's deck announcements (the first comes sooner).
+const PA_FIRST := 14.0
+const PA_EVERY := Vector2(38.0, 60.0)
+const PA_LINES := [
+	"Attention, deck personnel: the airlock is not a shortcut. It is, technically, an exit.",
+	"Reminder: oxygen is provided as a courtesy and may be withdrawn for scheduling reasons.",
+	"Lost property: one left boot, one will to live. Claim both at Accounts Payable. Fees apply.",
+	"Artificial gravity will be adjusted at the top of the hour. Secure your drinks and your dignity.",
+	"Today's starfield is a projection. The real one wanted residuals.",
+	"Retirees are reminded that loitering is a privilege, not a pension.",
+	"A maintenance drone was reported missing. It was not missing. It was avoiding you.",
+	"Help Wanted signs are not decorative. Neither, regrettably, are you.",
+	"Craft Services would like everyone to know the soup is 'mostly' synthetic.",
+	"The Network Door is staff only. Every badge you collect makes that sentence less true.",
+]
+const TOUR_COLOR := Color(0.55, 0.95, 1.0)
 const STAGE_COLOR := Color(1.0, 0.85, 0.3)
 const ACCOUNTS_COLOR := Color(0.55, 0.9, 1.0)
-const FAME_COLOR := Color(1.0, 0.6, 0.85)
-const MERCH_COLOR := Color(0.6, 1.0, 0.6)
+const FAME_COLOR := Color(0.8, 0.65, 1.0)
+const MERCH_COLOR := Color(1.0, 0.55, 0.8)
+const CRAFT_COLOR := Color(1.0, 0.7, 0.35)
+const HELP_COLOR := Color(1.0, 0.82, 0.3)
 const PROP_COLOR := Color(0.75, 0.6, 1.0)
-const NETWORK_COLOR := Color(0.9, 0.9, 0.95)
+const NETWORK_COLOR := Color(1.0, 0.45, 0.45)
+const BUILD_COLOR := Color(0.7, 0.75, 0.6)
 
 var game: Node
 var map: ArenaMap
 var world: Node2D
-var _banner: Label
+## Booth id (as Profile.next_step_booth names them) -> its LotKiosk, for the guide beacon.
+var booths: Dictionary = {}
+## Staffed facility id -> [its building, its Help Wanted sign] (they light up or close as staff change).
+var facilities: Dictionary = {}
+var beacon: Beacon
+var _hud_title: Label
+var _hud_stats: Label
+var _hud_next: Label
 var _confirm := ""
+var _pa_left := PA_FIRST
+var _pa_index := 0
 
 
-## The backlot's look, made in code (no floor generator runs here).
+## The deck's look, made in code (no floor generator runs here): the space_lot tiles.
 static func biome() -> BiomeDefinition:
 	var b := BiomeDefinition.new()
 	b.id = &"the_lot"
 	b.display_name = "The Lot"
 	b.floor_colors = PackedColorArray(FLOOR_COLORS)
 	b.wall_colors = PackedColorArray(WALL_COLORS)
+	b.pit_colors = PackedColorArray([Color("05060d"), Color("1a2040")])
+	b.tile_art = &"space_lot"
 	return b
 
 
@@ -88,49 +129,69 @@ func setup(p_game: Node, p_map: ArenaMap, p_world: Node2D) -> LotHub:
 
 func _ready() -> void:
 	add_to_group("lot_hub")
+	add_child(Starfield.new())
 	var profile := Profile.active
-	_kiosk(STAGE_DOOR, "Stage Door", ">", STAGE_COLOR, _open_stage)
-	_kiosk(TOUR, "Studio Tour", "?", TOUR_COLOR, _open_tour)
-	for d: Array in DISTRICTS:
-		var sign := WorldPrompt.new()
-		sign.position = map.cell_to_world(d[0]) + Vector2(0, -6)
-		sign.text = "%s: %s" % [d[1], d[2]]
-		sign.color = Color(0.85, 0.8, 0.7, 0.45)
-		world.add_child(sign)
-	_kiosk(ACCOUNTS, "Accounts Payable", "R", ACCOUNTS_COLOR, _open_accounts)
-	_kiosk(FAME_WALL, "Wall of Fame", "*", FAME_COLOR, _open_fame)
-	if profile.facility_tier(&"merch_store") > 0:
-		_kiosk(MERCH, "Merch Store", "$", MERCH_COLOR, _open_merch)
+	_building(&"studio_tour", TOUR, "Studio Tour", &"studio_tour", TOUR_COLOR, _open_tour)
+	_building(&"stage_door", STAGE_DOOR, "Stage Door", &"stage_door", STAGE_COLOR, _open_stage)
+	_building(&"accounts_payable", ACCOUNTS, "Accounts Payable", &"accounts_payable", ACCOUNTS_COLOR, _open_accounts)
+	_building(&"wall_of_fame", FAME_WALL, "Wall of Fame", &"wall_of_fame", FAME_COLOR, _open_fame)
+	for facility in MetaRules.STAFFED:
+		var cell := MERCH if facility == &"merch_store" else CRAFT
+		var color := MERCH_COLOR if facility == &"merch_store" else CRAFT_COLOR
+		# A closed facility's door is its Help Wanted menu (the menu itself checks; see _facility_menu).
+		var opener := _open_merch if facility == &"merch_store" else _open_craft
+		var help := func(_pc: PlayerCharacter) -> LotMenu: return _open_help(facility)
+		var store := _building(&"", cell, MetaRules.facility_name(facility), facility, color, opener)
+		var sign := _building(facility, cell + HELP_OFFSET, "Help Wanted: " + MetaRules.facility_name(facility), &"help_wanted", HELP_COLOR, help)
+		facilities[facility] = [store, sign]
 	if profile.prop_master_open():
-		_kiosk(PROP_MASTER, "Prop Master", "P", PROP_COLOR, _open_prop_master)
-	_kiosk(NETWORK, "Network Door", "N", NETWORK_COLOR, _open_network)
+		_building(&"prop_master", PROP_MASTER, "Prop Master", &"prop_master", PROP_COLOR, _open_prop_master)
+	else:
+		var plot := _building(&"prop_master", PROP_MASTER, "Construction Plot", &"construction", BUILD_COLOR, _open_construction)
+		plot.idle_text = "UNDER CONSTRUCTION"
+	_building(&"network_door", NETWORK, "Network Door", &"network_door", NETWORK_COLOR, _open_network,
+		false)
+	for d: Array in DECOR:
+		world.add_child(LotProp.new().setup(_feet(d[1]), d[0]))
 	for i in profile.retirees.size():
 		var r: Dictionary = profile.retirees[i]
-		# Everyone retires to the Lounge, in rows; the overflow mingles on the plaza.
 		var n := i - LOUNGE.size()
-		var cell := LOUNGE[i] if n < 0 else Vector2i(9 + (n % 6) * 2, 10 + (n / 6) * 2)
-		world.add_child(LotRetiree.new().setup(map.cell_to_world(cell), r, i))
-	var layer := CanvasLayer.new()
-	layer.layer = 5
-	add_child(layer)
-	_banner = Label.new()
-	_banner.add_theme_font_size_override("font_size", UiUtil.font_size(9))
-	_banner.add_theme_color_override("font_color", STAGE_COLOR)
-	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
-	_banner.add_theme_constant_override("outline_size", 4)
-	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_banner.position.y = 4
-	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	layer.add_child(_banner)
+		var cell := LOUNGE[i] if n < 0 else Vector2i(5 + (n % 7) * 2, 15 + mini(n / 7, 3))
+		world.add_child(LotRetiree.new().setup(map.cell_to_world(cell), r, i).wander(22.0 if n < 0 else 10.0))
+	for i in DRONES:
+		world.add_child(Drone.new().setup(map, DRONE_AREA, i))
+	beacon = Beacon.new()
+	world.add_child(beacon)
+	_build_hud()
 	_refresh_banner()
 	if profile.seasons == 0 and profile.retirees.is_empty():
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
-			EventBus.announcer_line.emit("Welcome to The Lot. The Studio Tour explains things, if you read. The Stage Door starts a season. Everything else costs Residuals, which you don't have."))
+			EventBus.announcer_line.emit("Welcome aboard The Lot, Station Deck 7. The Studio Tour explains things, if you read. The Stage Door starts a season. Follow the blinking arrow; everyone else does."))
 
 
-func _kiosk(cell: Vector2i, label: String, glyph: String, color: Color, open: Callable) -> void:
-	world.add_child(LotKiosk.new().setup(map.cell_to_world(cell), label, glyph, color, open))
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
+	_pa_left -= delta
+	if _pa_left <= 0.0:
+		var rng := Rng.stream(&"lot_pa")
+		_pa_left = rng.randf_range(PA_EVERY.x, PA_EVERY.y)
+		_pa_index = (_pa_index + 1 + rng.randi_range(0, PA_LINES.size() - 2)) % PA_LINES.size()
+		EventBus.announcer_line.emit("DECK PA: " + str(PA_LINES[_pa_index]))
+
+
+## Where a building on this cell stands: the bottom tip of the cell's diamond.
+func _feet(cell: Vector2i) -> Vector2:
+	return map.cell_to_world(cell) + Vector2(0, ArenaTiles.TILE_SIZE.y * 0.5 - 2.0)
+
+
+## A booth: a painted building that opens a menu. id names it for the guide beacon (&"" = none).
+func _building(id: StringName, cell: Vector2i, label: String, art: StringName, color: Color, open: Callable, dark := false) -> LotKiosk:
+	var kiosk := LotKiosk.new().setup_building(_feet(cell), art, label, color, open, dark)
+	world.add_child(kiosk)
+	if id != &"":
+		booths[id] = kiosk
+	return kiosk
 
 
 func header() -> String:
@@ -140,30 +201,96 @@ func header() -> String:
 		" (next at %d)" % next if next > 0 else "", p.seasons]
 
 
+## The Lot HUD (the run HUD's player panels are off here): who you are in the studio's eyes, top left,
+## and the next step, top centre.
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.05, 0.1, 0.82)
+	style.border_color = Color(TOUR_COLOR, 0.6)
+	style.set_border_width_all(1)
+	style.set_content_margin_all(4)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.position = Vector2(4, 4)
+	layer.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", -2)
+	panel.add_child(box)
+	_hud_title = _hud_label(9, TOUR_COLOR)
+	_hud_title.text = "THE LOT  -  STATION DECK 7"
+	box.add_child(_hud_title)
+	_hud_stats = _hud_label(8, Color(0.9, 0.92, 1.0))
+	box.add_child(_hud_stats)
+	_hud_next = _hud_label(9, STAGE_COLOR)
+	_hud_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hud_next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layer.add_child(_hud_next)
+	_hud_next.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_hud_next.offset_left = 150.0
+	_hud_next.offset_right = -6.0
+	_hud_next.offset_top = 5.0
+
+
+func _hud_label(font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 4)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+## The HUD text and where the guide beacon hangs (after anything that can change the profile).
 func _refresh_banner() -> void:
-	if _banner:
-		var hint := Profile.active.next_step()
-		_banner.text = "THE LOT   -   %s%s" % [header(), "\n" + hint if hint != "" else ""]
+	var p := Profile.active
+	for facility: StringName in facilities:
+		var open := p.facility_tier(facility) > 0
+		var store: LotKiosk = facilities[facility][0]
+		var sign: LotKiosk = facilities[facility][1]
+		store.label = MetaRules.facility_name(facility) + ("" if open else " (closed: hire staff)")
+		store.set_dark(not open)
+		sign.idle_text = "HIRING" if not p.looking_for_work().is_empty() and p.retirees_at(facility).size() < MetaRules.MAX_STAFF else ""
+	if _hud_stats:
+		var next := MetaRules.next_title_at(p.fame())
+		_hud_stats.text = "R%d residuals\nFame %d: %s%s\nSeasons %d   Retirees %d" % [p.residuals, p.fame(), p.fame_title(),
+			" (next %d)" % next if next > 0 else "", p.seasons, p.retirees.size()]
+	var hint := p.next_step()
+	if _hud_next:
+		_hud_next.text = hint
+		_hud_next.visible = hint != ""
+	if beacon:
+		beacon.target = booths.get(StringName(p.next_step_booth())) as Node2D
 
 
-func _menu(title: String, blurb: String, color: Color, rows: Callable) -> LotMenu:
+func _menu(id: String, title: String, blurb: String, color: Color, rows: Callable) -> LotMenu:
 	_confirm = ""
 	var menu := LotMenu.new().setup(title, blurb, color, rows, header)
 	menu.changed.connect(_refresh_banner)
 	game.add_child(menu)
+	EventBus.tip_moment.emit("booth_" + id)
 	return menu
 
 
-## Opens a booth by name (scenario runner and screenshots).
+## Opens a booth by name (scenario runner and screenshots): stage, tour, accounts, fame, merch, craft,
+## help_merch, help_craft, prop (the Prop Master, or its construction plot) and network.
 func open_booth(id: String) -> LotMenu:
-	var opener: Callable = {"stage": _open_stage, "tour": _open_tour, "accounts": _open_accounts, "fame": _open_fame, "merch": _open_merch, "prop": _open_prop_master, "network": _open_network}.get(id, Callable())
+	var openers := {"stage": _open_stage, "tour": _open_tour, "accounts": _open_accounts, "fame": _open_fame,
+		"merch": _open_merch, "craft": _open_craft, "prop": _open_prop_master if Profile.active.prop_master_open() else _open_construction,
+		"network": _open_network,
+		"help_merch": func(_pc: PlayerCharacter) -> LotMenu: return _open_help(&"merch_store"),
+		"help_craft": func(_pc: PlayerCharacter) -> LotMenu: return _open_help(&"craft_services")}
+	var opener: Callable = openers.get(id, Callable())
 	return opener.call(null) if opener.is_valid() else null
 
 
 # --- Studio Tour ------------------------------------------------------------------------------------
 
 func _open_tour(_pc: PlayerCharacter) -> LotMenu:
-	return _menu("STUDIO TOUR", "The System AI: \"Welcome to orientation. It's mandatory, unpaid and, like you, brief.\"", TOUR_COLOR, _tour_rows)
+	return _menu("studio_tour", "STUDIO TOUR", "The System AI: \"Welcome to orientation. It's mandatory, unpaid and, like you, brief.\"", TOUR_COLOR, _tour_rows)
 
 
 ## How the meta works, one topic a row, with where you stand on each.
@@ -172,22 +299,24 @@ func _tour_rows() -> Array:
 	var classes := p.available_classes().map(func(k: ClassDefinition) -> String: return k.display_name)
 	var casting := GameContent.org(&"velocorp").casting_call_floor
 	return [
-		{"text": "Seasons and shows", "color": STAGE_COLOR, "detail": "A season is one run: floors down to a boss, against the strike timer. Each show has its own rules, sets and pay rate. Start or resume one at the Stage Door. You have filmed %d." % p.seasons},
-		{"text": "Residuals", "color": ACCOUNTS_COLOR, "detail": "Paid after every season, win or lose: floors, kills, achievements, levels, and a bonus for a win, times the show's pay rate. Spent at Accounts Payable in the Front Office. You hold R%d." % p.residuals},
+		{"text": "Seasons and shows", "color": STAGE_COLOR, "detail": "A season is one run: floors down to a boss, against the strike timer. Each show has its own rules, sets and pay rate. Start or resume one at the Stage Door (the ON AIR building). You have filmed %d." % p.seasons},
+		{"text": "Residuals", "color": ACCOUNTS_COLOR, "detail": "Paid after every season, win or lose: floors, kills, achievements, levels, and a bonus for a win, times the show's pay rate. Spent at Accounts Payable. You hold R%d." % p.residuals},
 		{"text": "Fame", "color": FAME_COLOR, "detail": "Not spent, just had: best floors, wins, retirements and achievements add up to a title on the Wall of Fame. Some unlocks want Fame as well as Residuals. You are %s (%d)." % [p.fame_title(), p.fame()]},
 		{"text": "Unlocks", "color": ACCOUNTS_COLOR, "detail": "Species, shows, classes and perks are bought at Accounts Payable. What you own appears on the Stage Door and at the Casting Call; what you don't says what it costs."},
 		{"text": "Classes", "color": Color(1.0, 0.75, 0.5), "detail": "Every contestant starts unclassed and picks a class at the Casting Call (floor %d). Basic classes are bought with Residuals; advanced ones are earned by challenges. On your books: %s." % [casting, ", ".join(classes)]},
-		{"text": "Retirement", "color": Color(1.0, 0.9, 0.6), "detail": "Win a season, then choose Retire on the summary screen: your contestant moves into the Retiree Lounge, looking exactly as they finished, and stops being your problem. %d retired so far." % p.retirees.size()},
-		{"text": "Guild Halls", "color": GuildHall.ACCENT, "detail": "Each retiree opens their class's Guild Hall: a safe side room in later seasons (from the Casting Call on) where gold buys skill ranks. More retirement stars, a higher tier and more ranks per floor."},
-		{"text": "Merch Store", "color": MERCH_COLOR, "detail": "Hunters and unclassed retirees open the Merch Store in the Lounge: pre-order a replica of a retiree's signature item, or a starting loadout."},
-		{"text": "The Network Door", "color": NETWORK_COLOR, "detail": "In the Back Lot. It wants a key from each of two shows. Nobody knows what's behind it, which is the most honest thing about this studio."},
+		{"text": "Retirement", "color": Color(1.0, 0.9, 0.6), "detail": "Win a season, then choose Retire on the summary screen: your contestant moves onto the deck, looking exactly as they finished, and starts looking for work. %d retired so far." % p.retirees.size()},
+		{"text": "Help Wanted", "color": HELP_COLOR, "detail": "The Merch Store and Craft Services stay shut until someone staffs them. Hire a retiree at the facility's Help Wanted sign: up to %d each, and their stars set its tier. Staff can be moved or let go at the same sign." % MetaRules.MAX_STAFF},
+		{"text": "Merch Store", "color": MERCH_COLOR, "detail": "Pre-order a replica of a retiree's signature item for your next season (the tier caps its rarity), and, at tier 2, prop flaming arrows."},
+		{"text": "Craft Services", "color": CRAFT_COLOR, "detail": "The catering shuttle: health and mana potions for player 1's next starting kit."},
+		{"text": "Guild Halls", "color": GuildHall.ACCENT, "detail": "Each retiree also opens their class's Guild Hall: a safe side room in later seasons (from the Casting Call on) where gold buys skill ranks. More retirement stars, a higher tier and more ranks per floor."},
+		{"text": "The Network Door", "color": NETWORK_COLOR, "detail": "The blast door at the end of the Front Office. It wants a key from each of two shows. Nobody knows what's behind it, which is the most honest thing about this studio."},
 	]
 
 
 # --- Stage Door -------------------------------------------------------------------------------------
 
 func _open_stage(_pc: PlayerCharacter) -> LotMenu:
-	return _menu("STAGE DOOR", "The System AI: \"Pick a show. Pick a body. Sign here, here and, regrettably, here.\"", STAGE_COLOR, _stage_rows)
+	return _menu("stage_door", "STAGE DOOR", "The System AI: \"Pick a show. Pick a body. Sign here, here and, regrettably, here.\"", STAGE_COLOR, _stage_rows)
 
 
 func _stage_rows() -> Array:
@@ -281,7 +410,7 @@ func _resume(saved: RunState) -> String:
 # --- Accounts Payable -------------------------------------------------------------------------------
 
 func _open_accounts(_pc: PlayerCharacter) -> LotMenu:
-	return _menu("ACCOUNTS PAYABLE", "The System AI: \"Residuals are paid after every season, win or lose. Spend them here. Refunds are a myth.\"",
+	return _menu("accounts_payable", "ACCOUNTS PAYABLE", "The System AI: \"Residuals are paid after every season, win or lose. Spend them here. Refunds are a myth.\"",
 		ACCOUNTS_COLOR, _accounts_rows)
 
 
@@ -314,7 +443,7 @@ func _accounts_rows() -> Array:
 # --- Wall of Fame -----------------------------------------------------------------------------------
 
 func _open_fame(_pc: PlayerCharacter) -> LotMenu:
-	return _menu("WALL OF FAME", "The System AI: \"Fame: best floors, wins, retirements and achievements, weighed by a committee of one.\"",
+	return _menu("wall_of_fame", "WALL OF FAME", "The System AI: \"Fame: best floors, wins, retirements and achievements, weighed by a committee of one.\"",
 		FAME_COLOR, _fame_rows)
 
 
@@ -334,22 +463,34 @@ func _fame_rows() -> Array:
 		var klass := GameContent.get_class_def(StringName(str(r.get("class", ""))))
 		rows.append({"text": "%s, %s %s (%d star%s)" % [r.get("name", "?"), GameContent.race(StringName(str(r.get("race", "human")))).display_name,
 			klass.display_name if klass else "Contestant", int(r.get("stars", 1)), "" if int(r.get("stars", 1)) == 1 else "s"],
-			"color": Color(1.0, 0.9, 0.6), "detail": "Retired after a level %d win on %s. Now at the %s.%s" % [int(r.get("level", 1)),
-				GameContent.org(StringName(str(r.get("org", "")))).display_name, MetaRules.facility_name(StringName(str(r.get("facility", "")))),
+			"color": Color(1.0, 0.9, 0.6), "detail": "Retired after a level %d win on %s. %s.%s" % [int(r.get("level", 1)),
+				GameContent.org(StringName(str(r.get("org", "")))).display_name, _job_text(r),
 				" Signature item: %s." % (r.item as Dictionary).get("name", "") if not (r.get("item", {}) as Dictionary).is_empty() else ""]})
 	if p.retirees.is_empty():
 		rows.append({"text": "No retirees yet", "color": Color(0.6, 0.6, 0.68),
-			"detail": "Win a season and choose Retire on the summary screen: your contestant becomes an NPC here and opens their class's Guild Hall in the dungeon (a safe room where gold buys skill ranks). Hunters and the unclassed also open the Merch Store."})
+			"detail": "Win a season and choose Retire on the summary screen: your contestant moves onto the deck, opens their class's Guild Hall in the dungeon (a safe room where gold buys skill ranks) and can be hired at a Help Wanted sign."})
 	return rows
 
 
 # --- Merch Store ------------------------------------------------------------------------------------
 
 func _open_merch(_pc: PlayerCharacter) -> LotMenu:
-	var clerks := Profile.active.retirees_at(&"merch_store")
-	var clerk := str(clerks[0].get("name", "A clerk")) if not clerks.is_empty() else "A clerk"
-	return _menu("MERCH STORE  (tier %d)" % Profile.active.facility_tier(&"merch_store"),
-		"%s: \"%s\"" % [clerk, MetaRules.bark(&"merch_store", Profile.active.seasons)], MERCH_COLOR, _merch_rows)
+	return _facility_menu(&"merch_store", "MERCH STORE", MERCH_COLOR, _merch_rows)
+
+
+func _open_craft(_pc: PlayerCharacter) -> LotMenu:
+	return _facility_menu(&"craft_services", "CRAFT SERVICES", CRAFT_COLOR, _craft_rows)
+
+
+## A staffed facility's menu, greeted by its first staffer; closed, it's the Help Wanted sign instead.
+func _facility_menu(facility: StringName, title: String, color: Color, rows: Callable) -> LotMenu:
+	var p := Profile.active
+	if p.facility_tier(facility) <= 0:
+		return _open_help(facility)
+	var staff := p.retirees_at(facility)
+	var clerk := str(staff[0].get("name", "A clerk"))
+	return _menu(String(facility), "%s  (tier %d)" % [title, p.facility_tier(facility)],
+		"%s: \"%s\"" % [clerk, MetaRules.bark(facility, p.seasons)], color, rows)
 
 
 func _merch_rows() -> Array:
@@ -370,19 +511,102 @@ func _merch_rows() -> Array:
 			"blocker": p.preorder_blocker(i),
 			"action": func() -> String:
 				return "Pre-ordered. Ships in one season, or never, depending." if p.buy_preorder(i) else "No."})
+	rows.append_array(_loadout_rows(&"merch_store"))
+	return rows
+
+
+func _craft_rows() -> Array:
+	return _loadout_rows(&"craft_services")
+
+
+## A facility's starting-kit stock (MetaRules.LOADOUT entries it sells).
+func _loadout_rows(facility: StringName) -> Array:
+	var p := Profile.active
+	var rows: Array = []
 	for id: StringName in MetaRules.LOADOUT:
 		var entry: Dictionary = MetaRules.LOADOUT[id]
+		if StringName(entry.get("facility", &"")) != facility:
+			continue
 		rows.append({"text": "%s  (%d/%d)  -  R%d" % [entry.name, int(p.loadout.get(String(id), 0)), int(entry.max), int(entry.cost)],
-			"detail": "Starting kit for player 1's next season only.", "blocker": p.loadout_blocker(id),
+			"detail": "Starting kit for player 1's next season only.%s" % (" Needs the %s at tier %d." % [MetaRules.facility_name(facility), int(entry.tier)] if int(entry.tier) > 1 else ""),
+			"blocker": p.loadout_blocker(id),
 			"action": func() -> String:
 				return "Added to your starting kit." if p.buy_loadout(id) else "No."})
 	return rows
 
 
+# --- Help Wanted ------------------------------------------------------------------------------------
+
+func _open_help(facility: StringName) -> LotMenu:
+	var fname := MetaRules.facility_name(facility)
+	return _menu("help_wanted", "HELP WANTED: %s" % fname.to_upper(),
+		"The System AI: \"%s needs staff. Retirees work for exposure, stars and the warm feeling of not being in the dungeon.\"" % fname,
+		HELP_COLOR, func() -> Array: return _help_rows(facility))
+
+
+## Who works at a facility and who could: hire, poach from the other facility, or let go.
+func _help_rows(facility: StringName) -> Array:
+	var p := Profile.active
+	var fname := MetaRules.facility_name(facility)
+	var staff := p.retirees_at(facility)
+	var rows: Array = []
+	var tier := p.facility_tier(facility)
+	rows.append({"text": "%s: %d/%d staff, tier %d" % [fname, staff.size(), MetaRules.MAX_STAFF, tier], "color": HELP_COLOR,
+		"detail": "%s\nIts tier is its staff's retirement stars (max %d)." % [MetaRules.FACILITIES[facility].blurb, MetaRules.MAX_TIER]
+			if tier > 0 else "%s\nClosed until someone is hired. Its tier will be its staff's retirement stars (max %d)." % [MetaRules.FACILITIES[facility].blurb, MetaRules.MAX_TIER]})
+	for i in p.retirees.size():
+		var r: Dictionary = p.retirees[i]
+		var who := "%s (%s, %d star%s)" % [r.get("name", "?"), _class_name(r), int(r.get("stars", 1)), "" if int(r.get("stars", 1)) == 1 else "s"]
+		var post := p.post_of(i)
+		if post == facility:
+			rows.append({"text": "Let go: %s" % who, "color": Color(1.0, 0.65, 0.5),
+				"detail": "Works here. Letting them go puts them back on the deck, looking for work%s." % (", and closes the %s" % fname if staff.size() == 1 else ""),
+				"action": func() -> String:
+					return "%s has been let go. They took a stapler." % r.get("name", "?") if p.dismiss(i) else "No."})
+		else:
+			var where := "Looking for work." if post == &"" else "Works at the %s; hiring them here moves them." % MetaRules.facility_name(post)
+			rows.append({"text": "Hire %s" % who, "color": Color(0.6, 1.0, 0.7) if post == &"" else Color.WHITE,
+				"detail": "%s Retired from %s at level %d." % [where, GameContent.org(StringName(str(r.get("org", "")))).display_name, int(r.get("level", 1))],
+				"blocker": p.hire_blocker(i, facility),
+				"action": func() -> String:
+					return "%s is now staffing the %s. Paperwork filed, enthusiasm not found." % [r.get("name", "?"), fname] if p.hire(i, facility) else "No."})
+	if p.retirees.is_empty():
+		rows.append({"text": "No applicants", "color": Color(0.6, 0.6, 0.68),
+			"detail": "Only retired contestants apply. Win a season and choose Retire on the summary screen."})
+	return rows
+
+
+func _class_name(r: Dictionary) -> String:
+	var klass := GameContent.get_class_def(StringName(str(r.get("class", ""))))
+	return klass.display_name if klass else "Contestant"
+
+
+## Where a retiree works, for the Wall of Fame.
+func _job_text(r: Dictionary) -> String:
+	var post := StringName(str(r.get("facility", "")))
+	return "Now staffing the %s" % MetaRules.facility_name(post) if MetaRules.STAFFED.has(post) else "Looking for work on the deck"
+
+
+# --- Construction plot ------------------------------------------------------------------------------
+
+func _open_construction(_pc: PlayerCharacter) -> LotMenu:
+	return _menu("construction", "CONSTRUCTION PLOT", "The System AI: \"Something is being built here. Slowly. By a union that bills by the decade.\"",
+		BUILD_COLOR, _construction_rows)
+
+
+func _construction_rows() -> Array:
+	var p := Profile.active
+	var org := GameContent.org(MetaRules.PROP_MASTER_ORG)
+	return [{"text": "Coming soon: the %s Prop Master" % org.display_name, "color": PROP_COLOR,
+		"detail": "Opens once a %s season reaches floor %d (your best: %d). They sell one of the keys to the Network Door." % [
+			org.display_name, MetaRules.PROP_MASTER_FLOOR, int(p.series_stats(org.id).best_floor)],
+		"blocker": "Reach floor %d in %s." % [MetaRules.PROP_MASTER_FLOOR, org.display_name]}]
+
+
 # --- Central thread ---------------------------------------------------------------------------------
 
 func _open_prop_master(_pc: PlayerCharacter) -> LotMenu:
-	return _menu("GRAVEMARK PROP MASTER", "The Prop Master: \"Don't tell the director. This is the only copy of the script. Well. One of nine.\"",
+	return _menu("prop_master", "GRAVEMARK PROP MASTER", "The Prop Master: \"Don't tell the director. This is the only copy of the script. Well. One of nine.\"",
 		PROP_COLOR, _prop_rows)
 
 
@@ -417,7 +641,7 @@ static func key_hint(key: StringName) -> String:
 
 
 func _open_network(_pc: PlayerCharacter) -> LotMenu:
-	return _menu("THE NETWORK DOOR", "The System AI: \"Staff only. Staff of every show. You are not staff. But you could collect the badges.\"",
+	return _menu("network_door", "THE NETWORK DOOR", "The System AI: \"Staff only. Staff of every show. You are not staff. But you could collect the badges.\"",
 		NETWORK_COLOR, _network_rows)
 
 
@@ -437,3 +661,133 @@ func _network_rows() -> Array:
 			"action": func() -> String:
 				return "The door opens. Someone inside says \"oh no\". R%d paid for your discretion." % MetaRules.NETWORK_REWARD if p.open_network() else "No."})
 	return rows
+
+
+# --- Deck life --------------------------------------------------------------------------------------
+
+## Deep space behind the deck: twinkling stars, a nebula and a far planet, drifting a little with the
+## camera (a screen-space layer under the world).
+class Starfield extends CanvasLayer:
+	const VIEW := Vector2(640, 360)
+	const PARALLAX := 0.06
+	var _stars: Array = []
+	var _canvas: Node2D
+	var _t := 0.0
+
+	func _ready() -> void:
+		layer = -1
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for i in 170:
+			_stars.append([Vector2(rng.randf() * VIEW.x, rng.randf() * VIEW.y), rng.randf_range(0.25, 1.0), rng.randf() * TAU,
+				Color(0.75, 0.85, 1.0) if rng.randf() < 0.7 else Color(1.0, 0.85, 0.7)])
+		_canvas = Node2D.new()
+		_canvas.draw.connect(_draw_sky)
+		add_child(_canvas)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_canvas.queue_redraw()
+
+	func _draw_sky() -> void:
+		var cam := get_viewport().get_camera_2d()
+		var shift := (cam.get_screen_center_position() if cam else Vector2.ZERO) * -PARALLAX
+		_canvas.draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.015, 0.02, 0.05))
+		var neb := Vector2(fposmod(470.0 + shift.x * 0.5, VIEW.x + 200.0) - 100.0, 90.0 + shift.y * 0.5)
+		for k in 5:
+			_canvas.draw_circle(neb + Vector2(k * 18 - 36, sin(k * 1.3) * 14), 56.0 - k * 4.0, Color(0.35, 0.15, 0.5, 0.05))
+		for star: Array in _stars:
+			var p: Vector2 = star[0] + shift * float(star[1])
+			p = Vector2(fposmod(p.x, VIEW.x), fposmod(p.y, VIEW.y))
+			var a := float(star[1]) * (0.6 + 0.4 * sin(_t * 1.5 + float(star[2])))
+			_canvas.draw_rect(Rect2(p.floor(), Vector2.ONE * (2.0 if star[1] > 0.93 else 1.0)), Color(star[3], a))
+		var planet := Vector2(fposmod(110.0 + shift.x * 0.3, VIEW.x + 160.0) - 80.0, 290.0 + shift.y * 0.3)
+		_canvas.draw_circle(planet, 30.0, Color(0.2, 0.35, 0.55))
+		_canvas.draw_circle(planet + Vector2(-7, -7), 25.0, Color(0.3, 0.5, 0.7))
+		_canvas.draw_arc(planet, 44.0, -0.35, PI + 0.35, 32, Color(0.75, 0.65, 0.5, 0.5), 2.0)
+
+
+## The guide: an arrow bobbing over the booth where the next step happens (Profile.next_step_booth).
+class Beacon extends Node2D:
+	var target: Node2D
+	var _t := 0.0
+
+	func _ready() -> void:
+		z_index = 7
+		z_as_relative = false
+
+	func _process(delta: float) -> void:
+		_t += delta
+		visible = target != null and is_instance_valid(target)
+		if visible:
+			position = target.global_position
+			queue_redraw()
+
+	func _draw() -> void:
+		var kiosk := target as LotKiosk
+		var top := LotProp.top_of(kiosk.art) + 22.0 if kiosk else 60.0
+		var y := -top + sin(_t * 4.0) * 3.0
+		var color := Color(1.0, 0.82, 0.3)
+		draw_colored_polygon(PackedVector2Array([Vector2(-6, y - 6), Vector2(6, y - 6), Vector2(0, y + 2)]), Color.BLACK)
+		draw_colored_polygon(PackedVector2Array([Vector2(-4.5, y - 5), Vector2(4.5, y - 5), Vector2(0, y)]), color)
+		var ring := fmod(_t, 1.2) / 1.2
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, 10.0 + ring * 16.0, 0.0, TAU, 28, Color(color, 0.7 * (1.0 - ring)), 1.5)
+
+
+## A little crew drone: hovers from spot to spot over the deck (flying: ignores walls and furniture),
+## its shadow on the floor, an eye light blinking.
+class Drone extends Node2D:
+	const SPEED := 22.0
+	const HOVER := 18.0
+	var _map: ArenaMap
+	var _area: Rect2i
+	var _rng := RandomNumberGenerator.new()
+	var _target := Vector2.ZERO
+	var _wait := 0.0
+	var _t := 0.0
+	var _facing := 1.0
+
+	func setup(p_map: ArenaMap, area: Rect2i, index: int) -> Drone:
+		_map = p_map
+		_area = area
+		_rng.seed = 91 + index * 7
+		position = _pick()
+		_target = _pick()
+		_t = index * 1.1
+		return self
+
+	func _pick() -> Vector2:
+		var cell := Vector2i(_rng.randi_range(_area.position.x, _area.end.x - 1), _rng.randi_range(_area.position.y, _area.end.y - 1))
+		return _map.cell_to_world(cell)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _wait > 0.0:
+			_wait -= delta
+		else:
+			var to := _target - position
+			if to.length() <= SPEED * delta:
+				position = _target
+				_target = _pick()
+				_wait = _rng.randf_range(0.5, 2.5)
+			else:
+				position += to.normalized() * SPEED * delta
+				if absf(to.x) > 1.0:
+					_facing = signf(to.x)
+		queue_redraw()
+
+	func _draw() -> void:
+		var bob := sin(_t * 3.0) * 1.5
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+		draw_circle(Vector2.ZERO, 5.0, Color(0, 0, 0, 0.25))
+		draw_set_transform(Vector2.ZERO)
+		var c := Vector2(0, -HOVER + bob)
+		draw_rect(Rect2(c + Vector2(-6, -3), Vector2(12, 6)), Color("1c2230"))
+		draw_rect(Rect2(c + Vector2(-5, -3), Vector2(10, 5)), Color("aab4c6"))
+		draw_rect(Rect2(c + Vector2(-5, 1), Vector2(10, 1)), Color("6b7588"))
+		draw_rect(Rect2(c + Vector2(-8, -5), Vector2(4, 1)), Color(0.8, 0.85, 0.95, 0.7))
+		draw_rect(Rect2(c + Vector2(4, -5), Vector2(4, 1)), Color(0.8, 0.85, 0.95, 0.7))
+		var eye := Color(0.48, 0.97, 1.0) if fmod(_t, 2.4) > 0.15 else Color(0.2, 0.3, 0.35)
+		draw_rect(Rect2(c + Vector2(1 if _facing > 0 else -3, -1), Vector2(2, 2)), eye)
+		draw_line(c + Vector2(0, 3), c + Vector2(0, 6), Color("6b7588"), 1.0)

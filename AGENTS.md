@@ -16,7 +16,7 @@ strike timer, boss, save/resume) and M3 (builds: species, Casting Call classes, 
 with ranks, level-up cards, items with affixes, inventory) and M4 (the show: Gravemark org with LightMap darkness,
 hype meter and finisher, data-driven barks with an ON AIR show-runner banner, loot boxes, two patrons, pack leaders,
 morale/fear, the ghoul-raising Generator, the Trash Panda ally, M4 achievements) and M5 (meta: Profile save with
-Residuals/Fame/unlocks in `systems/meta`, The Lot hub, retirement, Merch Store, the Network Door; retirees now open in-run class Guild Halls) are
+Residuals/Fame/unlocks in `systems/meta`, The Lot space-deck hub, retirement, Help Wanted staffing of the Merch Store and Craft Services, the Network Door; retirees also open in-run class Guild Halls) are
 done, with seven M3 and five M4 playtest passes (see the ROADMAP). Next: the M5 playtest, then M6 (vertical slice).
 
 ## 2. Commands
@@ -48,7 +48,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|guild|lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_prop|lot_network|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --tips --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|guild|lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_craft|lot_help_merch|lot_help_craft|lot_prop|lot_network|notebook_rules|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
@@ -78,7 +78,7 @@ game/
   world/      main.gd (the game scene; builds everything in code), RunDirector (season rules on a floor: timer,
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena), LotHub (The Lot:
-              main.gd builds it instead of a floor when LotHub.pending; booths are LotKiosk props, retirees LotRetiree)
+              main.gd builds it instead of a floor when LotHub.pending; buildings are LotKiosk.setup_building over LotProp art from art/lot_art.py, retirees LotRetiree)
   ui/         title screen (own scene; species picker), HUD (strike timer, boss bar, level-up picker hook),
               CardPicker (level-up cards, Casting Call), PauseMenu (sidebar, Inventory, Character sheet, key
               rebinding, pages, settings, exit), InventoryPanel (equipment + bag + compare; also the shop's Sell tab),
@@ -138,6 +138,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New class | `data/classes/<id>.tres` (`ClassDefinition`): `signature_attacks` (weapon family -> basic skill, families must be in `weapon_families`), `dodge_skill`, `starting_skill`, `skill_pool` (tree via the skills' `requires`), `weapon_families`, attribute bonus/growth (total 0.3..2 per level; players also get 2 points a level), attribute bonus/growth, `accent`, `role_text`. It appears at the Casting Call automatically; check `dev.gd -- balance` and add it to the `classes` smoke suite. |
 | New ammo type | `data/ammo/<id>.tres` (`AmmoDefinition`): `tag` (the basic-attack skill tag it fits, `bow` today), damage multiplier, pierce, `status` (burn_dps/burn_time, slow/slow_time, root_time), explosion, bundle size and price, `trail` (in-flight look: fire, glue, steel, confetti or none). `SkillCaster.apply_ammo` merges it into the shot; shop, drops, quiver UI and the Armory pick it up automatically. |
 | New item base / affix | `data/items/bases/<id>.tres` (slot, family, implicit mods, min depth, `basic_attack` + `attack_speed` for weapons (0.5–1.6), a System AI `description`; `Item.flavor_text` adds a quoted appraisal on its own line, signed by one of `Item.APPRAISAL_AUTHORS`) or `data/items/affixes/<id>.tres` (prefix/suffix, slots, tiers of `ModifierText`). The System AI writes the names. Stats must be ones `ModifierText.is_known_stat` knows. |
+| New tip (onboarding) | A row in `data/tips/orientation.json` (id, `event`, `voice` system/showrunner, `chapter`, title, text with `{action}` tokens for controls). A new moment: add it to `Orientation.EVENTS`, then map a bus event to it in `TipTracker._ready` or emit `EventBus.tip_moment.emit("<moment>")` where it happens. `test_orientation` validates the file. |
 | New perk | A row in `Perks.ALL` (System AI text). |
 | New stat | A constant on `StatBlock`, a base in `CharacterDefinition.to_stats`, a label in `ModifierText.LABELS`, and the code that **reads** it (a stat nobody reads does nothing; `gold_find` was silently ignored until M3 shipped). |
 | New shop item | A row in `ShopCatalog.ITEMS` (System AI text) and a `match` branch in `RunDirector.buy`. Gear stock (`ShopCatalog.roll_stock`, seeded per floor) and skill licenses (generic skills) need no code. |
@@ -145,7 +146,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New run-state field | Add it to `RunState` (`to_dict`/`from_dict`, keep old saves loading or bump `VERSION`) and to `test_run_loop.gd`. |
 | New class_name script | Run `dev.gd -- setup` afterwards or other scripts won't resolve it. |
 | New player action | Add it to `Keybinds.ACTIONS` (label, two key defaults, two pad defaults; Start and Guide are reserved), read it in `PlayerInput._read_kbm` (`Keybinds.is_pressed`) / `_read_pad` (`Keybinds.is_pad_pressed`) as an intent. `ControlsPanel` (pause menu and title Options) picks it up automatically. Prompts should use `Keybinds.short_label(action)` / `pad_label`, never a hard-coded key. |
-| New sprite / art | Edit the part grids, poses or tiles in `art/make_slice.py`, run `py art\make_slice.py` from the repo root (Pillow), then `dev.gd -- setup` to import. Never hand-edit its outputs (`game/assets/sprites/*`, `sprite_meta.gd`, `game/assets/tiles/*`, `palette_keys.gdshaderinc`). Enemies opt in with `EnemyDefinition.sprite` (sheet needs idle/run/windup/attack/hurt/death); the later biomes' cast is dressed on one rig in `art/enemy_art.py` (`ENEMIES`: a costume + attack style, painted at k = body radius / 6); biomes with `BiomeDefinition.tile_art`. `ActorSprite` plays sheets; `test_art.gd` checks sheet sizes, hands per frame and tile shapes. See docs/ART_DIRECTION.md "Pipeline". |
+| New sprite / art | Edit the part grids, poses or tiles in `art/make_slice.py`, run `py art\make_slice.py` from the repo root (Pillow), then `dev.gd -- setup` to import. Never hand-edit its outputs (`game/assets/sprites/*`, `sprite_meta.gd`, `game/assets/tiles/*`, `palette_keys.gdshaderinc`). Enemies opt in with `EnemyDefinition.sprite` (sheet needs idle/run/windup/attack/hurt/death); the later biomes' cast is dressed on one rig in `art/enemy_art.py` (`ENEMIES`: a costume + attack style, painted at k = body radius / 6); biomes with `BiomeDefinition.tile_art`. `ActorSprite` plays sheets; `test_art.gd` checks sheet sizes, hands per frame and tile shapes. The Lot's deck tiles and buildings are `art/lot_art.py` (run by make_slice.py; it writes `lot_art.png` and `lot_art_meta.gd` for `LotProp`). See docs/ART_DIRECTION.md "Pipeline". |
 | New terrain char | `ArenaLayout` legend (`+` door: walkable, listed in `door_cells`; `%` cracked wall: a wall until `open_cell`, but `is_passable` for reachability). Keep `FloorPlan.validate`, `ArenaMap.build`, the minimap colour and `FogOfWar` opacity in sync. |
 
 ## 6. Pitfalls we have hit

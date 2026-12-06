@@ -67,7 +67,7 @@ static func ensure(automated_run: bool) -> Profile:
 
 
 ## A sample career for screenshots and scenarios (--demo-profile): money, a run of seasons, one retiree
-## at each facility and the Velocorp key. In memory only.
+## staffing the Merch Store and one looking for work, and the Velocorp key. In memory only.
 static func demo() -> Profile:
 	var p := automated()
 	p.grandfathered = false
@@ -79,7 +79,7 @@ static func demo() -> Profile:
 	p.unlocks = {"goblin": true}
 	var axe := LootRoller.make_basic(GameContent.item_bases().values()[0], 4)
 	axe.rarity = Item.Rarity.RARE
-	p.retirees.append({"name": "Brenda the Adequate", "race": "human", "class": "fighter", "facility": "training_guild", "stars": 2,
+	p.retirees.append({"name": "Brenda the Adequate", "race": "human", "class": "fighter", "facility": "", "stars": 2,
 		"org": "velocorp", "level": 9, "item": axe.to_dict(), "season": 3})
 	p.retirees.append({"name": "Snikt No Relation", "race": "goblin", "class": "hunter", "facility": "merch_store", "stars": 1,
 		"org": "velocorp", "level": 8, "item": axe.to_dict(), "season": 6})
@@ -203,21 +203,37 @@ func unlock_blocker(def: UnlockDefinition) -> String:
 ## One line on what to do next in the meta (The Lot's banner): the first season, an unlock you can
 ## afford or are saving for, then retiring. "" once there's nothing obvious left.
 func next_step() -> String:
+	return str(_next_step()[0])
+
+
+## The Lot booth the next step happens at (LotHub's guide beacon): stage_door, accounts_payable, a
+## staffed facility's id ("merch_store", "craft_services": its Help Wanted sign), or "".
+func next_step_booth() -> String:
+	return str(_next_step()[1])
+
+
+func _next_step() -> Array:
 	if seasons == 0:
-		return "Next: start a season at the Stage Door."
+		return ["Next: start a season at the Stage Door.", "stage_door"]
+	var idle := looking_for_work()
+	if not idle.is_empty():
+		for facility in MetaRules.STAFFED:
+			if retirees_at(facility).is_empty():
+				return ["%s is looking for work: hire them at the %s's Help Wanted sign." % [retirees[idle[0]].get("name", "A retiree"),
+					MetaRules.facility_name(facility)], String(facility)]
 	var saving: UnlockDefinition = null
 	for def: UnlockDefinition in GameContent.unlock_list():
 		if is_bought(def) or def.is_earned() or fame() < def.fame:
 			continue
 		if residuals >= def.cost:
-			return "You can afford %s at Accounts Payable (R%d)." % [def.display_name, def.cost]
+			return ["You can afford %s at Accounts Payable (R%d)." % [def.display_name, def.cost], "accounts_payable"]
 		if saving == null or def.cost < saving.cost:
 			saving = def
 	if saving:
-		return "Saving for %s: R%d of R%d." % [saving.display_name, residuals, saving.cost]
+		return ["Saving for %s: R%d of R%d." % [saving.display_name, residuals, saving.cost], "stage_door"]
 	if retirees.is_empty():
-		return "Next: win a season and retire to open a Guild Hall for that class."
-	return ""
+		return ["Next: win a season and retire. Retirees staff the Lot and open their class's Guild Hall.", "stage_door"]
+	return ["", ""]
 
 
 func buy_unlock(def: UnlockDefinition) -> bool:
@@ -278,8 +294,9 @@ func retire(record: Dictionary, org: OrgDefinition, bailouts_used: int, stage_na
 		wear[String(slot)] = String(item.base)
 		if best == null or item.score() > best.score():
 			best = item
+	# A new retiree is looking for work: the player hires them at a Help Wanted sign in The Lot.
 	var retiree := {"name": stage_name, "race": String(build.race), "class": String(build.klass),
-		"facility": String(build.class_def().retire_facility if build.class_def() else &"merch_store"), "stars": MetaRules.retirement_stars(org, bailouts_used),
+		"facility": "", "stars": MetaRules.retirement_stars(org, bailouts_used),
 		"org": String(org.id), "level": level, "item": best.to_dict() if best else {}, "season": seasons, "wear": wear}
 	retirees.append(retiree)
 	claim_challenges()
@@ -318,6 +335,56 @@ func retirees_at(facility: StringName) -> Array[Dictionary]:
 		if StringName(str(r.get("facility", ""))) == facility:
 			out.append(r)
 	return out
+
+
+# --- Staffing (Help Wanted) ---------------------------------------------------------------------
+
+## The staffed Lot facility retiree i works at, or &"" while they're looking for work (older saves'
+## "training_guild" retirees count as looking: Guild Halls open by class, not by posting).
+func post_of(index: int) -> StringName:
+	if index < 0 or index >= retirees.size():
+		return &""
+	var post := StringName(str(retirees[index].get("facility", "")))
+	return post if MetaRules.STAFFED.has(post) else &""
+
+
+## Indices of retirees who aren't staffing anything.
+func looking_for_work() -> Array[int]:
+	var out: Array[int] = []
+	for i in retirees.size():
+		if post_of(i) == &"":
+			out.append(i)
+	return out
+
+
+## Why retiree i can't be hired at facility ("" = they can).
+func hire_blocker(index: int, facility: StringName) -> String:
+	if not MetaRules.STAFFED.has(facility):
+		return "Nobody is hiring there."
+	if index < 0 or index >= retirees.size():
+		return "No such retiree."
+	if post_of(index) == facility:
+		return "Already works here."
+	if retirees_at(facility).size() >= MetaRules.MAX_STAFF:
+		return "Fully staffed (%d)." % MetaRules.MAX_STAFF
+	return ""
+
+
+## Puts retiree i to work at a staffed facility (moving them from another one). The facility opens with
+## its first hire; its tier is its staff's stars.
+func hire(index: int, facility: StringName) -> bool:
+	if hire_blocker(index, facility) != "":
+		return false
+	retirees[index]["facility"] = String(facility)
+	return true
+
+
+## Lets retiree i go: back to looking for work. A facility whose last staffer leaves closes again.
+func dismiss(index: int) -> bool:
+	if post_of(index) == &"":
+		return false
+	retirees[index]["facility"] = ""
+	return true
 
 
 # --- Facilities ---------------------------------------------------------------------------------
@@ -370,7 +437,7 @@ func buy_starting_skill(skill: StringName) -> bool:
 func preorder_blocker(index: int) -> String:
 	var tier := facility_tier(&"merch_store")
 	if tier <= 0:
-		return "The Merch Store isn't open. Retire a Hunter (or an unclassed survivor)."
+		return "The Merch Store isn't open. Hire a retiree at its Help Wanted sign."
 	if index < 0 or index >= retirees.size() or (retirees[index].get("item", {}) as Dictionary).is_empty():
 		return "Nothing to copy."
 	if not preorder.is_empty():
@@ -394,8 +461,10 @@ func loadout_blocker(id: StringName) -> String:
 	var entry: Dictionary = MetaRules.LOADOUT.get(id, {})
 	if entry.is_empty():
 		return "Not stocked."
-	if facility_tier(&"merch_store") < int(entry.tier):
-		return "Needs a tier %d Merch Store." % int(entry.tier)
+	var facility := StringName(entry.get("facility", &"merch_store"))
+	if facility_tier(facility) < int(entry.tier):
+		return "Needs %s at tier %d." % [MetaRules.facility_name(facility), int(entry.tier)] if facility_tier(facility) > 0 \
+			else "%s isn't open. Hire a retiree at its Help Wanted sign." % MetaRules.facility_name(facility)
 	if int(loadout.get(String(id), 0)) >= int(entry.max):
 		return "Limit %d per season." % int(entry.max)
 	if residuals < int(entry.cost):

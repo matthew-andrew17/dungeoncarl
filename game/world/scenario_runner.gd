@@ -661,17 +661,28 @@ func _lot() -> void:
 	p.residuals = 2000
 	p.series["velocorp"] = {"played": 3, "victories": 0, "best_floor": 4}
 	_expect(not p.is_available(&"race", &"goblin"), "goblins start locked on a fresh career")
-	# Retirees open their class's Guild Hall (in the dungeon); a Hunter also opens the Merch Store.
+	# Retirees open their class's Guild Hall (in the dungeon) and look for work in The Lot.
 	for klass: StringName in [&"fighter", &"hunter"]:
 		var build := CharacterBuild.new()
 		build.set_class(klass)
 		build.take(LootRoller.make_basic(GameContent.item_bases().values()[0], 3))
 		p.retire({"build": build.to_dict()}, GameContent.org(&"velocorp"), 0, "Test %s" % klass, 7)
-	_expect(p.guild_tier(&"fighter") == 2 and p.guild_tier(&"hunter") == 2 and p.facility_tier(&"merch_store") == 2,
-		"retirees open guilds and facilities at their stars")
+	_expect(p.guild_tier(&"fighter") == 2 and p.guild_tier(&"hunter") == 2 and p.facility_tier(&"merch_store") == 0 \
+		and p.looking_for_work().size() == 2, "retirees open their Guild Halls and start out looking for work")
+	# Staffing: each Help Wanted sign hires a retiree, which opens the facility at their stars.
+	for hire: Array in [["help_merch", "Hire Test hunter"], ["help_craft", "Hire Test fighter"]]:
+		var help := hub.open_booth(hire[0])
+		await _frames(3)
+		_expect(help != null and help.press_row(hire[1]), "the %s sign hires a retiree" % hire[0])
+		await _frames(2)
+		if help:
+			help.close()
+			await _frames(2)
+	_expect(p.facility_tier(&"merch_store") == 2 and p.facility_tier(&"craft_services") == 2 and p.looking_for_work().is_empty(),
+		"hired retirees open the Merch Store and Craft Services at their stars")
 	_expect(hub.open_booth("training") == null, "The Lot has no Training Guild booth any more")
 	_expect(p.next_step() != "", "The Lot suggests a next step")
-	for booth: String in ["tour", "accounts", "fame", "merch", "network", "stage"]:
+	for booth: String in ["tour", "accounts", "fame", "merch", "craft", "prop", "network", "stage"]:
 		var menu := hub.open_booth(booth)
 		await _frames(3)
 		_expect(menu != null and menu.row_texts().size() > 0, "the %s booth lists rows" % booth)
@@ -688,10 +699,11 @@ func _lot() -> void:
 				menu.press_row("Class: Hunter")
 				await _frames(2)
 				_expect(p.is_available(&"class", &"hunter"), "Accounts Payable sells the Hunter")
-			"merch":
+			"craft":
 				menu.press_row("Health Potion")
 				await _frames(2)
-				_expect(int(p.loadout.get("potion", 0)) == 1, "the Merch Store sells starting potions")
+				_expect(int(p.loadout.get("potion", 0)) == 1, "Craft Services sells starting potions")
+			"merch":
 				menu.press_row("Replica")
 				await _frames(2)
 				_expect(not p.preorder.is_empty(), "the Merch Store takes a pre-order")
@@ -790,7 +802,8 @@ func _lot() -> void:
 	_expect(hub != null, "the summary goes back to The Lot")
 	await _frames(10)
 	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 3, "every retiree stands in The Lot")
-	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 5, "the booths are up (stage, accounts, fame, merch, network)")
+	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 10, "the buildings are up (tour, stage, accounts, fame, two facilities and their Help Wanted signs, the prop plot, the Network Door)")
+	_expect(get_tree().get_nodes_in_group("lot_props").size() >= 20, "the deck is furnished")
 
 
 # --- helpers ---

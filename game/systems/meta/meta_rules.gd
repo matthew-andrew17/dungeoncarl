@@ -5,11 +5,19 @@ extends RefCounted
 ## barks. Pure; unit tested. Profile holds the state, these hold the rules.
 
 const MAX_TIER := 3
-## Facilities a retiree can open (ClassDefinition.retire_facility). Tier = the stars of everyone retired there.
+## Facilities a retiree can work at. Guild Halls open by class (Profile.guild_tier), whoever retired;
+## the Lot's staffed facilities (STAFFED) open once a retiree is hired there at its Help Wanted sign.
+## A facility's tier = the stars of its staff, capped.
 const FACILITIES := {
 	&"training_guild": {"name": "Guild Hall", "blurb": "Your class's Guild Hall opens in the dungeon: a safe room whose coach sells skill ranks for gold. More stars, more ranks per floor."},
-	&"merch_store": {"name": "Merch Store", "blurb": "Pre-order replicas of retired contestants' signature gear and starting consumables for your next season."},
+	&"merch_store": {"name": "Merch Store", "blurb": "Pre-order replicas of retired contestants' signature gear, and prop arrows for your next season."},
+	&"craft_services": {"name": "Craft Services", "blurb": "The catering shuttle: health and mana potions for your next season's starting kit."},
 }
+## Lot facilities that stay closed (a Help Wanted sign) until a retired contestant is hired to staff
+## them, in the order the Lot shows them.
+const STAFFED: Array[StringName] = [&"merch_store", &"craft_services"]
+## Most staff one facility takes.
+const MAX_STAFF := 3
 ## Fame needed for each title, lowest first.
 const FAME_TITLES := [[0, "Background Extra"], [5, "Recurring Guest"], [12, "Fan Favourite"], [25, "Household Name"],
 	[45, "Legend of Syndication"]]
@@ -23,11 +31,11 @@ const STARTING_SKILL_TIER := 2
 ## Merch Store: a replica costs base + per rarity, and the store's tier caps the rarity (1 Uncommon .. 3 Epic).
 const REPLICA_BASE_COST := 60
 const REPLICA_RARITY_COST := 50
-## Starting consumables, bought for the next season only. tier: the store tier that stocks it.
+## Starting consumables, bought for the next season only. facility sells it from tier.
 const LOADOUT := {
-	&"potion": {"name": "Health Potion", "cost": 15, "max": 3, "tier": 1},
-	&"mana_potion": {"name": "Mana Potion", "cost": 15, "max": 3, "tier": 1},
-	&"flaming_arrows": {"name": "10 Flaming Arrows", "cost": 20, "max": 2, "tier": 2, "rounds": 10},
+	&"potion": {"name": "Health Potion", "cost": 15, "max": 3, "facility": &"craft_services", "tier": 1},
+	&"mana_potion": {"name": "Mana Potion", "cost": 15, "max": 3, "facility": &"craft_services", "tier": 1},
+	&"flaming_arrows": {"name": "10 Flaming Arrows", "cost": 20, "max": 2, "facility": &"merch_store", "tier": 2, "rounds": 10},
 }
 
 ## Guild Halls (in-run class safe rooms, which replaced The Lot's Training Guild booth): a skill rank
@@ -70,8 +78,10 @@ const BARKS := {
 		"I survived a whole season on fundamentals. And luck. Mostly luck."],
 	&"merch_store": ["Signed replicas! Barely used! Lightly haunted!", "Everything I wore is for sale, including the attitude.",
 		"Pre-order now and get it before the dungeon gets you."],
-	&"": ["They gave me a parking space. It's in the pit.", "Retirement is great. The residuals are a rounding error.",
-		"Don't look the producers in the eye."],
+	&"craft_services": ["Potions! Freeze-dried, rehydrated, regretted.", "The coffee is synthetic. So was my contract.",
+		"Eat something. You look like a floor three death."],
+	&"": ["They gave me a parking space. It's an airlock.", "Retirement is great. The residuals are a rounding error.",
+		"Don't look the producers in the eye.", "I'm between engagements. Check the Help Wanted signs. For me. Please."],
 }
 
 
