@@ -68,11 +68,21 @@ func _build() -> void:
 		_toggle("hitstop", "Hit-stop (freeze on big hits)")
 		_cycle("prompts", "On-screen prompts", Settings.PROMPT_STYLES, PROMPT_LABELS)
 		_toggle("dpad_legend", "D-pad legend on the HUD")
+		_toggle("tips", "Orientation tips")
+		var again := _button("Show every tip again", 8)
+		again.pressed.connect(func() -> void:
+			if Profile.active:
+				Profile.active.reset_tips()
+				Profile.active.save()
+			status.emit("Every tip will be explained again. Slowly, and with feeling."))
+		_buttons["tips_again"] = again
+		add_child(again)
 		add_child(_wrapped("Window size applies in windowed mode; fullscreen uses your screen's resolution. " +
 			"Text size scales menus, the shop, the notebook and notifications. " +
 			"Pixel-perfect keeps every pixel square (may leave a border); off fills the screen. " +
 			"Screen shake 0% turns it off. Prompts: which buttons the HUD and hints name. The d-pad legend " +
-			"shows under your panel while prompts name controller buttons.", 7, DIM))
+			"shows under your panel while prompts name controller buttons. Orientation tips explain each mechanic the " +
+			"first time it comes up; the Notebook's Rulebook keeps them.", 7, DIM))
 	var reset := _button("Reset %s to defaults" % section, 8)
 	reset.pressed.connect(func() -> void:
 		for key: String in _keys():
@@ -89,7 +99,7 @@ func _build() -> void:
 func _keys() -> Array[String]:
 	if section == "sound":
 		return ["master_volume", "music_volume", "sfx_volume", "mute", "commentary"]
-	return ["window_mode", "resolution", "text_size", "vsync", "pixel_perfect", "screen_shake", "hitstop", "prompts", "dpad_legend"]
+	return ["window_mode", "resolution", "text_size", "vsync", "pixel_perfect", "screen_shake", "hitstop", "prompts", "dpad_legend", "tips"]
 
 
 func _rebuild(focus_key: String) -> void:

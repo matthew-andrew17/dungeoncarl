@@ -54,6 +54,9 @@ func _ready() -> void:
 	_saved = RunState.load_from() if RunState.has_save() else null
 	Profile.ensure(false)
 	DevTools.launch = {}
+	add_child(TipTracker.new())
+	add_child(TipCard.new())
+	get_tree().create_timer(0.8).timeout.connect(_title_tip)
 	if _reopen_tab != "":
 		_options_tab = _reopen_tab
 		_reopen_tab = ""
@@ -548,3 +551,8 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+## Orientation: the first tip a new career sees.
+func _title_tip() -> void:
+	EventBus.tip_moment.emit("title")

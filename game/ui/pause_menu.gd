@@ -17,7 +17,7 @@ const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["tree", "Skill Tree"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Skill Tree indent per level of requirement.
 const TREE_VIEW_WIDTH := 240.0
-const NOTEBOOK_TABS := [["notes", "Field Notes"], ["season", "This Season"], ["career", "Career"]]
+const NOTEBOOK_TABS := [["notes", "Field Notes"], ["rules", "Rulebook"], ["season", "This Season"], ["career", "Career"]]
 const BEAST_LIST_WIDTH := 130.0
 const ENEMY_DIR := "res://data/enemies/"
 const TAB_COLOR := Color(1.0, 0.92, 0.7)
@@ -1279,6 +1279,8 @@ func _build_notebook_page() -> void:
 		_show_page("notebook"), "notebook_")
 	var notes := FieldNotes.active
 	match _notebook_tab:
+		"rules":
+			_build_rulebook()
 		"season":
 			var run := ProgressTracker.run_book
 			_page_box.add_child(_text("This season: %d kills   %d floors   %d deaths   %d ambushes" % [run.count(&"kills"),
@@ -1305,6 +1307,23 @@ func _build_notebook_page() -> void:
 							"text": FieldNotes.NOTEBOOK[id][1]}))
 					else:
 						_page_box.add_child(_text("   ??? - undiscovered", 7, Color(0.5, 0.5, 0.55)))
+
+
+## Orientation tips seen so far, by chapter, with the controls as currently bound.
+func _build_rulebook() -> void:
+	var seen: Dictionary = Profile.active.tips_seen if Profile.active else {}
+	_page_box.add_child(_wrapped("Every rule I have explained to you, once, filed for the hard of hearing. Tips can be switched off or shown again in Settings > Video.", 7,
+		Color(0.7, 0.7, 0.75)))
+	for chapter: String in Orientation.CHAPTERS:
+		var tips := Orientation.all().filter(func(t: Dictionary) -> bool: return str(t.get("chapter", "")) == chapter)
+		var found := tips.filter(func(t: Dictionary) -> bool: return seen.has(str(t.id))).size()
+		_page_box.add_child(_section_head(chapter.to_upper(), "%d / %d" % [found, tips.size()]))
+		for tip: Dictionary in tips:
+			if seen.has(str(tip.id)):
+				_page_box.add_child(_objective_card({"title": TipCard.plain_text(str(tip.title)), "status": "", "state": &"info",
+					"text": TipCard.plain_text(str(tip.text))}))
+			else:
+				_page_box.add_child(_text("   ??? - not explained yet", 7, Color(0.5, 0.5, 0.55)))
 
 
 ## Tiered achievements: unlocked ones as cards, locked ones as one line with progress.

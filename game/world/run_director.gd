@@ -183,6 +183,7 @@ func _open_casting_call(pc: PlayerCharacter) -> void:
 		return true
 	var subtitle := "CASTING CALL, P%d. Pick a class. This is permanent, like most decisions made down here. Your folding chair will be recycled." % (pc.player_index + 1)
 	game.add_child(CardPicker.new().setup(pc, "CASTING CALL", subtitle, cards, choose, false))
+	EventBus.tip_moment.emit("casting_call")
 
 
 func pick_class(pc: PlayerCharacter, id: StringName) -> bool:

@@ -201,6 +201,32 @@ func _menus() -> void:
 		await _frames(2)
 	_expect(get_tree().get_first_node_in_group("card_pickers") == null, "the level-up picker closes after its picks")
 	get_tree().paused = false
+	await _orientation()
+
+
+## Contestant Orientation (off in automated runs): switched on, a fresh career's tip shows on the card
+## once, is remembered, and the Rulebook lists it.
+func _orientation() -> void:
+	TipTracker.enabled = true
+	Settings.override("tips", true)
+	Profile.active.reset_tips()
+	EventBus.tip_moment.emit("casting_call")
+	await _frames(2)
+	var card := get_tree().get_first_node_in_group("tip_cards") as TipCard
+	_expect(card != null and str(card.showing().get("id", "")) == "casting_call", "a new career's Casting Call tip shows on the card")
+	_expect(Profile.active.tips_seen.has("casting_call"), "the profile remembers the tip")
+	EventBus.tip_moment.emit("casting_call")
+	await _frames(2)
+	_expect(card != null and card.queued() == 0, "a tip already seen doesn't show again")
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	hud.open_pause_page("notebook_rules")
+	await _frames(2)
+	var pause := hud.get("_pause_menu") as PauseMenu
+	var texts := (pause.get("_page_box") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_expect(texts.has("Rule 3.3: The Casting Call"), "the Rulebook lists the tip once seen")
+	pause.resume()
+	TipTracker.enabled = false
+	await _frames(2)
 
 
 ## Presses every enabled button under root once, re-scanning after each press (presses rebuild lists).
