@@ -18,8 +18,8 @@ const STATUS_HEIGHT := 22.0
 const ROW_WIDTH := WIDTH - 12.0
 ## Detail text width: inside the detail box's reserved scrollbar, so text never widens the window.
 const DETAIL_WIDTH := ROW_WIDTH - 12.0
-const GOLD := Color(1.0, 0.85, 0.3)
-const DIM := Color(0.55, 0.55, 0.6)
+const GOLD := Term.AMBER
+const DIM := Term.DIM
 const ACCENT := Color(0.5, 1.0, 0.65)
 const TABS := ["services", "gear", "sell", "boxes", "sponsors"]
 const TAB_LABELS := {"services": "Services", "gear": "Gear", "sell": "Sell", "boxes": "Loot Boxes", "sponsors": "Sponsors"}
@@ -69,16 +69,12 @@ func _ready() -> void:
 	add_to_group("fullscreen_menu")
 	get_tree().paused = true
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.0, 0.03, 0.01, 0.8)
+	backdrop.color = Color(0.0, 0.02, 0.03, 0.82)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.08, 0.05, 0.97)
-	style.border_color = Color(0.4, 1.0, 0.6)
-	style.set_border_width_all(1)
-	style.set_content_margin_all(8)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.theme = Term.theme()
+	panel.add_theme_stylebox_override("panel", Term.panel(8, 0.97))
 	add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
@@ -117,6 +113,7 @@ func _ready() -> void:
 	box.add_child(_status)
 	box.add_child(_label("Click, or Q/E: tabs   W/S: pick   Enter: buy   Esc: leave   (pad: LB/RB tabs, D-pad, A, B back, START leave)", 7,
 		Color(0.6, 0.65, 0.6), HORIZONTAL_ALIGNMENT_CENTER))
+	panel.add_child(Term.scanlines())
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -130,7 +127,7 @@ func show_tab(id: String) -> void:
 func _show_tab(id: String, focus_first := true) -> void:
 	_tab = id
 	for t: String in _tab_buttons:
-		(_tab_buttons[t] as Button).add_theme_color_override("font_color", GOLD if t == id else Color.WHITE)
+		(_tab_buttons[t] as Button).add_theme_color_override("font_color", GOLD if t == id else Term.MID)
 	UiUtil.clear(_body)
 	_detail = null
 	_rows = null
@@ -486,7 +483,7 @@ func _set_detail_text(text: String) -> void:
 
 func _button(text: String, color: Color, min_size: Vector2) -> Button:
 	var b := InventoryPanel._slot_button(text, color, min_size)
-	b.add_theme_font_size_override("font_size", UiUtil.font_size(9))
+	b.add_theme_font_size_override("font_size", Term.size(9))
 	return b
 
 
@@ -494,8 +491,8 @@ func _label(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIG
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = align
-	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", Term.size(font_size))
+	label.add_theme_color_override("font_color", Term.tint(color))
 	return label
 
 

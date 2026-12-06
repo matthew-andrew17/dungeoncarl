@@ -9,8 +9,8 @@ extends Control
 ## Final art (painted key art, logo, music sting) is planned in ROADMAP "Title screen".
 
 const GAME_SCENE := "res://world/main.tscn"
-const GOLD := Color(1.0, 0.85, 0.3)
-const DIM := Color(0.6, 0.6, 0.68)
+const GOLD := Term.AMBER
+const DIM := Term.DIM
 const SYSTEM_LINES := [
 	"Welcome, contestant. Your consent was implied by your continued existence.",
 	"Please remain calm. Calm contestants are easier to process.",
@@ -51,6 +51,7 @@ static var _reopen_tab := ""
 func _ready() -> void:
 	Keybinds.install_ui_actions()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = Term.theme()
 	_saved = RunState.load_from() if RunState.has_save() else null
 	Profile.ensure(false)
 	DevTools.launch = {}
@@ -75,12 +76,18 @@ func _ready() -> void:
 			_open_options.call_deferred()
 
 	var head := VBoxContainer.new()
-	head.add_theme_constant_override("separation", 0)
-	head.position = Vector2(MENU_X, 34)
+	head.add_theme_constant_override("separation", -4)
+	head.position = Vector2(MENU_X, 22)
 	add_child(head)
-	head.add_child(_label("DUNGEON", 30, GOLD))
-	head.add_child(_label("CRAWLER", 30, Color(1.0, 0.55, 0.25)))
-	head.add_child(_label("(working title)", 8, DIM))
+	head.add_child(_label("// SYSTEM AI  -  CONTESTANT INTAKE TERMINAL", 8, DIM))
+	for word: String in ["DUNGEON", "CRAWLER"]:
+		var logo := _label(word, 30, Term.CYAN)
+		logo.add_theme_color_override("font_shadow_color", Color(Term.MAGENTA, 0.55))
+		logo.add_theme_constant_override("shadow_offset_x", 2)
+		logo.add_theme_constant_override("shadow_offset_y", 0)
+		logo.add_theme_constant_override("shadow_outline_size", 0)
+		head.add_child(logo)
+	head.add_child(_label("> working_title.exe", 9, GOLD))
 
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 3)
@@ -103,12 +110,7 @@ func _ready() -> void:
 	menu.add_child(_status)
 
 	var info := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.03, 0.08, 0.88)
-	style.border_color = Color(0.45, 0.4, 0.6)
-	style.set_border_width_all(1)
-	style.set_content_margin_all(10)
-	info.add_theme_stylebox_override("panel", style)
+	info.add_theme_stylebox_override("panel", Term.panel(10, 0.9))
 	info.position = Vector2(INFO_X, 96)
 	info.custom_minimum_size = Vector2(INFO_WIDTH, INFO_HEIGHT)
 	info.size = info.custom_minimum_size
@@ -128,7 +130,7 @@ func _ready() -> void:
 	_info_body.custom_minimum_size.x = INFO_WIDTH - 32
 	_info_scroll.add_child(_info_body)
 
-	var line := _label(SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, Color(0.75, 0.85, 1.0))
+	var line := _label("> SYSTEM: " + SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, GOLD)
 	line.position = Vector2(MENU_X, 330)
 	add_child(line)
 	var hint := _label("Mouse, or W/S + Enter.  A/D: change show / species.  Esc: quit.  Pad: D-pad, A, left/right or LB/RB change, Y continue.", 7, DIM)
@@ -145,22 +147,9 @@ func _add_button(parent: Control, text: String, color: Color, on_press: Callable
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(220, 22)
-	b.add_theme_font_size_override("font_size", UiUtil.font_size(13))
-	b.add_theme_color_override("font_color", color.darkened(0.25))
-	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(state, color)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0, 0, 0, 0)
-	normal.content_margin_left = 12
-	var lit := StyleBoxFlat.new()
-	lit.bg_color = Color(color, 0.12)
-	lit.border_color = color
-	lit.border_width_left = 3
-	lit.content_margin_left = 12
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", lit)
-	b.add_theme_stylebox_override("focus", lit)
-	b.add_theme_stylebox_override("pressed", lit)
+	b.add_theme_font_size_override("font_size", Term.size(12))
+	Term.style_button(b, true, 10)
+	b.add_theme_color_override("font_color", Term.MID if color.s < 0.5 else color.darkened(0.15))
 	b.pressed.connect(on_press)
 	b.focus_entered.connect(on_focus)
 	b.mouse_entered.connect(b.grab_focus)
@@ -249,7 +238,7 @@ func _refresh_org() -> void:
 		org = GameContent.org(Profile.active.available_orgs()[0])
 	RunState.chosen_org = org.id
 	_org_button.text = "Show:  < %s >" % org.display_name.get_slice(" ", 0)
-	_org_button.add_theme_color_override("font_focus_color", org.accent)
+	_org_button.add_theme_color_override("font_color", org.accent)
 	_org_button.add_theme_color_override("font_hover_color", org.accent)
 
 
@@ -347,19 +336,14 @@ func _info_quit() -> void:
 func _open_options() -> void:
 	if _options == null:
 		_options = PanelContainer.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.04, 0.03, 0.08, 1.0)
-		style.border_color = GOLD
-		style.set_border_width_all(1)
-		style.set_content_margin_all(8)
-		_options.add_theme_stylebox_override("panel", style)
+		_options.add_theme_stylebox_override("panel", Term.panel(8, 1.0))
 		_options.position = Vector2(60, 12)
 		_options.custom_minimum_size = Vector2(520, 336)
 		add_child(_options)
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
 		_options.add_child(box)
-		box.add_child(_label("OPTIONS", 14, GOLD))
+		box.add_child(_label("> OPTIONS.CFG", 14, GOLD))
 		var tabs := HBoxContainer.new()
 		tabs.add_theme_constant_override("separation", 6)
 		box.add_child(tabs)
@@ -367,7 +351,7 @@ func _open_options() -> void:
 			var tab := Button.new()
 			tab.text = id.capitalize()
 			tab.custom_minimum_size = Vector2(80, 0)
-			tab.add_theme_font_size_override("font_size", UiUtil.font_size(9))
+			tab.add_theme_font_size_override("font_size", Term.size(9))
 			tab.pressed.connect(_show_options_tab.bind(id))
 			tabs.add_child(tab)
 			_options_tabs[id] = tab
@@ -402,7 +386,7 @@ func _open_options() -> void:
 		_options_pages["game"] = game
 		var back := Button.new()
 		back.text = "Back (Esc / B)   Tabs: Q / E, LB / RB"
-		back.add_theme_font_size_override("font_size", UiUtil.font_size(9))
+		back.add_theme_font_size_override("font_size", Term.size(9))
 		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		back.pressed.connect(_close_options)
 		var row := HBoxContainer.new()
@@ -516,7 +500,7 @@ func _draw() -> void:
 	for i in bands:
 		var t := float(i) / bands
 		draw_rect(Rect2(0, size_px.y * t, size_px.x, size_px.y / bands + 1),
-			Color(0.05, 0.035, 0.09).lerp(Color(0.13, 0.05, 0.08), t * t))
+			Term.BG.lerp(Color(0.02, 0.07, 0.09), t * t))
 	var horizon := 170.0
 	var tile := Vector2(48, 24)
 	var scroll := fmod(_time * 6.0, tile.y)
@@ -529,15 +513,11 @@ func _draw() -> void:
 			var c := Vector2(x, y)
 			var diamond := PackedVector2Array([c + Vector2(0, -tile.y * 0.5), c + Vector2(tile.x * 0.5, 0),
 				c + Vector2(0, tile.y * 0.5), c + Vector2(-tile.x * 0.5, 0), c + Vector2(0, -tile.y * 0.5)])
-			draw_polyline(diamond, Color(0.55, 0.4, 0.7, alpha), 1.0)
+			draw_polyline(diamond, Color(Term.CYAN, alpha * 0.5), 1.0)
 			x += tile.x
-	for torch: Vector2 in [Vector2(270, 120), Vector2(620, 70), Vector2(20, 290)]:
-		var flicker := 0.8 + 0.2 * sin(_time * 9.0 + torch.x) * sin(_time * 5.3 + torch.y)
-		for r in [42.0, 26.0, 12.0]:
-			draw_circle(torch, r * flicker, Color(1.0, 0.55, 0.2, 0.05 + 0.03 * (42.0 - r) / 15.0))
-		draw_circle(torch, 2.5, Color(1.0, 0.85, 0.5, flicker))
+	draw_circle(size_px * Vector2(0.3, 0.35), 260.0, Color(Term.CYAN, 0.025))
 	for y in range(0, int(size_px.y), 3):
-		draw_line(Vector2(0, y), Vector2(size_px.x, y), Color(0, 0, 0, 0.12), 1.0)
+		draw_line(Vector2(0, y), Vector2(size_px.x, y), Color(0, 0, 0, 0.18), 1.0)
 	var on := fmod(_time, 1.4) < 1.0
 	var badge := Rect2(size_px.x - 84, 12, 72, 16)
 	draw_rect(badge, Color(0.35, 0.02, 0.04, 0.9))
@@ -550,8 +530,8 @@ func _draw() -> void:
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", Term.size(font_size))
+	label.add_theme_color_override("font_color", Term.tint(color))
 	return label
 
 

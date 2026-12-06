@@ -28,6 +28,7 @@ var _left := 0.0
 var _pad := false
 var _panel: PanelContainer
 var _tag: Label
+var _tag_style: StyleBoxFlat
 var _title: Label
 var _body: RichTextLabel
 var _footer: Label
@@ -168,7 +169,7 @@ func _layout(docked: bool) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var width := WIDE if docked else (spot.size.x if spot.size.x > 0.0 else WIDTH)
 	_panel.custom_minimum_size.x = width
-	for c: Control in [_tag, _title, _body, _footer]:
+	for c: Control in [_title, _body, _footer]:
 		c.custom_minimum_size.x = width - 13
 	_footer.visible = not docked
 	# Over a menu the text behind must not show through.
@@ -188,8 +189,9 @@ func _fill() -> void:
 	var org := GameContent.org(RunState.current.org_id if RunState.current else RunState.chosen_org)
 	var accent := org.accent if showrunner and org else SYSTEM_COLOR
 	_style.border_color = accent
+	_tag_style.bg_color = accent
 	_tag.text = ("PRODUCTION NOTE  -  %s" % org.showrunner_name.to_upper()) if showrunner and org else "RULES UPDATE  -  THE SYSTEM AI"
-	_tag.add_theme_color_override("font_color", accent)
+	_tag.add_theme_color_override("font_color", Broadcast.INK)
 	_title.text = Orientation.format(str(_tip.get("title", "")), func(t: String) -> String: return control_label(t, _pad))
 	var body := str(_tip.get("text", "")).replace("[", "[lb]")
 	var key_hex := KEY_COLOR.to_html(false)
@@ -202,18 +204,12 @@ func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.custom_minimum_size = Vector2(WIDTH, 0)
-	_style = StyleBoxFlat.new()
-	_style.bg_color = Color(0.04, 0.035, 0.07, 0.9)
+	# Broadcast Moments: a navy lower-third with a coloured label bar (RULES UPDATE / PRODUCTION NOTE).
+	_style = Broadcast.box(Color(0.03, 0.05, 0.12, 0.92), Vector4(6, 0, 6, 4))
 	_style.border_color = SYSTEM_COLOR
-	_style.border_width_left = 3
-	_style.border_width_top = 1
-	_style.shadow_color = Color(0, 0, 0, 0.4)
+	_style.border_width_top = 2
+	_style.shadow_color = Color(0, 0, 0, 0.45)
 	_style.shadow_size = 3
-	_style.set_corner_radius_all(2)
-	_style.content_margin_left = 7
-	_style.content_margin_right = 6
-	_style.content_margin_top = 4
-	_style.content_margin_bottom = 4
 	_panel.add_theme_stylebox_override("panel", _style)
 	_panel.position = Vector2(640 - WIDTH - MARGIN, TOP)
 	_panel.visible = false
@@ -222,9 +218,17 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 1)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(box)
-	_tag = _label(5, SYSTEM_COLOR)
-	box.add_child(_tag)
-	_title = _label(9, Color.WHITE)
+	var tag_box := PanelContainer.new()
+	_tag_style = Broadcast.box(SYSTEM_COLOR, Vector4(4, 1, 4, 0))
+	tag_box.add_theme_stylebox_override("panel", _tag_style)
+	tag_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	tag_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag = _label(9, Broadcast.INK, &"head")
+	_tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_tag.custom_minimum_size = Vector2.ZERO
+	tag_box.add_child(_tag)
+	box.add_child(tag_box)
+	_title = _label(13, Color.WHITE, &"head")
 	box.add_child(_title)
 	_body = RichTextLabel.new()
 	_body.bbcode_enabled = true
@@ -233,22 +237,17 @@ func _build() -> void:
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.custom_minimum_size = Vector2(WIDTH - 13, 0)
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_body.add_theme_font_size_override("normal_font_size", UiUtil.font_size(7))
+	_body.add_theme_font_override("normal_font", Broadcast.font())
+	_body.add_theme_font_size_override("normal_font_size", UiUtil.font_size(8))
 	_body.add_theme_color_override("default_color", BODY_COLOR)
-	_body.add_theme_constant_override("line_separation", -2)
-	_body.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_body.add_theme_constant_override("outline_size", 2)
+	_body.add_theme_constant_override("line_separation", -3)
 	box.add_child(_body)
-	_footer = _label(5, Color(0.55, 0.55, 0.62))
+	_footer = _label(5, Broadcast.PALE)
 	box.add_child(_footer)
 
 
-func _label(font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	label.add_theme_constant_override("outline_size", 2)
+func _label(font_size: int, color: Color, kind: StringName = &"body") -> Label:
+	var label := Broadcast.label("", font_size, color, kind)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(WIDTH - 13, 0)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

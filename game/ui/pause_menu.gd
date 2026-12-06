@@ -11,8 +11,8 @@ const PAGE_WIDTH := 420.0
 const PAGE_HEIGHT := 262.0
 const CONFIRM_TIME := 3.0
 const STICK_SCROLL_SPEED := 420.0
-const GOLD := Color(1.0, 0.85, 0.3)
-const DIM := Color(0.55, 0.55, 0.6)
+const GOLD := Term.AMBER
+const DIM := Term.DIM
 const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["tree", "Skill Tree"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Skill Tree indent per level of requirement.
@@ -52,17 +52,18 @@ var _dev_floor := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.04, 0.08, 0.92)
-	style.border_color = GOLD
-	style.set_border_width_all(1)
-	style.set_content_margin_all(8)
-	add_theme_stylebox_override("panel", style)
+	theme = Term.theme()
+	add_theme_stylebox_override("panel", Term.panel(8, 0.95))
 
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 4)
 	add_child(outer)
-	outer.add_child(_text("PAUSED", 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+	var top := HBoxContainer.new()
+	outer.add_child(top)
+	var sys := _text("// SYSTEM AI  -  CONTESTANT INTERFACE", 8, DIM)
+	sys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(sys)
+	top.add_child(_text("> SESSION PAUSED", 12, Term.CYAN, HORIZONTAL_ALIGNMENT_RIGHT))
 	_info = _text("", 8, Color(0.75, 0.8, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	outer.add_child(_info)
 
@@ -119,6 +120,7 @@ func _ready() -> void:
 	_scroll.add_child(_page_box)
 	_status = _text("", 8, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	outer.add_child(_status)
+	add_child(Term.scanlines())
 	visibility_changed.connect(_on_visibility_changed)
 
 
@@ -285,9 +287,9 @@ func _on_section(id: String) -> void:
 func _refresh_labels() -> void:
 	for s in _sections:
 		var b: Button = _buttons[s.id]
-		b.text = ("> %s?" % s.label) if _confirm_id == s.id else String(s.label)
 		var selected: bool = s.get("page", false) and s.id == _page
-		b.add_theme_color_override("font_color", GOLD if selected or _confirm_id == s.id else Color.WHITE)
+		b.text = ("> %s?" % s.label) if _confirm_id == s.id else ("> %s" % s.label) if selected else String(s.label)
+		b.add_theme_color_override("font_color", GOLD if selected or _confirm_id == s.id else Term.MID)
 
 
 func _refresh_info() -> void:
@@ -751,7 +753,7 @@ func _stat_table(pc: PlayerCharacter) -> Control:
 func _stat_block(title: String, rows: Array, color: Color) -> PanelContainer:
 	var card := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.09, 0.14, 0.9)
+	style.bg_color = Color(0.02, 0.09, 0.11, 0.85)
 	style.border_color = Color(color, 0.7)
 	style.border_width_top = 1
 	style.set_content_margin_all(3)
@@ -830,7 +832,7 @@ func _objective_card(row: Dictionary) -> PanelContainer:
 	var card := PanelContainer.new()
 	var color: Color = STATE_COLORS.get(row.state, Color.WHITE)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.09, 0.14, 0.9)
+	style.bg_color = Color(0.02, 0.09, 0.11, 0.85)
 	style.border_color = color
 	style.border_width_left = 2
 	style.set_content_margin_all(3)
@@ -1386,11 +1388,11 @@ func _tab_button(label: String, selected: bool, color: Color, key: String, font_
 	b.set_meta("focus_key", key)
 	b.add_theme_color_override("font_color", color if selected else color.darkened(0.4))
 	b.add_theme_color_override("font_hover_color", color.lightened(0.2))
-	b.add_theme_color_override("font_focus_color", color.lightened(0.25) if selected else Color.WHITE)
+	b.add_theme_color_override("font_focus_color", Term.BG)
 	if selected:
 		for state: String in ["normal", "hover", "pressed", "focus"]:
 			var style := (b.get_theme_stylebox(state) as StyleBoxFlat).duplicate() as StyleBoxFlat
-			style.bg_color = Color(0.26, 0.21, 0.32, 0.95)
+			style.bg_color = Color(Term.CYAN, 0.16) if state != "focus" else Term.CYAN
 			style.border_color = GOLD if state == "focus" else color
 			style.border_width_bottom = 2
 			b.add_theme_stylebox_override(state, style)
@@ -1422,21 +1424,9 @@ func _button(label: String, font_size: int = 9) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
+	b.add_theme_font_size_override("font_size", Term.size(font_size))
 	b.focus_mode = Control.FOCUS_ALL
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.12, 0.1, 0.16, 0.9)
-	normal.set_content_margin_all(2)
-	normal.content_margin_left = 5
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.25, 0.2, 0.32, 0.95)
-	var focus := hover.duplicate() as StyleBoxFlat
-	focus.border_color = GOLD
-	focus.set_border_width_all(1)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("pressed", hover)
-	b.add_theme_stylebox_override("focus", focus)
+	Term.style_button(b)
 	return b
 
 
@@ -1451,7 +1441,7 @@ func _text(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIGN
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = align
-	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", Term.size(font_size))
+	label.add_theme_color_override("font_color", Term.tint(color))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

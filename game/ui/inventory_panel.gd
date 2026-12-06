@@ -16,8 +16,8 @@ const ICON := 14.0
 const BAG_COLUMNS := 4
 const DETAIL_HEIGHT := 64.0
 const ACTION_HEIGHT := 14.0
-const GOLD := Color(1.0, 0.85, 0.3)
-const DIM := Color(0.55, 0.55, 0.6)
+const GOLD := Term.AMBER
+const DIM := Term.DIM
 const GAIN := Color(0.5, 1.0, 0.55)
 const LOSS := Color(1.0, 0.45, 0.4)
 ## Detail text: small and tightly spaced so a whole item fits the box.
@@ -103,7 +103,7 @@ func rebuild() -> void:
 		var item: Item = b.bag[i]
 		var mark := "+ " if _is_upgrade(item) else ""
 		var cell := _slot_button("%s%s\n%s" % [mark, _short(item.name), Item.SLOT_LABELS[item.slot]], item.color(), CELL)
-		cell.add_theme_font_size_override("font_size", UiUtil.font_size(7))
+		cell.add_theme_font_size_override("font_size", Term.size(7))
 		cell.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		for state in [&"normal", &"hover", &"pressed", &"focus", &"disabled"]:
 			var style := cell.get_theme_stylebox(state) as StyleBoxFlat
@@ -118,8 +118,8 @@ func rebuild() -> void:
 
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.07, 0.11, 0.95)
-	style.border_color = Color(0.3, 0.27, 0.4)
+	style.bg_color = Color(0.01, 0.05, 0.07, 0.95)
+	style.border_color = Color(Term.CYAN, 0.3)
 	style.set_border_width_all(1)
 	style.set_content_margin_all(4)
 	panel.add_theme_stylebox_override("panel", style)
@@ -163,7 +163,7 @@ func _quiver() -> Control:
 	for c: Array in choices:
 		var button := _action_button(("> " if b.ammo_selected == c[0] else "") + str(c[1]))
 		button.add_theme_color_override("font_color", c[2])
-		button.add_theme_font_size_override("font_size", UiUtil.font_size(7))
+		button.add_theme_font_size_override("font_size", Term.size(7))
 		button.custom_minimum_size = Vector2(0, 12)
 		button.clip_text = false
 		button.pressed.connect(func() -> void:
@@ -471,24 +471,25 @@ static func _slot_button(label: String, color: Color, min_size: Vector2) -> Butt
 	b.clip_text = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = min_size
-	b.add_theme_font_size_override("font_size", UiUtil.font_size(8))
+	color = Term.tint(color)
+	b.add_theme_font_size_override("font_size", Term.size(8))
 	b.add_theme_color_override("font_color", color)
 	b.add_theme_color_override("font_hover_color", color.lightened(0.3))
 	b.add_theme_color_override("font_focus_color", color.lightened(0.3))
 	b.add_theme_color_override("font_disabled_color", DIM)
 	b.focus_mode = Control.FOCUS_ALL
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.12, 0.1, 0.16, 0.9)
-	normal.border_color = Color(color, 0.45)
+	normal.bg_color = Color(0.02, 0.08, 0.1, 0.9)
+	normal.border_color = Color(color, 0.35)
 	normal.set_border_width_all(1)
 	normal.set_content_margin_all(2)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.25, 0.2, 0.32, 0.95)
+	hover.bg_color = Color(Term.CYAN, 0.12)
 	var focus := hover.duplicate() as StyleBoxFlat
-	focus.border_color = GOLD
+	focus.border_color = Term.CYAN
 	var empty := normal.duplicate() as StyleBoxFlat
-	empty.bg_color = Color(0.07, 0.06, 0.09, 0.8)
-	empty.border_color = Color(0.2, 0.2, 0.25)
+	empty.bg_color = Color(0.01, 0.04, 0.05, 0.8)
+	empty.border_color = Color(Term.CYAN, 0.1)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", focus)
@@ -506,8 +507,8 @@ static func _action_button(label: String) -> Button:
 static func _text(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", Term.size(font_size))
+	label.add_theme_color_override("font_color", Term.tint(color))
 	return label
 
 

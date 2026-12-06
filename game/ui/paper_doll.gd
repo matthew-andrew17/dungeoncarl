@@ -10,7 +10,7 @@ const DOLL_SIZE := Vector2(150, 134)
 const BOX := Vector2(24, 24)
 const SCALE := 3.0
 const FEET := Vector2(75, 126)
-const LINE := Color(0.45, 0.42, 0.55, 0.7)
+const LINE := Color(0.5, 0.96, 1.0, 0.35)
 ## Box positions (top-left) by slot.
 const BOXES := {
 	&"head": Vector2(2, 4), &"body": Vector2(2, 38), &"hands": Vector2(2, 72), &"feet": Vector2(2, 106),
@@ -70,10 +70,10 @@ func part_point(slot: StringName) -> Vector2:
 func _draw() -> void:
 	# The spotlight: a soft pool on the floor and a faint cone.
 	draw_colored_polygon(PackedVector2Array([FEET + Vector2(-10, -110), FEET + Vector2(10, -110),
-		FEET + Vector2(34, 2), FEET + Vector2(-34, 2)]), Color(1.0, 0.95, 0.75, 0.05))
+		FEET + Vector2(34, 2), FEET + Vector2(-34, 2)]), Color(0.5, 0.96, 1.0, 0.05))
 	for i in 3:
 		var r := 30.0 - i * 8.0
-		_ellipse(FEET, Vector2(r, r * 0.32), Color(1.0, 0.92, 0.65, 0.06 + i * 0.05))
+		_ellipse(FEET, Vector2(r, r * 0.32), Color(0.5, 0.96, 1.0, 0.05 + i * 0.04))
 	_ellipse(FEET + Vector2(0, 1), Vector2(14, 4), Color(0, 0, 0, 0.35))
 	for slot: StringName in _boxes:
 		var box := _boxes[slot] as Control

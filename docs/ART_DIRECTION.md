@@ -180,6 +180,15 @@ Still open: per-biome ambient tint and particles (memos, moths, dust), the
 per-biome chyron skins, moonbeams, and **per-face wall variants** (a variant decorates both faces of a block, so
 a corner block can show a portrait twice).
 
+## UI style (2026-12-06)
+Two voices, two looks (mockups in the project's `menu-styles` folder):
+- **System Terminal** for every menu (title, pause pages, inventory, shop, Lot booths, options): the System AI's
+  console. VT323, cyan on near-black, amber headings, thin rules with corner brackets, scanlines. `ui/term.gd`,
+  `ui/term_box.gd`.
+- **Broadcast Moments** for the show-runners' beats (run summary, level-up and Casting Call cards, tips): a LIVE
+  bug, CANCELLED / RENEWED chyron with a slanted white tag, stat tiles, sponsor cards, ticker. Bebas Neue +
+  Chakra Petch. `ui/broadcast.gd`.
+
 ## Decisions (resolved, kept for history)
 
 1. **Style**: A, B, C, D, or a mix (recommended: A + B UI + D impacts).

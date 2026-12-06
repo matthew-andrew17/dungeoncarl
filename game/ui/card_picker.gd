@@ -62,12 +62,20 @@ func _ready() -> void:
 	if is_instance_valid(player) and player.input:
 		player.input.menu_lock = true
 
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.01, 0.05, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 6)
 	add_child(root)
-	_title_label = _label(title, 16, GOLD)
-	root.add_child(_title_label)
-	_sub_label = _label(subtitle, 8, Color(0.8, 0.85, 0.95))
+	# Broadcast Moments: a chyron over a row of sponsor cards.
+	var head := Broadcast.chyron(title.to_upper(), "PICK ONE", Broadcast.ORANGE, 22)
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	_title_label = (head.get_child(0) as PanelContainer).get_child(0) as Label
+	root.add_child(head)
+	_sub_label = Broadcast.label(subtitle, 8, Color(0.86, 0.9, 1.0), &"body", HORIZONTAL_ALIGNMENT_CENTER)
 	_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_label.custom_minimum_size = Vector2(4 * (CARD_SIZE.x + 6), 0)
 	root.add_child(_sub_label)
@@ -76,7 +84,7 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 6)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(_row)
-	_hint_label = _label("", 7, Color(0.6, 0.6, 0.65))
+	_hint_label = Broadcast.label("", 7, Broadcast.PALE, &"body", HORIZONTAL_ALIGNMENT_CENTER)
 	root.add_child(_hint_label)
 	root.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	root.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -101,17 +109,32 @@ func _build_cards() -> void:
 			_index = i
 			_refresh_highlight())
 		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 3)
+		box.add_theme_constant_override("separation", 0)
 		panel.add_child(box)
-		var head := _label("%d. %s" % [i + 1, card.get("title", "?")], 9, card.get("color", Color.WHITE))
-		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		head.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
-		box.add_child(head)
-		var body := _label(str(card.get("text", "")), 7, Color(0.85, 0.85, 0.9))
-		body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
-		box.add_child(body)
+		var color: Color = card.get("color", Color.WHITE)
+		var banner := PanelContainer.new()
+		var bs := Broadcast.box(color.darkened(0.35), Vector4(6, 0, 6, 0))
+		bs.bg_color = Color(color.darkened(0.3), 0.9)
+		bs.corner_radius_top_left = 3
+		bs.corner_radius_top_right = 3
+		banner.add_theme_stylebox_override("panel", bs)
+		banner.custom_minimum_size.y = 34
+		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		banner.add_child(Broadcast.label(str(i + 1), 30, Color.WHITE, &"head", HORIZONTAL_ALIGNMENT_CENTER))
+		box.add_child(banner)
+		var tag := Broadcast.slab(str(card.get("title", "?")).to_upper(), 11, Color.WHITE, Broadcast.INK, -0.15, Vector4(6, 2, 10, 0))
+		tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var tag_label := tag.get_child(0) as Label
+		tag_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tag_label.custom_minimum_size.x = CARD_SIZE.x - 30
+		tag_label.add_theme_constant_override("line_spacing", -4)
+		box.add_child(tag)
+		var body := Broadcast.wrapped(str(card.get("text", "")), 7, Color(0.86, 0.9, 1.0), CARD_SIZE.x - 12)
+		var pad := MarginContainer.new()
+		for side: String in ["left", "right", "top"]:
+			pad.add_theme_constant_override("margin_" + side, 6 if side != "top" else 4)
+		pad.add_child(body)
+		box.add_child(pad)
 		_row.add_child(panel)
 		_panels.append(panel)
 	_refresh_highlight()
@@ -119,13 +142,8 @@ func _build_cards() -> void:
 
 func _refresh_highlight() -> void:
 	for i in _panels.size():
-		var style := StyleBoxFlat.new()
 		var col: Color = cards[i].get("color", Color.WHITE)
-		style.bg_color = Color(0.06, 0.05, 0.1, 0.95) if i != _index else Color(0.14, 0.12, 0.2, 0.97)
-		style.border_color = col if i == _index else col.darkened(0.55)
-		style.set_border_width_all(2 if i == _index else 1)
-		style.set_content_margin_all(6)
-		_panels[i].add_theme_stylebox_override("panel", style)
+		_panels[i].add_theme_stylebox_override("panel", Broadcast.card_style(col, i == _index))
 
 
 func _on_card_input(event: InputEvent, index: int) -> void:

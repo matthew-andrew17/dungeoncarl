@@ -48,7 +48,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --tips --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|guild|lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_craft|lot_help_merch|lot_help_craft|lot_prop|lot_network|notebook_rules|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --dev-tools --god --title --lot --demo-profile --tips --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|summary_death|summary_win|guild|lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_craft|lot_help_merch|lot_help_craft|lot_prop|lot_network|notebook_rules|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
@@ -79,7 +79,10 @@ game/
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena), LotHub (The Lot:
               main.gd builds it instead of a floor when LotHub.pending; buildings are LotKiosk.setup_building over LotProp art from art/lot_art.py, retirees LotRetiree)
-  ui/         title screen (own scene; species picker), HUD (strike timer, boss bar, level-up picker hook),
+  ui/         two looks: Term (System Terminal: VT323, cyan, TermBox bracket panels, scanlines; every menu sets
+              `theme = Term.theme()`, sizes fonts with Term.size and colours with Term.tint) and Broadcast (show-runner
+              moments: run summary, CardPicker, TipCard; chyrons, LIVE bug, tiles, ticker);
+              title screen (own scene; species picker), HUD (strike timer, boss bar, level-up picker hook),
               CardPicker (level-up cards, Casting Call), PauseMenu (sidebar, Inventory, Character sheet, key
               rebinding, pages, settings, exit), InventoryPanel (equipment + bag + compare; also the shop's Sell tab),
               ShopMenu (Services / Gear / Sell / Loot Boxes tabs; Sponsors behind Features.SPONSORS), LootBoxReveal, RunSummary

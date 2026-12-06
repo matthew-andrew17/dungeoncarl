@@ -35,7 +35,7 @@ extends Node2D
 ##   --demo-profile    automated runs use a sample career (Residuals, retirees, keys) instead of an empty one
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
-##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker),
+##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker), "summary_death" / "summary_win" (ends the run: the Broadcast run summary),
 ##                     "guild" (teleports P1 to the floor's Guild Hall coach and opens it; needs depth >= 2)
 ##                     or, in The Lot, "lot_stage" / "lot_tour" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_craft" /
 ##                     "lot_help_merch" / "lot_help_craft" / "lot_prop" (or its construction plot) / "lot_network"
@@ -507,6 +507,9 @@ func _on_frame() -> void:
 				var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
 				if hub:
 					hub.open_booth(str(_options.open).trim_prefix("lot_"))
+			"summary_death", "summary_win":
+				if director:
+					director.end_run(str(_options.open) == "summary_win")
 			"level_up":
 				if pc:
 					while pc.build.picks == 0:

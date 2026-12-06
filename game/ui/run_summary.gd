@@ -47,30 +47,47 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_prompt")
 	get_tree().paused = true
+	# Broadcast Moments: the show-runners own this screen (CANCELLED / RENEWED chyron, ticker), the System AI
+	# still writes the notice, the stats and the sign-off.
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
+	dim.color = Color(0.0, 0.01, 0.04, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 6)
+	page.position = Vector2(14, 10)
+	page.custom_minimum_size.x = 612
+	root.add_child(page)
 
-	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.05, 0.09, 0.95)
-	style.border_color = Color(0.4, 1.0, 0.6) if victory else Color(0.9, 0.25, 0.25)
-	style.set_border_width_all(1)
-	style.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", style)
-	add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	panel.add_child(box)
+	var top := HBoxContainer.new()
+	page.add_child(top)
+	top.add_child(Broadcast.live_bug("SEASON FINALE" if victory else "FINAL EPISODE"))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+	top.add_child(Broadcast.label(org.display_name.to_upper(), 14, Color(1, 1, 1, 0.45), &"head"))
 
-	box.add_child(_label("NOTICE OF UNEXPECTED SURVIVAL" if victory else "NOTICE OF CONTESTANT TERMINATION", 14,
-		Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
-	box.add_child(_wrapped(_notice(), 9, SYSTEM_COLOR))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 4
+	page.add_child(gap)
+	var chyron := Broadcast.chyron("RENEWED" if victory else "CANCELLED",
+		"NOTICE OF UNEXPECTED SURVIVAL" if victory else "NOTICE OF CONTESTANT TERMINATION",
+		Broadcast.GREEN if victory else Broadcast.RED)
+	page.add_child(chyron)
+	page.add_child(Broadcast.wrapped(_notice(), 9, Color(0.86, 0.9, 1.0), 600))
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	page.add_child(body)
 	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 16)
-	box.add_child(grid)
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	body.add_child(grid)
 	var book := ProgressTracker.run_book
 	var rows := [
 		["Floors cleared", "%d / %d" % [int(run.stats.floors), run.season_floors]], ["Level", str(level)],
@@ -80,34 +97,45 @@ func _ready() -> void:
 		["Finishers", str(run.stats.get("finishers", 0))], ["Loot boxes opened", str(run.stats.get("boxes_opened", 0))],
 	]
 	for row: Array in rows:
-		grid.add_child(_label(row[0], 8, Color(0.7, 0.72, 0.8)))
-		grid.add_child(_label(row[1], 9, Color.WHITE))
-	box.add_child(_wrapped(_sign_off(), 8, Color(0.7, 0.72, 0.8)))
-	box.add_child(_wrapped("%s: \"%s\"" % [org.showrunner_name, org.renewed_line if victory else org.cancelled_line], 9, SHOWRUNNER_COLOR))
-	if not payout.is_empty():
-		box.add_child(_wrapped(_payout_text(), 9, Color(1.0, 0.85, 0.3)))
-	_retire_label = _wrapped("", 9, Color(1.0, 0.9, 0.6))
-	box.add_child(_retire_label)
-	_hint = _label("", 8, Color(1.0, 0.85, 0.3), HORIZONTAL_ALIGNMENT_CENTER)
-	box.add_child(_hint)
-	_refresh_retire()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+		grid.add_child(Broadcast.tile(row[1], row[0], Broadcast.ORANGE, 62))
 
-	var stamp := _label("RENEWED" if victory else "CANCELLED", 30, Color(0.35, 1.0, 0.5) if victory else Color(1.0, 0.2, 0.2))
-	stamp.add_theme_color_override("font_outline_color", Color.BLACK)
-	stamp.add_theme_constant_override("outline_size", 6)
-	stamp.rotation = -0.22
-	stamp.position = Vector2(400, 40)
-	stamp.pivot_offset = Vector2(80, 20)
-	stamp.scale = Vector2(1.6, 1.6)
-	stamp.modulate.a = 0.0
-	add_child(stamp)
-	var tween := stamp.create_tween()
-	tween.tween_interval(0.4)
-	tween.tween_property(stamp, "modulate:a", 0.9, 0.05)
-	tween.parallel().tween_property(stamp, "scale", Vector2.ONE, 0.12)
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 6)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(side)
+	var quote := PanelContainer.new()
+	var qs := Broadcast.box(Color(Broadcast.RED, 0.2) if not victory else Color(Broadcast.GREEN, 0.18), Vector4(8, 4, 8, 6))
+	qs.border_color = SHOWRUNNER_COLOR
+	qs.border_width_left = 3
+	quote.add_theme_stylebox_override("panel", qs)
+	side.add_child(quote)
+	var qbox := VBoxContainer.new()
+	qbox.add_theme_constant_override("separation", 1)
+	quote.add_child(qbox)
+	qbox.add_child(Broadcast.label(org.showrunner_name.to_upper(), 12, SHOWRUNNER_COLOR, &"head"))
+	qbox.add_child(Broadcast.wrapped("\"%s\"" % (org.renewed_line if victory else org.cancelled_line), 8, Color.WHITE, 262))
+	side.add_child(Broadcast.wrapped(_sign_off(), 7, SYSTEM_COLOR, 278))
+	_retire_label = Broadcast.wrapped("", 8, Color(1.0, 0.9, 0.6), 278)
+	side.add_child(_retire_label)
+
+	_hint = Broadcast.label("", 9, Broadcast.ORANGE, &"bold", HORIZONTAL_ALIGNMENT_RIGHT)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint.offset_top = -40
+	_hint.offset_bottom = -24
+	_hint.offset_right = -14
+	root.add_child(_hint)
+	var payout_text := _payout_text().trim_prefix("RESIDUALS: ").replace("\n", "   ★   ") if not payout.is_empty() else "No residuals booked. Automated contestants are paid in exposure."
+	var bar := Broadcast.ticker("RESIDUALS", payout_text, Broadcast.ORANGE)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -20
+	root.add_child(bar)
+	_refresh_retire()
+
+	# The chyron lands like a stamp.
+	chyron.modulate.a = 0.0
+	var tween := chyron.create_tween()
+	tween.tween_interval(0.3)
+	tween.tween_property(chyron, "modulate:a", 1.0, 0.08)
 
 
 func _notice() -> String:

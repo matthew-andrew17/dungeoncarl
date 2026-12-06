@@ -6,9 +6,9 @@ extends VBoxContainer
 
 signal status(text: String)
 
-const GOLD := Color(1.0, 0.85, 0.3)
-const DIM := Color(0.55, 0.55, 0.6)
-const TEXT := Color(0.9, 0.9, 1.0)
+const GOLD := Term.AMBER
+const DIM := Term.DIM
+const TEXT := Term.TEXT
 const NAME_WIDTH := 150.0
 const COMMENTARY_LABELS := {"mild": "Mild (family hour)", "snarky": "Snarky", "uncensored": "Uncensored (crude)"}
 const PROMPT_LABELS := {"auto": "Auto (last device used)", "keyboard": "Keyboard & mouse", "controller": "Controller"}
@@ -183,7 +183,7 @@ func _button(label: String, font_size: int) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
+	b.add_theme_font_size_override("font_size", Term.size(font_size))
 	return b
 
 
@@ -197,6 +197,6 @@ func _wrapped(text: String, font_size: int, color: Color) -> Label:
 func _text(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", Term.size(font_size))
+	label.add_theme_color_override("font_color", Term.tint(color))
 	return label

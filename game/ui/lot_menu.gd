@@ -15,7 +15,7 @@ const LIST_HEIGHT := 150.0
 const DETAIL_HEIGHT := 66.0
 const ROW_WIDTH := WIDTH - 12.0
 const DETAIL_WIDTH := ROW_WIDTH - 12.0
-const GOLD := Color(1.0, 0.85, 0.3)
+const GOLD := Term.AMBER
 
 var title := ""
 var blurb := ""
@@ -47,16 +47,12 @@ func _ready() -> void:
 	add_to_group("fullscreen_menu")
 	get_tree().paused = true
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.02, 0.01, 0.04, 0.78)
+	backdrop.color = Color(0.0, 0.02, 0.03, 0.82)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.04, 0.08, 0.97)
-	style.border_color = accent
-	style.set_border_width_all(1)
-	style.set_content_margin_all(8)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.theme = Term.theme()
+	panel.add_theme_stylebox_override("panel", Term.panel(8, 0.97))
 	add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
@@ -94,6 +90,7 @@ func _ready() -> void:
 	box.add_child(_status)
 	box.add_child(_label("Click, or W/S + Enter, A/D change < >   Esc: leave   (pad: D-pad, A, B leave)", 7, Color(0.6, 0.62, 0.68),
 		HORIZONTAL_ALIGNMENT_CENTER))
+	panel.add_child(Term.scanlines())
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -111,7 +108,7 @@ func rebuild(focus_index: int = -1) -> void:
 		var color: Color = row.get("color", Color.WHITE)
 		var b := InventoryPanel._slot_button(str(row.get("text", "")), color if blocker == "" else color.darkened(0.45),
 			Vector2(ROW_WIDTH, 13))
-		b.add_theme_font_size_override("font_size", UiUtil.font_size(9))
+		b.add_theme_font_size_override("font_size", Term.size(9))
 		b.set_meta(&"row", row)
 		var detail := str(row.get("detail", ""))
 		if blocker != "" and row.has("action"):
@@ -248,6 +245,6 @@ func _label(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIG
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = align
-	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", Term.size(font_size))
+	label.add_theme_color_override("font_color", Term.tint(color))
 	return label
