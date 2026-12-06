@@ -40,6 +40,8 @@ var preorder: Dictionary = {}
 var loadout: Dictionary = {}
 ## Retired contestants: {name, race, class, facility, stars, org, level, item (Item.to_dict or {}), season}
 var retirees: Array[Dictionary] = []
+## Orientation tips already shown (tip id -> true): each appears once per career.
+var tips_seen: Dictionary = {}
 
 
 func _init() -> void:
@@ -446,6 +448,21 @@ func price_mult() -> float:
 	return MetaRules.GREEN_ROOM_DISCOUNT if has_perk(&"green_room_discount") else 1.0
 
 
+# --- Orientation --------------------------------------------------------------------------------
+
+## Marks an Orientation tip as shown; false if it already was.
+func see_tip(id: String) -> bool:
+	if tips_seen.has(id):
+		return false
+	tips_seen[id] = true
+	return true
+
+
+## Options > Video > "Show tips again": every tip may appear once more.
+func reset_tips() -> void:
+	tips_seen.clear()
+
+
 # --- Central thread -----------------------------------------------------------------------------
 
 func prop_master_open() -> bool:
@@ -480,7 +497,7 @@ func to_dict() -> Dictionary:
 	return {"version": VERSION, "grandfathered": grandfathered, "notes": notes.to_dict(), "residuals": residuals,
 		"residuals_total": residuals_total, "seasons": seasons, "series": series, "ledger": ledger, "unlocks": unlocks,
 		"training": training, "starting_skill": starting_skill, "preorder": preorder, "loadout": loadout,
-		"retirees": retirees}
+		"retirees": retirees, "tips_seen": tips_seen}
 
 
 ## Brings older save data up to VERSION. Version 0 is the pre-M5 field_notes.json itself.
@@ -520,6 +537,10 @@ static func from_dict(data: Dictionary) -> Profile:
 	for r: Variant in d.get("retirees", []):
 		if r is Dictionary:
 			p.retirees.append(r)
+	var raw_tips: Variant = d.get("tips_seen", {})
+	if raw_tips is Dictionary:
+		for id: Variant in raw_tips:
+			p.tips_seen[str(id)] = true
 	p._bind_notes()
 	return p
 

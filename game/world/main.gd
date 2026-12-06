@@ -39,6 +39,7 @@ extends Node2D
 ##                     "guild" (teleports P1 to the floor's Guild Hall coach and opens it; needs depth >= 2)
 ##                     or, in The Lot, "lot_stage" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_prop" / "lot_network"
 ##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
+##   --tips            show Orientation tips even in an automated run (they're off for bots and screenshots)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -83,6 +84,8 @@ var _perf := {"t": 0.0, "frames": 0, "worst": 0.0, "total": 0.0}
 func _ready() -> void:
 	Keybinds.install_ui_actions()
 	_parse_args()
+	# Orientation tips are for people: automated runs skip them unless --tips asks (screenshots, demos).
+	TipTracker.enabled = not _is_automated() or _options.has("tips")
 	GameFeel.reset()
 	EventBus.skill_cast.connect(func(_p: Node, _id: StringName) -> void: _casts += 1)
 	if not _show_connected:
@@ -186,6 +189,8 @@ func _ready() -> void:
 	add_child(Announcer.new())
 	add_child(ProgressTracker.new())
 	add_child(ShowTracker.new())
+	add_child(TipTracker.new())
+	add_child(TipCard.new())
 	var hud := Hud.new()
 	var roster: Array[EnemyDefinition] = [GRUNT, SPITTER]
 	if _is_lot():

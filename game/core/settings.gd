@@ -15,6 +15,7 @@ const DEFAULTS := {
 	"master_volume": 0.8, "music_volume": 0.7, "sfx_volume": 1.0, "mute": false, "commentary": "snarky",
 	"window_mode": "fullscreen", "vsync": true, "pixel_perfect": true, "screen_shake": 1.0, "hitstop": true,
 	"prompts": "auto", "dpad_legend": true, "text_size": 1.0, "resolution": "1280x720", "dev_tools": false,
+	"tips": true,
 }
 const VOLUME_STEP := 0.1
 const SHAKE_STEP := 0.25

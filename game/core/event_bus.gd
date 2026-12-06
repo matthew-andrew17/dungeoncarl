@@ -69,4 +69,10 @@ signal enemy_feared(enemy: Node)
 ## An Inhuman Resources rep rehired a corpse (the ghoul) from a corpse of the given damage type.
 signal ghoul_raised(ghoul: Node, from_damage_type: StringName)
 signal ally_summoned(owner: Node, ally: Node)
+# --- Orientation (onboarding tips) ---
+## A moment a tip may explain (Orientation.EVENTS), for moments no other event covers (the Casting
+## Call opening, a Lot booth approached); TipTracker turns the rest of the bus into moments itself.
+signal tip_moment(event: String)
+## TipTracker picked a tip to show (an Orientation tip dictionary); TipCard draws it.
+signal tip_shown(tip: Dictionary)
 @warning_ignore_restore("unused_signal")
