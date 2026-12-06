@@ -19,15 +19,15 @@ const SECRET := 37
 ## Corridor mouths up to this wide get a door (or a secret wall); corridors are two cells wide.
 const DOOR_MAX_WIDTH := 3
 const HIDDEN_ROOM_CRATES := 2
-## Open plan: share of combat rooms walled in as meeting rooms; partition length and spacing.
+## Open plan: share of combat rooms walled in as meeting rooms.
 const OPEN_PLAN_WALLED := 0.45
-const PARTITION_LEN := 4
-const PARTITION_PITCH := Vector2i(7, 6)
-## Open plan furniture: share of desk-cluster slots used, and what can stand at a cluster's end.
-const FURNITURE_CHANCE := 0.9
-## Chance a desk cluster is a pod: a second row of desks facing the first.
-const POD_CHANCE := 0.5
-## Chance of a plant or cooler standing at the end of a partition.
+## Open plan cubicle banks (_cubicle_bank): cubicles per side, aisle width between banks, share of
+## grid slots used, and the chance a bank has desks on one side only.
+const BANK_CUBICLES := 3
+const BANK_AISLE := 3
+const BANK_CHANCE := 0.85
+const BANK_ONE_SIDED := 0.25
+## Chance of a plant, cooler or copier standing at the end of a bank.
 const PARTITION_PROP_CHANCE := 0.35
 const CLUSTER_ENDS: Array[StringName] = [&"plant", &"cooler", &"copier", &"plant"]
 ## Manor: rooms this far apart (the shared wall) are joined by a doorway instead of a corridor.
@@ -449,8 +449,8 @@ func _stamp(rows: PackedStringArray, pos: Vector2i) -> void:
 # --- Layout styles ---
 
 ## Open plan: the whole floor is open. Some rooms (always the Green Room and the vault) get a wall
-## ring with gaps, like meeting rooms on an office floor; the open space between them gets rows of
-## short partitions (spaced so they can never close anything off).
+## ring with gaps, like meeting rooms on an office floor; the open space between them gets banks of
+## cubicles on a grid with straight aisles between them (spaced so they can never close anything off).
 func _open_plan() -> void:
 	for i in _plan.rooms.size():
 		var role: String = _plan.rooms[i].role
@@ -463,37 +463,76 @@ func _open_plan() -> void:
 		for x in range(1, _w - 1):
 			if _cell_at(Vector2i(x, y)) == VOID:
 				_set_cell(Vector2i(x, y), FLOOR)
-	var phase := Vector2i(_rng.randi_range(0, PARTITION_PITCH.x - 1), _rng.randi_range(0, PARTITION_PITCH.y - 1))
-	for y in range(3 + phase.y, _h - 4, PARTITION_PITCH.y):
-		for x0 in range(3 + phase.x, _w - 4 - PARTITION_LEN, PARTITION_PITCH.x):
-			if _rng.randf() < 0.25:
-				continue
-			var cells: Array[Vector2i] = []
-			for dx in PARTITION_LEN:
-				cells.append(Vector2i(x0 + dx, y))
-			if _rng.randf() < 0.5:
-				cells.append(Vector2i(x0 + (0 if _rng.randf() < 0.5 else PARTITION_LEN - 1), y + 1))
-			if cells.all(func(c: Vector2i) -> bool: return _open_space(c, 3)):
-				for c in cells:
-					_set_cell(c, WALL)
-				if _rng.randf() < PARTITION_PROP_CHANCE:
-					var end := Vector2i(x0 - 2, y) if _rng.randf() < 0.5 else Vector2i(x0 + PARTITION_LEN + 1, y)
-					_furniture_rows.append({"cells": [end], "kinds": [CLUSTER_ENDS[_rng.randi_range(0, 1)]]})
-	# Desk clusters halfway between partition rows: two desks (or a pod of two facing rows) and maybe a
-	# plant, cooler or copier. Gaps of at least one cell all round, so they shape the space without
-	# closing anything off.
-	for y in range(3 + phase.y + PARTITION_PITCH.y / 2, _h - 3, PARTITION_PITCH.y):
-		for x0 in range(2 + phase.x, _w - 5, 5):
-			if _rng.randf() > FURNITURE_CHANCE:
-				continue
-			var cluster: Array[StringName] = [&"desk", &"desk"]
-			if _rng.randf() < 0.5:
-				cluster.append(CLUSTER_ENDS[_rng.randi_range(0, CLUSTER_ENDS.size() - 1)])
-			var cells: Array = range(cluster.size()).map(func(i: int) -> Vector2i: return Vector2i(x0 + i, y))
-			if _rng.randf() < POD_CHANCE:
-				cells.append_array([Vector2i(x0, y + 1), Vector2i(x0 + 1, y + 1)])
-				cluster.append_array([&"desk", &"desk"])
-			_furniture_rows.append({"cells": cells, "kinds": cluster})
+	# Cubicle banks in the open space between rooms, on a grid so the gaps between them line up into
+	# straight aisles (BANK_AISLE wide) that run the length of the floor.
+	# Banks stand in columns (so the gaps between columns are long straight aisles) and stack down
+	# each column wherever they fit, a cross aisle apart. A spot too cramped for a full bank tries a
+	# shorter one; nothing else stands in the aisles.
+	var pitch_x := BANK_CUBICLES * 3 + 1 + BANK_AISLE
+	for x0 in range(2 + _rng.randi_range(0, BANK_AISLE), _w - 4, pitch_x):
+		var y := 2
+		while y < _h - 4:
+			var placed := false
+			for cubicles in range(BANK_CUBICLES, 1, -1):
+				if _cubicle_bank(Vector2i(x0, y + 1), cubicles, _rng.randf() < BANK_CHANCE):
+					placed = true
+					break
+			y += 3 + BANK_AISLE if placed else 1
+
+
+## One bank of `cubicles` cubicles a side: a partition spine along `spine` (x from spine.x), short
+## partitions every third cell on both sides, and a desk against the spine in each cubicle, with
+## the cell beside it left open (the chair). Sometimes one-sided, sometimes with a plant, cooler or
+## copier at an end. False unless the whole footprint and a one-cell ring round it is bank space,
+## so it never closes anything off. With `build` false it only checks (the spot stays empty).
+func _cubicle_bank(spine: Vector2i, cubicles: int, build: bool) -> bool:
+	var width := cubicles * 3 + 1
+	for y in range(spine.y - 2, spine.y + 3):
+		for x in range(spine.x - 1, spine.x + width + 1):
+			if not _bank_space(Vector2i(x, y)):
+				return false
+	if not build:
+		return true
+	var sides: Array[int] = [-1, 1]
+	if _rng.randf() < BANK_ONE_SIDED:
+		sides.remove_at(_rng.randi_range(0, 1))
+	var cells: Array = []
+	var kinds: Array[StringName] = []
+	for x in range(spine.x, spine.x + width):
+		_set_cell(Vector2i(x, spine.y), WALL)
+	for side in sides:
+		for i in cubicles + 1:
+			_set_cell(Vector2i(spine.x + i * 3, spine.y + side), WALL)
+		for i in cubicles:
+			cells.append(Vector2i(spine.x + i * 3 + 1, spine.y + side))
+			kinds.append(&"desk")
+	_furniture_rows.append({"cells": cells, "kinds": kinds, "snug": true})
+	if _rng.randf() < PARTITION_PROP_CHANCE:
+		var end := Vector2i(spine.x - 1, spine.y) if _rng.randf() < 0.5 else Vector2i(spine.x + width, spine.y)
+		_furniture_rows.append({"cells": [end], "kinds": [CLUSTER_ENDS[_rng.randi_range(0, CLUSTER_ENDS.size() - 1)]], "snug": true})
+	return true
+
+
+## Floor a cubicle bank may cover: open floor outside meeting rooms, in the open, an open combat room
+## or the start room, clear of the start cell and the stairs (whose room is never used: the exit is
+## picked after the layout).
+func _bank_space(cell: Vector2i) -> bool:
+	if _cell_at(cell) != FLOOR or cell.x < 2 or cell.y < 2 or cell.x >= _w - 2 or cell.y >= _h - 2:
+		return false
+	if _cell_distance(cell, _plan.start_cell) < 6.0 or _cell_distance(cell, _plan.stairs_cell) < 5.0:
+		return false
+	for r in _walled_rects:
+		if r.has_point(cell):
+			return false
+	var room := _plan.room_at(cell)
+	if room < 0:
+		return true
+	if not _plan.rooms[room].role in ["combat", "start"]:
+		return false
+	for cells: Array in (_markers[room] as Dictionary).values():
+		if cells.has(cell):
+			return false
+	return true
 
 
 ## A wall ring just outside a room with `gaps` two-cell openings on random sides that face open floor.
@@ -892,7 +931,7 @@ func _hide_vault(adjacency: Array[PackedInt32Array]) -> void:
 func _place_props(depth: int) -> void:
 	for row in _furniture_rows:
 		var cells: Array = row.cells
-		if cells.all(_furniture_fits):
+		if cells.all(_snug_fits if row.get("snug", false) else _furniture_fits):
 			for i in cells.size():
 				_add_prop(row.kinds[i], cells[i])
 	for i in _plan.rooms.size():
@@ -938,6 +977,13 @@ func _furniture_fits(cell: Vector2i) -> bool:
 			if _cell_at(cell + Vector2i(dx, dy)) != FLOOR:
 				return false
 	return true
+
+
+## Cubicle desks sit against their partitions, so only the cell itself has to be free floor.
+func _snug_fits(cell: Vector2i) -> bool:
+	if _occupied.has(cell) or _cell_at(cell) != FLOOR:
+		return false
+	return _cell_distance(cell, _plan.start_cell) >= 4.0 and _cell_distance(cell, _plan.stairs_cell) >= 3.0
 
 
 func _add_prop(kind: StringName, cell: Vector2i) -> void:

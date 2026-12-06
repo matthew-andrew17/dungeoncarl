@@ -33,6 +33,11 @@ func test_inner_walls_have_floor_on_opposite_sides() -> void:
 	assert_true(ArenaTiles.is_inner_wall(Vector2i(3, 5), open), "a partition row between two aisles")
 	var one_side := func(c: Vector2i) -> bool: return c.y == 6
 	assert_false(ArenaTiles.is_inner_wall(Vector2i(3, 5), one_side), "a perimeter wall")
+	# A cubicle junction: the spine runs along y = 5 and stubs go up and down from x = 3.
+	var junction := func(c: Vector2i) -> bool: return c.y != 5 and c.x != 3
+	assert_true(ArenaTiles.is_inner_wall(Vector2i(3, 5), junction), "where partitions meet")
+	var block := func(c: Vector2i) -> bool: return c.x > 4
+	assert_false(ArenaTiles.is_inner_wall(Vector2i(3, 5), block), "inside a thick wall")
 
 
 func test_prop_sprites_fit_the_sheet() -> void:

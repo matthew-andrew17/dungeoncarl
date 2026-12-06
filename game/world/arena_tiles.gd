@@ -101,13 +101,19 @@ static func wall_source(cell: Vector2i, ts: TileSet) -> int:
 
 
 ## True for a wall cell with open ground on two opposite sides (a partition between two aisles, the
-## wall of a room standing in a hall). open says whether a cell is open.
+## wall of a room standing in a hall), or with open ground on all four diagonals (where partitions
+## meet or end: a cubicle bank's junctions). open says whether a cell is open.
 static func is_inner_wall(cell: Vector2i, open: Callable) -> bool:
 	var dr: bool = open.call(cell + Vector2i(1, 0))
 	var dl: bool = open.call(cell + Vector2i(0, 1))
 	var ul: bool = open.call(cell + Vector2i(-1, 0))
 	var ur: bool = open.call(cell + Vector2i(0, -1))
-	return (dr and ul) or (dl and ur)
+	if (dr and ul) or (dl and ur):
+		return true
+	for d: Vector2i in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+		if not open.call(cell + d):
+			return false
+	return true
 
 
 ## Which half of a wall cell stands where the wall steps diagonally: a convex corner with open

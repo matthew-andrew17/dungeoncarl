@@ -358,6 +358,9 @@ func test_layout_styles_are_playable_and_distinct() -> void:
 			for p: Dictionary in plan.props:
 				if Breakable.FURNITURE.has(p.kind):
 					furniture += 1
+				if p.kind == &"desk":
+					var against := [Vector2i.UP, Vector2i.DOWN].any(func(d: Vector2i) -> bool: return lay.is_wall(p.cell + d))
+					assert_true(against, "%s seed %d: desk %s sits against its cubicle partition" % [id, s, p.cell])
 			if plan.green_room >= 0:
 				var blocked := {}
 				for door: Array in plan.doors:
@@ -369,7 +372,7 @@ func test_layout_styles_are_playable_and_distinct() -> void:
 		assert_true(hidden >= 20, "%s: hidden vaults still happen (%d in 120)" % [id, hidden])
 		assert_true(attempts < 120 * 2, "%s: needs %d attempts for 120 floors" % [id, attempts])
 		if biome.layout_style == "open_plan":
-			assert_true(furniture >= 120 * 80, "%s: offices are furnished (%d pieces in 120 floors)" % [id, furniture])
+			assert_true(furniture >= 120 * 20, "%s: offices are furnished (%d pieces in 120 floors)" % [id, furniture])
 		else:
 			assert_eq(furniture, 0, "%s: only offices get office furniture" % id)
 		stats[biome.layout_style] = {"open": open / 120.0, "outside": outside / 120.0}
