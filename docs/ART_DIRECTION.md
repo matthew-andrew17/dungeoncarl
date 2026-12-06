@@ -158,6 +158,8 @@ comparison. Each board has the palette ramps, all tiles at 4×, props, cast (wit
 |---|---|
 | Tilesets (all 21 `ArenaTiles` sources: floors, pit, walls and variants, wedges, wall-base decor) | `art/biome_art.py`, called by `make_slice.py`; `game/assets/tiles/<biome>.png`; `tile_art` on each biome |
 | **Inner walls**: a 22nd tile, `ArenaTiles.INNER_WALL`, used for a full wall block with floor on two opposite sides (`ArenaTiles.is_inner_wall`) when the sheet has one. The Cubicle Farm's is a 16 px fabric partition | `arena_tiles.gd`, `arena_map.gd` |
+| **Cracked walls**: sources 22 `CRACKED_WALL` and 23 `CRACKED_INNER` (an empty region where a biome has none) for the '%' secret walls: a taped drywall hole with insulation and a ripped partition (cubicle), peeled wallpaper over lath (manor), a bricked-up arch with a skull (ossuary). Biomes without one (the Sewers) keep a plain wall with `SecretWall`'s drawn hairlines; those also flash on a hit everywhere | `arena_map.gd` `wall_tile_source`, `secret_wall.gd` |
+| **Loot boxes**: a 48×48 painted prize box per `LootBox` tier (cardboard Bronze, gift-wrapped Silver, sponsor crate Gold, riveted Platinum chest, marquee-bulb Legendary), closed and open, used by `LootBoxReveal` and the shop's box rows | `game/assets/sprites/loot_boxes.png`, `SpriteMeta.LOOT_BOX_*` |
 | **Prop sprites** (desk, plant, cooler, copier, archive box, dust sheet, skull pile, candelabra, candles) in one sheet, with flame tips | `game/assets/sprites/props.png`, `SpriteMeta.PROPS`; `PropSprite` draws them |
 | Per-biome prop skins (`BiomeDefinition.prop_skins`: prop kind -> sprite; the manor's crates are dust sheets, the ossuary's skull piles) | `Breakable.skin` |
 | **Prop lights**: `BiomeDefinition.lamp_style` swaps Gravemark's work light for a candelabra (manor) or a candle cluster (ossuary), with flickering flames; the stand stands beside the lamp cell, not on the player | `Lamp`, `main.gd` |
@@ -211,7 +213,8 @@ It writes (do not hand-edit; they are regenerated):
 | `game/assets/sprites/contestant.png`, `unpaid_intern.png` | 32×32 frames; columns are frames, rows are animations; front-view rows then back-view rows |
 | `game/assets/sprites/sprite_meta.gd` | `SpriteMeta`: frame size, feet origin (16, 29), per-sheet animations (row, frames, fps, loop), the front hand per frame, tile regions |
 | `game/assets/tiles/sewers.png` | the Sewers tiles in `ArenaTiles` source order: floor A/B/C, pit, wall (32×40), low wall (32×22) |
-| `game/assets/tiles/cubicle_farm.png`, `hollowmere_manor.png`, `ossuary_set.png` | the later biomes' tiles (painters in `art/biome_art.py`), same order plus the inner-wall tile where a biome has one |
+| `game/assets/tiles/cubicle_farm.png`, `hollowmere_manor.png`, `ossuary_set.png` | the later biomes' tiles (painters in `art/biome_art.py`), same order plus the inner-wall and cracked-wall tiles (sources 21-23; an empty region where a biome has none) |
+| `game/assets/sprites/loot_boxes.png` | loot boxes (`art/biome_art.py`): one 48×48 column per tier, row 0 closed, row 1 open |
 | `game/assets/sprites/props.png` | prop sprites (48×64 frames, feet anchor), listed with their flame tips in `SpriteMeta.PROPS` |
 | `game/assets/shaders/palette_keys.gdshaderinc` | the palette-swap key colours |
 
