@@ -46,6 +46,10 @@ func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_prompt")
+	add_to_group("run_summary")
+	# A level-up or attribute picker left open (they slow time rather than pause) would show through.
+	for picker in get_tree().get_nodes_in_group("card_pickers"):
+		(picker as CardPicker).close()
 	get_tree().paused = true
 	# Broadcast Moments: the show-runners own this screen (CANCELLED / RENEWED chyron, ticker), the System AI
 	# still writes the notice, the stats and the sign-off.

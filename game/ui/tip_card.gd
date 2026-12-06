@@ -10,6 +10,9 @@ const WIDTH := 196.0
 ## Over a menu (picker, shop, Lot booth, summary) the card docks as a wide strip at the top centre,
 ## clear of the menu body.
 const WIDE := 420.0
+## Over the run summary: bottom left, narrower, clear of its chyron, hints and ticker.
+const SUMMARY_WIDTH := 320.0
+const SUMMARY_BOTTOM := 26.0
 ## Moments about the menu that just opened: their tip goes first, ahead of (and pausing) the rest.
 const URGENT := ["casting_call", "season_over", "season_won"]
 const TOP := PlayerPanel.PANEL_SIZE.y + 10.0
@@ -168,6 +171,8 @@ func _layout(docked: bool) -> void:
 		_panel.modulate.a = 1.0
 	var view := get_viewport().get_visible_rect().size
 	var width := WIDE if docked else (spot.size.x if spot.size.x > 0.0 else WIDTH)
+	if docked and _summary_open():
+		width = SUMMARY_WIDTH
 	_panel.custom_minimum_size.x = width
 	for c: Control in [_title, _body, _footer]:
 		c.custom_minimum_size.x = width - 13
@@ -182,6 +187,14 @@ func _layout(docked: bool) -> void:
 ## Fits the panel to its text (wrapped text only knows its height once laid out at the new width).
 func _shrink() -> void:
 	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
+	# Over the run summary the top belongs to its chyron: the card sits bottom left, above the ticker.
+	if _docked and _summary_open():
+		var view := get_viewport().get_visible_rect().size
+		_panel.position = Vector2(MARGIN + 8, view.y - SUMMARY_BOTTOM - _panel.get_combined_minimum_size().y)
+
+
+func _summary_open() -> bool:
+	return get_tree().get_first_node_in_group("run_summary") != null
 
 
 func _fill() -> void:
