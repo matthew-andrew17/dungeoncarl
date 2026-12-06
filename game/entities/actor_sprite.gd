@@ -25,6 +25,7 @@ var look: ContestantLook = null
 const HAIR_KEYS: Array[Color] = [Color8(122, 74, 42), Color8(78, 46, 26)]
 const TORSO_KEYS: Array[Color] = [Color8(121, 212, 217), Color8(63, 193, 201), Color8(39, 120, 125),
 	Color8(217, 212, 199), Color8(170, 164, 150)]
+const FEET_KEYS: Array[Color] = [Color8(210, 58, 58), Color8(142, 34, 40)]
 static var _landmarks := {}
 
 
@@ -146,7 +147,7 @@ func set_look(p_look: ContestantLook) -> void:
 		(material as ShaderMaterial).set_shader_parameter("gear", false)
 		queue_redraw()
 		return
-	set_swap(look.skin, look.outfit, look.accent)
+	set_swap(look.skin, look.jacket, look.accent)
 	var mat := material as ShaderMaterial
 	mat.set_shader_parameter("gear", true)
 	var hair := look.hair_paint()
@@ -156,8 +157,8 @@ func set_look(p_look: ContestantLook) -> void:
 	queue_redraw()
 
 
-## Per frame number: {"hair": Rect2i, "torso": Rect2i} in frame pixels (empty rects when absent),
-## found once per sheet from the authored colours.
+## Per frame number: {"hair": Rect2i, "torso": Rect2i, "feet": Rect2i} in frame pixels (empty rects
+## when absent), found once per sheet from the authored colours.
 static func rig_landmarks(p_sheet: StringName) -> Array:
 	if _landmarks.has(p_sheet):
 		return _landmarks[p_sheet]
@@ -173,16 +174,20 @@ static func rig_landmarks(p_sheet: StringName) -> Array:
 			var origin := Vector2i(n % columns, n / columns) * SpriteMeta.FRAME
 			var hair := Rect2i()
 			var torso := Rect2i()
+			var feet := Rect2i()
 			for y in SpriteMeta.FRAME.y:
 				for x in SpriteMeta.FRAME.x:
 					var c := img.get_pixelv(origin + Vector2i(x, y))
 					if c.a < 0.5:
 						continue
+					var px := Rect2i(x, y, 1, 1)
 					if _matches(c, HAIR_KEYS):
-						hair = Rect2i(x, y, 1, 1) if hair.size == Vector2i.ZERO else hair.merge(Rect2i(x, y, 1, 1))
+						hair = px if hair.size == Vector2i.ZERO else hair.merge(px)
 					elif _matches(c, TORSO_KEYS):
-						torso = Rect2i(x, y, 1, 1) if torso.size == Vector2i.ZERO else torso.merge(Rect2i(x, y, 1, 1))
-			out.append({"hair": hair, "torso": torso})
+						torso = px if torso.size == Vector2i.ZERO else torso.merge(px)
+					elif _matches(c, FEET_KEYS):
+						feet = px if feet.size == Vector2i.ZERO else feet.merge(px)
+			out.append({"hair": hair, "torso": torso, "feet": feet})
 	_landmarks[p_sheet] = out
 	return out
 
@@ -209,15 +214,78 @@ func _draw() -> void:
 		_draw_head(hair, front)
 	if torso.size != Vector2i.ZERO:
 		_draw_body(torso, front)
+	var feet: Rect2i = marks[frame].get("feet", Rect2i())
+	if feet.size != Vector2i.ZERO and look.shoes != ContestantLook.DEFAULT_SHOES:
+		_draw_feet(feet)
 	var hands: Array = meta.hands[VIEWS[view]].get(String(anim), [])
 	if not hands.is_empty() and (look.hands.a > 0.0 or look.ring.a > 0.0):
 		var h: Vector2i = hands[mini(frame_index, hands.size() - 1)] + SpriteMeta.ORIGIN
 		if look.hands.a > 0.0:
-			var big := 1 if look.hands_shape == &"mitts" else 0
-			_px(Rect2i(h.x - 2 - big, h.y - 1 - big, 3 + big * 2, 3 + big), look.hands)
-			_px(Rect2i(h.x - 2 - big, h.y + 1, 3 + big * 2, 1), look.hands.darkened(0.35))
+			_draw_hand(h)
 		elif look.ring.a > 0.0:
 			_px(Rect2i(h.x - 1, h.y, 1, 1), look.ring.lightened(0.3))
+
+
+func _draw_hand(h: Vector2i) -> void:
+	var c := look.hands
+	var dark := c.darkened(0.4)
+	match look.hands_shape:
+		&"mitts":
+			# Oven mitts: a puffy block with a quilted seam and a thumb.
+			_px(Rect2i(h.x - 3, h.y - 3, 5, 5), dark)
+			_px(Rect2i(h.x - 2, h.y - 2, 3, 3), c)
+			_px(Rect2i(h.x + 2, h.y - 2, 1, 2), c)
+			_px(Rect2i(h.x - 2, h.y, 3, 1), c.lightened(0.3))
+		&"long":
+			# Rubber gloves up the forearm, with a rolled cuff.
+			_px(Rect2i(h.x - 2, h.y - 1, 4, 3), c)
+			_px(Rect2i(h.x - 3, h.y - 4, 3, 3), c)
+			_px(Rect2i(h.x - 3, h.y - 4, 3, 1), c.lightened(0.35))
+			_px(Rect2i(h.x - 2, h.y + 1, 4, 1), dark)
+		&"fingerless":
+			_px(Rect2i(h.x - 2, h.y - 1, 4, 2), c)
+			_px(Rect2i(h.x - 2, h.y + 1, 4, 1), look.skin)
+			_px(Rect2i(h.x - 3, h.y - 2, 1, 2), c.lightened(0.25))
+		_:
+			_px(Rect2i(h.x - 2, h.y - 1, 4, 3), c)
+			_px(Rect2i(h.x - 2, h.y + 1, 4, 1), dark)
+			_px(Rect2i(h.x - 3, h.y - 2, 2, 1), c.lightened(0.3))
+	if look.ring.a > 0.0:
+		_px(Rect2i(h.x, h.y - 1, 1, 1), look.ring.lightened(0.3))
+
+
+## Footwear over the sneaker row (the shader already recoloured the sneakers).
+func _draw_feet(feet: Rect2i) -> void:
+	var x := feet.position.x
+	var y := feet.position.y
+	var w := feet.size.x
+	var c := look.shoes
+	match look.feet_shape:
+		&"boots":
+			# Steel toes: work boots up the shin, laces and a bare steel cap at the front.
+			_px(Rect2i(x, y - 3, w, 4), c)
+			_px(Rect2i(x, y - 3, w, 1), c.darkened(0.35))
+			for i in 2:
+				_px(Rect2i(x + w / 2 - 1, y - 2 + i, 2, 1), Color(0.85, 0.8, 0.6))
+			_px(Rect2i(x + w - 3, y, 3, 1), Color("b8c2c8"))
+			_px(Rect2i(x, y + 1, w, 1), c.darkened(0.55))
+		&"clogs":
+			# Foam clogs: chunky, rounded, with the holes.
+			_px(Rect2i(x - 1, y - 1, w + 2, 3), c)
+			_px(Rect2i(x - 1, y + 1, w + 2, 1), c.darkened(0.4))
+			for i in 3:
+				_px(Rect2i(x + 1 + i * 3, y - 1, 1, 1), c.darkened(0.45))
+		&"socks":
+			# Socks and sandals: white socks pulled high, dark straps over them.
+			_px(Rect2i(x, y - 3, w, 3), Color(0.94, 0.94, 0.9))
+			_px(Rect2i(x, y - 3, w, 1), Color(0.75, 0.3, 0.3))
+			_px(Rect2i(x, y, w, 1), Color(0.94, 0.94, 0.9))
+			_px(Rect2i(x + 1, y, 2, 1), c.darkened(0.5))
+			_px(Rect2i(x + w - 3, y, 2, 1), c.darkened(0.5))
+			_px(Rect2i(x - 1, y + 1, w + 2, 1), c.darkened(0.3))
+		_:
+			_px(Rect2i(x, y - 1, w, 2), c)
+			_px(Rect2i(x, y + 1, w, 1), c.darkened(0.45))
 
 
 func _draw_head(hair: Rect2i, front: bool) -> void:
@@ -239,16 +307,42 @@ func _draw_head(hair: Rect2i, front: bool) -> void:
 	if look.head.a <= 0.0:
 		return
 	var cx := x + w / 2
+	var c := look.head
+	var dark := c.darkened(0.4)
 	match look.head_shape:
 		&"brim":
-			_px(Rect2i(x - 1, y + 3, w + 3, 1), look.head.darkened(0.3))
-			_px(Rect2i(cx - 1, y - 1, 3, 1), look.head)
+			# Hard hat: a tall shell with a ridge, and a brim all round.
+			_px(Rect2i(x + 1, y - 2, w - 2, 1), dark)
+			_px(Rect2i(x, y - 1, w, 4), c)
+			_px(Rect2i(x - 1, y, 1, 3), dark)
+			_px(Rect2i(x + w, y, 1, 3), dark)
+			_px(Rect2i(cx - 1, y - 1, 2, 4), c.lightened(0.3))
+			_px(Rect2i(x - 2, y + 3, w + 5, 1), c.darkened(0.25))
+			_px(Rect2i(x - 2, y + 4, w + 5, 1), dark)
 		&"cone":
-			for i in 4:
-				_px(Rect2i(cx - 2 + (i + 1) / 2, y - 1 - i, 5 - (i + 1) / 2 * 2, 1), look.head.lightened(0.15 * float(i % 2)))
+			# Tinfoil hat: a tall crinkled cone with glints.
+			for i in 7:
+				var half := maxi(0, (w + 1) / 2 - (i + 1) * (w + 1) / 14)
+				_px(Rect2i(cx - half, y + 1 - i, half * 2 + 1, 1), c.lightened(0.2) if i % 2 == 0 else c.darkened(0.15))
+			_px(Rect2i(x - 1, y + 2, w + 2, 1), c.darkened(0.3))
+			_px(Rect2i(cx - 1, y - 2, 1, 1), Color.WHITE)
+			_px(Rect2i(cx + 1, y - 4, 1, 1), Color.WHITE)
 		&"dome":
-			_px(Rect2i(cx - 1, y, 2, 4), Color(1, 1, 1, 0.85))
-			_px(Rect2i(x, y + 3, w, 1), look.head.darkened(0.4))
+			# Bike helmet: a pointed shell with vents and a chin strap.
+			_px(Rect2i(x - 1, y - 2, w + 2, 5), c)
+			_px(Rect2i(x - 2, y, 1, 3), dark)
+			_px(Rect2i(x + w + 1, y + 1, 1, 2), c)
+			_px(Rect2i(x - 1, y - 2, w + 2, 1), c.lightened(0.25))
+			for i in 3:
+				_px(Rect2i(x + 1 + i * 3, y - 1, 1, 2), c.darkened(0.6))
+			_px(Rect2i(x - 1, y + 3, w + 2, 1), dark)
+			if front:
+				_px(Rect2i(x + w - 2, y + 4, 1, 4), Color(0.15, 0.15, 0.18))
+		_:
+			# Anything else: a cap with a peak out front.
+			_px(Rect2i(x, y - 1, w, 4), c)
+			_px(Rect2i(x + w - 1, y + 2, 4, 1), dark)
+			_px(Rect2i(x + 1, y - 1, w - 2, 1), c.lightened(0.25))
 
 
 func _draw_body(torso: Rect2i, front: bool) -> void:
@@ -257,29 +351,47 @@ func _draw_body(torso: Rect2i, front: bool) -> void:
 	var w := torso.size.x
 	var h := torso.size.y
 	if look.body.a > 0.0:
+		var c := look.body
 		match look.body_shape:
 			&"stripes":
-				_px(Rect2i(x + 1, y + 1, 2, h - 2), look.body)
-				_px(Rect2i(x + w - 3, y + 1, 2, h - 2), look.body)
-				_px(Rect2i(x + 1, y + 4, w - 2, 1), Color(0.92, 0.92, 0.88))
+				# Hi-vis vest (the jacket already took its yellow): two silver reflective bands.
+				var silver := Color(0.9, 0.92, 0.95)
+				_px(Rect2i(x + 1, y + 3, w - 2, 1), silver)
+				_px(Rect2i(x + 1, y + h - 3, w - 2, 1), silver)
+				_px(Rect2i(x + 1, y + 4, w - 2, 1), silver.darkened(0.3))
 			&"box":
-				_px(Rect2i(x, y + 1, w, h - 1), look.body)
-				_px(Rect2i(x, y + 1, w, 1), look.body.darkened(0.35))
-				_px(Rect2i(x + w / 2, y + 2, 1, h - 2), look.body.darkened(0.2))
+				# Cardboard armour: a box worn over everything, flaps open, taped down the middle.
+				_px(Rect2i(x - 1, y, w + 2, h + 2), c.darkened(0.3))
+				_px(Rect2i(x, y + 1, w, h), c)
+				_px(Rect2i(x - 2, y - 1, 3, 2), c.lightened(0.15))
+				_px(Rect2i(x + w - 1, y - 1, 3, 2), c.lightened(0.15))
+				_px(Rect2i(x + w / 2 - 1, y + 1, 2, h), Color(0.75, 0.68, 0.45))
+				if front:
+					# A shipping label.
+					_px(Rect2i(x + 1, y + 3, 4, 3), Color(0.93, 0.92, 0.86))
+					_px(Rect2i(x + 2, y + 4, 2, 1), Color(0.3, 0.3, 0.35))
 			&"sparkle":
-				for i in 4:
-					var px := x + 1 + (i * 3 + frame_index * 2) % maxi(1, w - 2)
-					var py := y + 1 + (i * 5 + frame_index) % maxi(1, h - 2)
-					_px(Rect2i(px, py, 1, 1), look.body.lightened(0.5))
+				# Sequin jacket: a glitter that moves with the frames.
+				for i in 8:
+					var px := x + 1 + (i * 5 + frame_index * 3) % maxi(1, w - 2)
+					var py := y + 1 + (i * 3 + frame_index * 2) % maxi(1, h - 2)
+					_px(Rect2i(px, py, 1, 1), Color.WHITE if (i + frame_index) % 3 == 0 else c.lightened(0.55))
 			_:
-				# Plain armour: shoulder plates in its colour.
-				_px(Rect2i(x, y + 1, 2, 2), look.body)
-				_px(Rect2i(x + w - 2, y + 1, 2, 2), look.body)
+				# Plain armour: big shoulder plates and a belt.
+				_px(Rect2i(x - 1, y, 4, 3), c.darkened(0.3))
+				_px(Rect2i(x + w - 3, y, 4, 3), c.darkened(0.3))
+				_px(Rect2i(x, y, 3, 1), c.lightened(0.3))
+				_px(Rect2i(x + w - 3, y, 3, 1), c.lightened(0.3))
+				_px(Rect2i(x + 1, y + h - 1, w - 2, 1), c.darkened(0.5))
 	if look.amulet.a > 0.0 and front:
 		var cx := x + w / 2
-		_px(Rect2i(cx - 2, y + 1, 1, 1), look.amulet.darkened(0.4))
-		_px(Rect2i(cx + 1, y + 1, 1, 1), look.amulet.darkened(0.4))
-		_px(Rect2i(cx - 1, y + 2, 2, 2), look.amulet)
+		var cord := look.amulet.darkened(0.45)
+		_px(Rect2i(cx - 3, y, 1, 2), cord)
+		_px(Rect2i(cx + 2, y, 1, 2), cord)
+		_px(Rect2i(cx - 2, y + 2, 1, 1), cord)
+		_px(Rect2i(cx + 1, y + 2, 1, 1), cord)
+		_px(Rect2i(cx - 1, y + 3, 3, 3), look.amulet)
+		_px(Rect2i(cx - 1, y + 3, 1, 1), look.amulet.lightened(0.5))
 
 
 ## Fills a rect given in frame pixels (facing right), mirrored when the sprite is.

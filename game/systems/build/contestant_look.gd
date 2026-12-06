@@ -2,24 +2,31 @@ class_name ContestantLook
 extends RefCounted
 ## How a contestant looks, derived from their build: species (skin, hair, height, width, ears,
 ## beard), the player colour on the jacket, the class accent on the collar, and what they wear.
-## Worn gear recolours the sprite's hair (a hat or helmet), tee (body armour) and sneakers (feet),
-## and adds small shapes the palette can't (a brim, a vest's stripes, gloves, a pendant): see
-## ActorSprite.set_look. Pure: the player, the inventory's paper doll and the Lot's retirees all
+## Worn gear recolours the sprite's hair (a hat or helmet), jacket and tee (body armour) and
+## sneakers (feet), and draws the shapes the palette can't (hats, a vest's bands, a box, gloves,
+## boots, a pendant): see ActorSprite.set_look. The player rebuilds it on refresh_build, so the
+## in-run sprite changes the moment gear does. Pure: the player, the inventory's paper doll and the Lot's retirees all
 ## build one from a CharacterBuild.
 
 ## The sprite's own hair, tee and sneakers (art/make_slice.py PLAYER_PAL) when nothing covers them.
 const DEFAULT_SHIRT := Color("d9d4c7")
 const DEFAULT_SHOES := Color("d23a3a")
-## Extra shapes by item base (anything else is just recoloured). Head: brim, cone, dome. Body:
-## stripes, box, sparkle. Hands: mitts (bigger than gloves).
+## Extra shapes by item base (anything else gets its slot's default shape). Head: brim, cone, dome
+## (default: a cap). Body: stripes, box, sparkle (default: shoulder plates). Hands: mitts, long
+## (rubber gloves up the forearm), fingerless (default: gloves). Feet: boots, clogs, socks (default:
+## plain shoes).
 const SHAPES := {
 	&"hard_hat": &"brim", &"tinfoil_hat": &"cone", &"bike_helmet": &"dome",
 	&"hi_vis_vest": &"stripes", &"cardboard_armor": &"box", &"sequin_jacket": &"sparkle",
-	&"oven_mitts": &"mitts",
+	&"oven_mitts": &"mitts", &"dish_gloves": &"long", &"fingerless_gloves": &"fingerless",
+	&"steel_toes": &"boots", &"foam_clogs": &"clogs", &"socks_sandals": &"socks",
 }
 
 var skin := Color("e8c39e")
 var outfit := Color.WHITE
+## The colour the sprite's jacket takes: the player colour, or worn body armour over it (the P1/P2
+## tag and the occlusion silhouette keep co-op players apart).
+var jacket := Color.WHITE
 var accent := Color.WHITE
 var hair := Color("7a4a2a")
 var height := 1.0
@@ -35,6 +42,7 @@ var body := Color(0, 0, 0, 0)
 var hands := Color(0, 0, 0, 0)
 var hands_shape: StringName = &""
 var shoes := DEFAULT_SHOES
+var feet_shape: StringName = &""
 var amulet := Color(0, 0, 0, 0)
 var ring := Color(0, 0, 0, 0)
 
@@ -44,6 +52,7 @@ var ring := Color(0, 0, 0, 0)
 static func for_build(build: CharacterBuild, p_outfit: Color, bases: Dictionary = {}) -> ContestantLook:
 	var look := ContestantLook.new()
 	look.outfit = p_outfit
+	look.jacket = p_outfit
 	look.accent = build.class_def().accent if build.has_class() else p_outfit
 	var race := build.race_def()
 	if race:
@@ -60,8 +69,10 @@ static func for_build(build: CharacterBuild, p_outfit: Color, bases: Dictionary 
 	item = build.equipped(&"body")
 	if item:
 		look.body = item_color(item, bases)
-		look.shirt = look.body
 		look.body_shape = SHAPES.get(item.base, &"")
+		# Armour is the outer layer: it takes the jacket, and the tee under it a darker shade.
+		look.jacket = look.body
+		look.shirt = look.body.darkened(0.3)
 	item = build.equipped(&"hands")
 	if item:
 		look.hands = item_color(item, bases)
@@ -69,6 +80,7 @@ static func for_build(build: CharacterBuild, p_outfit: Color, bases: Dictionary 
 	item = build.equipped(&"feet")
 	if item:
 		look.shoes = item_color(item, bases)
+		look.feet_shape = SHAPES.get(item.base, &"")
 	item = build.equipped(&"amulet")
 	if item:
 		look.amulet = item_color(item, bases)

@@ -472,6 +472,7 @@ func test_contestant_look_follows_species_and_gear() -> void:
 	assert_true(look.beard and look.width > 1.0, "dwarves are bearded and broad")
 	assert_eq(look.accent, Color.RED, "unclassed: the collar matches the jacket")
 	assert_eq(look.shirt, ContestantLook.DEFAULT_SHIRT)
+	assert_eq(look.jacket, Color.RED, "no armour: the jacket is the player colour")
 	assert_eq(ContestantLook.for_build(CharacterBuild.create(&"goblin"), Color.RED, bases).ears, &"pointed")
 	dwarf.set_class(&"fighter")
 	for id: StringName in [&"hard_hat", &"hi_vis_vest", &"oven_mitts", &"steel_toes", &"coach_whistle"]:
@@ -480,10 +481,11 @@ func test_contestant_look_follows_species_and_gear() -> void:
 	assert_eq(look.accent, GameContent.get_class_def(&"fighter").accent)
 	assert_eq(look.hair_paint(), bases[&"hard_hat"].color, "a hat covers the hair")
 	assert_eq(look.head_shape, &"brim")
-	assert_eq(look.shirt, bases[&"hi_vis_vest"].color)
+	assert_eq(look.jacket, bases[&"hi_vis_vest"].color, "body armour is the outer layer")
+	assert_eq(look.outfit, Color.RED, "the player colour is kept")
 	assert_eq(look.body_shape, &"stripes")
 	assert_eq([look.hands, look.hands_shape], [bases[&"oven_mitts"].color, &"mitts"])
-	assert_eq(look.shoes, bases[&"steel_toes"].color)
+	assert_eq([look.shoes, look.feet_shape], [bases[&"steel_toes"].color, &"boots"])
 	assert_eq(look.amulet, bases[&"coach_whistle"].color)
 	assert_eq(look.ring.a, 0.0, "no ring worn")
 	for shape_base: StringName in ContestantLook.SHAPES:
@@ -499,6 +501,6 @@ func test_retirees_look_like_they_finished() -> void:
 	assert_eq(look.shirt, ContestantLook.DEFAULT_SHIRT, "nothing else worn: not even the class weapon's kit")
 	var old := ContestantLook.for_retiree({"race": "hill_dwarf", "class": "fighter",
 		"item": LootRoller.make_basic(bases[&"hi_vis_vest"], 2).to_dict()}, bases)
-	assert_eq(old.shirt, bases[&"hi_vis_vest"].color, "older retirees wear their signature item")
+	assert_eq(old.jacket, bases[&"hi_vis_vest"].color, "older retirees wear their signature item")
 	assert_true(old.beard)
 	assert_eq(ContestantLook.for_retiree({}, bases).skin, GameContent.race(&"human").skin_color, "an empty record still draws")
