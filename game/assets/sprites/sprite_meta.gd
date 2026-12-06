@@ -12,7 +12,25 @@ const SHEETS := {
 }
 
 ## Tile regions in ArenaTiles source order: floor A, B, C, pit, wall, low wall, wall B, C, D,
-## wedges back, front, west, east, then the same four low; wall-base decals nw A, B, ne A, B.
+## wedges back, front, west, east, then the same four low; wall-base decals nw A, B, ne A, B;
+## then the inner wall where a biome has one (art/biome_art.py).
 const TILESETS := {
 	&"sewers": {"path": "res://assets/tiles/sewers.png", "regions": [Rect2i(0, 0, 32, 16), Rect2i(32, 0, 32, 16), Rect2i(64, 0, 32, 16), Rect2i(96, 0, 32, 16), Rect2i(128, 0, 32, 40), Rect2i(160, 0, 32, 22), Rect2i(192, 0, 32, 40), Rect2i(224, 0, 32, 40), Rect2i(256, 0, 32, 40), Rect2i(288, 0, 32, 40), Rect2i(320, 0, 32, 40), Rect2i(352, 0, 32, 40), Rect2i(384, 0, 32, 40), Rect2i(416, 0, 32, 22), Rect2i(448, 0, 32, 22), Rect2i(480, 0, 32, 22), Rect2i(512, 0, 32, 22), Rect2i(544, 0, 32, 16), Rect2i(576, 0, 32, 16), Rect2i(608, 0, 32, 16), Rect2i(640, 0, 32, 16)]},
+	&"cubicle_farm": {"path": "res://assets/tiles/cubicle_farm.png", "regions": [Rect2i(0, 0, 32, 16), Rect2i(32, 0, 32, 16), Rect2i(64, 0, 32, 16), Rect2i(96, 0, 32, 16), Rect2i(128, 0, 32, 40), Rect2i(160, 0, 32, 22), Rect2i(192, 0, 32, 40), Rect2i(224, 0, 32, 40), Rect2i(256, 0, 32, 40), Rect2i(288, 0, 32, 40), Rect2i(320, 0, 32, 40), Rect2i(352, 0, 32, 40), Rect2i(384, 0, 32, 40), Rect2i(416, 0, 32, 22), Rect2i(448, 0, 32, 22), Rect2i(480, 0, 32, 22), Rect2i(512, 0, 32, 22), Rect2i(544, 0, 32, 16), Rect2i(576, 0, 32, 16), Rect2i(608, 0, 32, 16), Rect2i(640, 0, 32, 16), Rect2i(672, 0, 32, 32)]},
+	&"hollowmere_manor": {"path": "res://assets/tiles/hollowmere_manor.png", "regions": [Rect2i(0, 0, 32, 16), Rect2i(32, 0, 32, 16), Rect2i(64, 0, 32, 16), Rect2i(96, 0, 32, 16), Rect2i(128, 0, 32, 40), Rect2i(160, 0, 32, 22), Rect2i(192, 0, 32, 40), Rect2i(224, 0, 32, 40), Rect2i(256, 0, 32, 40), Rect2i(288, 0, 32, 40), Rect2i(320, 0, 32, 40), Rect2i(352, 0, 32, 40), Rect2i(384, 0, 32, 40), Rect2i(416, 0, 32, 22), Rect2i(448, 0, 32, 22), Rect2i(480, 0, 32, 22), Rect2i(512, 0, 32, 22), Rect2i(544, 0, 32, 16), Rect2i(576, 0, 32, 16), Rect2i(608, 0, 32, 16), Rect2i(640, 0, 32, 16)]},
+	&"ossuary_set": {"path": "res://assets/tiles/ossuary_set.png", "regions": [Rect2i(0, 0, 32, 16), Rect2i(32, 0, 32, 16), Rect2i(64, 0, 32, 16), Rect2i(96, 0, 32, 16), Rect2i(128, 0, 32, 40), Rect2i(160, 0, 32, 22), Rect2i(192, 0, 32, 40), Rect2i(224, 0, 32, 40), Rect2i(256, 0, 32, 40), Rect2i(288, 0, 32, 40), Rect2i(320, 0, 32, 40), Rect2i(352, 0, 32, 40), Rect2i(384, 0, 32, 40), Rect2i(416, 0, 32, 22), Rect2i(448, 0, 32, 22), Rect2i(480, 0, 32, 22), Rect2i(512, 0, 32, 22), Rect2i(544, 0, 32, 16), Rect2i(576, 0, 32, 16), Rect2i(608, 0, 32, 16), Rect2i(640, 0, 32, 16)]},
+}
+
+## Props (art/biome_art.py): frame rect in the sheet, feet anchor in the frame, flame tips relative to the feet.
+const PROPS_PATH := "res://assets/sprites/props.png"
+const PROPS := {
+	&"desk": {"rect": Rect2i(0, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"plant": {"rect": Rect2i(48, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"cooler": {"rect": Rect2i(96, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"copier": {"rect": Rect2i(144, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"archive_box": {"rect": Rect2i(192, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"dust_sheet": {"rect": Rect2i(240, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"skull_pile": {"rect": Rect2i(288, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"candelabra": {"rect": Rect2i(336, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-7, -30), Vector2i(-1, -33), Vector2i(5, -30)]},
+	&"candles": {"rect": Rect2i(384, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-8, -9), Vector2i(-3, -15), Vector2i(2, -12), Vector2i(7, -6), Vector2i(-1, -7), Vector2i(5, -18)]},
 }

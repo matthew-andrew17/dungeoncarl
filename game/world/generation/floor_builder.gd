@@ -37,6 +37,11 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 	var damage_scale := org.enemy_damage_scale(plan.depth) if org else 1.0
 	var out := {"stairs": null, "boss": null, "green_room": null, "terminal": null, "guild": null}
 
+	if biome.floor_decor != &"":
+		var decor := FloorDecor.new().setup(plan, biome.floor_decor, map)
+		decals.add_child(decor)
+		decals.move_child(decor, 0)  # under lamp pools, traps and everything else on the floor
+
 	var stairs := Stairs.new().setup(map.cell_to_world(plan.stairs_cell), plan.depth)
 	stairs.final = not plan.boss.is_empty()
 	if plan.exit_style != "":
@@ -71,7 +76,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			&"trap":
 				decals.add_child(SpikeTrap.new().setup(map.cell_to_world(prop.cell)))
 			&"crate", &"chest", &"desk", &"plant", &"cooler", &"copier":
-				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world))
+				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world, StringName(biome.prop_skins.get(prop.kind, &""))))
 	for cells in plan.doors:
 		world.add_child(Door.new().setup(cells, map))
 	for cells in plan.secrets:

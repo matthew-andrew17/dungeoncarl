@@ -895,7 +895,10 @@ Done. See the detailed plan above. Original scope:
   sprite and its corpse, the painted Sewers tileset, and a broadcast lower-third chyron. Source:
   `art/make_slice.py`; in game: `ActorSprite` + `actor_sprite.gdshader`, `EnemyDefinition.sprite`,
   `BiomeDefinition.tile_art`. Next: weapon sprites per family, the other Sewers enemies, Sewers props and
-  lighting, then the Cubicle Farm dials. Dev tooling landed first: title Options **Game** tab (reset career, reset all
+  lighting, then the Cubicle Farm dials. **Later biomes painted (2026-12-05):** the Cubicle Farm, Hollowmere
+  Manor and the Ossuary Set have painted tilesets (with an inner-wall partition tile for the office), prop
+  sprites and per-biome prop skins, candle lamps in Gravemark, and floor decoration (rugs, evacuation arrows,
+  tape marks); see ART_DIRECTION "Biome concepts after the Sewers". Dev tooling landed first: title Options **Game** tab (reset career, reset all
   settings, Dev tools toggle, a season launcher for show/species/class/floor/level/gold/items/ranks/ammo,
   god mode), a pause-menu **Dev Tools** page (god mode, level, heal, gold, items, hype, kill all, reveal,
   teleport to exit, jump to floor), CLI `--dev-tools`, `--god`, `--open=dev`, and a `dev` scenario.

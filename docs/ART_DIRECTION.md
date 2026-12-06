@@ -152,17 +152,23 @@ comparison. Each board has the palette ramps, all tiles at 4×, props, cast (wit
 | **Hollowmere Manor** (Gravemark, `manor`) | [mockup](art/biomes/hollowmere_manor_mockup.png) | [board](art/biomes/hollowmere_manor_board.png) | Staggered parquet; damask wallpaper over wainscot with portrait (eyes follow you), candle-sconce and moonlit-window variants; front edges show only the wainscot; rugs as floor decals; candelabras are the light sources, moonbeams fall from the windows; dust-sheeted furniture; moths; ornate gold-bordered title-card chyron. |
 | **The Ossuary Set** (Gravemark, `caverns`) | [mockup](art/biomes/ossuary_set_mockup.png) | [board](art/biomes/ossuary_set_board.png) | Uneven flagstones (bone chips, engraved grave slab); rough rock walls with skull niches, a candle niche with wax runs and stacked femurs; the Charnel Pit; candle clusters and every Candle-Lit Acolyte carry the only light; it is a film set, so a boom mic, director's chair and gaffer-tape 'T' marks tell the joke without text; letterbox, film grain and a REC bug. Darkest biome. |
 
-Open points the concepts raise:
+**Implemented (2026-12-05).** The three tilesets, the props and the floor decoration are in the game:
 
-- **Inner walls.** The Cubicle Farm wants partitions for walls with floor on both sides and drywall on the
-  perimeter. That needs `ArenaTiles` to pick a wall source by context (like the front edge does) and a
-  per-biome inner-wall height (16 px for partitions).
-- **Floor decals** (rugs, evacuation arrows, tape marks) are a layer the game does not have yet; the
-  `FloorDecals` layer that ground effects use could host them, placed per room by `FloorBuilder`.
-- **Prop lights.** Candelabras, candle clusters and the acolytes' candles should be `LightMap` sources in
-  Gravemark, so light doubles as landmarks in the dark.
-- **Wall variants on both faces.** A variant decorates both faces of a block; fine for back walls, but a
-  corner block shows a portrait twice. Per-face variants may be worth it once real tiles exist.
+| Piece | Where |
+|---|---|
+| Tilesets (all 21 `ArenaTiles` sources: floors, pit, walls and variants, wedges, wall-base decor) | `art/biome_art.py`, called by `make_slice.py`; `game/assets/tiles/<biome>.png`; `tile_art` on each biome |
+| **Inner walls**: a 22nd tile, `ArenaTiles.INNER_WALL`, used for a full wall block with floor on two opposite sides (`ArenaTiles.is_inner_wall`) when the sheet has one. The Cubicle Farm's is a 16 px fabric partition | `arena_tiles.gd`, `arena_map.gd` |
+| **Prop sprites** (desk, plant, cooler, copier, archive box, dust sheet, skull pile, candelabra, candles) in one sheet, with flame tips | `game/assets/sprites/props.png`, `SpriteMeta.PROPS`; `PropSprite` draws them |
+| Per-biome prop skins (`BiomeDefinition.prop_skins`: prop kind -> sprite; the manor's crates are dust sheets, the ossuary's skull piles) | `Breakable.skin` |
+| **Prop lights**: `BiomeDefinition.lamp_style` swaps Gravemark's work light for a candelabra (manor) or a candle cluster (ossuary), with flickering flames; the stand stands beside the lamp cell, not on the player | `Lamp`, `main.gd` |
+| **Floor decoration** (`BiomeDefinition.floor_decor`): rugs (manor), evacuation arrows that point at the exit (cubicle), gaffer-tape marks (ossuary). Placement is pure and hashed from the seed | `FloorDecor`, on the `FloorDecals` layer |
+
+Screenshots: [Cubicle Farm](art/biomes/ingame_cubicle_farm.png), [Hollowmere Manor](art/biomes/ingame_hollowmere_manor.png),
+[Ossuary Set](art/biomes/ingame_ossuary_set.png).
+
+Still open: enemy sprites for the new biomes, per-biome ambient tint and particles (memos, moths, dust), the
+per-biome chyron skins, moonbeams, and **per-face wall variants** (a variant decorates both faces of a block, so
+a corner block can show a portrait twice).
 
 ## Decisions (resolved, kept for history)
 
@@ -205,6 +211,8 @@ It writes (do not hand-edit; they are regenerated):
 | `game/assets/sprites/contestant.png`, `unpaid_intern.png` | 32×32 frames; columns are frames, rows are animations; front-view rows then back-view rows |
 | `game/assets/sprites/sprite_meta.gd` | `SpriteMeta`: frame size, feet origin (16, 29), per-sheet animations (row, frames, fps, loop), the front hand per frame, tile regions |
 | `game/assets/tiles/sewers.png` | the Sewers tiles in `ArenaTiles` source order: floor A/B/C, pit, wall (32×40), low wall (32×22) |
+| `game/assets/tiles/cubicle_farm.png`, `hollowmere_manor.png`, `ossuary_set.png` | the later biomes' tiles (painters in `art/biome_art.py`), same order plus the inner-wall tile where a biome has one |
+| `game/assets/sprites/props.png` | prop sprites (48×64 frames, feet anchor), listed with their flame tips in `SpriteMeta.PROPS` |
 | `game/assets/shaders/palette_keys.gdshaderinc` | the palette-swap key colours |
 
 In the game:

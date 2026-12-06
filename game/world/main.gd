@@ -212,9 +212,9 @@ func _ready() -> void:
 		lights.map = map
 		LightMap.current = lights
 		for lamp: Dictionary in lights.lamps:
-			var light := Lamp.new().setup(map.cell_to_world(lamp.cell), float(lamp.radius) * ArenaTiles.TILE_SIZE.x * 0.5)
+			var light := Lamp.new().setup(map.cell_to_world(lamp.cell), float(lamp.radius) * ArenaTiles.TILE_SIZE.x * 0.5, biome.lamp_style)
 			decals.add_child(light)
-			world.add_child(light.make_stand())
+			world.add_child(light.make_stand(_lamp_stand_position(lamp.cell)))
 	fog = FogOfWar.new()
 	add_child(fog)
 	fog.build(map, _fog_mode(), float(_options.get("vision", FogOfWar.DEFAULT_VISION_RADIUS)))
@@ -604,6 +604,16 @@ func _is_lot() -> bool:
 func _is_automated() -> bool:
 	return _options.has("bot") or _options.has("lazy-bot") or _options.has("smoke-test") \
 		or _options.has("players") or _options.has("screenshot") or _options.has("scenario")
+
+
+## Lamps light a spot (the start, the stairs, a room's centre) but their stand goes on a free floor cell
+## next to it, back from the camera where possible, so a candelabra never stands on the contestant.
+func _lamp_stand_position(cell: Vector2i) -> Vector2:
+	for d: Vector2i in [Vector2i(-1, -1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+		var c := cell + d
+		if map.layout.is_walkable(c) and c != plan.start_cell and c != plan.stairs_cell:
+			return map.cell_to_world(c)
+	return map.cell_to_world(cell)
 
 
 func _fog_mode() -> VisionGrid.Mode:

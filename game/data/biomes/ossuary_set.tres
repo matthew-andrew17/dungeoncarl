@@ -98,6 +98,12 @@ script = ExtResource("1_biome")
 id = &"ossuary_set"
 display_name = "The Ossuary Set"
 layout_style = "caverns"
+tile_art = &"ossuary_set"
+floor_decor = &"tape_marks"
+prop_skins = {
+&"crate": &"skull_pile"
+}
+lamp_style = &"candles"
 blurb = "This is the Ossuary Set, the Hollowmere family crypt beneath the manor, lit exclusively by candles for artistic reasons. Residents notice less in the dark. Unseen contestants are rewarded for restraint. Visible ones are rewarded with company."
 prefabs = Array[ExtResource("2_room")]([SubResource("start_credits_crypt"), SubResource("start_craft_tomb"), SubResource("stairs_tracking_shot"), SubResource("stairs_bone_lift"), SubResource("vault_reliquary"), SubResource("vault_sarcophagus"), SubResource("combat_stacks"), SubResource("combat_nave"), SubResource("combat_charnel_pit"), SubResource("combat_collapsed"), SubResource("combat_trapped_corridor"), SubResource("combat_mourners")])
 enemies = {

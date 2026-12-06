@@ -98,6 +98,15 @@ script = ExtResource("1_biome")
 id = &"cubicle_farm"
 display_name = "The Cubicle Farm"
 layout_style = "open_plan"
+tile_art = &"cubicle_farm"
+floor_decor = &"evac_arrows"
+prop_skins = {
+&"copier": &"copier",
+&"cooler": &"cooler",
+&"crate": &"archive_box",
+&"desk": &"desk",
+&"plant": &"plant"
+}
 blurb = "Welcome to the Cubicle Farm, where the dungeon's administrative staff are cultivated in rows. Partitions block line of sight. So does morale."
 prefabs = Array[ExtResource("2_room")]([SubResource("start_lobby"), SubResource("start_hot_desk"), SubResource("stairs_elevator_bank"), SubResource("stairs_fire_exit"), SubResource("vault_supply_closet"), SubResource("vault_lost_and_found"), SubResource("combat_cubicles"), SubResource("combat_open_plan"), SubResource("combat_printer_graveyard"), SubResource("combat_meeting"), SubResource("combat_break_room"), SubResource("combat_server_room")])
 enemies = {

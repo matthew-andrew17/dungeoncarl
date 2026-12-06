@@ -20,6 +20,14 @@ const EXIT_STYLES: Array[String] = ["stairs", "ladder", "door"]
 @export var pit_colors: PackedColorArray = PackedColorArray([Color(0.02, 0.05, 0.04), Color(0.1, 0.18, 0.12)])
 ## Painted tile sheet (SpriteMeta.TILESETS, from art/make_slice.py); empty = the placeholder colours.
 @export var tile_art: StringName = &""
+## Painted floor decoration (FloorDecor.KINDS): "" none, "rug", "evac_arrows", "tape_marks".
+@export var floor_decor: StringName = &""
+## Breakable kind -> prop sprite (SpriteMeta.PROPS) that replaces its code-drawn look in this biome,
+## e.g. {&"crate": &"dust_sheet"}.
+@export var prop_skins: Dictionary = {}
+## What a LightMap lamp looks like on a dark floor: "work_light" (code-drawn), or a prop sprite with
+## flames ("candelabra", "candles").
+@export var lamp_style: StringName = &"work_light"
 
 @export_group("Layout")
 ## How the floor is put together (FloorGenerator): "dungeon" rooms joined by corridors; "caverns"
@@ -126,6 +134,17 @@ func validate() -> PackedStringArray:
 			errors.append("%s: pack %s has no cost" % [id, pack])
 	if floor_colors.size() != 3 or wall_colors.size() != 3 or pit_colors.size() != 2:
 		errors.append("%s: palette needs 3 floor, 3 wall and 2 pit colours" % id)
+	if tile_art != &"" and not SpriteMeta.TILESETS.has(tile_art):
+		errors.append("%s: unknown tile_art '%s'" % [id, tile_art])
+	if not FloorDecor.KINDS.has(floor_decor):
+		errors.append("%s: unknown floor_decor '%s'" % [id, floor_decor])
+	for kind: StringName in prop_skins:
+		if not FloorPlan.SOLID_PROPS.has(kind):
+			errors.append("%s: prop_skins for unknown prop '%s'" % [id, kind])
+		if not SpriteMeta.PROPS.has(StringName(prop_skins[kind])):
+			errors.append("%s: prop_skins sprite '%s' is not in SpriteMeta.PROPS" % [id, prop_skins[kind]])
+	if lamp_style != &"work_light" and not SpriteMeta.PROPS.has(lamp_style):
+		errors.append("%s: lamp_style '%s' is not work_light or a SpriteMeta.PROPS sprite" % [id, lamp_style])
 	if not LAYOUT_STYLES.has(layout_style):
 		errors.append("%s: unknown layout_style '%s'" % [id, layout_style])
 	for s in exit_styles:

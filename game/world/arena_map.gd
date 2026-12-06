@@ -84,6 +84,10 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = n
 					source = (ArenaTiles.LOW_WEDGE if low else ArenaTiles.WEDGE) + wedge
 				else:
 					wedge = -1
+				# Interior walls (open on opposite sides) get the biome's inner wall, e.g. cubicle partitions.
+				if wedge < 0 and not low and not layout.is_secret(cell) and tileset.has_source(ArenaTiles.INNER_WALL) \
+						and ArenaTiles.is_inner_wall(cell, _is_open):
+					source = ArenaTiles.INNER_WALL
 				wall_layer.set_cell(cell, source, Vector2i.ZERO)
 				# Cracked walls own their collision (SecretWall) so it can go away when smashed.
 				if not layout.is_secret(cell):

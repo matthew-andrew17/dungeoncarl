@@ -15,6 +15,8 @@ const CRATE_ITEM_CHANCE := 0.04
 const BREAK_NOISE := 120.0
 
 var kind: StringName = CRATE
+## A prop sprite (SpriteMeta.PROPS) drawn instead of the code-drawn look (BiomeDefinition.prop_skins).
+var skin: StringName = &""
 var cell: Vector2i
 var map: ArenaMap
 var world: Node2D
@@ -22,8 +24,9 @@ var health: HealthComponent
 var _flash := 0.0
 
 
-func setup(p_kind: StringName, p_cell: Vector2i, p_map: ArenaMap, p_world: Node2D) -> Breakable:
+func setup(p_kind: StringName, p_cell: Vector2i, p_map: ArenaMap, p_world: Node2D, p_skin: StringName = &"") -> Breakable:
 	kind = p_kind
+	skin = p_skin if SpriteMeta.PROPS.has(p_skin) else &""
 	cell = p_cell
 	map = p_map
 	world = p_world
@@ -104,7 +107,9 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 9.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	var white := _flash > 0.0
-	if FURNITURE.has(kind):
+	if skin != &"":
+		PropSprite.draw(self, skin, Vector2.ZERO, Color(4, 4, 4) if white else Color.WHITE)
+	elif FURNITURE.has(kind):
 		_draw_furniture(white)
 	elif kind == CHEST:
 		_draw_box(Vector2(9, 4.5), 9.0, Color("c9a227"), Color("8a6d12"), Color("6b540c"), white)

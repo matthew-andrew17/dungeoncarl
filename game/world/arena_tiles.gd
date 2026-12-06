@@ -21,6 +21,9 @@ const LOW_WEDGE := 13
 ## edge, then the same along the up-right (ne) edge.
 const DECOR := 17
 const DECOR_CHANCE := 40
+## Interior wall (painted tilesets that have one, e.g. the Cubicle Farm's partitions): a wall with open
+## ground on two opposite sides. Its art may be lower than WALL_HEIGHT; collision is the same.
+const INNER_WALL := 21
 const WEDGE_KINDS: Array[StringName] = [&"back", &"front", &"west", &"east"]
 const WALL_HEIGHT := 24
 const LOW_WALL_HEIGHT := 6
@@ -38,7 +41,8 @@ static func create_tileset(biome: BiomeDefinition = null) -> TileSet:
 	var images := painted_images(pal.tile_art)
 	if not images.is_empty():
 		for id in images.size():
-			_add(ts, id, images[id], _origin(id))
+			# Painted blocks stand on the diamond: lift each by half its extra height (walls 12, low 3, ...).
+			_add(ts, id, images[id], Vector2i(0, (images[id].get_height() - TILE_SIZE.y) / 2))
 		return ts
 	_add(ts, FLOOR_A, _floor_image(fc[0], 1), Vector2i.ZERO)
 	_add(ts, FLOOR_B, _floor_image(fc[1], 2), Vector2i.ZERO)
@@ -94,6 +98,16 @@ static func wall_source(cell: Vector2i, ts: TileSet) -> int:
 	elif h < 34:
 		pick = WALL_D
 	return pick if ts.has_source(pick) else WALL
+
+
+## True for a wall cell with open ground on two opposite sides (a partition between two aisles, the
+## wall of a room standing in a hall). open says whether a cell is open.
+static func is_inner_wall(cell: Vector2i, open: Callable) -> bool:
+	var dr: bool = open.call(cell + Vector2i(1, 0))
+	var dl: bool = open.call(cell + Vector2i(0, 1))
+	var ul: bool = open.call(cell + Vector2i(-1, 0))
+	var ur: bool = open.call(cell + Vector2i(0, -1))
+	return (dr and ul) or (dl and ur)
 
 
 ## Which half of a wall cell stands where the wall steps diagonally: a convex corner with open
