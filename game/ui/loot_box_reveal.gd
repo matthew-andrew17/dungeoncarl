@@ -1,13 +1,13 @@
 class_name LootBoxReveal
 extends Control
-## The loot box opening ceremony in the Green Room terminal's Loot Boxes tab: the box shakes, the
-## lid pops in a burst of the tier's colour, then the contents land one line at a time. Runs while
+## The loot box opening ceremony in the Green Room terminal's Loot Boxes tab: the tier's prize box
+## (cardboard, gift wrap, sponsor crate, platinum chest, marquee box) shakes, the lid flies off in a
+## burst of the tier's colour, then the contents land one line at a time. Runs while
 ## the game is paused (the shop pauses it). Fixed size, so the shop never resizes.
 
 const SHAKE_TIME := 0.8
 const BURST_TIME := 0.25
 const LINE_DELAY := 0.18
-const BOX_SIZE := Vector2(34, 26)
 
 var tier := -1
 var lines := PackedStringArray()
@@ -88,16 +88,21 @@ func _draw() -> void:
 			break
 
 
+## The painted box for a tier (art/biome_art.py loot_box): closed or open. Also the shop rows' icons.
+static func icon(p_tier: int, open: bool) -> AtlasTexture:
+	var tex := AtlasTexture.new()
+	tex.atlas = load(SpriteMeta.LOOT_BOXES_PATH) as Texture2D
+	var size := Vector2(SpriteMeta.LOOT_BOX_SIZE)
+	tex.region = Rect2(Vector2(clampi(p_tier, 0, SpriteMeta.LOOT_BOX_TIERS - 1), 1 if open else 0) * size, size)
+	return tex
+
+
 func _draw_box(center: Vector2, color: Color, open: float) -> void:
-	var body := Rect2(center - Vector2(BOX_SIZE.x * 0.5, BOX_SIZE.y * 0.3), Vector2(BOX_SIZE.x, BOX_SIZE.y * 0.7))
-	draw_rect(body, color.darkened(0.35))
-	draw_rect(body, color, false, 1.0)
-	draw_rect(Rect2(body.position + Vector2(body.size.x * 0.5 - 2, 0), Vector2(4, body.size.y)), color.lightened(0.3))
-	var lid := Rect2(Vector2(body.position.x - 2, body.position.y - 7), Vector2(body.size.x + 4, 7))
-	lid.position += Vector2(open * 10.0, -open * 14.0)
-	draw_set_transform(lid.get_center(), open * 0.6, Vector2.ONE)
-	draw_rect(Rect2(-lid.size * 0.5, lid.size), color)
-	draw_rect(Rect2(-lid.size * 0.5, lid.size), color.lightened(0.4), false, 1.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if open > 0.0:
-		draw_circle(center + Vector2(0, -BOX_SIZE.y * 0.3), 5.0 * open, Color(1, 1, 1, 0.6 * open))
+	var tex := icon(tier, open > 0.0)
+	var size := Vector2(SpriteMeta.LOOT_BOX_SIZE)
+	# The lid pops with a little squash and stretch, then settles.
+	var pop := 1.0 + 0.25 * sin(open * PI) if open < 1.0 else 1.0
+	var draw_size := size * Vector2(2.0 - pop, pop)
+	draw_texture_rect(tex, Rect2(center - Vector2(draw_size.x * 0.5, draw_size.y * 0.6), draw_size), false)
+	if open > 0.0 and open < 1.0:
+		draw_circle(center + Vector2(0, -12), 10.0 * open, Color(color, 0.5 * (1.0 - open)))

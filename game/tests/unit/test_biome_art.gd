@@ -18,14 +18,33 @@ func test_every_biome_has_a_full_painted_tileset() -> void:
 		assert_eq(images[ArenaTiles.LOW_WALL].get_size(), Vector2i(32, 16 + ArenaTiles.LOW_WALL_HEIGHT), id)
 		var ts := ArenaTiles.create_tileset(biome)
 		for source in images.size():
-			assert_true(ts.has_source(source), "%s source %d" % [id, source])
+			assert_eq(ts.has_source(source), not images[source].is_empty(), "%s source %d" % [id, source])
 
 
 func test_cubicle_partitions_are_a_lower_inner_wall() -> void:
 	var images := ArenaTiles.painted_images(&"cubicle_farm")
 	assert_true(images.size() > ArenaTiles.INNER_WALL, "the Cubicle Farm paints partitions")
 	assert_true(images[ArenaTiles.INNER_WALL].get_height() < images[ArenaTiles.WALL].get_height(), "shoulder height")
-	assert_true(ArenaTiles.painted_images(&"hollowmere_manor").size() <= ArenaTiles.INNER_WALL, "the manor keeps one wall")
+	var manor := ArenaTiles.create_tileset(load("res://data/biomes/hollowmere_manor.tres") as BiomeDefinition)
+	assert_false(manor.has_source(ArenaTiles.INNER_WALL), "the manor keeps one wall")
+
+
+func test_new_biomes_have_their_own_cracked_walls() -> void:
+	for id: String in ["cubicle_farm", "hollowmere_manor", "ossuary_set"]:
+		var images := ArenaTiles.painted_images(StringName(id))
+		assert_true(images.size() > ArenaTiles.CRACKED_WALL and not images[ArenaTiles.CRACKED_WALL].is_empty(), id)
+		assert_eq(images[ArenaTiles.CRACKED_WALL].get_height(), images[ArenaTiles.WALL].get_height(), id)
+	var cubicle := ArenaTiles.painted_images(&"cubicle_farm")
+	assert_eq(cubicle[ArenaTiles.CRACKED_INNER].get_height(), cubicle[ArenaTiles.INNER_WALL].get_height(),
+		"a cracked partition is partition height")
+	assert_false(ArenaTiles.create_tileset(load("res://data/biomes/sewers.tres") as BiomeDefinition).has_source(ArenaTiles.CRACKED_WALL),
+		"the Sewers keep the drawn cracks")
+
+
+func test_loot_boxes_have_a_closed_and_open_box_per_tier() -> void:
+	var sheet := load(SpriteMeta.LOOT_BOXES_PATH) as Texture2D
+	assert_eq(SpriteMeta.LOOT_BOX_TIERS, LootBox.NAMES.size())
+	assert_eq(Vector2i(sheet.get_size()), SpriteMeta.LOOT_BOX_SIZE * Vector2i(SpriteMeta.LOOT_BOX_TIERS, 2))
 
 
 func test_inner_walls_have_floor_on_opposite_sides() -> void:

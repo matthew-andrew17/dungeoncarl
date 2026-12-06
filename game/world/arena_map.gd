@@ -131,6 +131,14 @@ func wall_height(cell: Vector2i) -> int:
 	return ArenaTiles.LOW_WALL_HEIGHT if layout.is_front_edge(cell) else ArenaTiles.WALL_HEIGHT
 
 
+## How tall a wall cell's art stands (pixels above its diamond): a partition is lower than WALL_HEIGHT.
+func wall_art_height(cell: Vector2i) -> int:
+	if not layout.is_wall(cell):
+		return 0
+	var source := _tileset.get_source(wall_tile_source(cell)) as TileSetAtlasSource
+	return source.texture.get_height() - ArenaTiles.TILE_SIZE.y if source else wall_height(cell)
+
+
 ## True if a wall block drawn in front of something Y-sorted at sort_y covers this world point.
 ## A wall block covers the column of pixels up to its height above its diamond footprint.
 func is_point_behind_wall(world_point: Vector2, sort_y: float) -> bool:
@@ -180,13 +188,16 @@ func open_cell(cell: Vector2i) -> void:
 		_rebuild_collision()
 
 
-## The wall tile a cell shows: low on the front edge, the biome's inner wall for partitions (open on
-## opposite sides, e.g. cubicles), plain for cracked walls (their own cracks read), else a worn variant.
+## The wall tile a cell shows: low on the front edge, the biome's cracked wall (or cracked partition)
+## for cracked walls where it has one (plain otherwise, so SecretWall's drawn cracks read), the inner
+## wall for partitions (open on opposite sides, e.g. cubicles), else a worn variant.
 func wall_tile_source(cell: Vector2i) -> int:
 	if layout.is_front_edge(cell):
 		return ArenaTiles.LOW_WALL
 	if layout.is_secret(cell):
-		return ArenaTiles.WALL
+		if _tileset.has_source(ArenaTiles.CRACKED_INNER) and ArenaTiles.is_inner_wall(cell, _is_open):
+			return ArenaTiles.CRACKED_INNER
+		return ArenaTiles.CRACKED_WALL if _tileset.has_source(ArenaTiles.CRACKED_WALL) else ArenaTiles.WALL
 	if _tileset.has_source(ArenaTiles.INNER_WALL) and ArenaTiles.is_inner_wall(cell, _is_open):
 		return ArenaTiles.INNER_WALL
 	return ArenaTiles.wall_source(cell, _tileset)

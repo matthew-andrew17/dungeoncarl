@@ -331,7 +331,9 @@ func _fill_box_rows() -> void:
 		var count := player.boxes.count(tier)
 		if count == 0:
 			continue
-		var b := _button("Open: %s  (x%d)" % [LootBox.name_of(tier), count], LootBox.color_of(tier), Vector2(ROW_WIDTH, 13))
+		var b := _button("Open: %s  (x%d)" % [LootBox.name_of(tier), count], LootBox.color_of(tier), Vector2(ROW_WIDTH, 16))
+		b.icon = LootBoxReveal.icon(tier, false)
+		b.expand_icon = true
 		_hover_text(b, "%s\n%s" % [LootBox.name_of(tier), LootBox.BLURBS[tier]])
 		b.pressed.connect(_open_box.bind(tier))
 		_rows.add_child(b)

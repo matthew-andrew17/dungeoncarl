@@ -279,6 +279,59 @@ def cu_decal(side, variant):
     return d.img
 
 
+def cracked_cap(cap, dark, salt):
+    """A cap with a zigzag crack across it (cracked walls: ArenaTiles.CRACKED_WALL)."""
+    def fn(x, y):
+        k = 8 + (3 if (x // 4) % 2 else -1) * 0.6 + (h32(x // 3, salt) % 3 - 1) * 0.7
+        if abs(y - k + (x - 16) * 0.12) < 0.6 and 5 < x < 27:
+            return dark
+        return cap(x, y)
+    return fn
+
+
+def jag(u, vy, salt):
+    """A little roughness for torn and broken edges."""
+    return (h32(int(u), int(vy), salt) % 5) * 0.06
+
+
+CU_PINK, CU_PINK_HI, CU_TAPE = hexc("d98ea3"), hexc("f3c4d0"), hexc("f2c14e")
+
+
+def cu_caution(u, vy, u0, v0):
+    """A small yellow-and-black 'out of order' sticker with its top-left at (u0, v0); None outside it."""
+    if u0 <= u < u0 + 4 and v0 <= vy < v0 + 3:
+        return CU["base"] if (int(u) + int(vy)) % 3 == 0 else CU_TAPE
+    return None
+
+
+def cu_cracked_face(u, vy, left):
+    """Drywall with a fist-shaped hole: studs and insulation behind it, and a sticker that says so."""
+    c = cu_face("plain", WALL_H)(u, vy, left)
+    d = ((u - 8) / 4.2) ** 2 + ((vy - 12) / 5.5) ** 2 - jag(u, vy, 41)
+    if d < 1:
+        c = CU["void"] if u not in (5, 10) else CU["desk_lo"]
+        if u not in (5, 10) and h32(int(u), int(vy), 43) % 3 == 0:
+            c = CU_PINK if vy > 12 else CU_PINK_HI
+    elif d < 1.35:
+        c = CU["dry_dk"] if d < 1.15 else CU["dry_lo"]
+    s = cu_caution(u, vy, 1, 3)
+    return s if s else c
+
+
+def cu_part_cracked_face(u, vy, left):
+    """A partition that has had a bad quarter: a rip down the fabric with the stuffing showing, and a bent
+    top rail. Shoulder height, like the rest of the cubicles."""
+    c = cu_part_face(u, vy, left)
+    width = 2.4 - abs(vy - 8) * 0.18
+    if 2 <= vy < PART_H - 2 and abs(u - (5.5 + vy * 0.35)) < width + jag(u, vy, 47):
+        n = h32(int(u), int(vy), 31) % 5
+        c = CU["void"] if n < 2 else (CU_PINK if n < 4 else CU_PINK_HI)
+    if vy < 2 and 7 <= u <= 10:
+        c = CU["void"] if vy >= 1 else CU["trim_lo"]
+    s = cu_caution(u, vy, 11, 9)
+    return s if s else c
+
+
 def cubicle_tiles():
     cap = noise_cap(CU["cap"], CU["cap_hi"], CU["cap_lo"])
     face = cu_face("plain", WALL_H)
@@ -289,7 +342,9 @@ def cubicle_tiles():
         + [wedge(WALL_H, k, cap, face, CU["cap_hi"]) for k in WEDGES] \
         + [wedge(LOW_H, k, cap, low_face, CU["cap_hi"]) for k in WEDGES] \
         + [cu_decal(s, v) for s in ("nw", "ne") for v in (0, 1)] \
-        + [block(PART_H, cu_part_cap, cu_part_face)]
+        + [block(PART_H, cu_part_cap, cu_part_face),
+           block(WALL_H, cracked_cap(cap, CU["base"], 3), cu_cracked_face),
+           block(PART_H, cracked_cap(cu_part_cap, CU["void"], 5), cu_part_cracked_face)]
 
 
 # ==================================================================================================
@@ -410,6 +465,25 @@ def ma_decal(side, variant):
     return d.img
 
 
+def ma_cracked_face(u, vy, left):
+    """The wallpaper has given up: a big curl peeled back from cracked plaster and lath, and the wainscot
+    panel below split open on a draught."""
+    c = ma_face("plain", WALL_H)(u, vy, left)
+    if 2 <= vy < 14:
+        d = ((u - 7.5) / 5.2) ** 2 + ((vy - 8) / 4.8) ** 2 - jag(u, vy, 51)
+        if d < 1:
+            c = MA["ivory_lo"] if h32(int(u), int(vy), 53) % 6 else MA["ivory"]
+            if int(vy) % 3 == 0 and d > 0.25:
+                c = MA["wood_lo"]  # lath showing through
+            if abs((vy - 4) - (u - 4) * 0.8) < 0.6 or abs((vy - 11) + (u - 10) * 0.7) < 0.6:
+                c = MA["gap"]  # the cracks
+        elif d < 1.3 and vy > 8:
+            c = MA["paper_hi"] if u < 7.5 else MA["burg_hi"]  # the curl, catching the light
+    if vy >= 15 and abs(u - (8 + (vy - 15) * 0.4)) < 0.8 + jag(u, vy, 55):
+        c = MA["void"]
+    return c
+
+
 def manor_tiles():
     cap = noise_cap(MA["cap"], MA["cap_hi"], MA["cap_lo"])
     face = ma_face("plain", WALL_H)
@@ -419,7 +493,8 @@ def manor_tiles():
             block(WALL_H, cap, ma_face("window", WALL_H))] \
         + [wedge(WALL_H, k, cap, face, MA["cap_hi"]) for k in WEDGES] \
         + [wedge(LOW_H, k, cap, low_face, MA["cap_hi"]) for k in WEDGES] \
-        + [ma_decal(s, v) for s in ("nw", "ne") for v in (0, 1)]
+        + [ma_decal(s, v) for s in ("nw", "ne") for v in (0, 1)] \
+        + [None, block(WALL_H, cracked_cap(cap, MA["gap"], 7), ma_cracked_face)]
 
 
 # ==================================================================================================
@@ -551,6 +626,29 @@ def os_decal(side, variant):
     return d.img
 
 
+def os_cracked_face(u, vy, left):
+    """A bricked-up arch: newer, paler stones in crumbling mortar, a few already gone, one skull used as
+    filler. It says 'there was a doorway here' without saying it."""
+    c = os_face("rock", WALL_H)(u, vy, left)
+    top = 4 + ((u - 7.5) / 5.5) ** 2 * 4  # the arch
+    if not (1.5 <= u <= 13.5 and top <= vy < WALL_H - 1):
+        return c
+    if u < 2.5 or u > 12.5 or vy < top + 1:
+        return OS["bone_lo"]  # the arch's rim
+    course = int((vy - 4) // 3)
+    su = u + (2 if course % 2 else 0)
+    if (vy - 4) % 3 < 1 or su % 4 < 1:
+        return OS["grout"] if h32(int(u), int(vy), 61) % 4 else OS["earth_lo"]
+    stone = h32(int(su // 4), course, 63)
+    if stone % 7 == 0:
+        return OS["niche"]  # a stone already gone
+    if course == 3 and int(su // 4) == 2:
+        sk = skull_px(su % 4, (vy - 4) % 3 + 0.5)
+        if sk:
+            return sk
+    return (OS["stone_hi"], OS["stone"], mix(OS["stone_hi"], OS["bone_lo"], 0.4))[stone % 3]
+
+
 def ossuary_tiles():
     face = os_face("rock", WALL_H)
     low_face = os_face("rock", LOW_H)
@@ -560,7 +658,8 @@ def ossuary_tiles():
             block(WALL_H, os_cap, os_face("femurs", WALL_H))] \
         + [wedge(WALL_H, k, os_cap, face, OS["rock_hi"]) for k in WEDGES] \
         + [wedge(LOW_H, k, os_cap, low_face, OS["rock_hi"]) for k in WEDGES] \
-        + [os_decal(s, v) for s in ("nw", "ne") for v in (0, 1)]
+        + [os_decal(s, v) for s in ("nw", "ne") for v in (0, 1)] \
+        + [None, block(WALL_H, cracked_cap(os_cap, OS["niche"], 9), os_cracked_face)]
 
 
 # ==================================================================================================
@@ -721,10 +820,178 @@ PROPS = {"desk": desk, "plant": plant, "cooler": cooler, "copier": copier, "arch
 TILESETS = {"cubicle_farm": cubicle_tiles, "hollowmere_manor": manor_tiles, "ossuary_set": ossuary_tiles}
 
 
+# ==================================================================================================
+# Loot boxes: five game-show prize boxes (LootBox tiers), closed and open, 48x48 each
+# ==================================================================================================
+
+LOOT_SIZE = 48
+LB = hx({
+    "card": "b08a5a", "card_hi": "c9a271", "card_lo": "8a6a42", "tape": "d9c08f", "bronze": "c87f45",
+    "bronze_hi": "e8a86a", "bronze_lo": "8e5428",
+    "silver": "b9c0cc", "silver_hi": "e2e7ef", "silver_lo": "8a92a0", "ribbon": "5a6b8c", "ribbon_hi": "7d90b5",
+    "wood": "7a5230", "wood_hi": "94683f", "wood_lo": "5a3a20", "gold": "f2c14e", "gold_hi": "fff0a0",
+    "gold_lo": "b8862a", "ink": "2a1c10",
+    "plat": "9fdff0", "plat_hi": "e4fbff", "plat_lo": "5f9fb4", "plat_dk": "3a6878", "gem": "5ff0ff",
+    "leg": "c23fa8", "leg_hi": "ff7fe0", "leg_lo": "7e1f6c", "bulb": "fff6c4", "bulb_off": "8a6a2a",
+    "inside": "1a1020", "glow": "fff2b0", "out": "1a1220",
+})
+QMARK = (".###.", "#...#", "...#.", "..#..", "..#..", ".....", "..#..")
+
+
+def _iso(cx, cy, a, b, z):
+    return cx + (a - b), cy + (a + b) * 0.5 - z
+
+
+def _cuboid(px, cx, cy, w, d, h, z0, top, right, left):
+    """Paints a box standing at z0 on a w x d footprint, h tall. Faces get (u, v) in 0..1: top (along a,
+    along b), right face a = w (along b, down from the top), left face b = d (along a, down)."""
+    steps = 4
+    for i in range(w * steps + 1):
+        for k in range(h * steps + 1):
+            a, z = i / steps, z0 + h - k / steps
+            x, y = _iso(cx, cy, a, d, z)
+            if 0 <= x < LOOT_SIZE and 0 <= y < LOOT_SIZE:
+                px[int(x), int(y)] = A(left(a / w, k / (h * steps) * 1.0 if h else 0))
+    for j in range(d * steps + 1):
+        for k in range(h * steps + 1):
+            b, z = j / steps, z0 + h - k / steps
+            x, y = _iso(cx, cy, w, b, z)
+            if 0 <= x < LOOT_SIZE and 0 <= y < LOOT_SIZE:
+                px[int(x), int(y)] = A(scale(right(b / d, k / (h * steps)), 0.82))
+    for i in range(w * steps + 1):
+        for j in range(d * steps + 1):
+            x, y = _iso(cx, cy, i / steps, j / steps, z0 + h)
+            if 0 <= x < LOOT_SIZE and 0 <= y < LOOT_SIZE:
+                px[int(x), int(y)] = A(top(i / (w * steps), j / (d * steps)))
+
+
+def _qmark(u, v):
+    col, row = int((u - 0.3) / 0.4 * 5), int((v - 0.15) / 0.65 * 7)
+    return 0 <= col < 5 and 0 <= row < 7 and QMARK[row][col] == "#"
+
+
+def _lb_faces(tier):
+    """(top, side) colour functions for a tier; side is used for both visible faces."""
+    if tier == 0:  # Bronze Participation Box: a cardboard box, taped shut, with a participation rosette
+        def top(u, v):
+            return LB["tape"] if abs(u - 0.5) < 0.12 else (LB["card_hi"] if h32(int(u * 20), int(v * 20), 3) % 9 else LB["card"])
+        def side(u, v):
+            if abs(u - 0.5) < 0.12 and v < 0.35:
+                return LB["tape"]
+            r = ((u - 0.5) ** 2 + ((v - 0.55) * 1.1) ** 2) ** 0.5
+            if r < 0.16:
+                return LB["bronze_hi"] if r < 0.07 else LB["bronze"]
+            if 0.62 < v < 0.95 and abs(u - 0.5 - (v - 0.62) * (0.4 if u > 0.5 else -0.4)) < 0.05:
+                return LB["bronze_lo"]  # the rosette's tails
+            return LB["card"] if v < 0.92 else LB["card_lo"]
+        return top, side
+    if tier == 1:  # Silver Mediocrity Box: gift wrap and a ribbon that has seen better parties
+        def top(u, v):
+            if abs(u - 0.5) < 0.08 or abs(v - 0.5) < 0.08:
+                return LB["ribbon_hi"]
+            return LB["silver_hi"] if int((u + v) * 8) % 2 else LB["silver"]
+        def side(u, v):
+            if abs(u - 0.5) < 0.08:
+                return LB["ribbon"]
+            return LB["silver"] if int((u + v) * 7) % 2 else LB["silver_lo"]
+        return top, side
+    if tier == 2:  # Gold Sponsor Crate: a slatted crate with gold corners and a sponsor's star
+        def top(u, v):
+            if u < 0.1 or u > 0.9 or v < 0.1 or v > 0.9:
+                return LB["gold"]
+            return LB["wood_hi"] if int(v * 5) % 2 else LB["wood"]
+        def side(u, v):
+            if u < 0.1 or u > 0.9:
+                return LB["gold"] if v < 0.2 or v > 0.8 else LB["gold_lo"]
+            if int(v * 4.5) % 2 == 0 and (v * 4.5) % 1 < 0.15:
+                return LB["wood_lo"]
+            cu, cv = u - 0.5, v - 0.5
+            ang = 0.0 if cu == 0 and cv == 0 else __import__("math").atan2(cv, cu)
+            star = 0.2 + 0.09 * __import__("math").cos(ang * 5)
+            if (cu * cu + cv * cv) ** 0.5 < star:
+                return LB["gold"] if (cu * cu + cv * cv) ** 0.5 < star - 0.05 else LB["ink"]
+            return LB["wood"] if int(v * 4.5) % 2 else LB["wood_hi"]
+        return top, side
+    if tier == 3:  # Platinum Prestige Chest: riveted plates and a lock with a glowing gem
+        def top(u, v):
+            return LB["plat_hi"] if (u + v) < 0.9 else LB["plat"]
+        def side(u, v):
+            if (u < 0.08 or u > 0.92) or v < 0.1 or v > 0.9:
+                return LB["plat_dk"] if (int(u * 12) + int(v * 10)) % 3 else LB["plat_hi"]  # rivets on the rim
+            if abs(u - 0.5) < 0.13 and 0.25 < v < 0.65:
+                return LB["gem"] if abs(u - 0.5) < 0.06 and 0.35 < v < 0.5 else LB["plat_lo"]
+            return LB["plat"] if v < 0.5 else LB["plat_lo"]
+        return top, side
+    # Legendary Lootbox: magenta with gold trim, marquee bulbs and a question it won't answer
+    def top(u, v):
+        if u < 0.1 or u > 0.9 or v < 0.1 or v > 0.9:
+            return LB["bulb"] if (int(u * 10) + int(v * 10)) % 2 == 0 else LB["gold"]
+        return LB["leg_hi"] if (u + v) < 0.8 else LB["leg"]
+    def side(u, v):
+        if u < 0.08 or u > 0.92 or v < 0.1 or v > 0.9:
+            return LB["bulb"] if (int(u * 9) + int(v * 8)) % 2 == 0 else LB["gold_lo"]
+        if _qmark(u, v):
+            return LB["gold_hi"]
+        return LB["leg"] if v < 0.55 else LB["leg_lo"]
+    return top, side
+
+
+def _outline(img, col):
+    src = img.copy()
+    sp, px = src.load(), img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if sp[x, y][3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < img.width and 0 <= ny < img.height and sp[nx, ny][3]:
+                    px[x, y] = A(col)
+                    break
+
+
+def loot_box(tier, opened):
+    img = blank(LOOT_SIZE, LOOT_SIZE)
+    px = img.load()
+    top, side = _lb_faces(tier)
+    cx, cy, w, h = 24, 26, 15, 13 + tier
+    lid = 4
+    body = h - lid
+    if not opened:
+        _cuboid(px, cx, cy, w, w, h, 0, top, side, side)
+        if tier == 1:  # the bow
+            for dx, dy in ((-3, -1), (3, -1), (-2, 0), (2, 0), (0, 0)):
+                x, y = _iso(cx, cy, w / 2, w / 2, h)
+                px[int(x + dx), int(y + dy - 1)] = A(LB["ribbon_hi"] if dx else LB["ribbon"])
+    else:
+        inside = lambda u, v: LB["inside"]
+        _cuboid(px, cx, cy, w, w, body, 0, inside, side, side)
+        glow = ImageDraw.Draw(img)
+        x0, y0 = _iso(cx, cy, w / 2, w / 2, body)
+        for r, a in ((9, 70), (6, 120), (3, 200)):
+            glow.polygon([(x0 - r, y0), (x0 + r, y0), (x0 + r * 0.4, 0), (x0 - r * 0.4, 0)], fill=A(LB["glow"], a))
+        # the lid, flung up and back
+        _cuboid(px, cx - 7, cy - 16, w, w, lid, 0, top, side, side)
+    _outline(img, LB["out"])
+    return img
+
+
+def build_loot_boxes(path):
+    sheet = blank(LOOT_SIZE * 5, LOOT_SIZE * 2)
+    for tier in range(5):
+        for row, opened in enumerate((False, True)):
+            sheet.alpha_composite(loot_box(tier, opened), (tier * LOOT_SIZE, row * LOOT_SIZE))
+    sheet.save(path)
+    return {"size": (LOOT_SIZE, LOOT_SIZE), "tiers": 5}
+
+
 def save_sheet(tiles, path):
     sheet = blank(TW * len(tiles), TH + WALL_H)
     rects = []
     for i, t in enumerate(tiles):
+        if t is None:  # a source this biome doesn't have (e.g. no inner wall): an empty region
+            rects.append((i * TW, 0, 0, 0))
+            continue
         sheet.alpha_composite(t, (i * TW, 0))
         rects.append((i * TW, 0, t.width, t.height))
     sheet.save(path)
@@ -743,4 +1010,5 @@ def build(tiles_dir: str, sprites_dir: str) -> tuple[dict, dict]:
         sheet.alpha_composite(p.img, (i * PROP_W, 0))
         props[name] = {"rect": (i * PROP_W, 0, PROP_W, PROP_H), "anchor": PROP_ANCHOR, "flames": p.flames}
     sheet.save(os.path.join(sprites_dir, "props.png"))
-    return tilesets, props
+    loot = build_loot_boxes(os.path.join(sprites_dir, "loot_boxes.png"))
+    return tilesets, props, loot

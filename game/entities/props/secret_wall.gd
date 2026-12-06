@@ -103,8 +103,11 @@ func _draw() -> void:
 	var hy := ArenaTiles.TILE_SIZE.y * 0.5
 	var col := Color(1, 1, 1, 0.9) if _flash > 0.0 else CRACK
 	for c in cells:
+		# A biome with its own cracked-wall art shows the damage itself; the drawn cracks only flash on a hit.
+		if _flash <= 0.0 and map.wall_tile_source(c) != ArenaTiles.WALL and not map.layout.is_front_edge(c):
+			continue
 		var p := map.cell_to_world(c) - position
-		var h := float(ArenaTiles.LOW_WALL_HEIGHT if map.layout.is_front_edge(c) else ArenaTiles.WALL_HEIGHT)
+		var h := float(map.wall_art_height(c))
 		# A crack across the top cap too: from a room above (north of) the wall the faces point away
 		# from the camera's side of you, and on a low front-edge wall they're only a few pixels tall.
 		var top := p + Vector2(0, -h)

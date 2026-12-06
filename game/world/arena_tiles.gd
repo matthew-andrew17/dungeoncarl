@@ -24,6 +24,10 @@ const DECOR_CHANCE := 40
 ## Interior wall (painted tilesets that have one, e.g. the Cubicle Farm's partitions): a wall with open
 ## ground on two opposite sides. Its art may be lower than WALL_HEIGHT; collision is the same.
 const INNER_WALL := 21
+## A cracked (secret) wall in the biome's own style, and the same for an inner wall (painted tilesets
+## that have them; otherwise a plain WALL with SecretWall's drawn cracks).
+const CRACKED_WALL := 22
+const CRACKED_INNER := 23
 const WEDGE_KINDS: Array[StringName] = [&"back", &"front", &"west", &"east"]
 const WALL_HEIGHT := 24
 const LOW_WALL_HEIGHT := 6
@@ -41,6 +45,8 @@ static func create_tileset(biome: BiomeDefinition = null) -> TileSet:
 	var images := painted_images(pal.tile_art)
 	if not images.is_empty():
 		for id in images.size():
+			if images[id].is_empty():
+				continue  # a source this biome's sheet leaves out (an empty region)
 			# Painted blocks stand on the diamond: lift each by half its extra height (walls 12, low 3, ...).
 			_add(ts, id, images[id], Vector2i(0, (images[id].get_height() - TILE_SIZE.y) / 2))
 		return ts
@@ -61,7 +67,7 @@ static func painted_images(art: StringName) -> Array[Image]:
 	var info: Dictionary = SpriteMeta.TILESETS[art]
 	var sheet := (load(str(info.path)) as Texture2D).get_image()
 	for rect: Rect2i in info.regions:
-		images.append(sheet.get_region(rect))
+		images.append(Image.new() if rect.size == Vector2i.ZERO else sheet.get_region(rect))
 	return images
 
 
