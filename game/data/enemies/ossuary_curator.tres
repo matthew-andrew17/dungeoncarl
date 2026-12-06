@@ -8,6 +8,7 @@ id = &"ossuary_curator"
 display_name = "The Ossuary Curator"
 description = "Arranges Hollowmere Manor's heirlooms, and occasionally its staff, by emotional resonance. Slams, charges, and at half health summons the background cast for a long, unbroken take. Each move is announced with the gravity of a festival screening."
 color = Color(0.72, 0.68, 0.55, 1)
+sprite = &"ossuary_curator"
 body_radius = 14.0
 max_health = 460.0
 move_speed = 58.0

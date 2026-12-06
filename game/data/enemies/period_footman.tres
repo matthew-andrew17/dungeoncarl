@@ -8,6 +8,7 @@ id = &"period_footman"
 display_name = "Period-Accurate Footman"
 description = "Powdered wig, powdered soul. Glides out of the dark to serve you a lunge, which he announces with a polite, clearly visible bow."
 color = Color(0.86, 0.86, 0.92, 1)
+sprite = &"period_footman"
 body_radius = 6.0
 max_health = 40.0
 move_speed = 70.0

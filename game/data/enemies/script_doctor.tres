@@ -8,6 +8,7 @@ id = &"script_doctor"
 display_name = "Script Doctor"
 description = "Uncredited, unloved and unstoppable: rewrites dead characters back into the season as ghouls (watch for the beam). Burned pages come back crispy and fast. Cut the doctor first, or the rewrites never end."
 color = Color(0.55, 0.5, 0.92, 1)
+sprite = &"script_doctor"
 body_radius = 6.0
 max_health = 32.0
 move_speed = 50.0

@@ -8,6 +8,7 @@ id = &"background_extra"
 display_name = "Background Extra (Deceased)"
 description = "Paid in craft services and residual bone dust. Shuffles toward you in a period-accurate silence, then lunges on cue. Was promised a line. Did not get a line."
 color = Color(0.82, 0.78, 0.66, 1)
+sprite = &"background_extra"
 body_radius = 6.0
 max_health = 34.0
 move_speed = 66.0

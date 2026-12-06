@@ -44,7 +44,7 @@ static func spawn(enemy: EnemyBase, p_damage_type: StringName) -> Corpse:
 		var spr := enemy.sprite
 		spr.show_progress(&"death", 1.0)
 		corpse.sprite_texture = spr.texture
-		var size := Vector2(SpriteMeta.FRAME)
+		var size := spr.frame_size()
 		corpse.sprite_region = Rect2(Vector2(spr.frame % spr.hframes, spr.frame / spr.hframes) * size, size)
 		corpse.sprite_scale = spr.scale * Vector2(-1.0 if spr.flip_h else 1.0, 1.0)
 		corpse.sprite_offset = spr.offset - size * 0.5

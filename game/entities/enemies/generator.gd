@@ -115,9 +115,10 @@ func _raise(corpse: Corpse) -> void:
 
 func _draw() -> void:
 	super()
-	# A tie and a clipboard: unmistakably HR.
-	draw_rect(Rect2(Vector2(-1, -5), Vector2(2, 4)), Color(0.8, 0.15, 0.2))
-	draw_rect(Rect2(Vector2(facing.x * 5.0 - 2.0, -7), Vector2(4, 5)), Color(0.9, 0.85, 0.7))
+	if sprite == null:
+		# A tie and a clipboard: unmistakably HR.
+		draw_rect(Rect2(Vector2(-1, -5), Vector2(2, 4)), Color(0.8, 0.15, 0.2))
+		draw_rect(Rect2(Vector2(facing.x * 5.0 - 2.0, -7), Vector2(4, 5)), Color(0.9, 0.85, 0.7))
 	if _raising != null and is_instance_valid(_raising):
 		var k := 1.0 - _raise_left / RAISE_TIME
 		var to := to_local(_raising.global_position)

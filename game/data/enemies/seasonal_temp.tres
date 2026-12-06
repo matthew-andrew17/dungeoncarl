@@ -8,6 +8,7 @@ id = &"seasonal_temp"
 display_name = "Seasonal Temp"
 description = "Hired for the holidays in 2009 and never told to go home. Swarms in like a hiring freeze in reverse and lunges after a long, visible wind-up: the training video was forty minutes and they skipped it."
 color = Color(0.6, 0.64, 0.72, 1)
+sprite = &"seasonal_temp"
 body_radius = 6.0
 max_health = 34.0
 move_speed = 76.0

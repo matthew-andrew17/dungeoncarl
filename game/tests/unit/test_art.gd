@@ -47,7 +47,10 @@ func test_sheets_fit_their_textures_and_have_hands_for_every_frame() -> void:
 		var meta: Dictionary = SpriteMeta.SHEETS[sheet]
 		var tex := load(str(meta.path)) as Texture2D
 		assert_true(tex != null, "%s texture" % sheet)
-		assert_eq(Vector2i(tex.get_size()), SpriteMeta.FRAME * Vector2i(int(meta.columns), int(meta.rows)), "%s size" % sheet)
+		var frame: Vector2i = meta.get("frame", SpriteMeta.FRAME)
+		assert_eq(Vector2i(tex.get_size()), frame * Vector2i(int(meta.columns), int(meta.rows)), "%s size" % sheet)
+		var origin: Vector2i = meta.get("origin", SpriteMeta.ORIGIN)
+		assert_true(Rect2i(Vector2i.ZERO, frame).has_point(origin), "%s: feet inside the frame" % sheet)
 		assert_eq(int(meta.rows), 2 * int(meta.view_rows), "%s: front + back" % sheet)
 		for anim: String in meta.anims:
 			var info: Dictionary = meta.anims[anim]
@@ -67,6 +70,18 @@ func test_enemy_sprites_exist_with_the_animations_enemies_play() -> void:
 		for anim in ENEMY_ANIMS:
 			assert_true(SpriteMeta.SHEETS[def.sprite].anims.has(anim), "%s: %s" % [def.id, anim])
 	assert_true(found >= 1, "the Unpaid Intern has a sprite")
+
+
+func test_later_biome_enemies_are_painted_at_their_own_size() -> void:
+	for id: String in ["cubicle_farm", "hollowmere_manor", "ossuary_set"]:
+		var biome := load("res://data/biomes/%s.tres" % id) as BiomeDefinition
+		var defs: Array = biome.enemies.values()
+		defs.append(biome.boss)
+		for def: EnemyDefinition in defs:
+			assert_true(SpriteMeta.SHEETS.has(def.sprite), "%s: %s has a sprite" % [id, def.id])
+			if SpriteMeta.SHEETS.has(def.sprite):
+				var radius := float(SpriteMeta.SHEETS[def.sprite].get("radius", 6.0))
+				assert_true(absf(radius - def.body_radius) < 0.01, "%s painted for radius %.1f" % [def.id, def.body_radius])
 
 
 func test_painted_sewer_tiles_match_the_tile_shapes() -> void:

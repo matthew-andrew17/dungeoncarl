@@ -8,6 +8,7 @@ id = &"method_actor"
 display_name = "Method Actor"
 description = "Has been in character as a crypt warden for nine months and will not break it, even to die. Hits like a monologue. Telegraphs like one, too."
 color = Color(0.5, 0.44, 0.58, 1)
+sprite = &"method_actor"
 body_radius = 8.0
 max_health = 90.0
 move_speed = 64.0

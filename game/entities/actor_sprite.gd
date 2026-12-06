@@ -45,11 +45,21 @@ func setup(p_sheet: StringName) -> void:
 	hframes = int(meta.columns)
 	vframes = int(meta.rows)
 	centered = true
-	offset = Vector2(SpriteMeta.FRAME) * 0.5 - Vector2(SpriteMeta.ORIGIN)
+	offset = frame_size() * 0.5 - Vector2(meta.get("origin", SpriteMeta.ORIGIN))
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	material = mat
 	_apply()
+
+
+## One frame's size: enemy sheets (art/enemy_art.py) are painted at their own size, the rest at SpriteMeta.FRAME.
+func frame_size() -> Vector2:
+	return Vector2(meta.get("frame", SpriteMeta.FRAME))
+
+
+## The body radius the sheet is painted for: an actor of that radius draws it at scale 1.
+func painted_radius() -> float:
+	return float(meta.get("radius", 6.0))
 
 
 func has_anim(p_anim: StringName) -> bool:

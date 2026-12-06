@@ -120,7 +120,7 @@ func _ready() -> void:
 	if definition.sprite != &"":
 		sprite = ActorSprite.create(definition.sprite)
 		if sprite:
-			sprite.scale = Vector2.ONE * (body_radius / 6.0)
+			sprite.scale = Vector2.ONE * (body_radius / sprite.painted_radius())
 			add_child(sprite)
 			_update_sprite(0.0)
 

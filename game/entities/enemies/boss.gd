@@ -320,6 +320,10 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([side, fill + side, fill - side, -side]), Color(1.0, 0.2, 0.1, 0.3))
 			draw_polyline(PackedVector2Array([side, tip + side, tip - side, -side, side]), Color(1.0, 0.3, 0.2, 0.9), 1.0)
 	_draw_shadow(body_radius + 2.0)
+	if sprite:
+		if phase == 2:
+			_draw_steam(-body_radius * 4.6)
+		return
 	var suit := definition.color
 	if ai == AI.TELEGRAPH and int(_state_time * 16.0) % 2 == 0:
 		suit = Color(1.0, 0.3, 0.25)
@@ -336,7 +340,12 @@ func _draw() -> void:
 	draw_circle(Vector2(facing.x * 3.0 - 2.5, -37 + crouch + facing.y), 1.2, Color.BLACK)
 	draw_circle(Vector2(facing.x * 3.0 + 2.5, -37 + crouch + facing.y), 1.2, Color.BLACK)
 	if phase == 2:
-		for i in 3:
-			var x := -6.0 + i * 6.0
-			var y := -48.0 - fmod(_state_time * 14.0 + i * 5.0, 10.0)
-			draw_line(Vector2(x, y), Vector2(x + 1.5, y - 3.0), Color(1, 1, 1, 0.6), 1.0)
+		_draw_steam(-48.0)
+
+
+## Phase two: steam off the top of the head.
+func _draw_steam(top: float) -> void:
+	for i in 3:
+		var x := -6.0 + i * 6.0
+		var y := top - fmod(_state_time * 14.0 + i * 5.0, 10.0)
+		draw_line(Vector2(x, y), Vector2(x + 1.5, y - 3.0), Color(1, 1, 1, 0.6), 1.0)

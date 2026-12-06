@@ -8,6 +8,7 @@ id = &"vp_of_synergy"
 display_name = "The VP of Synergy"
 description = "Runs the Cubicle Farm from a glass office with no door handle on the inside. Slams the desk, charges at quarterly targets, and at half health calls an all-hands of Seasonal Temps. Every move is preceded by a slide deck. Read the slide deck."
 color = Color(0.88, 0.76, 0.3, 1)
+sprite = &"vp_of_synergy"
 body_radius = 14.0
 max_health = 480.0
 move_speed = 58.0

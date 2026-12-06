@@ -168,7 +168,15 @@ comparison. Each board has the palette ramps, all tiles at 4×, props, cast (wit
 Screenshots: [Cubicle Farm](art/biomes/ingame_cubicle_farm.png), [Hollowmere Manor](art/biomes/ingame_hollowmere_manor.png),
 [Ossuary Set](art/biomes/ingame_ossuary_set.png).
 
-Still open: enemy sprites for the new biomes, per-biome ambient tint and particles (memos, moths, dust), the
+**Enemies** (2026-12-06): the fourteen later-biome enemies (Cubicle Farm: Middle Manager, Reply-All Slinger, Seasonal
+Temp, HR Rep, the VP of Synergy; Manor: Brooding Heir, Grieving Governess, Period-Accurate Footman, Script
+Doctor, the Ossuary Curator; Ossuary: Background Extra, Candle-Lit Acolyte, Method Actor, Lady Hollowmere) come from one
+parametric rig in `art/enemy_art.py`: a costume per enemy (torso, head, legs or skirt, props) and an attack style
+that picks the wind-up and strike poses (overhead slam, lunge, cleave, throw, the Footman's bow). Each is painted
+at its own size, k = body radius / 6 (bosses 75 px frames), so nothing is scaled up in game: the sheet meta carries
+`frame`, `origin` and `radius`, and `EnemyBase` scales by `body_radius / radius`. [Cast sheet](art/biomes/enemy_cast.png).
+
+Still open: per-biome ambient tint and particles (memos, moths, dust), the
 per-biome chyron skins, moonbeams, and **per-face wall variants** (a variant decorates both faces of a block, so
 a corner block can show a portrait twice).
 
@@ -211,6 +219,7 @@ It writes (do not hand-edit; they are regenerated):
 | Output | What |
 |---|---|
 | `game/assets/sprites/contestant.png`, `unpaid_intern.png` | 32×32 frames; columns are frames, rows are animations; front-view rows then back-view rows |
+| `game/assets/sprites/<enemy>.png` (`art/enemy_art.py`) | the later biomes' enemies, same layout at the enemy's own frame size (`frame`/`origin`/`radius` in its `SpriteMeta.SHEETS` entry) |
 | `game/assets/sprites/sprite_meta.gd` | `SpriteMeta`: frame size, feet origin (16, 29), per-sheet animations (row, frames, fps, loop), the front hand per frame, tile regions |
 | `game/assets/tiles/sewers.png` | the Sewers tiles in `ArenaTiles` source order: floor A/B/C, pit, wall (32×40), low wall (32×22) |
 | `game/assets/tiles/cubicle_farm.png`, `hollowmere_manor.png`, `ossuary_set.png` | the later biomes' tiles (painters in `art/biome_art.py`), same order plus the inner-wall and cracked-wall tiles (sources 21-23; an empty region where a biome has none) |

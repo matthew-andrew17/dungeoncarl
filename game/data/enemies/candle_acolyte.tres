@@ -8,6 +8,7 @@ id = &"candle_acolyte"
 display_name = "Candle-Lit Acolyte"
 description = "Carries the available light, because Gravemark refuses to pay for lamps. Flings hot wax from the shadows and is easy to spot, which is the only kind thing about it."
 color = Color(0.95, 0.7, 0.35, 1)
+sprite = &"candle_acolyte"
 body_radius = 6.0
 max_health = 22.0
 move_speed = 55.0

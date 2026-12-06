@@ -8,6 +8,7 @@ id = &"hr_rep"
 display_name = "Inhuman Resources Rep"
 description = "Nobody leaves the company; they are merely restructured. Hangs back behind the line, flings memos, and rehires the recently deceased as ghouls (a glowing beam to a corpse is your cue). Fire and blast corpses come back crispy and quick. Kill the rep first, or clean up after yourself."
 color = Color(0.45, 0.75, 0.62, 1)
+sprite = &"hr_rep"
 body_radius = 6.0
 max_health = 30.0
 move_speed = 50.0

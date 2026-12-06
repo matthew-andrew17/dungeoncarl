@@ -8,6 +8,7 @@ id = &"lady_hollowmere"
 display_name = "Lady Hollowmere, Award Bait"
 description = "The season finale, and she knows it. Delivers every slam as if it were her For Your Consideration clip, charges the camera, and at half health calls the dearly departed extras out of their niches. Interred in the family ossuary purely so she could make an entrance. Telegraphs everything: subtlety doesn't win awards."
 color = Color(0.72, 0.2, 0.36, 1)
+sprite = &"lady_hollowmere"
 body_radius = 14.0
 max_health = 520.0
 move_speed = 58.0

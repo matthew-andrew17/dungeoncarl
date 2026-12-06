@@ -9,6 +9,7 @@ sheets plus a generated GDScript metadata class. Re-run after editing a grid:
 Outputs (committed, imported by Godot):
     game/assets/sprites/contestant.png      the player (palette-swapped in game: skin, jacket, accent)
     game/assets/sprites/unpaid_intern.png   the Unpaid Intern
+    game/assets/sprites/<enemy>.png         the later biomes' cast (art/enemy_art.py), each at its own size
     game/assets/tiles/sewers.png            the Sewers tileset (floors, sludge, wall, low wall, wall variants)
     game/assets/sprites/sprite_meta.gd      frame layout, animations and hand anchors
     game/assets/shaders/palette_keys.gdshaderinc   the swap key colours for the sprite shader
@@ -834,6 +835,8 @@ def main() -> None:
         "contestant": build_sheet("contestant", contestant_frames),
         "unpaid_intern": build_sheet("unpaid_intern", intern_frames),
     }
+    import enemy_art
+    sheets.update(enemy_art.build(SPRITES))
     import biome_art
     tilesets, props, loot = biome_art.build(TILES, SPRITES)
     tilesets = dict({"sewers": build_tiles()}, **tilesets)

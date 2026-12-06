@@ -8,6 +8,7 @@ id = &"brooding_heir"
 display_name = "Brooding Heir"
 description = "Inherited the manor, the curse and the leading role. Stares out of windows between attacks; the stare is the wind-up."
 color = Color(0.3, 0.26, 0.36, 1)
+sprite = &"brooding_heir"
 body_radius = 9.0
 max_health = 100.0
 move_speed = 64.0

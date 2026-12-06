@@ -8,6 +8,7 @@ id = &"grieving_governess"
 display_name = "Grieving Governess"
 description = "In mourning for a character arc she never had. Hurls teacups from across the room with unnerving accuracy. Weeps up close; this is your opening."
 color = Color(0.42, 0.3, 0.58, 1)
+sprite = &"grieving_governess"
 body_radius = 6.0
 max_health = 28.0
 move_speed = 55.0
