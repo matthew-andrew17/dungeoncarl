@@ -635,9 +635,104 @@ def block_tile(height: int, variant: str = "plain") -> Image.Image:
     return img
 
 
+## Wedges (ArenaTiles.WEDGE_*): half a block, cut along a diagonal of the diamond, for wall cells
+## where the wall steps diagonally (angled room corners, corridor bends, notch ends), so a run of
+## steps reads as one slanted wall. back: the far half stands, with a flat face toward the camera;
+## front: the near half; west / east: the left / right half (the cut is seen edge-on).
+WEDGES = ("back", "front", "west", "east")
+
+
+def wedge_tile(height: int, kind: str) -> Image.Image:
+    w, h = TW, TH + height
+    img = blank(w, h)
+    half = TH // 2
+    for y in range(h):
+        for x in range(w):
+            d = in_diamond(x, y, cy=half)
+            if d <= 1.0:
+                keep = {"back": y < half, "front": y >= half, "west": x < w // 2, "east": x >= w // 2}[kind]
+                if keep:
+                    c = cap_color(x, y, height, "plain")
+                    # A worn lip along the cut edge, so the slant reads.
+                    if (kind == "back" and y == half - 1) or (kind == "west" and x == w // 2 - 1) \
+                            or (kind == "east" and x == w // 2):
+                        c = SEWER["cap_hi"]
+                    img.putpixel((x, y), c + (255,))
+                continue
+            if kind == "back":
+                # The cut face: a flat wall facing the camera along the diamond's middle.
+                if not (half <= y + 0.5 < half + height):
+                    continue
+                vy = y + 0.5 - half
+                c = face_color(x, vy, True, height, "plain", 1)
+                img.putpixel((x, y), scale(c, 0.93) + (255,))
+                continue
+            left = x < w // 2
+            if (kind == "west" and not left) or (kind == "east" and left):
+                continue
+            edge = half + (x * 0.5 if left else (w - x) * 0.5)
+            if not (edge <= y + 0.5 < edge + height):
+                continue
+            vy = y + 0.5 - edge
+            u = x if left else (w - 1 - x)
+            img.putpixel((x, y), face_color(u, vy, left, height, "plain", 0) + (255,))
+    return img
+
+
+## Wall-base clutter (ArenaTiles.DECOR): a floor-sized overlay that piles along the edge a back
+## wall stands on (nw: the wall up-left, ne: up-right), so the line where wall meets floor isn't
+## ruler-straight. Variant 0: fallen bricks and rubble; 1: a slime seep with moss and pebbles.
+def wall_base_decal(side: str, variant: int) -> Image.Image:
+    img = blank(TW, TH)
+    salt = (0 if side == "nw" else 50) + variant * 7
+
+    def edge_point(t, inset):
+        # t 0..1 along the edge from the side corner to the back corner; inset pixels into the tile.
+        if side == "nw":
+            return 0.5 + t * 15 + inset * 0.9, 8 - t * 8 + inset * 0.6
+        return 31.5 - t * 15 - inset * 0.9, 8 - t * 8 + inset * 0.6
+
+    def blob(cx, cy, r, col, hi=None):
+        for y in range(TH):
+            for x in range(TW):
+                if in_diamond(x, y) > 0.98:
+                    continue
+                if (x + 0.5 - cx) ** 2 + ((y + 0.5 - cy) * 1.8) ** 2 <= r * r:
+                    c = hi if hi and y + 0.5 < cy - r * 0.2 else col
+                    img.putpixel((x, y), c + (255,))
+
+    if variant == 0:
+        stones = 7 + h32(salt, 1) % 3
+        for i in range(stones):
+            t = 0.12 + 0.76 * (i + (h32(salt, i) % 50) / 100) / stones
+            inset = 1.0 + (h32(salt, i + 9) % 5)
+            x, y = edge_point(t, inset)
+            r = 1.8 + (h32(salt, i + 3) % 3) * 0.7
+            blob(x + 0.5, y + 0.8, r + 0.5, SEWER["grout"])
+            if i % 3 == 1:
+                blob(x, y, r + 0.4, SEWER["brick_lo"], SEWER["brick_hi"])
+            else:
+                blob(x, y, r, SEWER["stone"], SEWER["cap_hi"])
+    else:
+        # A seep: green sludge pooling at the base, a moss fringe and a few pebbles.
+        for i in range(4):
+            t = 0.2 + i * 0.18
+            x, y = edge_point(t, 2 + (i % 2))
+            blob(x, y, 3.2 - (i % 2) * 0.6, SEWER["sludge"], SEWER["slime"])
+        for i in range(6):
+            t = 0.1 + i * 0.15
+            x, y = edge_point(t, 0.6)
+            blob(x, y, 1.0, SEWER["moss"], SEWER["moss_hi"])
+        for i in range(3):
+            x, y = edge_point(0.25 + i * 0.25, 5 + (h32(salt, i) % 2))
+            blob(x, y, 0.9, SEWER["stone_hi"])
+    return img
+
 def build_tiles() -> list[tuple[int, int, int, int]]:
     tiles = [floor_tile(0), floor_tile(1), floor_tile(2), pit_tile(), block_tile(WALL_H), block_tile(LOW_H)]
     tiles += [block_tile(WALL_H, v) for v in WALL_VARIANTS[1:]]
+    tiles += [wedge_tile(WALL_H, k) for k in WEDGES] + [wedge_tile(LOW_H, k) for k in WEDGES]
+    tiles += [wall_base_decal(side, v) for side in ("nw", "ne") for v in (0, 1)]
     sheet = blank(TW * len(tiles), TH + WALL_H)
     rects = []
     for i, t in enumerate(tiles):
@@ -687,7 +782,8 @@ def write_meta(sheets: dict, tiles: list) -> None:
     lines += [
         "}",
         "",
-        "## Tile regions in ArenaTiles source order: floor A, B, C, pit, wall, low wall, wall B, C, D.",
+        "## Tile regions in ArenaTiles source order: floor A, B, C, pit, wall, low wall, wall B, C, D,",
+        "## wedges back, front, west, east, then the same four low; wall-base decals nw A, B, ne A, B.",
         "const TILESETS := {",
         '\t&"sewers": {"path": "res://assets/tiles/sewers.png", "regions": %s},' % gd_value(tiles),
         "}",

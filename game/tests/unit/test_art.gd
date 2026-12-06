@@ -71,8 +71,11 @@ func test_enemy_sprites_exist_with_the_animations_enemies_play() -> void:
 
 func test_painted_sewer_tiles_match_the_tile_shapes() -> void:
 	var images := ArenaTiles.painted_images(&"sewers")
-	assert_eq(images.size(), 9)
+	assert_eq(images.size(), 21)
 	var floor := Vector2i(ArenaTiles.TILE_SIZE)
+	for k in 4:
+		assert_eq(images[ArenaTiles.WEDGE + k].get_size(), floor + Vector2i(0, ArenaTiles.WALL_HEIGHT))
+		assert_eq(images[ArenaTiles.LOW_WEDGE + k].get_size(), floor + Vector2i(0, ArenaTiles.LOW_WALL_HEIGHT))
 	for id in [ArenaTiles.FLOOR_A, ArenaTiles.FLOOR_B, ArenaTiles.FLOOR_C, ArenaTiles.PIT]:
 		assert_eq(images[id].get_size(), floor)
 	for id in [ArenaTiles.WALL, ArenaTiles.WALL_B, ArenaTiles.WALL_C, ArenaTiles.WALL_D]:
@@ -81,7 +84,7 @@ func test_painted_sewer_tiles_match_the_tile_shapes() -> void:
 	assert_true(ArenaTiles.painted_images(&"").is_empty())
 	var biome := load("res://data/biomes/sewers.tres") as BiomeDefinition
 	var ts := ArenaTiles.create_tileset(biome)
-	assert_eq(ts.get_source_count(), 9)
+	assert_eq(ts.get_source_count(), 21)
 	for id in [ArenaTiles.WALL, ArenaTiles.WALL_D]:
 		var wall := ts.get_source(id) as TileSetAtlasSource
 		assert_eq(wall.get_tile_data(Vector2i.ZERO, 0).texture_origin, Vector2i(0, ArenaTiles.WALL_HEIGHT / 2))
@@ -126,3 +129,52 @@ func test_contestant_sheet_still_has_the_gear_colours_the_shader_swaps() -> void
 					wanted[hex] = true
 	for hex: String in wanted:
 		assert_true(wanted[hex], "contestant.png still uses #%s" % hex)
+
+
+## Playtest: square rooms. Diagonal steps in a wall stand as half blocks facing the open side.
+func test_wedges_fill_diagonal_steps() -> void:
+	var open := {}
+	for c: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+		open[c] = true
+	var is_open := func(c: Vector2i) -> bool: return open.has(c)
+	assert_eq(ArenaTiles.wedge_kind(Vector2i.ZERO, is_open), 0, "open below: the back half stands")
+	open.clear()
+	open[Vector2i(-1, 0)] = true
+	open[Vector2i(0, -1)] = true
+	assert_eq(ArenaTiles.wedge_kind(Vector2i.ZERO, is_open), 1)
+	open.clear()
+	open[Vector2i(1, 0)] = true
+	open[Vector2i(0, -1)] = true
+	assert_eq(ArenaTiles.wedge_kind(Vector2i.ZERO, is_open), 2, "open to the right: the left half stands")
+	open.clear()
+	open[Vector2i(-1, 0)] = true
+	open[Vector2i(0, 1)] = true
+	assert_eq(ArenaTiles.wedge_kind(Vector2i.ZERO, is_open), 3)
+	open.clear()
+	open[Vector2i(1, 0)] = true
+	assert_eq(ArenaTiles.wedge_kind(Vector2i.ZERO, is_open), -1, "a straight wall stays a block")
+	open.clear()
+	open[Vector2i(1, 0)] = true
+	open[Vector2i(-1, 0)] = true
+	assert_eq(ArenaTiles.wedge_kind(Vector2i.ZERO, is_open), -1, "a thin wall stays a block")
+	for k in 4:
+		assert_eq(ArenaTiles.wedge_polygon(k).size(), 3)
+
+
+## Rubble and seeps pile against some back walls, never in open floor.
+func test_wall_base_decor_hugs_back_walls() -> void:
+	var ts := ArenaTiles.create_tileset(load("res://data/biomes/sewers.tres") as BiomeDefinition)
+	var walls := {}
+	var is_wall := func(c: Vector2i) -> bool: return walls.has(c)
+	var placed := 0
+	for x in 60:
+		assert_eq(ArenaTiles.decor_source(Vector2i(x, 5), is_wall, ts), -1, "open floor stays clear")
+	for x in 60:
+		walls[Vector2i(x, 4)] = true
+	for x in 60:
+		var id := ArenaTiles.decor_source(Vector2i(x, 5), is_wall, ts)
+		if id >= 0:
+			placed += 1
+			assert_true(id >= ArenaTiles.DECOR + 2 and id < ArenaTiles.DECOR + 4, "a wall up-right gets ne clutter")
+	assert_true(placed > 5 and placed < 40, "some of the wall, not all (%d of 60)" % placed)
+	assert_eq(ArenaTiles.decor_source(Vector2i(3, 5), is_wall, ArenaTiles.create_tileset(null)), -1)

@@ -33,6 +33,8 @@ const LAYOUT := [
 var layout: ArenaLayout
 var floor_layer: TileMapLayer
 var wall_layer: TileMapLayer
+## Rubble and seeps at the foot of back walls (ArenaTiles.decor_source), over the floor.
+var decor_layer: TileMapLayer
 
 
 func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = null) -> void:
@@ -44,6 +46,11 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = n
 	floor_layer.name = "Floor"
 	floor_layer.tile_set = tileset
 	add_child(floor_layer)
+
+	decor_layer = TileMapLayer.new()
+	decor_layer.name = "WallBaseDecor"
+	decor_layer.tile_set = tileset
+	add_child(decor_layer)
 
 	wall_layer = TileMapLayer.new()
 	wall_layer.name = "Walls"
@@ -64,12 +71,23 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = n
 				_add_diamond(pit_body, cell)
 				continue
 			floor_layer.set_cell(cell, ArenaTiles.floor_source(cell), Vector2i.ZERO)
+			if not layout.is_wall(cell) and not layout.door_cells.has(cell):
+				var decor := ArenaTiles.decor_source(cell, _is_plain_wall, tileset)
+				if decor >= 0:
+					decor_layer.set_cell(cell, decor, Vector2i.ZERO)
 			if layout.is_wall(cell):
-				var source := ArenaTiles.LOW_WALL if layout.is_front_edge(cell) else (ArenaTiles.WALL if layout.is_secret(cell) else ArenaTiles.wall_source(cell, tileset))
+				var low := layout.is_front_edge(cell)
+				var source := ArenaTiles.LOW_WALL if low else (ArenaTiles.WALL if layout.is_secret(cell) else ArenaTiles.wall_source(cell, tileset))
+				# Diagonal steps stand as half blocks (art and collision), so stepped walls read as slants.
+				var wedge := -1 if layout.is_secret(cell) else ArenaTiles.wedge_kind(cell, _is_open)
+				if wedge >= 0 and tileset.has_source(ArenaTiles.WEDGE + wedge):
+					source = (ArenaTiles.LOW_WEDGE if low else ArenaTiles.WEDGE) + wedge
+				else:
+					wedge = -1
 				wall_layer.set_cell(cell, source, Vector2i.ZERO)
 				# Cracked walls own their collision (SecretWall) so it can go away when smashed.
 				if not layout.is_secret(cell):
-					_add_diamond(wall_body, cell)
+					_add_diamond(wall_body, cell, wedge)
 
 
 func cell_to_world(cell: Vector2i) -> Vector2:
@@ -173,10 +191,27 @@ func _make_body(body_name: String, layer: int) -> StaticBody2D:
 	return body
 
 
-func _add_diamond(body: StaticBody2D, cell: Vector2i) -> void:
+## A cell's collision: the whole diamond, or just the standing half of a wedge (ArenaTiles.wedge_kind).
+func _add_diamond(body: StaticBody2D, cell: Vector2i, wedge: int = -1) -> void:
 	var c := floor_layer.map_to_local(cell)
 	var hx := ArenaTiles.TILE_SIZE.x * 0.5
 	var hy := ArenaTiles.TILE_SIZE.y * 0.5
 	var poly := CollisionPolygon2D.new()
-	poly.polygon = PackedVector2Array([c + Vector2(0, -hy), c + Vector2(hx, 0), c + Vector2(0, hy), c + Vector2(-hx, 0)])
+	if wedge >= 0:
+		var points := ArenaTiles.wedge_polygon(wedge)
+		for i in points.size():
+			points[i] += c
+		poly.polygon = points
+	else:
+		poly.polygon = PackedVector2Array([c + Vector2(0, -hy), c + Vector2(hx, 0), c + Vector2(0, hy), c + Vector2(-hx, 0)])
 	body.add_child(poly)
+
+
+## A full-height wall clutter can pile against (not a cracked wall or a front-edge low wall).
+func _is_plain_wall(cell: Vector2i) -> bool:
+	return layout.in_bounds(cell) and layout.is_wall(cell) and not layout.is_secret(cell) and not layout.is_front_edge(cell)
+
+
+## Open ground next to a wall: in bounds and neither void nor wall.
+func _is_open(cell: Vector2i) -> bool:
+	return layout.in_bounds(cell) and layout.cell_char(cell) != ArenaLayout.VOID and not layout.is_wall(cell)

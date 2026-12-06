@@ -14,6 +14,14 @@ const LOW_WALL := 5
 const WALL_B := 6
 const WALL_C := 7
 const WALL_D := 8
+## Half blocks for diagonal steps (painted tilesets only), in WEDGE_KINDS order, then the low ones.
+const WEDGE := 9
+const LOW_WEDGE := 13
+## Wall-base clutter overlays (painted tilesets only): rubble and a seep along the up-left (nw)
+## edge, then the same along the up-right (ne) edge.
+const DECOR := 17
+const DECOR_CHANCE := 40
+const WEDGE_KINDS: Array[StringName] = [&"back", &"front", &"west", &"east"]
 const WALL_HEIGHT := 24
 const LOW_WALL_HEIGHT := 6
 
@@ -57,6 +65,10 @@ static func _origin(id: int) -> Vector2i:
 	match id:
 		WALL, WALL_B, WALL_C, WALL_D: return Vector2i(0, WALL_HEIGHT / 2)
 		LOW_WALL: return Vector2i(0, LOW_WALL_HEIGHT / 2)
+	if id >= WEDGE and id < WEDGE + 4:
+		return Vector2i(0, WALL_HEIGHT / 2)
+	if id >= LOW_WEDGE and id < LOW_WEDGE + 4:
+		return Vector2i(0, LOW_WALL_HEIGHT / 2)
 	return Vector2i.ZERO
 
 
@@ -82,6 +94,54 @@ static func wall_source(cell: Vector2i, ts: TileSet) -> int:
 	elif h < 34:
 		pick = WALL_D
 	return pick if ts.has_source(pick) else WALL
+
+
+## Which half of a wall cell stands where the wall steps diagonally: a convex corner with open
+## ground on exactly two neighbouring sides (index into WEDGE_KINDS, -1 for a full block). Screen
+## directions on the diamond grid: +x down-right, +y down-left. open says whether a cell is open.
+static func wedge_kind(cell: Vector2i, open: Callable) -> int:
+	var dr: bool = open.call(cell + Vector2i(1, 0))
+	var dl: bool = open.call(cell + Vector2i(0, 1))
+	var ul: bool = open.call(cell + Vector2i(-1, 0))
+	var ur: bool = open.call(cell + Vector2i(0, -1))
+	if dr and dl and not ul and not ur:
+		return 0
+	if ul and ur and not dr and not dl:
+		return 1
+	if dr and ur and not ul and not dl:
+		return 2
+	if ul and dl and not dr and not ur:
+		return 3
+	return -1
+
+
+## The clutter overlay for a floor cell at the foot of a back wall, or -1. wall says whether a
+## neighbour is a plain wall the clutter may pile against.
+static func decor_source(cell: Vector2i, wall: Callable, ts: TileSet) -> int:
+	if not ts.has_source(DECOR):
+		return -1
+	var h := absi(cell.x * 19349663 ^ cell.y * 73856093 ^ 0x5bd1) % 100
+	if h >= DECOR_CHANCE:
+		return -1
+	var nw: bool = wall.call(cell + Vector2i(-1, 0))
+	var ne: bool = wall.call(cell + Vector2i(0, -1))
+	if not nw and not ne:
+		return -1
+	var side := 0 if nw and (not ne or h % 2 == 0) else 2
+	return DECOR + side + (h / 2) % 2
+
+
+## The footprint (cell-local, around the diamond's centre) of a wedge: the half that stands.
+static func wedge_polygon(kind: int) -> PackedVector2Array:
+	var n := Vector2(0, -TILE_SIZE.y * 0.5)
+	var s := Vector2(0, TILE_SIZE.y * 0.5)
+	var e := Vector2(TILE_SIZE.x * 0.5, 0)
+	var w := Vector2(-TILE_SIZE.x * 0.5, 0)
+	match kind:
+		0: return PackedVector2Array([w, n, e])
+		1: return PackedVector2Array([w, e, s])
+		2: return PackedVector2Array([n, s, w])
+	return PackedVector2Array([n, e, s])
 
 
 static func _add(ts: TileSet, id: int, image: Image, origin: Vector2i) -> void:
