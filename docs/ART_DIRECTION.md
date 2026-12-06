@@ -136,6 +136,34 @@ Rules: actors never take the biome tint at full strength (cap ~30%) and keep the
 enemies read the same everywhere. Gravemark's light/dark uses the ambient dial; fog of war stays black,
 so the two are never confused (fourth M4 playtest note).
 
+### Biome concepts after the Sewers (2026-12-05)
+
+Concept mockups and boards for the three biomes that follow the Sewers, rendered by `art/concept_biomes.py`
+(`py art\concept_biomes.py`). Unlike the A–D concepts these are drawn at the real grid: 32×16 tiles, 24 px walls,
+6 px front edges, the real contestant sheet, 1 px coloured outlines and the dial sheet above, so the tile painters
+can move into `make_slice.py` when a biome is made for real. The Sewers mockup uses the shipped tiles, for
+comparison. Each board has the palette ramps, all tiles at 4×, props, cast (with wind-up), impact FX and notes.
+
+![Overview](art/biomes/overview.png)
+
+| Biome | Mockup | Board | Key ideas |
+|---|---|---|---|
+| **The Cubicle Farm** (Velocorp, `open_plan`) | [mockup](art/biomes/cubicle_farm_mockup.png) | [board](art/biomes/cubicle_farm_board.png) | Carpet tiles where A and B are the same tile quarter-turned (random placement makes the office checkerboard); drywall walls with whiteboard / poster / vent variants; interior walls are shoulder-height fabric partitions; the pit is the raised-floor void with cables and LEDs; desks with CRTs, copier, cooler, plants; green evacuation arrows as a floor decal; floating memos; slide-deck lower third. Brightest biome. |
+| **Hollowmere Manor** (Gravemark, `manor`) | [mockup](art/biomes/hollowmere_manor_mockup.png) | [board](art/biomes/hollowmere_manor_board.png) | Staggered parquet; damask wallpaper over wainscot with portrait (eyes follow you), candle-sconce and moonlit-window variants; front edges show only the wainscot; rugs as floor decals; candelabras are the light sources, moonbeams fall from the windows; dust-sheeted furniture; moths; ornate gold-bordered title-card chyron. |
+| **The Ossuary Set** (Gravemark, `caverns`) | [mockup](art/biomes/ossuary_set_mockup.png) | [board](art/biomes/ossuary_set_board.png) | Uneven flagstones (bone chips, engraved grave slab); rough rock walls with skull niches, a candle niche with wax runs and stacked femurs; the Charnel Pit; candle clusters and every Candle-Lit Acolyte carry the only light; it is a film set, so a boom mic, director's chair and gaffer-tape 'T' marks tell the joke without text; letterbox, film grain and a REC bug. Darkest biome. |
+
+Open points the concepts raise:
+
+- **Inner walls.** The Cubicle Farm wants partitions for walls with floor on both sides and drywall on the
+  perimeter. That needs `ArenaTiles` to pick a wall source by context (like the front edge does) and a
+  per-biome inner-wall height (16 px for partitions).
+- **Floor decals** (rugs, evacuation arrows, tape marks) are a layer the game does not have yet; the
+  `FloorDecals` layer that ground effects use could host them, placed per room by `FloorBuilder`.
+- **Prop lights.** Candelabras, candle clusters and the acolytes' candles should be `LightMap` sources in
+  Gravemark, so light doubles as landmarks in the dark.
+- **Wall variants on both faces.** A variant decorates both faces of a block; fine for back walls, but a
+  corner block shows a portrait twice. Per-face variants may be worth it once real tiles exist.
+
 ## Decisions (resolved, kept for history)
 
 1. **Style**: A, B, C, D, or a mix (recommended: A + B UI + D impacts).
