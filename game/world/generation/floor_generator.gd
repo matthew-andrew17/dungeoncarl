@@ -496,17 +496,15 @@ func _cubicle_bank(spine: Vector2i, cubicles: int, build: bool) -> bool:
 	var sides: Array[int] = [-1, 1]
 	if _rng.randf() < BANK_ONE_SIDED:
 		sides.remove_at(_rng.randi_range(0, 1))
-	var cells: Array = []
-	var kinds: Array[StringName] = []
 	for x in range(spine.x, spine.x + width):
 		_set_cell(Vector2i(x, spine.y), WALL)
 	for side in sides:
 		for i in cubicles + 1:
 			_set_cell(Vector2i(spine.x + i * 3, spine.y + side), WALL)
+		# One row per desk: a desk that can't stand (the exit landed beside it) leaves only its own
+		# cubicle empty.
 		for i in cubicles:
-			cells.append(Vector2i(spine.x + i * 3 + 1, spine.y + side))
-			kinds.append(&"desk")
-	_furniture_rows.append({"cells": cells, "kinds": kinds, "snug": true})
+			_furniture_rows.append({"cells": [Vector2i(spine.x + i * 3 + 1, spine.y + side)], "kinds": [&"desk"], "snug": true})
 	if _rng.randf() < PARTITION_PROP_CHANCE:
 		var end := Vector2i(spine.x - 1, spine.y) if _rng.randf() < 0.5 else Vector2i(spine.x + width, spine.y)
 		_furniture_rows.append({"cells": [end], "kinds": [CLUSTER_ENDS[_rng.randi_range(0, CLUSTER_ENDS.size() - 1)]], "snug": true})
