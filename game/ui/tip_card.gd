@@ -7,6 +7,11 @@ extends CanvasLayer
 ## used, on Auto) changes. The card waits, hidden, while the pause menu is up.
 
 const WIDTH := 196.0
+## Over a menu (picker, shop, Lot booth, summary) the card docks as a wide strip at the top centre,
+## clear of the menu body.
+const WIDE := 420.0
+## Moments about the menu that just opened: their tip goes first, ahead of (and pausing) the rest.
+const URGENT := ["casting_call", "season_over", "season_won"]
 const TOP := PlayerPanel.PANEL_SIZE.y + 10.0
 const MARGIN := 6.0
 ## Seconds on screen: a base plus reading time, clamped.
@@ -27,6 +32,10 @@ var _title: Label
 var _body: RichTextLabel
 var _footer: Label
 var _style: StyleBoxFlat
+var _docked := false
+var _slide: Tween
+## A fixed spot (position and width) instead of the right edge (the title screen); zero = none.
+var spot := Rect2()
 
 
 func _ready() -> void:
@@ -64,9 +73,26 @@ func show_tip(tip: Dictionary) -> void:
 			return
 	if _tip.get("id", "") == tip.get("id", "-"):
 		return
-	_queue.append(tip)
+	if not _urgent(tip):
+		_queue.append(tip)
+		if _tip.is_empty():
+			_next()
+		return
+	# A tip about the menu on screen now goes first; whatever was showing comes back after it.
+	var at := 0
+	while at < _queue.size() and _urgent(_queue[at]):
+		at += 1
+	_queue.insert(at, tip)
+	if not _tip.is_empty() and not _urgent(_tip):
+		_queue.insert(at + 1, _tip)
+		_tip = {}
 	if _tip.is_empty():
 		_next()
+
+
+static func _urgent(tip: Dictionary) -> bool:
+	var event := str(tip.get("event", ""))
+	return URGENT.has(event) or event.begins_with("booth_")
 
 
 func showing() -> Dictionary:
@@ -86,23 +112,29 @@ func _next() -> void:
 	_fill()
 	_left = clampf(MIN_TIME * 0.6 + str(_tip.get("text", "")).length() / CHARS_PER_SECOND, MIN_TIME, MAX_TIME)
 	_panel.visible = true
+	_layout(_wants_dock())
 	_panel.modulate.a = 0.0
-	_panel.position.x = _home_x() + 24.0
-	var tween := _panel.create_tween().set_parallel()
-	tween.tween_property(_panel, "modulate:a", 1.0, 0.2)
-	tween.tween_property(_panel, "position:x", _home_x(), 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var home := _panel.position
+	_panel.position += Vector2(0, -16) if _docked else Vector2(24, 0)
+	_slide = _panel.create_tween().set_parallel()
+	_slide.tween_property(_panel, "modulate:a", 1.0, 0.2)
+	_slide.tween_property(_panel, "position", home, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:
 	if _tip.is_empty():
 		return
-	var waiting := _pause_menu_open()
+	# Wait, hidden, under the pause menu; over another menu only that menu's own tip shows.
+	var waiting := _pause_menu_open() or (_modal_open() and not _urgent(_tip))
 	_panel.visible = not waiting
 	if waiting:
 		return
 	if Keybinds.pad_prompts() != _pad:
 		_pad = not _pad
 		_fill()
+		_shrink.call_deferred()
+	if _wants_dock() != _docked:
+		_layout(not _docked)
 	_left -= delta
 	if _left <= 0.0 and _panel.modulate.a >= 1.0:
 		var tween := _panel.create_tween()
@@ -117,8 +149,38 @@ func _pause_menu_open() -> bool:
 	return tree.paused and tree.get_first_node_in_group("modal_prompt") == null
 
 
-func _home_x() -> float:
-	return get_viewport().get_visible_rect().size.x - WIDTH - MARGIN
+func _wants_dock() -> bool:
+	return _modal_open()
+
+
+func _modal_open() -> bool:
+	return get_tree().get_first_node_in_group("modal_prompt") != null
+
+
+## Right edge under the player panel in play; a wide strip at the top centre over a menu.
+func _layout(docked: bool) -> void:
+	_docked = docked
+	# A menu opening mid slide-in (the run summary right after its tip): the slide would drag the
+	# panel back to its old spot, so it stops and the card is fully shown where it now belongs.
+	if _slide != null and _slide.is_valid():
+		_slide.kill()
+		_panel.modulate.a = 1.0
+	var view := get_viewport().get_visible_rect().size
+	var width := WIDE if docked else (spot.size.x if spot.size.x > 0.0 else WIDTH)
+	_panel.custom_minimum_size.x = width
+	for c: Control in [_tag, _title, _body, _footer]:
+		c.custom_minimum_size.x = width - 13
+	_footer.visible = not docked
+	# Over a menu the text behind must not show through.
+	_style.bg_color.a = 0.97 if docked else 0.9
+	_panel.position = Vector2((view.x - width) * 0.5, 2.0) if docked else (spot.position if spot.size.x > 0.0 else Vector2(view.x - width - MARGIN, TOP))
+	_shrink()
+	_shrink.call_deferred()
+
+
+## Fits the panel to its text (wrapped text only knows its height once laid out at the new width).
+func _shrink() -> void:
+	_panel.size = Vector2(_panel.custom_minimum_size.x, 0)
 
 
 func _fill() -> void:

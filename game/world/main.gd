@@ -87,6 +87,7 @@ func _ready() -> void:
 	_parse_args()
 	# Orientation tips are for people: automated runs skip them unless --tips asks (screenshots, demos).
 	TipTracker.enabled = not _is_automated() or _options.has("tips")
+	TipTracker.include_bots = _options.has("tips") and _bots_requested() > 0
 	TipTracker.persist = not _is_automated()
 	GameFeel.reset()
 	EventBus.skill_cast.connect(func(_p: Node, _id: StringName) -> void: _casts += 1)

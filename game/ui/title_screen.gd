@@ -55,8 +55,10 @@ func _ready() -> void:
 	Profile.ensure(false)
 	DevTools.launch = {}
 	add_child(TipTracker.new())
-	add_child(TipCard.new())
-	get_tree().create_timer(0.8).timeout.connect(_title_tip)
+	var tips := TipCard.new()
+	tips.spot = Rect2(300, 30, 304, 0)  # between the ON AIR sign and the info panel
+	add_child(tips)
+	get_tree().create_timer(0.3).timeout.connect(_title_tip)
 	if _reopen_tab != "":
 		_options_tab = _reopen_tab
 		_reopen_tab = ""

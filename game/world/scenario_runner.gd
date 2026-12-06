@@ -208,6 +208,7 @@ func _menus() -> void:
 ## once, is remembered, and the Rulebook lists it.
 func _orientation() -> void:
 	TipTracker.enabled = true
+	TipTracker.persist = true  # the scenario's career is in memory anyway
 	Settings.override("tips", true)
 	Profile.active.reset_tips()
 	EventBus.tip_moment.emit("casting_call")
@@ -226,6 +227,7 @@ func _orientation() -> void:
 	_expect(texts.has("Rule 3.3: The Casting Call"), "the Rulebook lists the tip once seen")
 	pause.resume()
 	TipTracker.enabled = false
+	TipTracker.persist = false
 	await _frames(2)
 
 

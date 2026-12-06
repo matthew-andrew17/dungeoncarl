@@ -1311,7 +1311,7 @@ func _build_notebook_page() -> void:
 
 ## Orientation tips seen so far, by chapter, with the controls as currently bound.
 func _build_rulebook() -> void:
-	var seen: Dictionary = Profile.active.tips_seen if Profile.active else {}
+	var seen := TipTracker.seen()
 	_page_box.add_child(_wrapped("Every rule I have explained to you, once, filed for the hard of hearing. Tips can be switched off or shown again in Settings > Video.", 7,
 		Color(0.7, 0.7, 0.75)))
 	for chapter: String in Orientation.CHAPTERS:

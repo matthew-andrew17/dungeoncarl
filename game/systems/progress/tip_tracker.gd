@@ -14,6 +14,11 @@ const LOT_DELAY := 1.5
 
 ## Off for automated runs (bots, smoke tests, screenshots, scenarios) unless --tips asks for them.
 static var enabled := true
+## Bots count as people too (--tips with --bot: recording a demo of the tips).
+static var include_bots := false
+## False in automated runs: tips seen there (--tips) are kept for the session only, never in the career.
+static var persist := true
+static var _session_seen: Dictionary = {}
 
 
 ## Whether tips show at all: allowed for this session, the Options switch is on and a career is loaded.
@@ -64,17 +69,25 @@ func _ready() -> void:
 	_check_scene.call_deferred()
 
 
+## The tips seen so far (the career's, or this session's in an automated run): the Rulebook lists these.
+static func seen() -> Dictionary:
+	if persist:
+		return Profile.active.tips_seen if Profile.active else {}
+	return _session_seen
+
+
 ## Shows every unseen tip for this moment (TipCard queues them) and remembers them in the profile.
 func fire(event: String) -> void:
 	if not active():
 		return
 	var profile := Profile.active
+	var seen: Dictionary = profile.tips_seen if persist else _session_seen
 	var shown := false
-	for tip in Orientation.unseen_for(event, profile.tips_seen):
-		profile.see_tip(str(tip.id))
+	for tip in Orientation.unseen_for(event, seen):
+		seen[str(tip.id)] = true
 		EventBus.tip_shown.emit(tip)
 		shown = true
-	if shown:
+	if shown and persist:
 		profile.save()
 
 
@@ -126,4 +139,4 @@ func _check_skills(p: Node) -> void:
 
 func _human(p: Node) -> bool:
 	var pc := p as PlayerCharacter
-	return pc != null and pc.input != null and pc.input.source != PlayerInput.Source.BOT
+	return pc != null and pc.input != null and (include_bots or pc.input.source != PlayerInput.Source.BOT)
