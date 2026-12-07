@@ -54,6 +54,10 @@ signal item_found(player: Node, item: Item, result: String)
 # --- The Show (M4) ---
 ## A show-runner speaking on air (ON AIR banner) and a patron's message (sponsor toast).
 signal showrunner_line(text: String)
+## A season storyline beat (StoryBook): held on the ON AIR banner for `seconds`, over ordinary barks.
+signal story_line(text: String, story_title: String, seconds: float)
+## A contestant picked up the floor's story prop (StoryProp).
+signal story_found(player: Node, org_id: StringName, depth: int)
 signal patron_line(patron_name: String, text: String, color: Color)
 ## A contestant's hype crossed into a new tier (HypeMeter.TIERS index).
 signal hype_tier_changed(player: Node, tier: int)

@@ -137,6 +137,7 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 	_place_boss()
 	_populate(depth)
 	_plan.rows = _to_rows()
+	_place_story()
 	return _plan
 
 
@@ -1153,6 +1154,41 @@ func _place_members(pack: Dictionary, anchor: Vector2i) -> Array[Dictionary]:
 			out.append({"kind": kind, "cell": cells[next]})
 			next += 1
 	return out
+
+
+## The story prop's cell (StoryBook): a reachable, empty floor cell in a visible combat room other than
+## the start, picked by its own hash so _rng (and so every existing floor) is untouched. Open cells
+## (floor all round) first, so it never hides in a wall nook.
+func _place_story() -> void:
+	var blocked := {}
+	for p in _plan.props:
+		if FloorPlan.SOLID_PROPS.has(p.kind):
+			blocked[p.cell] = true
+	var reach := FloorPlan._reachable(_plan.layout(), _plan.start_cell, blocked)
+	var start_room := _plan.room_at(_plan.start_cell)
+	var taken := {_plan.start_cell: true, _plan.stairs_cell: true, _plan.terminal_cell: true, _plan.guild_cell: true}
+	if not _plan.boss.is_empty():
+		taken[_plan.boss.cell] = true
+	var open: Array[Vector2i] = []
+	var any: Array[Vector2i] = []
+	for i in _plan.rooms.size():
+		var room: Dictionary = _plan.rooms[i]
+		if room.role != "combat" or room.get("hidden", false) or i == start_room:
+			continue
+		var rect: Rect2i = room.rect
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var c := Vector2i(x, y)
+				if _cell_at(c) != FLOOR or not reach.has(c) or _occupied.has(c) or taken.has(c) or _plan.room_at(c) != i:
+					continue
+				any.append(c)
+				if _open_neighbours(c, true) == 8:
+					open.append(c)
+	var pool := open if not open.is_empty() else any
+	if pool.is_empty():
+		return
+	var pick := absi(hash("story:%s:%d:%d" % [biome.id, _plan.floor_seed, _plan.depth])) % pool.size()
+	_plan.story_cell = pool[pick]
 
 
 func _random_room_cell(room: int, interior_only: bool) -> Vector2i:

@@ -384,6 +384,13 @@ Rules of thumb:
   Spice levels apply per speaker, so orgs retune their own voice without touching the System AI's.
 - The two can play off each other. A show-runner demands drama; the System AI files the request under
   "noted" and ignores it.
+- **Season storylines** belong to the show-runner. Each show tells a story of one chapter per floor
+  (`data/stories/<org>.json`, `StoryBook`): a "Previously on..." recap of the last cliffhanger and the
+  chapter's intro on the ON AIR banner at each floor start, a reaction when the floor's **story prop** (a
+  memo, script page, letter) is picked up, and a finale when the boss falls. The prop's text is an in-world
+  document written by the characters; the System AI files it in the Notebook's Storylines tab, under protest.
+  Velocorp: *Hostile Takeover* (Paragon Synergistics buys the show; the VP of Synergy is their man).
+  Gravemark: *The Hollowmere Inheritance* (the missing heir hid as the intern who winds the Curator).
 
 ### Tone
 **No holds barred.** The satire targets reality TV, late-stage capitalism, corporate sponsorship,
@@ -663,6 +670,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-19 | **The Lot is a space deck** (Station Deck 7, sci-fi, painted in `art/lot_art.py`) and **retirees are hired, not assigned**: a finished contestant retires looking for work, and the player staffs the Lot's facilities at their **Help Wanted** signs (up to 3 each, tier = staff stars; move or let go any time). The Merch Store and the new **Craft Services** (potions) stay closed until staffed, so finished runs visibly build the hub. Guild Halls still open by class. The Lot gets its own HUD and a guide arrow over the next step's booth. |
 | 2026-12-20 | **New players learn from contextual tips, not a tutorial level** (Contestant Orientation): each mechanic gets a one-time card the first time it comes up, in runs and on The Lot, written as System AI "rules updates" (show mechanics as show-runner production notes) and filed in a Notebook Rulebook. Tips are data and name controls from the live bindings. A separate Lobby tutorial floor is parked for M6. |
 | 2026-12-21 | Second M5 playtest: **enemies have a creature type** (Flesh, Undead, Construct, Ooze) separate from family, and damage types are x1.5 / x0.5 against them (fire, blunt, arcane; `Damage.TYPE_CHART`), shown in the Bestiary and called out as SUPER EFFECTIVE for a little hype. **Finishers are earned as sponsor contracts**: a patron's contract tier unlocks the class finisher for the run, with the sponsor's billing and twist; otherwise full hype plays the confetti nova. Sponsors come back. Residuals cut so one win buys a couple of unlocks. Each show will get a **season storyline** (show-runner beats plus one story prop per floor). |
+| 2026-12-22 | **Season storylines** (playtest pick 3A): every show gets a chapter per floor told by its show-runner (floor-intro recap and intro, a reaction to the story prop, a finale at the boss) and one walk-over story prop per floor that pays 8 hype and files the chapter in the Notebook's Storylines tab. Story text is data (`data/stories/<org>.json`, validated against the org's season length); the prop's cell is hashed, not drawn from the generator's RNG, so existing floors don't change. |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.

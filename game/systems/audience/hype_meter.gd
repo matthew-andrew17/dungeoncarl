@@ -22,7 +22,7 @@ const MULTI_BONUS := 3.0
 const GAINS := {
 	&"kill": 3.0, &"low_hp_kill": 5.0, &"crit_kill": 2.0, &"ambush": 5.0, &"trap_kill": 5.0, &"sneak_kill": 3.0,
 	&"leader_kill": 8.0, &"flee_kill": 2.0, &"ghoul_kill": 0.5, &"close_dodge": 2.0, &"boss_hit": 0.5,
-	&"hit": 0.3, &"super_effective": 1.0, &"secret": 6.0, &"boss_kill": 40.0,
+	&"hit": 0.3, &"super_effective": 1.0, &"secret": 6.0, &"story": 8.0, &"boss_kill": 40.0,
 }
 ## Contestant health share under which a kill counts as low_hp_kill.
 const LOW_HP := 0.3
