@@ -278,6 +278,7 @@ func _show() -> void:
 	if pc == null or director == null:
 		_fail("no player or director")
 		return
+	await _story(pc, director)
 	var boxes_before := pc.boxes.size()
 	while not pc.hype.is_full():
 		pc.add_hype(&"boss_kill")
@@ -339,6 +340,33 @@ func _show() -> void:
 	await _stealth(pc, director)
 	await _ghouls(pc)
 	await _attack_styles(pc)
+
+
+## The season storyline: the floor has its story prop; picking it up pays hype, files the chapter in the
+## Notebook, remembers it in the checkpoint and puts the show-runner's beat on air.
+func _story(pc: PlayerCharacter, director: RunDirector) -> void:
+	var props := get_tree().get_nodes_in_group("story_props")
+	_expect(props.size() == 1, "the floor has one story prop (got %d)" % props.size())
+	if props.is_empty():
+		return
+	var prop := props[0] as StoryProp
+	var depth := prop.depth
+	var story := StoryBook.load_for(director.run.org_id)
+	var beats: Array[String] = []
+	var on_beat := func(text: String, _title: String, _s: float) -> void: beats.append(text)
+	EventBus.story_line.connect(on_beat)
+	var hype_before := pc.hype.value
+	var home := pc.global_position
+	pc.global_position = prop.global_position
+	await _frames(10)
+	pc.global_position = home
+	_expect(not is_instance_valid(prop) or prop.is_queued_for_deletion() or prop.modulate.a < 1.0, "walking over the story prop picks it up")
+	_expect(pc.hype.value > hype_before, "the story prop pays hype")
+	_expect(FieldNotes.active == null or FieldNotes.active.discoveries.has(story.entry_id(depth)), "the chapter is filed in the Notebook")
+	_expect((director.run.checkpoint.broken as Array).has(FloorBuilder.STORY_KEY), "the checkpoint remembers the prop is taken")
+	await _frames(90)
+	EventBus.story_line.disconnect(on_beat)
+	_expect(beats.has(str(story.chapter(depth).found)), "the show-runner reacts on air (got %s)" % [beats])
 
 
 ## Gravemark: the floor is on its own set, an enemy that spots you raises the alarm, alarmed enemies

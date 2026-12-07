@@ -8,6 +8,9 @@ class_name FloorBuilder
 ## Packs of two or more get a leader with the org's elite_chance (hashed from the floor seed and pack
 ## id, so it never shifts an RNG stream): its toughest member, promoted (EnemyBase.make_leader).
 
+## The checkpoint's "broken" key for a floor's story prop once it's picked up (so a resume doesn't respawn it).
+const STORY_KEY := "story"
+
 
 ## Index of the pack member that leads it, or -1 (pure; unit tested).
 static func pack_leader(plan: FloorPlan, pack: Dictionary, biome: BiomeDefinition, elite_chance: float) -> int:
@@ -35,7 +38,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 	var broken: Array = checkpoint.get("broken", [])
 	var health_scale := org.enemy_health_scale(plan.depth) if org else 1.0
 	var damage_scale := org.enemy_damage_scale(plan.depth) if org else 1.0
-	var out := {"stairs": null, "boss": null, "green_room": null, "terminal": null, "guild": null}
+	var out := {"stairs": null, "boss": null, "green_room": null, "terminal": null, "guild": null, "story": null}
 
 	if biome.floor_decor != &"":
 		var decor := FloorDecor.new().setup(plan, biome.floor_decor, map)
@@ -77,6 +80,13 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 				decals.add_child(SpikeTrap.new().setup(map.cell_to_world(prop.cell)))
 			&"crate", &"chest", &"desk", &"plant", &"cooler", &"copier":
 				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world, prop_skin(biome, prop)))
+	if org and plan.story_cell.x >= 0 and not broken.has(STORY_KEY):
+		var story := StoryBook.load_for(org.id)
+		if story.has_chapter(plan.depth):
+			var prop: Dictionary = story.chapter(plan.depth).get("prop", {})
+			out.story = StoryProp.new().setup(map.cell_to_world(plan.story_cell), org.id, plan.depth, str(prop.get("kind", "memo")),
+				str(prop.get("title", "")))
+			world.add_child(out.story)
 	for cells in plan.doors:
 		world.add_child(Door.new().setup(cells, map))
 	for cells in plan.secrets:

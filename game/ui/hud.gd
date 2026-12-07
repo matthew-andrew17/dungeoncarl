@@ -39,6 +39,11 @@ var _on_air_text: Label
 var _on_air_tween: Tween
 var _on_air_dot: Label
 var _on_air_blink: Tween
+## The storyline's name in the ON AIR header while a story beat is on (empty otherwise).
+var _on_air_story: Label
+## Seconds a story beat still holds the banner; ordinary barks that arrive meanwhile are dropped.
+var _story_left := 0.0
+var _story: StoryBook
 
 
 func _ready() -> void:
@@ -114,6 +119,8 @@ func _ready() -> void:
 	EventBus.announcer_line.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0)))
 	EventBus.announcer_aside.connect(func(text: String) -> void: show_toast("", text, Color(0.8, 0.9, 1.0), true))
 	EventBus.showrunner_line.connect(show_on_air)
+	EventBus.story_line.connect(show_story_beat)
+	EventBus.story_found.connect(_on_story_found)
 	EventBus.patron_line.connect(func(who: String, text: String, color: Color) -> void:
 		show_toast("SPONSOR: %s" % who, text, color))
 	EventBus.run_saved.connect(func(_reason: String) -> void: show_toast("RUN SAVED", "Quit any time; you'll resume from this checkpoint.", Color(0.5, 1.0, 0.65)))
@@ -226,6 +233,11 @@ func _build_on_air() -> void:
 	name_label.add_theme_color_override("font_color", org.accent)
 	name_label.add_theme_constant_override("outline_size", 2)
 	head.add_child(name_label)
+	_on_air_story = _make_label(5, HORIZONTAL_ALIGNMENT_LEFT)
+	_root.remove_child(_on_air_story)
+	_on_air_story.add_theme_color_override("font_color", StoryProp.GLOW)
+	_on_air_story.add_theme_constant_override("outline_size", 2)
+	head.add_child(_on_air_story)
 	_on_air_text = _make_label(7, HORIZONTAL_ALIGNMENT_LEFT)
 	_root.remove_child(_on_air_text)
 	_on_air_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -238,7 +250,10 @@ func _build_on_air() -> void:
 	box.add_child(text_margin)
 
 
-func show_on_air(text: String) -> void:
+func show_on_air(text: String, hold: float = ON_AIR_TIME, story_title: String = "") -> void:
+	if story_title == "" and _story_left > 0.0:
+		return
+	_on_air_story.text = "- %s" % story_title.to_upper() if story_title != "" else ""
 	_on_air_text.text = "\"%s\"" % text
 	if _on_air_tween:
 		_on_air_tween.kill()
@@ -248,8 +263,24 @@ func show_on_air(text: String) -> void:
 		_on_air_blink.tween_property(_on_air_dot, "modulate:a", 0.15, 0.4)
 		_on_air_blink.tween_property(_on_air_dot, "modulate:a", 1.0, 0.4)
 	_on_air_tween = _on_air.create_tween()
-	_on_air_tween.tween_interval(ON_AIR_TIME)
+	_on_air_tween.tween_interval(hold)
 	_on_air_tween.tween_property(_on_air, "modulate:a", 0.0, 0.6)
+
+
+## A storyline beat (StoryBook): on the ON AIR banner, tagged with the story's name, held for `seconds`.
+func show_story_beat(text: String, story_title: String, seconds: float) -> void:
+	_story_left = seconds
+	show_on_air(text, seconds, story_title)
+
+
+## The story prop's document, as a toast (the whole chapter is filed in the Notebook).
+func _on_story_found(_p: Node, org_id: StringName, depth: int) -> void:
+	if _story == null or _story.org != org_id:
+		_story = StoryBook.load_for(org_id)
+	if not _story.has_chapter(depth):
+		return
+	var prop: Dictionary = _story.chapter(depth).get("prop", {})
+	show_toast("FOUND: %s" % str(prop.get("title", "")).to_upper(), str(prop.get("text", "")), StoryProp.GLOW)
 
 
 ## A small boxed notice in the bottom-left stack: a coloured title strip and the body text, or just a
@@ -332,7 +363,8 @@ func _toast_label(text: String, font_size: int, color: Color) -> Label:
 	return label
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_story_left = maxf(0.0, _story_left - delta)
 	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
 	if _floor_title != "":
 		var text := "%s\nENEMIES %d" % [_floor_title, get_tree().get_nodes_in_group("enemies").size()]

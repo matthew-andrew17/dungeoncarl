@@ -17,7 +17,7 @@ const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["tree", "Skill Tree"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Skill Tree indent per level of requirement.
 const TREE_VIEW_WIDTH := 240.0
-const NOTEBOOK_TABS := [["notes", "Field Notes"], ["rules", "Rulebook"], ["season", "This Season"], ["career", "Career"]]
+const NOTEBOOK_TABS := [["notes", "Field Notes"], ["story", "Storylines"], ["rules", "Rulebook"], ["season", "This Season"], ["career", "Career"]]
 const BEAST_LIST_WIDTH := 130.0
 const ENEMY_DIR := "res://data/enemies/"
 const TAB_COLOR := Color(1.0, 0.92, 0.7)
@@ -1449,6 +1449,8 @@ func _build_notebook_page() -> void:
 	match _notebook_tab:
 		"rules":
 			_build_rulebook()
+		"story":
+			_build_storylines(notes)
 		"season":
 			var run := ProgressTracker.run_book
 			_page_box.add_child(_text("This season: %d kills   %d floors   %d deaths   %d ambushes" % [run.count(&"kills"),
@@ -1475,6 +1477,33 @@ func _build_notebook_page() -> void:
 							"text": FieldNotes.NOTEBOOK[id][1]}))
 					else:
 						_page_box.add_child(_text("   ??? - undiscovered", 7, Color(0.5, 0.5, 0.55)))
+
+
+## Each show's season storyline (StoryBook): a chapter per floor, filed once its story prop is found.
+func _build_storylines(notes: FieldNotes) -> void:
+	_page_box.add_child(_wrapped("Paperwork the show-runners leave lying around on set, one page a floor. I filed it. I did not read it. (I read it.)", 7,
+		Color(0.7, 0.7, 0.75)))
+	var has := func(id: String) -> bool: return notes != null and notes.discoveries.has(id)
+	var books := StoryBook.all()
+	var playing := RunState.current.org_id if RunState.current else &""
+	books.sort_custom(func(a: StoryBook, b: StoryBook) -> bool: return a.org == playing and b.org != playing)
+	for book: StoryBook in books:
+		var found := 0
+		for depth in range(1, book.chapters.size() + 1):
+			if has.call(book.entry_id(depth)):
+				found += 1
+		_page_box.add_child(_section_head("%s: %s" % [GameContent.org(book.org).display_name.to_upper(), book.title.to_upper()],
+			"%d / %d" % [found, book.chapters.size()]))
+		for depth in range(1, book.chapters.size() + 1):
+			var chapter := book.chapter(depth)
+			if has.call(book.entry_id(depth)):
+				var prop: Dictionary = chapter.get("prop", {})
+				_page_box.add_child(_objective_card({"title": "%s  /  %s" % [chapter.get("title", ""), prop.get("title", "")], "status": "",
+					"state": &"info", "text": str(prop.get("text", ""))}))
+			else:
+				_page_box.add_child(_text("   ??? - episode %d: not found yet" % depth, 7, Color(0.5, 0.5, 0.55)))
+		if has.call(book.finale_id()):
+			_page_box.add_child(_objective_card({"title": "Finale", "status": "", "state": &"done", "text": book.finale}))
 
 
 ## Orientation tips seen so far, by chapter, with the controls as currently bound.

@@ -104,6 +104,9 @@ func _ready() -> void:
 		(run.checkpoint.broken as Array).append(key)
 		run.add_stat("secrets")
 		_grant_party_xp(SECRET_XP))
+	EventBus.story_found.connect(func(_p: Node, _org: StringName, _depth: int) -> void:
+		(run.checkpoint.broken as Array).append(FloorBuilder.STORY_KEY)
+		run.add_stat("story_props"))
 	EventBus.stairs_used.connect(_on_stairs_used)
 	EventBus.enemy_alerted.connect(func(_e: Node, _t: Node) -> void: floor_alerts += 1)
 	EventBus.green_room_entered.connect(_on_green_room_entered)

@@ -15,6 +15,7 @@ var notes: FieldNotes
 var _kill_times: Array[float] = []
 var _time := 0.0
 var _damage_taken_this_wave := false
+var _story_book: StoryBook
 
 
 static func start_run() -> void:
@@ -66,6 +67,7 @@ func _ready() -> void:
 		if LightMap.current != null:
 			_discover("darkness")
 			_count(&"dark_floors"))
+	EventBus.story_found.connect(_on_story_found)
 	EventBus.enemy_feared.connect(func(_e: Node) -> void: _count(&"panics"))
 	EventBus.finisher_used.connect(func(_p: Node, kills: int) -> void:
 		_count(&"finishers")
@@ -108,6 +110,9 @@ func _on_entity_died(entity: Node, killer: Node) -> void:
 		_discover("ghouls")
 	if enemy is Boss:
 		_one_off("let_go")
+		var story := _story()
+		if story.finale != "":
+			notes.record_discovery(story.finale_id())
 	_kill_times.append(_time)
 	_kill_times = _kill_times.filter(func(t: float) -> bool: return _time - t <= STREAK_WINDOW)
 	if _kill_times.size() >= 3:
@@ -175,6 +180,21 @@ func _on_floor_started(_depth: int, biome_name: String, _seed: int) -> void:
 	if _last_biome != "" and biome_name != _last_biome:
 		_discover("sets")
 	_last_biome = biome_name
+
+
+## The season's storyline (StoryBook), loaded on first use.
+func _story() -> StoryBook:
+	if _story_book == null:
+		_story_book = StoryBook.load_for(RunState.current.org_id if RunState.current else &"")
+	return _story_book
+
+
+## A story prop: its chapter goes in the Notebook's Storylines tab (FieldNotes discoveries, "story_<org>_<n>").
+func _on_story_found(_p: Node, _org: StringName, depth: int) -> void:
+	var story := _story()
+	_discover("story_props")
+	if story.has_chapter(depth) and notes.record_discovery(story.entry_id(depth)):
+		EventBus.announcer_aside.emit("Filed under Storylines: %s. I read it. It's beneath both of us." % str(story.chapter(depth).prop.title))
 
 
 func _discover(id: String) -> void:
