@@ -178,6 +178,19 @@ func biome_for(p_org: OrgDefinition, depth: int) -> BiomeDefinition:
 	return load("%s/%s.tres" % [BIOME_DIR, biome_ids[i]]) as BiomeDefinition
 
 
+## The season's levels in order, one entry per run of floors on the same set: [{from, to, biome}].
+## The premiere and the Quests tab show it ("Floors 1-3: The Sewers, 4-5: The Cubicle Farm").
+func route(p_org: OrgDefinition) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for d in range(1, p_org.season_floors + 1):
+		var b := biome_for(p_org, d)
+		if not out.is_empty() and out[-1].biome == b:
+			out[-1].to = d
+		else:
+			out.append({"from": d, "to": d, "biome": b})
+	return out
+
+
 ## Every set this season is shot on, in order.
 func biomes(p_org: OrgDefinition) -> Array[BiomeDefinition]:
 	var out: Array[BiomeDefinition] = []

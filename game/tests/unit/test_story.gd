@@ -158,3 +158,13 @@ func test_story_cell_is_reachable_free_and_deterministic() -> void:
 				assert_true(room >= 0 and not plan.rooms[room].get("hidden", false), "%s: in a visible room" % where)
 				assert_true(room != plan.green_room and room != plan.guild_room, "%s: not in a safe room" % where)
 				assert_eq(FloorGenerator.new(biome, org).generate(depth, 100 + s).story_cell, plan.story_cell, where)
+
+
+func test_route_lists_the_levels_in_order() -> void:
+	var org := GameContent.org(&"velocorp")
+	var legs := StoryBook.load_for(&"velocorp").route(org)
+	assert_eq(legs.size(), 2)
+	assert_eq(legs[0].from, 1)
+	assert_eq((legs[0].biome as BiomeDefinition).id, &"sewers", "Velocorp opens in the Sewers")
+	assert_eq(legs[-1].to, org.season_floors)
+	assert_eq(int(legs[1].from), int(legs[0].to) + 1, "legs are contiguous")

@@ -5,7 +5,7 @@
 			"season": 1,
 			"title": "Hostile Takeover",
 			"blurb": "Velocorp is buying the dungeon. The dungeon's management has not agreed to sell.",
-			"premise": "Velocorp Productions makes cheap reality TV, and it shoots every season down here, on floors it rents from Dungeon Management: the middle managers who run each floor for the System AI. The rent just went up again. So Chad, Velocorp's Executive Producer, has decided to buy the whole dungeon instead, and he's doing it the Velocorp way: on camera, one department at a time, with you as the 'hostile' part of the takeover.",
+			"premise": "Velocorp Productions makes cheap reality TV, and it shoots every season down here, on floors it rents from Dungeon Management: the middle managers who run each floor for the System AI. The rent just went up again, so Chad, Velocorp's Executive Producer, has decided to buy the whole dungeon instead. Management won't sell and keeps its head office, the Cubicle Farm, locked to Velocorp. So you're going in the back way: up through the Sewers, then floor by floor to the boardroom, as the 'hostile' part of the takeover.",
 			"cast": [
 				{
 					"name": "Chad",
@@ -49,8 +49,8 @@
 				{
 					"title": "Episode 1: The Offer",
 					"set": "sewers",
-					"objective": "Infiltrate the Sewers and find Velocorp's offer letter. Dungeon Management has already answered it.",
-					"intro": "Welcome to Velocorp, everybody! Big season! We are done renting these sets. Velocorp has made a generous offer to buy this whole dungeon from Dungeon Management. They haven't said yes yet. That's where you come in, champ.",
+					"objective": "Infiltrate the Sewers, the only way in that Management didn't lock, and find Velocorp's offer letter. They've already answered it.",
+					"intro": "Welcome to Velocorp, everybody! Big season! We're done renting these sets: Velocorp has made a generous offer to buy this whole dungeon. Dungeon Management locked the front door on us, so you're going in the back way, through the Sewers, and up to head office. Go get 'em, champ.",
 					"prop": {
 						"kind": "letter",
 						"title": "Velocorp's Offer Letter",
