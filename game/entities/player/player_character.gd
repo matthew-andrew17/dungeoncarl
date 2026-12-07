@@ -26,9 +26,30 @@ const PAD_CURSOR_RAMP := 0.35
 const PAD_CURSOR_START := 0.6
 ## Item base or family -> held-weapon drawing (see weapon_look).
 const WEAPON_LOOKS := {&"folding_chair": "chair", &"claw_hammer": "hammer", &"rusty_longsword": "sword",
-	&"mop_staff": "staff", &"hobby_bow": "bow", &"sword": "sword", &"blunt": "hammer", &"staff": "staff", &"bow": "bow"}
+	&"mop_staff": "staff", &"hobby_bow": "bow", &"bootleg_katana": "katana", &"sledgehammer": "sledgehammer",
+	&"tire_iron": "tire_iron", &"selfie_stick": "selfie_stick", &"compound_bow": "compound_bow",
+	&"repo_crossbow": "crossbow", &"sword": "sword", &"blunt": "hammer", &"staff": "staff", &"bow": "bow"}
 ## Half-arc (radians) each weapon sweeps through a melee swing: heavy things swing wide.
-const SWING_ARCS := {"chair": 1.4, "hammer": 1.5, "sword": 1.1, "staff": 0.7, "bow": 0.5, "fists": 0.5}
+const SWING_ARCS := {"chair": 1.4, "hammer": 1.5, "sledgehammer": 1.7, "tire_iron": 1.3, "sword": 1.1,
+	"katana": 1.25, "staff": 0.7, "selfie_stick": 0.7, "bow": 0.5, "compound_bow": 0.5, "crossbow": 0.4, "fists": 0.5}
+## How far each held weapon reaches from the grip (px): the swing smear is drawn out to it.
+const WEAPON_LENGTHS := {"chair": 14.0, "hammer": 16.0, "sledgehammer": 21.0, "tire_iron": 17.0, "sword": 19.0,
+	"katana": 23.0, "staff": 18.0, "selfie_stick": 18.0, "fists": 9.0}
+## Weapon looks drawn by _draw_bow, and the ones held upright at rest like a walking stick.
+const BOW_LOOKS: Array[String] = ["bow", "compound_bow", "crossbow"]
+const STAFF_LOOKS: Array[String] = ["staff", "selfie_stick"]
+## A swing pulls back this much (fraction of its arc) past the wind-up angle before the sweep, and
+## overshoots the end by SWING_OVERSHOOT before settling in recovery.
+const SWING_PULLBACK := 0.25
+const SWING_OVERSHOOT := 0.15
+## How fast a weapon that isn't mid-swing turns to where it should be (exponential, per second).
+const WEAPON_TURN_SPEED := 18.0
+## Seconds a cast pushes the held weapon toward the aim (staff thrust, tip flare).
+const CAST_KICK_TIME := 0.18
+## Seconds a skill's pose lasts (weapon raised for a shout, pointed for a spell).
+const POSE_TIME := 0.35
+## Seconds the swing smear lingers after the active window.
+const SMEAR_FADE := 0.1
 const SPRITE_SHEET := &"contestant"
 ## Sneaking squashes the sprite to this height.
 const SNEAK_CROUCH := 0.75
@@ -113,6 +134,19 @@ var _attack_buffer: float = 0.0
 ## Set when the attack button fired an aimed skill: no basic attack until that button is released.
 var _attack_spent := false
 var _swing_dir: Vector2 = Vector2.RIGHT
+## The held weapon's drawn angle (see _update_weapon_angle), a cast's thrust and a skill's pose.
+var _weapon_angle: float = 0.0
+var _cast_kick: float = 0.0
+var _pose: StringName = &""
+var _pose_time: float = 0.0
+var _pose_color: Color = Color.WHITE
+## The swing smear: from the angle the sweep started at to the weapon's latest, fading after.
+var _active_start: float = 0.0
+var _smear_from: float = 0.0
+var _smear_to: float = 0.0
+var _smear_left: float = 0.0
+var _smear_length: float = 16.0
+var _smear_color: Color = Color.WHITE
 var _state_time: float = 0.0
 var _sprite: ActorSprite
 ## The species-and-gear look the sprite wears; rebuilt (null) whenever the build changes.
@@ -577,7 +611,11 @@ func try_finisher() -> bool:
 		_finisher = Finisher.new().setup(kind, global_position, FINISHER_RADIUS, spec, _finisher_targets(),
 			Rng.stream(&"finisher").randi())
 		var name_text: String = klass.finisher_name if klass and klass.finisher_name != "" else "Season Finale"
-		var tag := FINISHER_TITLES[Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()]
+		var pick := Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()
+		var tag := FINISHER_TITLES[pick]
+		if tag.begins_with(name_text.to_upper()):
+			# "SEASON FINALE - SEASON FINALE!" stutters: the next tag instead.
+			tag = FINISHER_TITLES[(pick + 1) % FINISHER_TITLES.size()]
 		_finisher.title = "%s  -  %s" % [name_text.to_upper(), tag]
 		_finisher.title_color = klass.accent if klass and build.has_class() else Color(1.0, 0.5, 0.9)
 		world.add_child(_finisher)
@@ -696,6 +734,9 @@ func _tick_timers(delta: float) -> void:
 	_combo_window = maxf(0.0, _combo_window - delta)
 	_shot_timer = maxf(0.0, _shot_timer - delta)
 	_loosed = maxf(0.0, _loosed - delta)
+	_cast_kick = maxf(0.0, _cast_kick - delta)
+	_pose_time = maxf(0.0, _pose_time - delta)
+	_smear_left = maxf(0.0, _smear_left - delta)
 	_deny_timer = maxf(0.0, _deny_timer - delta)
 	_finisher_lock = maxf(0.0, _finisher_lock - delta)
 	for id: StringName in cooldowns.keys():
@@ -767,6 +808,7 @@ func _try_basic_attack() -> bool:
 					EventBus.noise_emitted.emit(global_position, def.noise, self)
 			else:
 				SkillCaster.cast(self, def, build.rank(def.id), Vector2.ZERO)
+				_cast_kick = CAST_KICK_TIME
 			mana.spend(def.mana_cost)
 			_shot_timer = float(p.interval) / _attack_speed_stat()
 			return false
@@ -1000,7 +1042,18 @@ func _try_skill(slot: int) -> bool:
 		_:
 			SkillCaster.cast(self, def, build.rank(def.id), aim_target())
 			_set_state(State.SKILL)
+			_start_pose(def)
 	return true
+
+
+## A skill's body language: a buff (War Cry, Hydration Break) raises the weapon with a shout ring;
+## anything else is thrust toward the aim.
+func _start_pose(def: SkillDefinition) -> void:
+	_pose = &"raise" if def.delivery == &"buff" else &"point"
+	_pose_time = POSE_TIME
+	_pose_color = def.color
+	if _pose == &"point":
+		_cast_kick = CAST_KICK_TIME
 
 
 func _pay(def: SkillDefinition) -> void:
@@ -1047,6 +1100,7 @@ func _process_aim() -> Vector2:
 		else:
 			SkillCaster.cast(self, def, rank, SkillCaster.aimed_point(self, target, aim_range()))
 		_set_state(State.SKILL)
+		_start_pose(def)
 		return Vector2.ZERO
 	return input.move * _free_speed(AIM_MOVE_FACTOR)
 
@@ -1287,8 +1341,10 @@ func _update_sprite(delta: float) -> void:
 	_sprite.show_status(self)
 	if crouch < 1.0 and not (is_burning() or is_rooted() or is_slowed()):
 		_sprite.set_tint(Color.BLACK, 0.25)
-	# The weapon goes behind the body when facing away from the camera.
-	var behind := _sprite.view == 1
+	# The weapon goes behind the body when facing away from the camera, and when raised overhead
+	# (so a wind-up or a shout doesn't draw the weapon across the face).
+	_update_weapon_angle(delta)
+	var behind := _sprite.view == 1 or (not BOW_LOOKS.has(weapon_look()) and sin(_weapon_angle) < -0.6)
 	if (_weapon_layer.get_index() < _sprite.get_index()) != behind:
 		move_child(_weapon_layer, _sprite.get_index() if behind else _sprite.get_index() + 1)
 	_weapon_layer.visible = state not in [State.DEAD, State.DODGE, State.DASH]
@@ -1301,26 +1357,60 @@ func look() -> ContestantLook:
 
 ## 0..1 through the attack animation: wind-up on the first frame, the active window across the
 ## middle two, recovery on the last.
+## Backhand steps (odd combo steps swing the other way) play it in reverse, so the arm starts low
+## and finishes raised instead of the weapon hanging across the body from a raised hand.
 func _attack_progress() -> float:
+	var p := 0.9
 	match _phase:
 		Phase.WINDUP:
-			return 0.0
+			p = 0.0
 		Phase.ACTIVE:
-			return 0.25 + 0.49 * clampf(_phase_time / float(_combo[_combo_index].active), 0.0, 1.0)
-	return 0.9
+			p = 0.25 + 0.49 * clampf(_phase_time / float(_combo[_combo_index].active), 0.0, 1.0)
+	if _combo_index % 2 == 1 and not _is_spin_step():
+		p = 0.99 - p if p > 0.0 else 0.9
+	return p
 
 
-## Above the sprite: the swing arc and, in co-op, the player tag.
+## Above the sprite: the swing smear, a shout ring and, in co-op, the player tag.
 func _draw_overlay() -> void:
-	if is_attack_active():
-		var step: Dictionary = _combo[_combo_index]
-		var a := _swing_dir.angle()
-		var r := float(step.reach) + float(step.radius) * 0.6
-		var arc := Color(1, 1, 1, 0.85) if _attack_chains else Color(_attack_def.color, 0.9)
-		_overlay.draw_arc(Vector2(0, -6), r, a - 1.1, a + 1.1, 14, arc, 3.0)
+	_draw_smear()
+	if _pose == &"raise" and _pose_time > 0.0:
+		# A shout (War Cry and other buffs): rings burst out from the raised weapon.
+		var k := 1.0 - _pose_time / POSE_TIME
+		var lift := _finisher.lift() if is_instance_valid(_finisher) else 0.0
+		for i in 2:
+			var kk := clampf(k * 1.3 - i * 0.3, 0.0, 1.0)
+			if kk > 0.0:
+				_overlay.draw_arc(Vector2(0, -14 - lift), 6.0 + 26.0 * kk, 0.0, TAU, 24, Color(_pose_color, 0.9 * (1.0 - kk)), 2.0 - i)
 	if PlayerRegistry.count() > 1 and state != State.DEAD:
 		var font := ThemeDB.fallback_font
 		_overlay.draw_string(font, Vector2(-6, -31 * _sprite.scale.y), "P%d" % (player_index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
+
+
+## The swing smear: a translucent wedge that trails the weapon's head from where the sweep started
+## to where the weapon is now (a full ring for the spin), brightest at the blade, fading out just
+## after the active window.
+func _draw_smear() -> void:
+	if _smear_left <= 0.0 or state != State.ATTACK:
+		return
+	var span := _smear_to - _smear_from
+	if absf(span) < 0.05:
+		return
+	var fade := clampf(_smear_left / SMEAR_FADE, 0.0, 1.0)
+	var pivot := _weapon_pivot(_smear_to) + _weapon_layer.position
+	var outer := _smear_length + 1.5
+	var inner := _smear_length * 0.45
+	var n := clampi(int(absf(span) / 0.12), 4, 40)
+	for i in n:
+		var a0 := _smear_from + span * float(i) / n
+		var a1 := _smear_from + span * float(i + 1) / n
+		var alpha := 0.6 * fade * pow(float(i + 1) / n, 1.5)
+		var pts := PackedVector2Array([pivot + Vector2.from_angle(a0) * inner, pivot + Vector2.from_angle(a0) * outer,
+			pivot + Vector2.from_angle(a1) * outer, pivot + Vector2.from_angle(a1) * inner])
+		_overlay.draw_colored_polygon(pts, Color(_smear_color, alpha))
+	# The leading edge, where the weapon's head is.
+	var tip := Vector2.from_angle(_smear_to)
+	_overlay.draw_line(pivot + tip * inner, pivot + tip * outer, Color(1, 1, 1, 0.7 * fade), 1.0)
 
 
 ## What the contestant visibly holds: the worn weapon's base (or family), else the basic attack's
@@ -1335,95 +1425,274 @@ func weapon_look() -> String:
 	return str(basic_params().get("weapon", "chair"))
 
 
+## Where the weapon's grip pivots for a given angle: the drawing hand, pulled back so the shapes
+## (which start a few pixels out) sit in it, plus a cast's thrust toward the aim.
+func _weapon_pivot(angle: float) -> Vector2:
+	var thrust := 4.0 * (_cast_kick / CAST_KICK_TIME)
+	return _sprite.hand_anchor() - Vector2.from_angle(angle) * (4.0 - thrust)
+
+
+## 1 for a contestant facing right (the sprite's own side), -1 facing left.
+func _facing_side() -> float:
+	return 1.0 if cos(facing.angle()) >= 0.0 else -1.0
+
+
+func _ease_out(x: float) -> float:
+	return 1.0 - pow(1.0 - clampf(x, 0.0, 1.0), 3.0)
+
+
+## True on the step of a combo that hits all around (Longsword rank 3: no reach).
+func _is_spin_step() -> bool:
+	return state == State.ATTACK and _combo_index < _combo.size() and float(_combo[_combo_index].get("reach", 1.0)) <= 0.0
+
+
+## The weapon's angle through a swing: pulled back past the wind-up angle (anticipation), a fast
+## eased sweep through the active window that overshoots, then settles in recovery. Combo steps
+## alternate sides; a strike skill swings wider; the spin goes all the way round.
+func _swing_angle(weapon: String) -> float:
+	var step: Dictionary = _combo[_combo_index]
+	var side := -1.0 if _combo_index % 2 == 1 else 1.0
+	var arc := float(SWING_ARCS.get(weapon, 1.1)) * (1.0 if _attack_chains else 1.25)
+	var base := _swing_dir.angle()
+	var start := base - side * arc * (1.0 + SWING_PULLBACK)
+	match _phase:
+		Phase.WINDUP:
+			var w := _ease_out(_phase_time / maxf(0.01, float(step.windup)))
+			return base - side * arc * (1.0 + SWING_PULLBACK * w)
+		Phase.ACTIVE:
+			var u := _ease_out(_phase_time / maxf(0.01, float(step.active)))
+			if _is_spin_step():
+				return start + side * TAU * u
+			return lerpf(start, base + side * arc * (1.0 + SWING_OVERSHOOT), u)
+	if _is_spin_step():
+		return start + side * TAU
+	var r := _ease_out(minf(1.0, _phase_time / maxf(0.01, float(step.recovery)) * 2.0))
+	return base + side * arc * (1.0 + SWING_OVERSHOOT * (1.0 - r))
+
+
+## Where the weapon points when not swinging: raised for a finisher or a shout, at the aim while
+## aiming, casting or shooting, otherwise carried at rest (blades and clubs low and forward, a staff
+## upright like a walking stick).
+func _weapon_target_angle(weapon: String) -> float:
+	var side := _facing_side()
+	if _finisher_lock > 0.0 or (_pose == &"raise" and _pose_time > 0.0):
+		return -PI * 0.5 + 0.3 * side
+	var shooting := input != null and input.attack_held and basic_def().delivery == &"projectile"
+	if state in [State.AIM, State.SKILL, State.DRAW] or _cast_kick > 0.0 or _pose_time > 0.0 or shooting:
+		return facing.angle()
+	if STAFF_LOOKS.has(weapon):
+		return -PI * 0.5 + 0.25 * side
+	return PI * 0.5 - 0.9 * side
+
+
+## Turns the drawn weapon toward where it should be: swings are drawn exactly; everything else
+## (back to rest after a swing, raising for a shout) turns smoothly so nothing pops.
+func _update_weapon_angle(delta: float) -> void:
+	var weapon := weapon_look()
+	if BOW_LOOKS.has(weapon):
+		return
+	if state == State.ATTACK and _phase != Phase.WINDUP:
+		var a := _swing_angle(weapon)
+		if _phase == Phase.ACTIVE:
+			if _smear_left <= 0.0 or not is_equal_approx(_smear_from, _active_start):
+				_smear_from = _active_start
+			_smear_to = a
+			_smear_left = SMEAR_FADE
+			_smear_length = float(WEAPON_LENGTHS.get(weapon, 16.0))
+			_smear_color = Color(1, 1, 1) if _attack_chains else _attack_def.color
+		_weapon_angle = a
+		return
+	var target := _swing_angle(weapon) if state == State.ATTACK else _weapon_target_angle(weapon)
+	if state == State.ATTACK:
+		_active_start = _swing_dir.angle() - (-1.0 if _combo_index % 2 == 1 else 1.0) \
+			* float(SWING_ARCS.get(weapon, 1.1)) * (1.0 if _attack_chains else 1.25) * (1.0 + SWING_PULLBACK)
+	var speed := 40.0 if state == State.ATTACK else WEAPON_TURN_SPEED
+	_weapon_angle = lerp_angle(_weapon_angle, target, 1.0 - exp(-speed * delta))
+
+
 func _draw_weapon() -> void:
 	var weapon := weapon_look()
-	var angle := facing.angle()
-	if state == State.ATTACK:
-		var swing := -1.0 if _combo_index % 2 == 1 else 1.0
-		var t := 0.0
-		match _phase:
-			Phase.WINDUP: t = -1.0
-			Phase.ACTIVE: t = lerpf(-1.0, 1.0, _phase_time / float(_combo[_combo_index].active))
-			Phase.RECOVERY: t = 1.0
-		angle = _swing_dir.angle() + t * float(SWING_ARCS.get(weapon, 1.1)) * swing
-	# The shapes start a few pixels out from their pivot; pull it back so the grip sits in the hand.
-	_weapon_layer.draw_set_transform(_sprite.hand_anchor() - Vector2.from_angle(angle) * 4.0, angle)
+	if BOW_LOOKS.has(weapon):
+		var raised := _finisher_lock > 0.0 or (_pose == &"raise" and _pose_time > 0.0)
+		_draw_bow(-PI * 0.5 + 0.35 * _facing_side() if raised else facing.angle(), weapon, raised)
+		return
+	var angle := _weapon_angle
+	_weapon_layer.draw_set_transform(_weapon_pivot(angle), angle)
+	var kick := _cast_kick / CAST_KICK_TIME
 	match weapon:
 		"sword":
 			_weapon_layer.draw_rect(Rect2(4, -1, 3, 3), Color("8d6e63"))
 			_weapon_layer.draw_rect(Rect2(7, -3, 1, 7), Color("bdbdbd"))
 			_weapon_layer.draw_rect(Rect2(8, -1, 11, 2), Color("e0e0e0"))
-		"staff":
-			_weapon_layer.draw_line(Vector2(2, 0), Vector2(16, 0), Color("8d6e63"), 2.0)
-			var glow := basic_def().color
-			_weapon_layer.draw_circle(Vector2(17, 0), 2.5, glow)
-			_weapon_layer.draw_circle(Vector2(17, 0), 1.2, glow.lightened(0.6))
-		"bow":
-				_draw_bow(angle)
+			_weapon_layer.draw_line(Vector2(8, -1), Vector2(18, -1), Color("fafafa"), 1.0)
+		"katana":
+			# Longer and thinner than the longsword: a wrapped grip, a small square guard, a curved edge.
+			_weapon_layer.draw_rect(Rect2(3, -1, 5, 2), Color("3b2a2a"))
+			_weapon_layer.draw_line(Vector2(4, -1), Vector2(4, 1), Color("b71c1c"), 1.0)
+			_weapon_layer.draw_line(Vector2(6, -1), Vector2(6, 1), Color("b71c1c"), 1.0)
+			_weapon_layer.draw_rect(Rect2(8, -2, 1, 4), Color("d4af37"))
+			_weapon_layer.draw_polyline(PackedVector2Array([Vector2(9, 0), Vector2(15, 0), Vector2(20, -1), Vector2(23, -2.5)]),
+				Color("eceff1"), 1.5)
+			_weapon_layer.draw_line(Vector2(10, 0.8), Vector2(19, 0), Color("90a4ae"), 1.0)
+		"staff", "selfie_stick":
+			_draw_staff(weapon, kick)
 		"hammer":
 			_weapon_layer.draw_line(Vector2(2, 0), Vector2(13, 0), Color("8d6e63"), 2.0)
 			_weapon_layer.draw_rect(Rect2(12, -4, 4, 8), Color("9e9e9e"))
 			_weapon_layer.draw_rect(Rect2(12, -4, 4, 8), Color("616161"), false, 1.0)
 			_weapon_layer.draw_line(Vector2(12, 4), Vector2(10, 6), Color("616161"), 1.0)
+		"sledgehammer":
+			# A long handle and a head twice the claw hammer's: it swings wider (SWING_ARCS).
+			_weapon_layer.draw_line(Vector2(1, 0), Vector2(18, 0), Color("a1887f"), 2.0)
+			_weapon_layer.draw_line(Vector2(2, 0), Vector2(5, 0), Color("4e342e"), 2.0)
+			_weapon_layer.draw_rect(Rect2(16, -5, 6, 10), Color("8a8f94"))
+			_weapon_layer.draw_rect(Rect2(16, -5, 6, 10), Color("4f5357"), false, 1.0)
+			_weapon_layer.draw_line(Vector2(17, -4), Vector2(17, 4), Color("c5cacf"), 1.0)
+		"tire_iron":
+			# An L-shaped lug wrench: a dark bar, the bend, and the socket on the end.
+			var steel := Color("5f6368")
+			_weapon_layer.draw_line(Vector2(2, 0), Vector2(14, 0), steel, 2.0)
+			_weapon_layer.draw_line(Vector2(3, -0.5), Vector2(13, -0.5), Color("9aa0a6"), 1.0)
+			_weapon_layer.draw_line(Vector2(14, 0), Vector2(16, -4), steel, 2.0)
+			_weapon_layer.draw_rect(Rect2(14.5, -7, 3, 3), Color("3c4043"))
+			_weapon_layer.draw_rect(Rect2(2, -1, 2, 2), Color("3c4043"))
 		"fists":
 			# Bare knuckles: a fist that jabs out on the active frames.
 			var jab := 6.0 if state == State.ATTACK and _phase == Phase.ACTIVE else 0.0
 			_weapon_layer.draw_circle(Vector2(5 + jab, 0), 2.5, Color("e0b48c"))
 			_weapon_layer.draw_arc(Vector2(5 + jab, 0), 2.5, 0.0, TAU, 8, Color("8d6e63"), 1.0)
 		_:
-			# The folding chair: the unclassed contestant's gimmick weapon.
+			# The folding chair: the unclassed contestant's gimmick weapon (seat, back and legs).
+			_weapon_layer.draw_line(Vector2(3, 0), Vector2(6, 0), Color("5f6368"), 1.0)
 			_weapon_layer.draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))
 			_weapon_layer.draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
+			_weapon_layer.draw_line(Vector2(6, -1), Vector2(13, -1), Color("c4c8cc"), 1.0)
+			_weapon_layer.draw_line(Vector2(7, 3), Vector2(12, 5), Color("5f6368"), 1.0)
 	_weapon_layer.draw_set_transform(Vector2.ZERO)
+
+
+## A staff (or the selfie stick) with its tip: a cast thrusts it toward the aim (the pivot moves,
+## see _weapon_pivot) and flares the orb; the selfie stick's phone flashes instead.
+func _draw_staff(weapon: String, kick: float) -> void:
+	var glow := basic_def().color
+	if weapon == "selfie_stick":
+		_weapon_layer.draw_line(Vector2(2, 0), Vector2(16, 0), Color("b0b6bb"), 1.0)
+		_weapon_layer.draw_line(Vector2(2, 0), Vector2(6, 0), Color("37474f"), 2.0)
+		_weapon_layer.draw_rect(Rect2(16, -3, 2, 6), Color("263238"))
+		_weapon_layer.draw_rect(Rect2(16.5, -2.5, 1, 5), Color("4fc3f7"))
+		if kick > 0.0:
+			_weapon_layer.draw_circle(Vector2(18, 0), 2.0 + 5.0 * kick, Color(1, 1, 1, 0.8 * kick))
+			_weapon_layer.draw_circle(Vector2(18, 0), 1.5 + 2.0 * kick, Color(glow, 0.9 * kick))
+		return
+	_weapon_layer.draw_line(Vector2(2, 0), Vector2(16, 0), Color("8d6e63"), 2.0)
+	_weapon_layer.draw_line(Vector2(15, -2), Vector2(15, 2), Color("bcaaa4"), 1.0)
+	if kick > 0.0:
+		_weapon_layer.draw_circle(Vector2(17, 0), 2.5 + 4.0 * kick, Color(glow, 0.35 * kick))
+	_weapon_layer.draw_circle(Vector2(17, 0), 2.5 + 1.0 * kick, glow)
+	_weapon_layer.draw_circle(Vector2(17, 0), 1.2 + 0.6 * kick, glow.lightened(0.6))
 
 
 ## The bow's three beats: carried low at rest; raised and drawn (limbs bend, the string and the
 ## drawing hand come back, an arrow is nocked, a tremble and a glint at full draw); then the
 ## release (the string snaps and quivers, the bow kicks back, a streak follows the arrow out).
-func _draw_bow(angle: float) -> void:
+## The compound bow has straight limbs with cams and a cable; the crossbow is a stock with a prod
+## across it: its string is cranked back (no drawing hand) and a bolt sits in the groove.
+func _draw_bow(angle: float, look_id: String = "bow", raised: bool = false) -> void:
 	var c := draw_charge()
 	var drawing := state == State.DRAW
 	var r := _loosed / LOOSE_TIME
 	var at := _sprite.hand_anchor() - Vector2.from_angle(angle) * 4.0
-	if not drawing and r <= 0.0 and state != State.ATTACK:
+	if not raised and not drawing and r <= 0.0 and state != State.ATTACK:
 		# Carried at the side, tipped toward the floor.
 		angle += 0.75 * (1.0 if cos(angle) >= 0.0 else -1.0)
+	elif not raised and sin(angle) > 0.6:
+		# Aimed at the camera: held lower and out to the side, so it doesn't cover the chest.
+		at += Vector2(3.0 * _facing_side(), 2.0)
 	if drawing and c >= 1.0:
 		at += Vector2(0, sin(_state_time * 55.0) * 0.6)
 	at -= Vector2.from_angle(angle) * 2.5 * r
 	_weapon_layer.draw_set_transform(at, angle)
-	var wood := Color("a1887f")
+	if look_id == "crossbow":
+		_draw_crossbow(c, drawing, r)
+		_weapon_layer.draw_set_transform(Vector2.ZERO)
+		return
+	var wood := Color("a1887f") if look_id == "bow" else Color("455a64")
 	var span := lerpf(1.25, 1.0, c)
 	var bend := lerpf(7.0, 6.0, c)
 	var top := Vector2(6, 0) + Vector2.from_angle(-span) * bend
 	var bottom := Vector2(6, 0) + Vector2.from_angle(span) * bend
-	_weapon_layer.draw_arc(Vector2(6, 0), bend, -span, span, 10, wood, 1.5)
-	_weapon_layer.draw_rect(Rect2(11, -1, 2, 2), wood.darkened(0.4))
+	if look_id == "compound_bow":
+		# Straight limbs off a thick riser, a cam on each tip and the cable between them.
+		var flex := 1.0 - 0.5 * c
+		var t2 := Vector2(8.0 + flex, -7.5)
+		var b2 := Vector2(8.0 + flex, 7.5)
+		_weapon_layer.draw_line(Vector2(10, -2), Vector2(10, 2), wood, 2.5)
+		_weapon_layer.draw_line(Vector2(10, -2), t2, wood, 1.5)
+		_weapon_layer.draw_line(Vector2(10, 2), b2, wood, 1.5)
+		_weapon_layer.draw_circle(t2, 1.3, Color("cfd8dc"))
+		_weapon_layer.draw_circle(b2, 1.3, Color("cfd8dc"))
+		_weapon_layer.draw_line(t2, b2 + Vector2(1, 0), Color(0.7, 0.75, 0.8, 0.6), 1.0)
+		top = t2
+		bottom = b2
+	else:
+		_weapon_layer.draw_arc(Vector2(6, 0), bend, -span, span, 10, wood, 1.5)
+		_weapon_layer.draw_rect(Rect2(11, -1, 2, 2), wood.darkened(0.4))
 	var pull := 2.0 + 6.0 * c if drawing else sin(r * 26.0) * 2.5 * r
 	var nock := Vector2(top.x - pull, 0)
 	var string := Color(1, 1, 1, 0.85)
 	_weapon_layer.draw_line(top, nock, string, 1.0)
 	_weapon_layer.draw_line(nock, bottom, string, 1.0)
 	if drawing:
-		var shaft := Color("d7ccc8")
-		var tip := nock + Vector2(15, 0)
-		_weapon_layer.draw_line(nock, tip, shaft, 1.0)
-		_weapon_layer.draw_colored_polygon(PackedVector2Array([tip + Vector2(2, 0), tip + Vector2(-1, -1.5), tip + Vector2(-1, 1.5)]), Color("cfd8dc"))
-		var fletch := basic_def().color
-		_weapon_layer.draw_line(nock + Vector2(1, 0), nock + Vector2(-1, -2), fletch, 1.0)
-		_weapon_layer.draw_line(nock + Vector2(1, 0), nock + Vector2(-1, 2), fletch, 1.0)
+		_draw_nocked_arrow(nock, 15.0, c)
 		_weapon_layer.draw_circle(nock + Vector2(-1, 0), 1.6, look().skin)
-		if c >= 1.0:
-			var glint := 0.5 + 0.5 * sin(_state_time * 12.0)
-			_weapon_layer.draw_circle(tip + Vector2(1, 0), 1.5 + glint, Color(1, 1, 0.8, 0.35 + 0.4 * glint))
 	elif r > 0.0:
-		var reach := 10.0 + 22.0 * _loosed_power
-		var gone := (1.0 - r) * reach
-		for i in 3:
-			var y := float(i - 1) * 1.5
-			_weapon_layer.draw_line(Vector2(10 + gone, y), Vector2(10 + gone + reach * 0.5 * (1.0 - absf(y) * 0.2), y),
-				Color(1, 1, 0.9, 0.6 * r * (1.0 if i == 1 else 0.5)), 1.0)
+		_draw_release_streak(r, 10.0)
 	_weapon_layer.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_crossbow(c: float, drawing: bool, r: float) -> void:
+	var wood := Color("6d4c41")
+	_weapon_layer.draw_line(Vector2(1, 1), Vector2(15, 0), wood, 2.5)
+	_weapon_layer.draw_rect(Rect2(1, 0, 3, 3), wood.darkened(0.3))
+	_weapon_layer.draw_arc(Vector2(10, 0), 6.0, -1.15, 1.15, 8, Color("90a4ae"), 1.5)
+	var top := Vector2(10, 0) + Vector2.from_angle(-1.15) * 6.0
+	var bottom := Vector2(10, 0) + Vector2.from_angle(1.15) * 6.0
+	# The string sits forward when slack and is cranked back to the latch as the draw charges.
+	var back := lerpf(0.0, 7.0, c) if drawing else (7.0 * (1.0 - r * 3.0) if r > 0.66 else sin(r * 30.0) * r)
+	var nock := Vector2(top.x - back, 0)
+	_weapon_layer.draw_line(top, nock, Color(1, 1, 1, 0.85), 1.0)
+	_weapon_layer.draw_line(nock, bottom, Color(1, 1, 1, 0.85), 1.0)
+	if drawing and c > 0.25:
+		_draw_nocked_arrow(nock, 11.0, c)
+	elif r > 0.0:
+		_draw_release_streak(r, 12.0)
+	if drawing and c < 1.0:
+		# The crank turning on the stock.
+		var spin := Vector2.from_angle(_state_time * 25.0) * 2.0
+		_weapon_layer.draw_line(Vector2(3, 3), Vector2(3, 3) + spin, Color("cfd8dc"), 1.0)
+
+
+func _draw_nocked_arrow(nock: Vector2, length: float, c: float) -> void:
+	var shaft := Color("d7ccc8")
+	var tip := nock + Vector2(length, 0)
+	_weapon_layer.draw_line(nock, tip, shaft, 1.0)
+	_weapon_layer.draw_colored_polygon(PackedVector2Array([tip + Vector2(2, 0), tip + Vector2(-1, -1.5), tip + Vector2(-1, 1.5)]), Color("cfd8dc"))
+	var fletch := basic_def().color
+	_weapon_layer.draw_line(nock + Vector2(1, 0), nock + Vector2(-1, -2), fletch, 1.0)
+	_weapon_layer.draw_line(nock + Vector2(1, 0), nock + Vector2(-1, 2), fletch, 1.0)
+	if c >= 1.0:
+		var glint := 0.5 + 0.5 * sin(_state_time * 12.0)
+		_weapon_layer.draw_circle(tip + Vector2(1, 0), 1.5 + glint, Color(1, 1, 0.8, 0.35 + 0.4 * glint))
+
+
+func _draw_release_streak(r: float, from_x: float) -> void:
+	var reach := 10.0 + 22.0 * _loosed_power
+	var gone := (1.0 - r) * reach
+	for i in 3:
+		var y := float(i - 1) * 1.5
+		_weapon_layer.draw_line(Vector2(from_x + gone, y), Vector2(from_x + gone + reach * 0.5 * (1.0 - absf(y) * 0.2), y),
+			Color(1, 1, 0.9, 0.6 * r * (1.0 if i == 1 else 0.5)), 1.0)
+
 
 ## Aiming previews: reach ring plus the landing area (lob arc, zone line, trap, scouting circle),
 ## or the bow's current range while drawing.

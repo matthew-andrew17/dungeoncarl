@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	global_position += step
 	_travelled += step.length()
 	_age += delta
-	if trail != &"":
+	if trail != &"" or style == &"arrow" or style == &"bolt":
 		_history.append(global_position)
 		if _history.size() > 7:
 			_history.remove_at(0)
@@ -132,16 +132,28 @@ func _draw() -> void:
 	_draw_trail(c)
 	match style:
 		&"arrow":
-			var tail := c - direction * 8.0
-			draw_line(tail, c, Color(0.85, 0.75, 0.55), 1.0)
-			draw_line(c, c - direction * 3.0 + direction.orthogonal() * 1.5, Color(0.9, 0.9, 0.95), 1.0)
-			draw_line(c, c - direction * 3.0 - direction.orthogonal() * 1.5, Color(0.9, 0.9, 0.95), 1.0)
-			draw_line(tail, tail - direction * 2.0 + direction.orthogonal() * 1.5, color, 1.0)
+			var tail := c - direction * 10.0
+			if trail == &"" and not _history.is_empty():
+				# A fading streak behind the shaft so the arrow can be followed.
+				var from := _history[0] - global_position + c
+				draw_line(from, tail, Color(1, 1, 0.9, 0.25), 1.0)
+				draw_line(from.lerp(tail, 0.5), tail, Color(1, 1, 0.9, 0.4), 1.0)
+			draw_line(tail, c, Color(0.85, 0.75, 0.55), 2.0)
+			draw_colored_polygon(PackedVector2Array([c + direction * 2.0, c - direction * 2.0 + direction.orthogonal() * 2.0,
+				c - direction * 2.0 - direction.orthogonal() * 2.0]), Color(0.92, 0.92, 0.97))
+			draw_line(tail, tail - direction * 3.0 + direction.orthogonal() * 2.0, color, 1.0)
+			draw_line(tail, tail - direction * 3.0 - direction.orthogonal() * 2.0, color, 1.0)
 		&"ball":
 			draw_circle(c - direction * 4.0, radius * 0.7, Color(color, 0.35))
 			draw_circle(c, radius, color)
 			draw_circle(c + Vector2(-1, -1), radius * 0.45, Color(1, 0.95, 0.7))
 		_:
+			if trail == &"":
+				# Sparks left behind along the bolt's path.
+				var n := _history.size()
+				for i in n:
+					var t := float(i + 1) / float(n + 1)
+					draw_circle(_history[i] - global_position + c, radius * 0.25 + radius * 0.35 * t, Color(color, 0.15 + 0.4 * t))
 			draw_line(c - direction * 7.0, c, Color(color, 0.5), radius * 0.8)
 			draw_circle(c, radius * 0.7, color)
 			draw_circle(c, radius * 0.35, Color(1, 1, 0.85))

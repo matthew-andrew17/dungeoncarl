@@ -146,7 +146,10 @@ func _fire_due() -> void:
 			spec.damage_type = &"fire"
 		var parent := get_parent()
 		if parent:
-			parent.add_child(Explosion.new().setup(Faction.PLAYER, global_position + Vector2(h.pos), float(h.radius), spec, h.color, 0.0))
+			var blast := Explosion.new().setup(Faction.PLAYER, global_position + Vector2(h.pos), float(h.radius), spec, h.color, 0.0)
+			# The big blasts centred on the contestant are rings, so the hero of the moment stays in view.
+			blast.ring_only = float(h.radius) >= radius * 0.5
+			parent.add_child(blast)
 		if float(h.mult) >= 0.7:
 			GameFeel.hitstop(0.1)
 			GameFeel.shake(10.0, 0.4)

@@ -245,7 +245,12 @@ In the game:
   per-actor colours, and does the status tint and white hit flash. The contestant's jacket is the player
   colour, the skin the species', the collar the class accent; one sheet covers every player and species.
 - **Weapons** are still drawn in code, on a layer that follows the hand anchor and goes behind the body
-  when facing away. Weapon sprites per family are the next step.
+  when facing away or raised overhead. Every weapon base has its own drawing (`PlayerCharacter.WEAPON_LOOKS`:
+  longsword, katana, claw hammer, sledgehammer, tire iron, chair, mop staff, selfie stick, hobby bow,
+  compound bow, crossbow). Swings ease through a pull-back, a fast sweep and an overshoot, with a smear
+  that trails the weapon's head (`_swing_angle`, `_draw_smear`); backhand combo steps play the attack
+  frames in reverse. At rest blades and clubs are carried low, staves upright; casts thrust the weapon,
+  buffs raise it with a shout ring, finishers raise it overhead. Weapon sprites per family are the next step.
 - **Enemies** opt in with `EnemyDefinition.sprite`; the rest stay code-drawn. Sprite enemies' corpses keep
   the last death frame.
 - **Tiles**: `BiomeDefinition.tile_art` names a sheet in `SpriteMeta.TILESETS`; biomes without one keep
