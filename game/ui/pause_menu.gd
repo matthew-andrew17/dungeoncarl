@@ -10,7 +10,6 @@ extends PanelContainer
 const PAGE_WIDTH := 420.0
 const PAGE_HEIGHT := 262.0
 const CONFIRM_TIME := 3.0
-const STICK_SCROLL_SPEED := 420.0
 const GOLD := Term.AMBER
 const DIM := Term.DIM
 const SKILL_LABEL_WIDTH := 250.0
@@ -97,6 +96,11 @@ func _ready() -> void:
 		_sections.append({"id": "dev", "label": "Dev Tools", "page": true})
 	_sections.append_array([
 		{"id": "new_season", "label": "New Season", "confirm": "Abandon this run and start over?"},
+	])
+	# On a floor, The Lot is one step back (the season waits at its last save, resumed from the stage).
+	if not LotHub.pending:
+		_sections.append({"id": "lot", "label": "Back to The Lot", "confirm": "Back to The Lot? The season waits at its last save; resume it from the stage."})
+	_sections.append_array([
 		{"id": "title", "label": "Quit to Title", "confirm": "Back to the title? You'll resume from the last save."},
 		{"id": "exit", "label": "Exit Game", "confirm": "Quit to desktop? You'll resume from the last save."},
 	])
@@ -160,15 +164,10 @@ func _process(delta: float) -> void:
 			_refresh_labels()
 
 
-## Right stick scrolls the page (for text-only pages where nothing takes focus).
+## Right stick scrolls an item's details when one is too long, else the page (for text-only pages
+## where nothing takes focus).
 func _stick_scroll(delta: float) -> void:
-	var y := 0.0
-	for device in Input.get_connected_joypads():
-		var v := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
-		if absf(v) > absf(y):
-			y = v
-	if absf(y) > PlayerInput.DEADZONE:
-		_scroll.scroll_vertical += int(y * STICK_SCROLL_SPEED * delta)
+	UiUtil.stick_scroll(self, _scroll, delta)
 
 
 func resume() -> void:
@@ -305,6 +304,9 @@ func _on_section(id: String) -> void:
 		"new_season":
 			if scene.has_method("restart_run"):
 				scene.restart_run()
+		"lot":
+			if scene.has_method("go_to_lot"):
+				scene.go_to_lot()
 		"title":
 			if scene.has_method("quit_to_title"):
 				scene.quit_to_title()
@@ -723,6 +725,7 @@ func _build_character_page() -> void:
 				func() -> bool: return b.slot_skill(id))
 	_page_box.add_child(_wrapped("Reorder with Up / Down; Remove sends a skill to the skill book (still known, ranks kept). Full details in the Field Guide.",
 		7, DIM))
+	_finisher_block(pc)
 	if not b.perks.is_empty():
 		var perk_names := PackedStringArray()
 		for id: StringName in b.perks:
@@ -738,6 +741,32 @@ func _build_character_page() -> void:
 	_page_box.add_child(_wrapped("Wearing: %s.  Bag %d/%d. Compare, wear and sell on the Inventory page (%s)." % [
 		", ".join(worn) if not worn.is_empty() else "nothing", b.bag.size(), CharacterBuild.BAG_SIZE,
 		Keybinds.short_label(&"character")], 8, Color(0.85, 0.85, 0.9)))
+
+## The finisher under the skills (playtest 2026-12-07): what full hype plays now, how charged it is,
+## its damage, and how to get the class's own finisher (a sponsor contract) if it isn't live.
+func _finisher_block(pc: PlayerCharacter) -> void:
+	var klass := pc.build.class_def()
+	var contract := pc.finisher_contract()
+	var key := Keybinds.short_label(&"finisher")
+	var accent := klass.accent if pc.build.has_class() else Color(1.0, 0.5, 0.9)
+	var move_name := klass.finisher_name if contract and pc.build.has_class() else "Season Finale (confetti nova)"
+	_page_box.add_child(_text("FINISHER", 9, GOLD))
+	var charge := "READY" if pc.hype.is_full() else "hype %d%%" % roundi(pc.hype.ratio() * 100.0)
+	if pc.finisher_locked():
+		charge += ", airs from floor %d" % HypeMeter.FINISHER_FLOOR
+	_page_box.add_child(_text("[%s] %s  -  %s" % [key, move_name, charge], 8, accent))
+	var line := "Spends a full hype meter: you're shielded while it plays and it hits everything within %d px for ~%d %s damage." % [
+		roundi(PlayerCharacter.FINISHER_RADIUS), roundi(pc.finisher_damage()), String(contract.finisher_type() if contract else &"blast")]
+	if contract:
+		line += " Billed by %s: %s" % [contract.display_name, contract.finisher_text]
+	elif pc.build.has_class():
+		var offers := PackedStringArray()
+		for def: PatronDefinition in GameContent.patron_list():
+			offers.append("%s (tier %d)" % [def.display_name, def.finisher_tier])
+		line += " Your class finisher, %s, needs a sponsor contract: sign one in the shop's Sponsors tab and reach %s favour." % [
+			klass.finisher_name, " or ".join(offers) if not offers.is_empty() else "their contract tier"]
+	_page_box.add_child(_wrapped(line, 7, Color(0.8, 0.8, 0.85)))
+
 
 ## The numbers that matter, in labelled blocks: what the attack button actually does (per hit, per
 ## second, with crits), then defense, resources, utility and attributes.

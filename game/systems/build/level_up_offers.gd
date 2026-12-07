@@ -11,6 +11,9 @@ const BASE_CARDS := 3
 const ATTRIBUTE_POINTS := 2
 ## At most this many cards of one type per offer, so there's always a real choice.
 const MAX_PER_TYPE := 2
+## Per season: rerolls (a fresh hand) and banishes (a card never offered again, replaced).
+const REROLLS := 3
+const BANISHES := 3
 const WEIGHTS := {"class_skill": 4.0, "generic_skill": 2.0, "rank": 3.0, "basic_rank": 2.0,
 	"dodge_rank": 1.0, "perk": 1.5}
 
@@ -19,7 +22,17 @@ static func card_count(build: CharacterBuild) -> int:
 	return BASE_CARDS + build.race_def().extra_offer_cards
 
 
+## "type:id": what a banish remembers (a banished rank card stops that skill's rank cards).
+static func card_key(card: Dictionary) -> String:
+	return "%s:%s" % [str(card.get("type", "")), str(card.get("id", ""))]
+
+
+## Everything that could be offered, less banished cards.
 static func candidates(build: CharacterBuild) -> Array[Dictionary]:
+	return _all_candidates(build).filter(func(c: Dictionary) -> bool: return not build.banished.has(card_key(c)))
+
+
+static func _all_candidates(build: CharacterBuild) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var pool := build.class_def().skill_pool
 	for s in build.learnable_skills():
@@ -40,12 +53,19 @@ static func candidates(build: CharacterBuild) -> Array[Dictionary]:
 
 ## Weapon training is always one of the cards while it can still rank up, so a class pick (whose tree
 ## and skill cards crowd the pool) never starves your weapon progression.
-static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int) -> Array:
-	var pool := candidates(build)
-	var picked: Array = []
+static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int, keep: Array = []) -> Array:
+	# keep: cards already on the table (a banish's replacement): never dealt twice, and they count
+	# toward MAX_PER_TYPE.
+	var taken: Array[String] = []
 	var per_type := {}
+	for c: Dictionary in keep:
+		taken.append(card_key(c))
+		per_type[str(c.type)] = int(per_type.get(str(c.type), 0)) + 1
+	var pool := candidates(build).filter(func(c: Dictionary) -> bool:
+		return not taken.has(card_key(c)) and int(per_type.get(str(c.type), 0)) < MAX_PER_TYPE)
+	var picked: Array = []
 	for i in pool.size():
-		if pool[i].type == "rank" and StringName(pool[i].id) == build.basic_attack() and count > 0:
+		if keep.is_empty() and pool[i].type == "rank" and StringName(pool[i].id) == build.basic_attack() and count > 0:
 			var training: Dictionary = pool[i].duplicate()
 			training.erase("weight")
 			picked.append(training)

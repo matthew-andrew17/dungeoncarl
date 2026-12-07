@@ -508,7 +508,7 @@ func _on_frame() -> void:
 					if shop and str(_options.open) == "shop_unbox":
 						shop.show_tab("boxes")
 						shop._open_box(LootBox.Tier.GOLD)
-						shop._open_box(LootBox.Tier.GOLD)
+						shop._reveal.skip()
 					elif shop and str(_options.open) != "shop":
 						shop.show_tab.call_deferred(str(_options.open).trim_prefix("shop_"))
 			"exit":

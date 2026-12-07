@@ -131,6 +131,7 @@ func rebuild() -> void:
 	_detail_scroll.custom_minimum_size = Vector2(0, DETAIL_HEIGHT)
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	_detail_scroll.add_to_group(UiUtil.STICK_SCROLL_GROUP)
 	detail_box.add_child(_detail_scroll)
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 1)
@@ -286,7 +287,7 @@ func _show_detail() -> void:
 	var item := _item_for(sel)
 	if item == null:
 		_detail.add_child(_worn_list())
-		_detail.add_child(_wrapped("Click or A picks an item, B lets go, double-click wears or takes off.", 7, DIM))
+		_detail.add_child(_wrapped("Click or A picks an item, B lets go, double-click wears or takes off. Right stick scrolls long descriptions.", 7, DIM))
 		return
 	var b := player.build
 	_detail.add_child(detail_label(item.name, 8, item.color(), _detail_width()))

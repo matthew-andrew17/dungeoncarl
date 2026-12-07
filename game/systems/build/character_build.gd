@@ -35,6 +35,11 @@ var picks: int = 0
 var levels_banked: int = 1
 ## The open level-up offer (cards stay the same if the picker is closed and reopened).
 var offer: Array = []
+## Level-up cards banished for the rest of the season (LevelUpOffers.card_key: "skill:fireball"); they
+## are never offered again. Banishes and rerolls left this season (playtest 2026-12-07).
+var banished: Array[String] = []
+var banishes_left: int = LevelUpOffers.BANISHES
+var rerolls_left: int = LevelUpOffers.REROLLS
 ## slot -> Item.
 var equipment: Dictionary = {}
 var bag: Array[Item] = []
@@ -283,6 +288,31 @@ func open_offer(rng: RandomNumberGenerator) -> Array:
 	return offer
 
 
+## Throws the open offer away and deals a fresh one (one reroll). False with none left or no offer.
+func reroll_offer(rng: RandomNumberGenerator) -> bool:
+	if rerolls_left <= 0 or picks <= 0 or offer.is_empty():
+		return false
+	rerolls_left -= 1
+	offer = LevelUpOffers.roll(self, rng, LevelUpOffers.card_count(self))
+	return true
+
+
+## Banishes one card of the open offer: it never comes up again this season, and a new card (not one
+## already on the table) takes its place when the pool has one. False with no banishes left.
+func banish(index: int, rng: RandomNumberGenerator) -> bool:
+	if banishes_left <= 0 or picks <= 0 or index < 0 or index >= offer.size():
+		return false
+	banishes_left -= 1
+	banished.append(LevelUpOffers.card_key(offer[index]))
+	var rest := offer.duplicate()
+	rest.remove_at(index)
+	var fresh := LevelUpOffers.roll(self, rng, 1, rest)
+	offer = rest
+	if not fresh.is_empty():
+		offer.insert(index, fresh[0])
+	return true
+
+
 func choose(index: int) -> bool:
 	if picks <= 0 or index < 0 or index >= offer.size():
 		return false
@@ -461,7 +491,8 @@ func to_dict() -> Dictionary:
 		"trained": trained_out, "perks": perk_out, "picks": picks, "levels_banked": levels_banked,
 		"basic_rank": basic_rank, "dodge_rank": dodge_rank, "stat_points": stat_points,
 		"offer": offer.duplicate(true), "equipment": eq, "bag": bag_out, "ammo": ammo_out,
-		"ammo_selected": String(ammo_selected)}
+		"ammo_selected": String(ammo_selected), "banished": Array(banished), "banishes_left": banishes_left,
+		"rerolls_left": rerolls_left}
 
 
 static func from_dict(d: Dictionary) -> CharacterBuild:
@@ -497,6 +528,10 @@ static func from_dict(d: Dictionary) -> CharacterBuild:
 	var stored_perks: Dictionary = d.get("perks", {})
 	for p: Variant in stored_perks:
 		build.perks[StringName(str(p))] = int(stored_perks[p])
+	for key: Variant in d.get("banished", []):
+		build.banished.append(str(key))
+	build.banishes_left = maxi(0, int(d.get("banishes_left", LevelUpOffers.BANISHES)))
+	build.rerolls_left = maxi(0, int(d.get("rerolls_left", LevelUpOffers.REROLLS)))
 	build.picks = maxi(0, int(d.get("picks", 0)))
 	build.levels_banked = maxi(1, int(d.get("levels_banked", 1)))
 	for card: Variant in d.get("offer", []):

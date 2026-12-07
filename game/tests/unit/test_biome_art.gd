@@ -41,10 +41,10 @@ func test_new_biomes_have_their_own_cracked_walls() -> void:
 		"the Sewers keep the drawn cracks")
 
 
-func test_loot_boxes_have_a_closed_and_open_box_per_tier() -> void:
+func test_loot_boxes_have_closed_open_and_lid_rows_per_tier() -> void:
 	var sheet := load(SpriteMeta.LOOT_BOXES_PATH) as Texture2D
 	assert_eq(SpriteMeta.LOOT_BOX_TIERS, LootBox.NAMES.size())
-	assert_eq(Vector2i(sheet.get_size()), SpriteMeta.LOOT_BOX_SIZE * Vector2i(SpriteMeta.LOOT_BOX_TIERS, 2))
+	assert_eq(Vector2i(sheet.get_size()), SpriteMeta.LOOT_BOX_SIZE * Vector2i(SpriteMeta.LOOT_BOX_TIERS, 3))  # closed, open body, lid
 
 
 func test_inner_walls_have_floor_on_opposite_sides() -> void:

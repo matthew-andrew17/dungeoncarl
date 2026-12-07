@@ -145,6 +145,10 @@ func _menus() -> void:
 			var open := _buttons(shop.get("_body") as Node).filter(func(b: Button) -> bool: return b.text.begins_with("Open:"))
 			if open.is_empty():
 				break
+			var reveal := shop.get("_reveal") as LootBoxReveal
+			if reveal and not reveal.is_done():
+				_expect(not reveal.can_skip(), "the press that opens a box can't skip its ceremony at once")
+				reveal.skip()
 			(open[0] as Button).pressed.emit()
 			_presses += 1
 			guard_boxes += 1

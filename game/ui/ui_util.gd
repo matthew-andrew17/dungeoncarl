@@ -22,6 +22,33 @@ static func focus_later(control: Control) -> void:
 			control.grab_focus()).call_deferred()
 
 
+## Group for text boxes the right stick scrolls (an item's details): stick_scroll prefers them.
+const STICK_SCROLL_GROUP := &"stick_scroll"
+const STICK_SCROLL_SPEED := 420.0
+
+
+## Right stick (any pad) scrolls text: the first box in STICK_SCROLL_GROUP under root that is on screen
+## and has more text than fits, else fallback (a page). Gamepads can't otherwise reach a box that never
+## takes focus (playtest 2026-12-07). Call every frame from a menu's _process.
+static func stick_scroll(root: Node, fallback: ScrollContainer, delta: float) -> void:
+	var y := 0.0
+	for device in Input.get_connected_joypads():
+		var v := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
+		if absf(v) > absf(y):
+			y = v
+	if absf(y) <= PlayerInput.DEADZONE:
+		return
+	var target := fallback
+	for node in root.get_tree().get_nodes_in_group(STICK_SCROLL_GROUP):
+		var box := node as ScrollContainer
+		if box and root.is_ancestor_of(box) and box.is_visible_in_tree() \
+				and box.get_v_scroll_bar().max_value > box.size.y + 1.0:
+			target = box
+			break
+	if target:
+		target.scroll_vertical += int(y * STICK_SCROLL_SPEED * delta)
+
+
 ## A menu font size scaled by the player's text size setting.
 static func font_size(base: int) -> int:
 	return maxi(4, roundi(base * Settings.text_scale()))

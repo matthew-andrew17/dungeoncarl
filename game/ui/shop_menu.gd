@@ -177,6 +177,7 @@ func _build_frame(with_buy: bool, list_height: float = -1.0) -> void:
 	detail_scroll.custom_minimum_size = Vector2(WIDTH, DETAIL_HEIGHT - (17.0 if with_buy else 24.0) + normal - list_h)
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	detail_scroll.add_to_group(UiUtil.STICK_SCROLL_GROUP)
 	_body.add_child(detail_scroll)
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 1)
@@ -338,7 +339,9 @@ func _fill_box_rows() -> void:
 
 func _open_box(tier: int) -> void:
 	if _reveal and not _reveal.is_done():
-		_reveal.skip()
+		# A second press skips the ceremony, but not the echo of the press that opened the box.
+		if _reveal.can_skip():
+			_reveal.skip()
 		return
 	var contents := director.open_box(player, tier)
 	if contents.is_empty():
@@ -441,6 +444,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			close()
 		"close":
 			close()
+
+
+## Right stick scrolls the selected item's details (gear, sell tab).
+func _process(delta: float) -> void:
+	UiUtil.stick_scroll(self, null, delta)
 
 
 func close() -> void:
