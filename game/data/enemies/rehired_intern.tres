@@ -9,6 +9,7 @@ display_name = "Rehired Intern"
 description = "Back from the dead on a zero-hours contract. Slow, sloppy and surprisingly persistent; the benefits package is the same as before (none). Worth almost nothing, which it resents."
 color = Color(0.5, 0.62, 0.45, 1)
 body_radius = 6.0
+sprite = &"rehired_intern"
 max_health = 16.0
 move_speed = 42.0
 armor = 0.0

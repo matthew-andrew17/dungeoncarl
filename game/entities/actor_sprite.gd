@@ -27,6 +27,7 @@ const TORSO_KEYS: Array[Color] = [Color8(121, 212, 217), Color8(63, 193, 201), C
 	Color8(217, 212, 199), Color8(170, 164, 150)]
 const FEET_KEYS: Array[Color] = [Color8(210, 58, 58), Color8(142, 34, 40)]
 static var _landmarks := {}
+static var _stills := {}
 
 
 ## A sprite for a SpriteMeta sheet, or null when there is no such sheet.
@@ -36,6 +37,29 @@ static func create(p_sheet: StringName) -> ActorSprite:
 	var s := ActorSprite.new()
 	s.setup(p_sheet)
 	return s
+
+
+## One still frame of a sheet (front view), trimmed to its painted pixels, for menus (the bestiary's
+## pictures). Null when there is no such sheet or animation. Cached.
+static func still(p_sheet: StringName, p_anim: StringName = &"idle", p_frame: int = 0) -> Texture2D:
+	var key := "%s/%s/%d" % [p_sheet, p_anim, p_frame]
+	if _stills.has(key):
+		return _stills[key]
+	var info: Dictionary = SpriteMeta.SHEETS.get(p_sheet, {})
+	if info.is_empty() or not (info.anims as Dictionary).has(String(p_anim)):
+		return null
+	var sheet_tex := load(str(info.path)) as Texture2D
+	if sheet_tex == null:
+		return null
+	var size := Vector2i(info.get("frame", SpriteMeta.FRAME))
+	var a: Dictionary = info.anims[String(p_anim)]
+	var cell := Rect2i(Vector2i(mini(p_frame, int(a.count) - 1) * size.x, int(a.row) * size.y), size)
+	var used := sheet_tex.get_image().get_region(cell).get_used_rect()
+	var tex := AtlasTexture.new()
+	tex.atlas = sheet_tex
+	tex.region = Rect2(cell.position + used.position, used.size) if used.size != Vector2i.ZERO else Rect2(cell)
+	_stills[key] = tex
+	return tex
 
 
 func setup(p_sheet: StringName) -> void:

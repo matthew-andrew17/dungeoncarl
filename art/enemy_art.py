@@ -208,6 +208,9 @@ WINDUP = {
     # A polite bow, blade held low behind.
     "bow": [dict(bow=2, legs=(1, 0, -1, 0), hand=(13, 21), back_hand=(10, 20), aim=(-1.0, 0.2), mood="calm"),
             dict(bow=3, legs=(1, 0, -1, 0), hand=(13, 22), back_hand=(10, 21), aim=(-1.0, 0.2), mood="calm")],
+    # Spit: rears back and swells, cheeks full.
+    "spit": [dict(lean=-1, head_dx=-1, head_dy=-1, hand=(19, 17), back_hand=(8, 17), mood="swell"),
+             dict(lean=-2, head_dx=-2, head_dy=-1, bob=-1, hand=(18, 16), back_hand=(7, 16), mood="swell")],
 }
 ATTACK = {
     "overhead": [dict(lean=1, legs=(2, 0, -2, 0), hand=(24, 10), back_hand=(20, 11), aim=(1.0, -0.4), mood="angry"),
@@ -221,6 +224,8 @@ ATTACK = {
               dict(lean=1, legs=(2, 0, -2, 1), hand=(26, 17), back_hand=(10, 20), aim=(1.0, 0.3), mood="angry", thrown=True)],
     "bow": [dict(lean=3, legs=(3, 0, -3, 1), hand=(27, 14), back_hand=(8, 12), aim=(1.0, -0.1), mood="angry"),
             dict(lean=3, bob=1, legs=(3, 0, -3, 1), hand=(27, 15), back_hand=(8, 13), aim=(1.0, 0.0), mood="angry")],
+    "spit": [dict(lean=2, head_dx=2, bob=1, hand=(22, 19), back_hand=(10, 19), mood="spit"),
+             dict(lean=1, head_dx=1, hand=(22, 19), back_hand=(9, 19), mood="spit")],
 }
 
 
@@ -230,9 +235,10 @@ def frames(spec: dict, view: str) -> dict[str, list]:
     anims: dict[str, list] = {}
     anims["idle"] = [figure(spec, view, dict(rest, bob=bb, hem=0)) for bb in (0, 0, 1, 1)]
     run = []
+    rh, rb = rest.get("hand", (22, 19)), rest.get("back_hand", (9, 19))  # arms out (shamblers) stay out
     for fdx, fl, bdx, bl, bob in RUN:
         run.append(figure(spec, view, dict(rest, bob=bob, legs=(fdx, fl, bdx, bl), hem=-fdx // 2,
-                                           hand=(22 - fdx, 19), back_hand=(9 - bdx, 19))))
+                                           hand=(rh[0] - fdx, rh[1]), back_hand=(rb[0] - bdx, rb[1]))))
     anims["run"] = run
     anims["windup"] = [figure(spec, view, dict(p, hem=0)) for p in WINDUP[style]]
     anims["attack"] = [figure(spec, view, dict(p, hem=1)) for p in ATTACK[style]]
@@ -927,7 +933,366 @@ def lady_hollowmere():
                 torso=torso, head=head, prop=prop, back_prop=back_prop, attack="overhead")
 
 
+# ===================================================================================================
+# The Sewers (Velocorp's first set) and the Rehired (ghouls, any set)
+# ===================================================================================================
+
+GOB, GOB_LO = hexc("a6d266"), hexc("8cb852")
+SHIRT, SHIRT_LO = hexc("cfe0f0"), hexc("9db4cc")
+LANYARD = hexc("3a5bd9")
+
+
+def goblin_ears(c: Cv, b: Body, skin, f: bool, droop=0.0):
+    """The intern family's ears, out to the sides (a droop for the tired and the dead)."""
+    cx, cy = b.head
+    c.poly([(cx - 3.5, cy - 1), (cx - 7.5, cy - 3 + droop), (cx - 6, cy - 1 + droop), (cx - 3.5, cy + 1.5)], lo(skin, 0.82))
+    if f:
+        c.poly([(cx + 4.5, cy - 1), (cx + 8.5, cy - 3 + droop), (cx + 7, cy - 1 + droop), (cx + 4.5, cy + 1.5)], skin)
+        c.dot(cx + 6, cy - 1 + droop * 0.5, lo(skin, 0.7))
+
+
+def sewer_spitter():
+    """Municipal waste with ambitions: a purple sludge blob in a stolen traffic cone, on two
+    pseudopods. It swells up, then spits."""
+    slime, slime_hi, slime_lo, slime_dk = hexc("8e5cae"), hexc("c09ae0"), hexc("643c84"), hexc("40245a")
+    glow, glow_hi = hexc("9cf06a"), hexc("e4ffc0")
+    cone, cone_lo, band = hexc("f27a2a"), hexc("b8501a"), hexc("fff0dc")
+
+    def torso(c, b, f):
+        cx = (b.x0 + b.x1) / 2 + 0.5
+        swell = 1.2 if b.mood == "swell" else 0.0
+        c.disc(cx, b.y1 - 2, 7 + swell, slime_lo, 6 + swell)                       # the bulk, bottom-heavy
+        c.disc(cx + 0.6, b.y1 - 2.6, 6.2 + swell, slime, 5.2 + swell)
+        c.disc(cx + 2.5, b.y0 + 4, 1.8, slime_hi, 1.3)                              # wet sheen
+        c.px(cx + 3, b.y0 + 3.5, WHITE)
+        for (x, y, r) in ((cx - 3, b.y1 - 1, 0.9), (cx + 2.5, b.y1 + 0.5, 0.7), (cx - 0.5, b.y0 + 6, 0.6)):
+            c.disc(x, y, r, glow)                                                    # toxic bubbles
+        c.rect(cx - 5.5, b.y1 + 2, cx - 4.5, b.y1 + 4.5, slime_dk)                  # drips
+        c.rect(cx + 4.5, b.y1 + 2, cx + 5, b.y1 + 5.5, slime_dk)
+        c.px(cx + 4.7, b.y1 + 5.5, glow)
+        if f:
+            c.rect(cx - 4, b.y0 + 2, cx - 2, b.y0 + 2.5, lo(slime, 0.85))           # a hi-vis armband, digested
+            c.rect(cx - 4, b.y0 + 3, cx - 2, b.y0 + 3.5, hexc("d8f040"))
+
+    def head(c, b, f):
+        cx, cy = b.head
+        cy += 2
+        c.disc(cx, cy, 5.0, slime_lo, 4.4)
+        c.disc(cx + 0.5, cy - 0.4, 4.4, slime, 3.8)
+        # A traffic cone worn at an angle, "borrowed" from a road crew, sinking in.
+        tilt = -1 if b.mood == "swell" else 0
+        bx = cx - 2.5 + tilt
+        c.poly([(bx - 3, cy - 2.5), (bx + 2.5, cy - 3.5), (bx - 2 + tilt, cy - 9.5)], cone)
+        c.poly([(bx - 3, cy - 2.5), (bx - 0.6, cy - 2.9), (bx - 2 + tilt, cy - 9.5)], cone_lo)
+        c.line((bx - 2.2, cy - 5.5), (bx + 0.6, cy - 6.0), band, 0.7)
+        c.line((bx - 3.8, cy - 2.4), (bx + 3.4, cy - 3.7), cone_lo, 0.6)
+        if not f:
+            return
+        # Two big wet eyes, slightly different sizes.
+        for (ex, r) in ((cx + 0.8, 1.5), (cx + 3.6, 1.2)):
+            c.disc(ex, cy - 1.2, r, WHITE)
+            if b.mood == "dead":
+                c.line((ex - r, cy - 1.2), (ex + r, cy - 1.2), EYE, 0.4)
+            elif b.mood != "hurt":
+                c.disc(ex + 0.5, cy - 1.0, r * 0.5, EYE)
+            else:
+                c.px(ex, cy - 1.2, EYE)
+        if b.mood in ("swell", "spit"):
+            c.disc(cx + 2.5, cy + 1.5, 1.8, slime_dk, 1.5)                          # mouth, full / open
+            c.disc(cx + 2.7, cy + 1.6, 1.1, glow, 0.9)
+            if b.mood == "spit":
+                c.disc(cx + 5.5, cy + 1.2, 1.3, glow)                                # the gob, leaving
+                c.px(cx + 5.8, cy + 0.8, glow_hi)
+        elif b.mood == "hurt":
+            c.rect(cx + 1, cy + 1.5, cx + 3.5, cy + 2, slime_dk)
+        else:
+            c.rect(cx + 0.5, cy + 1.5, cx + 3.5, cy + 2, slime_dk)                  # a wide, wet grin
+            c.px(cx + 1.5, cy + 2.5, glow)
+
+    def prop(c, b, f):
+        if b.mood == "swell":
+            hx, hy = b.hand
+            c.disc(hx + 1, hy, 1.0, glow)                                            # gathering a handful too
+
+    return dict(k=1.0, sleeve=slime, skin=slime, hand_col=slime_lo, arm_w=1.6, legs=("skirt", slime_lo, 3),
+                shoes=None, wide=1, torso=torso, head=head, prop=prop, attack="spit")
+
+
+def rehired_intern():
+    """An Unpaid Intern, back from the dead on a zero-hours contract: grey-green, stapled together,
+    the same lanyard, a fresh REHIRED sticker. Shambles with its arms out."""
+    skin, skin_lo = hexc("9aac84"), hexc("75866a")
+    shirt, stain, rot = hexc("b9c6cc"), hexc("8a7a5a"), hexc("5c6a52")
+
+    def torso(c, b, f):
+        coat(c, b, shirt)
+        for (x, y) in ((b.x0 + 2, b.y1 - 2), (b.x1 - 3, b.y0 + 3), (b.x0 + 5, b.y1 - 1)):
+            c.rect(x, y, x + 1, y + 1, stain)                                        # what the hours did
+        c.rect(b.x0 + 1, b.y1, b.x0 + 2, b.y1 + 1, shirt)                            # torn hem
+        c.dot(b.x1 - 1, b.y1 + 1, shirt)
+        if f:
+            cx = (b.x0 + b.x1) // 2 + 1
+            c.line((cx - 2, b.y0), (cx, b.y0 + 5), LANYARD, 0.7)                     # the lanyard
+            c.line((cx + 2, b.y0), (cx, b.y0 + 5), LANYARD, 0.7)
+            card(c, cx - 1, b.y0 + 5, 3, 2, hexc("d03a3a"), WHITE)                   # REHIRED sticker
+            c.rect(cx, b.y0 + 6, cx + 2, b.y0 + 6, hexc("d03a3a"))
+            c.rect(b.x0 + 1, b.y0 + 2, b.x0 + 2, b.y0 + 4, rot)                      # a hole, with a rib
+            c.dot(b.x0 + 1, b.y0 + 3, BONE)
+
+    def head(c, b, f):
+        cx, cy = b.head
+        goblin_ears(c, b, skin, f, droop=1.5)
+        face(c, b, skin, front=f, mouth=hexc("3a2a2a"))
+        if f:
+            if b.mood != "dead":
+                c.blk(cx + 2, cy, max(1, round(c.k * 0.75)), max(1, round(c.k * 0.75)) + 1, hexc("e8f0d8"))  # glazed eye
+            c.line((cx - 2, cy - 3), (cx + 2, cy - 2), skin_lo, 0.5)                 # staples across the brow
+            for x in (cx - 1, cx + 1):
+                c.px(x, cy - 2.6, STEEL)
+            c.dot(cx + 3, cy + 2, skin_lo)
+        else:
+            c.dot(cx - 1, cy - 2, skin_lo)
+            c.line((cx - 3, cy), (cx + 1, cy - 3), skin_lo, 0.5)
+
+    rest = dict(hand=(25, 15), back_hand=(23, 16))
+    return dict(k=1.0, sleeve=shirt, skin=skin, legs=("trousers", hexc("4a4960")), shoes=hexc("2a2620"),
+                torso=torso, head=head, attack="lunge", rest=rest)
+
+
+def crispy_rehire():
+    """Rehired after a workplace fire: charred black, embers in the cracks, still smoking, singed
+    lanyard. Small and quick."""
+    char, char_hi, ember, ember_hi = hexc("3e322e"), hexc("5a4a42"), hexc("ff7a2a"), hexc("ffd070")
+    shirt, smoke = hexc("5c5450"), hexc("9a9490")
+
+    def torso(c, b, f):
+        coat(c, b, shirt)
+        for (x, y) in ((b.x0 + 2, b.y0 + 3), (b.x1 - 2, b.y1 - 2), (b.x0 + 4, b.y1 - 1)):
+            c.rect(x, y, x + 1, y + 1, char)                                         # burnt through
+            c.px(x + 0.5, y + 0.5, ember)
+        if f:
+            cx = (b.x0 + b.x1) // 2 + 1
+            c.line((cx - 2, b.y0), (cx, b.y0 + 4), hexc("2a2a3a"), 0.6)              # what's left of the lanyard
+            c.rect(cx - 1, b.y0 + 4, cx + 1, b.y0 + 5, hexc("8a7a6a"))
+
+    def head(c, b, f):
+        cx, cy = b.head
+        goblin_ears(c, b, char_hi, f, droop=0.5)
+        face(c, b, char, front=f, eyes=ember, mouth=ember)
+        if f:
+            c.line((cx - 2, cy - 1), (cx - 3, cy + 2), ember, 0.4)                    # glowing cracks
+            c.line((cx + 3, cy - 3), (cx + 2, cy - 1), ember, 0.4)
+            if b.mood == "angry":
+                c.px(cx + 1, cy, ember_hi)
+        for i, (dx, top) in enumerate(((-2, -6), (0, -7), (2, -6))):                   # singed spikes
+            c.line((cx + dx, cy - 3), (cx + dx + (1 if i % 2 else -1) * 0.5, cy + top), char, 0.8)
+        # Still smoking.
+        drift = {"angry": 1, "hurt": -1}.get(b.mood, 0)
+        for (dx, dy, r) in ((-1, -9, 1.0), (1, -11, 1.3), (-1, -13.5, 0.9)):
+            if b.mood != "dead" or dy > -10:
+                c.disc(cx + dx + drift, cy + dy, r, smoke)
+
+    rest = dict(hand=(24, 16), back_hand=(21, 17))
+    return dict(k=5 / 6, sleeve=shirt, skin=char, hand_col=char_hi, legs=("trousers", hexc("2e2a2a")),
+                shoes=hexc("1a1614"), torso=torso, head=head, attack="lunge", rest=rest)
+
+
+def shift_supervisor():
+    """An Unpaid Intern who survived long enough to be promoted, at the same salary: bigger, a hard
+    hat, a hi-vis vest over the intern shirt, a whistle, and the clipboard it hits you with."""
+    vest, vest_lo, stripe = hexc("f28a1e"), hexc("c0661a"), hexc("e6f0f0")
+    hat, hat_lo = hexc("f2c81e"), hexc("c09a14")
+
+    def torso(c, b, f):
+        coat(c, b, SHIRT)
+        c.rect(b.x0, b.y0 + 1, b.x1, b.y1, vest)                                     # the vest
+        c.rect(b.x0, b.y0 + 2, b.x0 + 1, b.y1, vest_lo)
+        c.rect(b.x0, b.y1 - 3, b.x1, b.y1 - 2.5, stripe)                             # reflective stripe
+        c.rect(b.x0 + 2, b.y0 + 1, b.x0 + 2.6, b.y1 - 3, stripe)
+        c.rect(b.x1 - 2.6, b.y0 + 1, b.x1 - 2, b.y1 - 3, stripe)
+        c.rect(b.x0, b.y1, b.x1, b.y1, hexc("33324a"))
+        if f:
+            cx = (b.x0 + b.x1) // 2 + 1
+            c.rect(cx - 1, b.y0, cx + 1, b.y0 + 3, SHIRT)                             # shirt and lanyard under it
+            c.rect(cx, b.y0, cx, b.y0 + 4, LANYARD)
+            c.line((cx + 1, b.y0), (cx + 2, b.y0 + 5), hexc("2a2a30"), 0.4)           # whistle cord
+            c.rect(cx + 2, b.y0 + 5, cx + 3, b.y0 + 5.6, STEEL)
+            card(c, b.x1 - 4, b.y0 + 3, 2, 2, hexc("2a2a30"), hexc("ffd34d"))         # SUPERVISOR badge
+
+    def head(c, b, f):
+        cx, cy = b.head
+        goblin_ears(c, b, GOB, f)
+        face(c, b, GOB, front=f, mouth=hexc("5a1d1d"))
+        if f and b.mood not in ("hurt", "dead"):
+            for ex in (cx, cx + 2):                                                   # permanent scowl
+                c.blk(ex - 0.3, cy - 0.8, max(2, round(c.k)), 1, GOB_LO)
+        # Hard hat with a brim, one size too small.
+        c.disc(cx, cy - 3.2, 4.4, hat_lo, 2.6)
+        c.disc(cx + 0.4, cy - 3.6, 3.8, hat, 2.3)
+        c.rect(cx - 5, cy - 2, cx + 5, cy - 1.4, hat_lo)
+        c.rect(cx - 0.4, cy - 6, cx + 0.4, cy - 2, hi(hat, 0.3))
+
+    def prop(c, b, f):
+        hx, hy = b.hand
+        card(c, hx + 1, hy - 5, 4, 6, hexc("9a7a4a"), PAPER, PAPER_LO)                # the clipboard
+        c.rect(hx + 2, hy - 5.5, hx + 4, hy - 4.8, STEEL)
+
+    return dict(k=8 / 6, sleeve=SHIRT, skin=GOB, legs=("trousers", hexc("4a4960")), shoes=hexc("3a2a1a"),
+                wide=1, torso=torso, head=head, prop=prop, attack="overhead")
+
+
+def regional_manager():
+    """The Sewers' boss: a corner office that is also a drain. A suit worn under chest waders, a
+    comb-over held down by sweat, a name plate, and a plunger carried like a sceptre."""
+    skin, hair = hexc("e2b090"), hexc("6a5440")
+    suit, suit_hi, shirt, tie = hexc("2f3a66"), hexc("44528a"), hexc("ece8dc"), hexc("b82a2a")
+    wader, wader_lo, wader_hi = hexc("4f5e3a"), hexc("3a4628"), hexc("6a7a4c")
+    wood, cup, cup_lo = hexc("a87a48"), hexc("c8283a"), hexc("8a1a2a")
+
+    def torso(c, b, f):
+        coat(c, b, suit)
+        c.rect(b.x1 - 2, b.y0 + 2, b.x1, b.y1, suit_hi)
+        cx = (b.x0 + b.x1) / 2 + 1
+        if f:
+            c.poly([(cx - 2.5, b.y0), (cx + 2.5, b.y0), (cx, b.y0 + 6)], shirt)
+            c.poly([(cx - 0.7, b.y0 + 0.5), (cx + 0.7, b.y0 + 0.5), (cx + 0.9, b.y0 + 6), (cx, b.y0 + 7),
+                    (cx - 0.9, b.y0 + 6)], tie)
+            c.line((cx - 2.5, b.y0), (cx - 0.8, b.y0 + 6), lo(suit, 0.6), 0.5)       # lapels
+            c.line((cx + 2.5, b.y0), (cx + 0.8, b.y0 + 6), lo(suit, 0.6), 0.5)
+            c.rect(b.x0 + 1.5, b.y0 + 4, b.x0 + 4.5, b.y0 + 5, GOLD)                 # name plate: REGIONAL
+            c.rect(b.x0 + 2, b.y0 + 4.4, b.x0 + 4, b.y0 + 4.6, GOLD_LO)
+        # Chest waders up to the ribs, braces over the suit.
+        c.rect(b.x0 - 0.5, b.y0 + 7, b.x1 + 0.5, b.y1 + 1, wader)
+        c.rect(b.x0 - 0.5, b.y0 + 7, b.x0 + 1, b.y1 + 1, wader_lo)
+        c.rect(b.x0 + 2, b.y0 + 7.5, b.x1 - 2, b.y0 + 8, wader_hi)
+        for x in (b.x0 + 2, b.x1 - 3):
+            c.rect(x, b.y0, x + 0.7, b.y0 + 7, wader_lo)
+        if f:
+            c.px(b.x0 + 3, b.y0 + 10, hexc("8a9a5a"))                                 # a damp stain, rising
+            c.px(b.x1 - 3, b.y1 - 1, hexc("2a3420"))
+
+    def head(c, b, f):
+        cx, cy = b.head
+        face(c, b, skin, front=f, r=4.7)
+        if f:
+            c.poly([(cx - 4, cy - 2.5), (cx - 2, cy - 4.8), (cx + 3.5, cy - 4.4), (cx + 4, cy - 3.5),
+                    (cx - 2, cy - 3.6)], hair)                                         # the comb-over
+            c.rect(cx - 4.5, cy - 2.5, cx - 3.5, cy + 1.5, hair)
+            if b.mood not in ("dead",):
+                c.blk(cx - 0.3, cy + 1.5, round(3.6 * c.k), 2, hair)                  # moustache
+                c.blk(cx - 0.6, cy + 1.9, 2, 1, lo(hair, 0.8))
+            c.px(cx + 4, cy - 1.5, hexc("bfe6ff"))                                     # sweat
+            c.px(cx + 4.2, cy - 0.8, hexc("bfe6ff"))
+            if b.mood == "angry":
+                for ex in (cx, cx + 2):
+                    c.blk(ex - 0.4, cy - 0.9, round(1.4 * c.k), 1, lo(hair, 0.7))
+        else:
+            c.disc(cx - 0.3, cy - 0.2, 4.4, hair)
+            c.disc(cx + 0.6, cy - 2.6, 2.4, skin)                                     # the reason for the comb-over
+        c.blk(cx - 2.5, cy + 4.3, round(4 * c.k), 1, lo(skin, 0.8))                   # jowls
+
+    def prop(c, b, f):
+        tip = held_line(c, b, 11, wood, None, 0.9)                                     # the plunger
+        ax, ay = b.aim
+        n = math.hypot(ax, ay) or 1.0
+        ux, uy = ax / n, ay / n
+        px_, py_ = -uy, ux
+        c.poly([(tip[0] + px_ * 1.2, tip[1] + py_ * 1.2), (tip[0] - px_ * 1.2, tip[1] - py_ * 1.2),
+                (tip[0] + ux * 3 - px_ * 2.8, tip[1] + uy * 3 - py_ * 2.8),
+                (tip[0] + ux * 3 + px_ * 2.8, tip[1] + uy * 3 + py_ * 2.8)], cup)
+        c.line((tip[0] + ux * 3 - px_ * 2.8, tip[1] + uy * 3 - py_ * 2.8),
+               (tip[0] + ux * 3 + px_ * 2.8, tip[1] + uy * 3 + py_ * 2.8), cup_lo, 0.6)
+
+    def back_prop(c, b, f):
+        hx, hy = b.back_hand
+        c.rect(hx - 1, hy - 0.5, hx + 1.5, hy + 2, WHITE)                               # a mug: #1 REGIONAL
+        c.rect(hx + 1.5, hy, hx + 2.2, hy + 1.2, PAPER_LO)
+        c.px(hx, hy + 0.6, tie)
+
+    rest = dict(aim=(0.25, -1.0))
+    return dict(k=14 / 6, sleeve=suit, skin=skin, legs=("trousers", wader), shoes=wader_lo, shoe_glint=wader_hi,
+                wide=2, tall=1, arm_w=1.8, torso=torso, head=head, prop=prop, back_prop=back_prop,
+                attack="overhead", rest=rest)
+
+
+# ===================================================================================================
+# Staff (not enemies): drawn on the same rig, played by props in game
+# ===================================================================================================
+
+def concierge():
+    """The Green Room concierge: a System AI service unit in a hotel uniform. The head is a little
+    terminal (cyan face, like the menus), a pillbox hat on top, burgundy tails, gold frogging, white
+    gloves. Idles politely; "windup" is the wave it gives a contestant who walks up."""
+    jacket, jacket_hi, jacket_lo = hexc("7e2438"), hexc("a03650"), hexc("561626")
+    case, case_hi, case_lo = hexc("3d4452"), hexc("596274"), hexc("272c36")
+    glass, face_c = hexc("0b2228"), hexc("5ff0ff")
+    glove = hexc("f4f2ec")
+
+    def torso(c, b, f):
+        coat(c, b, jacket)
+        c.rect(b.x1 - 2, b.y0 + 1, b.x1, b.y1, jacket_hi)
+        c.poly([(b.x0, b.y1 - 1), (b.x0 + 3, b.y1 - 1), (b.x0 + 1, b.y1 + 5), (b.x0 - 1.5, b.y1 + 4)], jacket_lo)  # tails
+        c.rect(b.x0 - 0.5, b.y0, b.x0 + 2, b.y0 + 1, GOLD)                                 # epaulettes
+        c.rect(b.x1 - 1.5, b.y0, b.x1 + 0.5, b.y0 + 1, GOLD)
+        if f:
+            cx = (b.x0 + b.x1) / 2 + 1
+            c.poly([(cx - 2, b.y0), (cx + 2, b.y0), (cx, b.y0 + 4)], WHITE)
+            c.poly([(cx - 2, b.y0 + 0.5), (cx, b.y0 + 1.3), (cx - 2, b.y0 + 2)], hexc("d4af37"))  # bow tie
+            c.poly([(cx + 2, b.y0 + 0.5), (cx, b.y0 + 1.3), (cx + 2, b.y0 + 2)], hexc("d4af37"))
+            for y in range(int(b.y0 + 4), int(b.y1 - 1), 2):                                  # gold frogging
+                c.line((cx - 2.5, y), (cx + 2.5, y), GOLD_LO, 0.5)
+                c.px(cx - 2.5, y, GOLD)
+                c.px(cx + 2.5, y, GOLD)
+            card(c, b.x0 + 1, b.y0 + 3, 2, 1, GOLD_LO, GOLD)                                  # name badge
+        c.rect(b.x0, b.y1, b.x1, b.y1, jacket_lo)
+
+    def head(c, b, f):
+        cx, cy = b.head
+        # The terminal head, slightly wider than tall, with a little antenna.
+        c.rect(cx - 4.5, cy - 3.5, cx + 4, cy + 3, case_lo)
+        c.rect(cx - 4, cy - 3.5, cx + 4, cy + 2.5, case)
+        c.rect(cx + 3, cy - 3, cx + 4, cy + 2.5, case_hi)
+        c.rect(cx - 1, cy + 3, cx + 1, cy + 4, case_lo)                                        # neck
+        # Pillbox hat with a gold band.
+        c.rect(cx - 2.5, cy - 6.5, cx + 2, cy - 4, jacket)
+        c.rect(cx - 2.5, cy - 4.8, cx + 2, cy - 4.2, GOLD)
+        c.rect(cx + 1, cy - 6.5, cx + 2, cy - 4, jacket_hi)
+        if not f:
+            c.rect(cx - 3, cy - 2.5, cx + 3, cy + 1.5, case_lo)                                # vents on the back
+            return
+        c.rect(cx - 3, cy - 2.5, cx + 3, cy + 1.5, glass)
+        if b.mood == "dead":
+            for ex in (cx - 1.5, cx + 1.5):
+                c.line((ex - 0.8, cy - 1.5), (ex + 0.8, cy), face_c, 0.4)
+                c.line((ex - 0.8, cy), (ex + 0.8, cy - 1.5), face_c, 0.4)
+            return
+        if b.mood == "hurt":
+            c.blk(cx - 2, cy - 0.5, round(4.5 * c.k), 1, face_c)
+            return
+        u = max(1, round(c.k))
+        for ex in (cx - 2, cx + 1):
+            if b.mood == "angry":                                                               # the wave: ^ ^
+                c.blk(ex, cy - 1, u, u, face_c)
+                c.blk(ex + 1, cy - 2, u, u, face_c)
+                c.blk(ex + 2, cy - 1, u, u, face_c)
+            else:
+                c.blk(ex + 1, cy - 2, u, 2 * u, face_c)
+        c.blk(cx - 1, cy + 0.5, u, u, face_c)                                                    # the smile
+        c.blk(cx, cy + 1, 3 * u, u, face_c)
+        c.blk(cx + 3, cy + 0.5, u, u, face_c)
+        c.blk(cx - 3, cy - 2.5, u, u, hexc("2a5a64"))                                          # glare
+
+    rest = dict(hand=(21, 19), back_hand=(10, 19))
+    return dict(k=1.0, sleeve=jacket, skin=case, hand_col=glove, legs=("trousers", hexc("1e1a24")),
+                shoes=hexc("100c10"), shoe_glint=GOLD, torso=torso, head=head, attack="overhead", rest=rest)
+
+
+NPCS = {"concierge": concierge}
+
+
 ENEMIES = {
+    "sewer_spitter": sewer_spitter, "rehired_intern": rehired_intern, "crispy_rehire": crispy_rehire,
+    "shift_supervisor": shift_supervisor, "regional_manager": regional_manager,
     "middle_manager": middle_manager, "reply_all_slinger": reply_all_slinger, "seasonal_temp": seasonal_temp,
     "vp_of_synergy": vp_of_synergy, "hr_rep": hr_rep,
     "brooding_heir": brooding_heir, "grieving_governess": grieving_governess, "period_footman": period_footman,
@@ -969,4 +1334,4 @@ def build_enemy_sheet(name: str, spec: dict, out_dir: str) -> dict:
 
 
 def build(out_dir: str) -> dict:
-    return {name: build_enemy_sheet(name, make(), out_dir) for name, make in ENEMIES.items()}
+    return {name: build_enemy_sheet(name, make(), out_dir) for name, make in dict(ENEMIES, **NPCS).items()}

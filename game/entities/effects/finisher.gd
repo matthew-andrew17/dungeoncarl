@@ -32,6 +32,10 @@ var _hits: Array = []
 ## Points the arrows / fireworks land on (relative), for the flourishes.
 var _marks: Array[Vector2] = []
 var _rng := RandomNumberGenerator.new()
+## Particle layers in the world (glow and plain) and which timed bursts have gone off.
+var _glow: FxParticles
+var _dust: FxParticles
+var _fx_done := {}
 
 
 ## spec carries the crit stats and source; its amount is scaled per hit. targets are enemy positions
@@ -117,7 +121,109 @@ func lift() -> float:
 func _ready() -> void:
 	z_index = 2
 	_letterbox()
+	if get_parent():
+		_glow = FxParticles.make(get_parent(), true, 3)
+		_glow.auto_free = false
+		_dust = FxParticles.make(get_parent(), false, 2)
+		_dust.auto_free = false
 	_fire_due()
+	_spawn_fx()
+
+
+func _exit_tree() -> void:
+	for fx: FxParticles in [_glow, _dust]:
+		if fx and is_instance_valid(fx):
+			fx.auto_free = true
+
+
+## Once per event: true the first time it's asked for at or after time t.
+func _due(id: String, t: float) -> bool:
+	if _t < t or _fx_done.has(id):
+		return false
+	_fx_done[id] = true
+	return true
+
+
+## The particle side of each style: real debris, dust, flame and sparks on the move's beats.
+func _spawn_fx() -> void:
+	if _glow == null:
+		return
+	var at := global_position
+	match kind:
+		&"slam":
+			if _due("takeoff", 0.0):
+				for i in 8:
+					var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+					_dust.emit(at + out * 6.0, out * 40.0, 0.5, 4.0, 9.0, FxParticles.DUST, {"z": 1.0, "vz": 8.0, "gravity": -6.0, "drag": 3.0})
+			if _due("impact", 0.42):
+				# A ring of dust rolling out over the floor, chunks of floor thrown up, a ground shockwave.
+				for i in 26:
+					var a := TAU * float(i) / 26.0 + _rng.randf() * 0.2
+					var out := Vector2.from_angle(a) * Vector2(1.0, 0.55)
+					_dust.emit(at + out * 10.0, out * radius * _rng.randf_range(1.6, 2.4), _rng.randf_range(0.6, 0.9), 6.0, 14.0,
+						FxParticles.DUST, {"z": 2.0, "vz": _rng.randf_range(6.0, 20.0), "gravity": -8.0, "drag": 3.2})
+				for i in 22:
+					var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+					var rock := Color(0.5, 0.42, 0.34).lerp(Color(0.3, 0.26, 0.22), _rng.randf())
+					var rock_ramp: Array[Color] = [rock, rock, Color(rock, 0.0)]
+					_dust.emit(at + out * 4.0, out * _rng.randf_range(40.0, 150.0), _rng.randf_range(0.7, 1.1), _rng.randf_range(2.0, 4.5), 2.0,
+						rock_ramp, {"vz": _rng.randf_range(90.0, 190.0), "gravity": 420.0, "drag": 0.6,
+						"shape": FxParticles.Shape.SQUARE, "spin": _rng.randf_range(-12.0, 12.0), "shadow": true})
+				_glow.emit(at, Vector2.ZERO, 0.45, radius * 0.15, radius * 1.1, FxParticles.FLASH,
+					{"shape": FxParticles.Shape.RING, "spin": 3.0})
+			if _due("after", 0.7):
+				for i in 12:
+					var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+					_dust.emit(at + out * radius * 0.3, out * radius * 0.9, 0.6, 5.0, 11.0, FxParticles.DUST, {"z": 1.0, "drag": 3.0})
+		&"arrow_rain":
+			for i in _marks.size():
+				if _due("arrow%d" % i, 0.4 + 0.045 * i):
+					var p := at + _marks[i]
+					for j in 4:
+						var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+						_dust.emit(p + out * 2.0, out * 30.0, 0.4, 2.0, 5.0, FxParticles.DUST, {"z": 1.0, "drag": 3.0})
+					for j in 2:
+						var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+						var splinter: Array[Color] = [Color(0.75, 0.62, 0.42), Color(0.75, 0.62, 0.42, 0.0)]
+						_dust.emit(p, out * 50.0, 0.45, 1.6, 1.0, splinter,
+							{"vz": 60.0, "gravity": 300.0, "shape": FxParticles.Shape.SQUARE, "spin": 15.0})
+		&"fireworks":
+			if _due("spiral", 0.0):
+				# The flame spiral: flames laid out along two turns, lit one after another.
+				for i in 28:
+					var f := float(i) / 28.0
+					var a := TAU * 2.0 * f
+					var r := 8.0 + radius * 0.8 * f
+					var p := at + Vector2.from_angle(a) * Vector2(1.0, 0.6) * r
+					_glow.emit(p, Vector2.from_angle(a + PI * 0.5) * 30.0, 0.35, 5.0, 2.0, FxParticles.FIRE,
+						{"z": 4.0, "vz": 30.0, "gravity": -60.0, "drag": 2.0, "delay": f * 0.3})
+			for i in _marks.size():
+				var burst := 0.55 + 0.08 * i
+				if _due("rocket%d" % i, burst - 0.25):
+					# The rocket's spark trail on the way up.
+					var p := at + _marks[i]
+					for j in 10:
+						_glow.emit(p, Vector2(_rng.randf_range(-6.0, 6.0), 0.0), 0.35, 1.6, 0.6, FxParticles.EMBER,
+							{"z": 6.0 * j, "vz": -10.0, "gravity": 60.0, "delay": 0.025 * j})
+				if _due("burst%d" % i, burst):
+					var p := at + _marks[i]
+					var color := SHOW_COLORS[i % SHOW_COLORS.size()]
+					var ramp: Array[Color] = [Color(1, 1, 1, 1), color, Color(color.darkened(0.3), 0.0)]
+					for j in 34:
+						var dir := Vector2.from_angle(TAU * float(j) / 34.0 + _rng.randf() * 0.15)
+						var spd := _rng.randf_range(55.0, 95.0)
+						_glow.emit(p, Vector2(dir.x, 0.0) * spd, _rng.randf_range(0.7, 1.0), 2.2, 0.8, ramp,
+							{"z": 60.0, "vz": -dir.y * spd, "gravity": 70.0, "drag": 1.6, "shape": FxParticles.Shape.STREAK})
+					_glow.emit(p, Vector2.ZERO, 0.15, 6.0, 12.0, FxParticles.FLASH, {"z": 60.0})
+		_:
+			if _due("confetti", 0.0):
+				for i in 70:
+					var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.6)
+					var c := SHOW_COLORS[i % SHOW_COLORS.size()]
+					var paper: Array[Color] = [c, c, Color(c, 0.0)]
+					_dust.emit(at + out * 4.0, out * _rng.randf_range(30.0, radius * 1.3), _rng.randf_range(1.0, 1.5), 3.2, 3.0,
+						paper, {"z": 8.0, "vz": _rng.randf_range(80.0, 170.0), "gravity": 160.0, "drag": 2.4,
+						"shape": FxParticles.Shape.FLAKE, "spin": _rng.randf_range(-14.0, 14.0), "shadow": true})
 
 
 func _physics_process(delta: float) -> void:
@@ -125,6 +231,7 @@ func _physics_process(delta: float) -> void:
 	if source and is_instance_valid(source) and kind == &"slam" and _t < 0.42:
 		position = source.global_position
 	_fire_due()
+	_spawn_fx()
 	queue_redraw()
 	if _t >= duration_of(kind):
 		queue_free()
@@ -257,41 +364,22 @@ func _draw_arrows() -> void:
 
 
 func _draw_fireworks() -> void:
-	if _t < 0.32:
-		# A spiral of flame wound around the contestant.
-		var k := _t / 0.32
-		for i in 18:
-			var a := TAU * 2.0 * float(i) / 18.0 + k * 6.0
-			var r := 8.0 + radius * 0.8 * k * float(i) / 18.0
-			draw_circle((Vector2.from_angle(a) * r) + Vector2(0, -6), 3.0, Color(1.0, 0.5 + 0.03 * i, 0.1, 0.8))
+	# The spiral, bursts and sparks are particles; drawn here: each rocket's bright head as it climbs.
 	for i in _marks.size():
 		var burst := 0.55 + 0.08 * i
-		if _t < burst - 0.25:
+		if _t < burst - 0.25 or _t >= burst:
 			continue
-		var p := (_marks[i])
-		var color := SHOW_COLORS[i % SHOW_COLORS.size()]
-		if _t < burst:
-			# The rocket climbing to its burst point.
-			var k := (_t - (burst - 0.25)) / 0.25
-			draw_line(p + Vector2(0, -60.0 * k), p + Vector2(0, -60.0 * k + 8.0), Color(1, 0.9, 0.6, 0.9), 2.0)
-		else:
-			var k := clampf((_t - burst) / 0.45, 0.0, 1.0)
-			var c := p + Vector2(0, -60.0 + 20.0 * k)
-			for s in 12:
-				var dir := Vector2.from_angle(TAU * float(s) / 12.0)
-				draw_line(c + dir * 20.0 * k, c + dir * (20.0 * k + 6.0), Color(color, 1.0 - k), 2.0)
-			draw_circle(c, 4.0 * (1.0 - k), Color(1, 1, 1, 1.0 - k))
+		var k := (_t - (burst - 0.25)) / 0.25
+		var p := _marks[i] + Vector2(0, -60.0 * k)
+		draw_line(p, p + Vector2(0, 7.0), Color(1, 0.75, 0.4, 0.7), 2.0)
+		draw_circle(p, 1.8, Color(1, 1, 0.85))
 
 
 func _draw_confetti() -> void:
-	var k := clampf(_t / duration_of(kind), 0.0, 1.0)
-	for i in _marks.size():
-		var color := SHOW_COLORS[i % SHOW_COLORS.size()]
-		var p := (_marks[i] * (0.3 + 0.7 * k)) + Vector2(0, -30.0 * sin(k * PI) - 4.0)
-		var spin := float(i) + k * 12.0
-		var size := Vector2(3, 1.5) if int(spin) % 2 == 0 else Vector2(1.5, 3)
-		draw_rect(Rect2(p, size), Color(color, 1.0 - k * 0.8))
-
+	# The confetti is particles (FxParticles flakes); a quick ring marks the reach.
+	var k := clampf(_t / 0.3, 0.0, 1.0)
+	if k < 1.0:
+		_ring(Vector2.ZERO, radius * k, Color(1.0, 0.6, 0.9, 0.6 * (1.0 - k)), 2.0)
 
 func _ring(center: Vector2, r: float, color: Color, width: float) -> void:
 	var points := PackedVector2Array()

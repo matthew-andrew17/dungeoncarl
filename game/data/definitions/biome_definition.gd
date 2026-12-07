@@ -35,6 +35,8 @@ const EXIT_STYLES: Array[String] = ["stairs", "ladder", "door"]
 ## partitions and some walled rooms entered through gaps (buildings in a hall); "manor" rooms that
 ## fill their space and share thick walls, joined by doorways (very closed).
 @export_enum("dungeon", "caverns", "open_plan", "manor") var layout_style: String = "dungeon"
+## Every wall keeps square corners (no free-form slopes or rounding): built interiors, like the Manor.
+@export var square_walls: bool = false
 ## Floor size in cells at depth 1, and growth per extra depth.
 @export var base_size: Vector2i = Vector2i(56, 56)
 @export var size_per_depth: Vector2i = Vector2i(4, 4)

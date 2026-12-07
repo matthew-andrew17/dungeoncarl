@@ -9,6 +9,7 @@ display_name = "Sewer Spitter"
 description = "Municipal waste with ambitions. Lobs acidic sludge from behind cover and prefers to keep its distance, much like your relatives. Fragile up close. Get up close."
 color = Color(0.62, 0.4, 0.75, 1)
 body_radius = 6.0
+sprite = &"sewer_spitter"
 max_health = 22.0
 move_speed = 55.0
 armor = 0.0

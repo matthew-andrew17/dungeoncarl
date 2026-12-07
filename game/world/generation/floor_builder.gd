@@ -65,7 +65,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 		var hall := GuildHall.new()
 		hall.setup(plan.rooms[plan.guild_room].rect, map)
 		decals.add_child(hall)
-		var coach := LotKiosk.new().setup(map.cell_to_world(plan.guild_cell), "Guild Coach", "G", GuildHall.ACCENT, Callable())
+		var coach := GuildCoach.new().setup_coach(map.cell_to_world(plan.guild_cell))
 		world.add_child(coach)
 		hall.coach = coach
 		out.guild = hall

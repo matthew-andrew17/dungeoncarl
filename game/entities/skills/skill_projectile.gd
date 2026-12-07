@@ -30,6 +30,10 @@ var _travelled: float = 0.0
 var _hits: int = 0
 var _done: bool = false
 var _hitbox: Hitbox
+## Fire and blast shots trail real flame and smoke (FxParticles, in the world so it stays behind).
+var _flames: FxParticles
+var _smoke: FxParticles
+var _fx_rng := RandomNumberGenerator.new()
 
 
 func setup(p_faction: int, p_start: Vector2, p_direction: Vector2, p_spec: DamageSpec, params: Dictionary,
@@ -63,6 +67,33 @@ func _ready() -> void:
 	if explode_radius <= 0.0:
 		_hitbox.hit_landed.connect(_on_hit)
 		_hitbox.activate(spec)
+	if spec and Explosion.FIERY.has(spec.damage_type) and get_parent():
+		_fx_rng.seed = hash(Vector2i(global_position)) ^ int(direction.angle() * 1000.0)
+		_flames = FxParticles.make(get_parent(), true)
+		_flames.auto_free = false
+		_smoke = FxParticles.make(get_parent(), false, 1)
+		_smoke.auto_free = false
+		# The shot glows: its core is drawn additively too.
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = mat
+
+
+## Flame licking back off the shot, rising as it cools to smoke, and the odd ember.
+func _emit_flames(delta: float) -> void:
+	var back := -direction
+	var size := radius * (1.25 if style == &"ball" else 0.9)
+	for i in (3 if style == &"ball" else 2):
+		var jitter := Vector2(_fx_rng.randf_range(-1.0, 1.0), _fx_rng.randf_range(-1.0, 1.0)) * radius * 0.4
+		_flames.emit(global_position + jitter - direction * speed * delta * float(i) / 3.0,
+			back * speed * _fx_rng.randf_range(0.05, 0.2) + jitter * 3.0, _fx_rng.randf_range(0.16, 0.3), size, size * 0.35,
+			FxParticles.FIRE, {"z": HEIGHT, "vz": _fx_rng.randf_range(4.0, 16.0), "gravity": -50.0, "drag": 2.0})
+	if _fx_rng.randf() < 0.35:
+		_smoke.emit(global_position, back * 20.0, _fx_rng.randf_range(0.4, 0.7), size * 0.5, size * 1.4, FxParticles.SMOKE,
+			{"z": HEIGHT + 2.0, "vz": 14.0, "gravity": -10.0, "drag": 1.5, "delay": 0.08})
+	if _fx_rng.randf() < 0.3:
+		_flames.emit(global_position, back * 60.0 + direction.orthogonal() * _fx_rng.randf_range(-40.0, 40.0), 0.35, 1.8, 0.8,
+			FxParticles.EMBER, {"z": HEIGHT, "vz": _fx_rng.randf_range(10.0, 50.0), "gravity": 200.0, "shape": FxParticles.Shape.STREAK})
 
 
 func _physics_process(delta: float) -> void:
@@ -80,6 +111,8 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position += step
 	_travelled += step.length()
+	if _flames:
+		_emit_flames(delta)
 	_age += delta
 	if trail != &"" or style == &"arrow" or style == &"bolt":
 		_history.append(global_position)
@@ -110,6 +143,9 @@ func _finish() -> void:
 		return
 	_done = true
 	_hitbox.set_deferred("active", false)
+	for fx: FxParticles in [_flames, _smoke]:
+		if fx and is_instance_valid(fx):
+			fx.auto_free = true
 	var parent := get_parent()
 	if explode_radius > 0.0:
 		parent.add_child(Explosion.new().setup(faction, global_position, explode_radius, spec, color, explosion_noise))
@@ -144,10 +180,24 @@ func _draw() -> void:
 			draw_line(tail, tail - direction * 3.0 + direction.orthogonal() * 2.0, color, 1.0)
 			draw_line(tail, tail - direction * 3.0 - direction.orthogonal() * 2.0, color, 1.0)
 		&"ball":
+			if _flames:
+				# A churning white-hot core inside an orange halo (additive: it glows).
+				var flick := 1.0 + 0.12 * sin(_age * 47.0) + 0.08 * sin(_age * 71.0)
+				draw_circle(c, radius * 1.6 * flick, Color(1.0, 0.35, 0.05, 0.25))
+				draw_circle(c, radius * 1.05 * flick, Color(1.0, 0.6, 0.15, 0.6))
+				draw_circle(c + direction * 0.8, radius * 0.6, Color(1.0, 0.92, 0.6, 0.95))
+				draw_circle(c + direction * 1.2, radius * 0.3, Color(1, 1, 1))
+				return
 			draw_circle(c - direction * 4.0, radius * 0.7, Color(color, 0.35))
 			draw_circle(c, radius, color)
 			draw_circle(c + Vector2(-1, -1), radius * 0.45, Color(1, 0.95, 0.7))
 		_:
+			if _flames:
+				var flick := 1.0 + 0.15 * sin(_age * 53.0)
+				draw_circle(c, radius * 1.2 * flick, Color(1.0, 0.4, 0.08, 0.35))
+				draw_circle(c, radius * 0.7, Color(1.0, 0.8, 0.4, 0.9))
+				draw_circle(c, radius * 0.35, Color(1, 1, 0.92))
+				return
 			if trail == &"":
 				# Sparks left behind along the bolt's path.
 				var n := _history.size()

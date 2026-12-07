@@ -9,6 +9,7 @@ display_name = "The Regional Manager"
 description = "Oversees the Sewers' entire unpaid workforce from a corner office that is also a drain. Slams the desk, charges at deadlines, and at half health calls an all-hands meeting of interns. Every move is announced well in advance, like layoffs."
 color = Color(0.32, 0.38, 0.62, 1)
 body_radius = 14.0
+sprite = &"regional_manager"
 max_health = 420.0
 move_speed = 58.0
 armor = 3.0

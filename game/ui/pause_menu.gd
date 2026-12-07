@@ -45,6 +45,8 @@ var _guide_tab := "skills"
 var _tree_group: StringName = &""
 var _beast_family := "workforce"
 var _beast_id: StringName = &""
+var _armory_slot := "weapon"
+var _armory_id: StringName = &""
 var _notebook_tab := "notes"
 var _dev_floor := 0
 
@@ -927,11 +929,38 @@ func _skill_entry(pc: PlayerCharacter, def: SkillDefinition, known: bool) -> voi
 		head += "   -   " + where
 	elif not known and not b.requirement_met(def.id):
 		head += "   -   " + def.requirement_text()
-	_page_box.add_child(_text(head, 9, def.color if known else def.color.darkened(0.45)))
+	# A card: the skill's icon on a plate, its text beside it.
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(def.color, 0.06) if known else Color(0.05, 0.05, 0.07, 0.6)
+	style.border_color = Color(def.color, 0.45) if known else Color(0.25, 0.25, 0.3, 0.6)
+	style.border_width_left = 2
+	style.set_content_margin_all(3)
+	card.add_theme_stylebox_override("panel", style)
+	_page_box.add_child(card)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 6)
+	card.add_child(line)
+	var icon := Control.new()
+	icon.custom_minimum_size = Vector2(18, 18)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var tint := def.color if known else def.color.darkened(0.55)
+	icon.draw.connect(func() -> void:
+		icon.draw_rect(Rect2(Vector2.ZERO, icon.size), Color(0.08, 0.09, 0.12))
+		icon.draw_rect(Rect2(Vector2.ZERO, icon.size), Color(tint, 0.6), false, 1.0)
+		SkillTreeView.paint_icon(icon, def, Rect2(Vector2(4, 4), icon.size - Vector2(8, 8)), tint))
+	line.add_child(icon)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 1)
+	line.add_child(body)
+	var fit := func(label: Label) -> Label:
+		label.custom_minimum_size.x = PAGE_WIDTH - 40
+		return label
+	body.add_child(_text(head, 9, def.color if known else def.color.darkened(0.45)))
 	if not known:
-		_page_box.add_child(_wrapped(def.description, 8, DIM))
+		body.add_child(fit.call(_wrapped(def.description, 7, DIM)))
 		return
-	_page_box.add_child(_wrapped(def.description, 8, Color.WHITE))
+	body.add_child(fit.call(_wrapped(def.description, 8, Color.WHITE)))
 	var facts := PackedStringArray()
 	if def.cooldown > 0.0:
 		facts.append("your cooldown %.1fs" % pc.cooldown_total(def))
@@ -944,8 +973,8 @@ func _skill_entry(pc: PlayerCharacter, def: SkillDefinition, known: bool) -> voi
 	if def.noise > 0.0:
 		facts.append("noise %d px" % int(def.noise))
 	if not facts.is_empty():
-		_page_box.add_child(_text("   ".join(facts), 8, Color(0.75, 0.85, 1.0)))
-	_page_box.add_child(_wrapped(def.summary(rank), 7, Color(0.8, 0.8, 0.85)))
+		body.add_child(_text("   ".join(facts), 8, Color(0.75, 0.85, 1.0)))
+	body.add_child(fit.call(_wrapped(def.summary(rank), 7, Color(0.8, 0.8, 0.85))))
 
 
 func _tree_unlocked() -> bool:
@@ -1104,42 +1133,130 @@ func _build_armory_tab() -> void:
 		for id in carried:
 			if not notes.has_found(id):
 				notes.record_item(id)
-	_page_box.add_child(_wrapped("Every piece of equipment you've touched, catalogued so I can bill you for it later. Entries persist between runs.", 8, Color(0.7, 0.7, 0.75)))
 	var bases: Array = GameContent.item_bases().values()
-	bases.sort_custom(func(a: ItemBaseDefinition, c: ItemBaseDefinition) -> bool:
-		var sa := Item.SLOTS.find(a.slot)
-		var sc := Item.SLOTS.find(c.slot)
-		return sa < sc if sa != sc else a.display_name < c.display_name)
-	var found := 0
-	var heading := &""
-	for def: ItemBaseDefinition in bases:
-		if def.slot != heading:
-			heading = def.slot
-			_page_box.add_child(_text(String(Item.SLOT_LABELS[def.slot]).to_upper(), 9, GOLD))
-		if notes == null or not notes.has_found(def.id):
-			_page_box.add_child(_text("??? - not yet found%s" % ("" if def.drops else " (class kit)"), 8, Color(0.5, 0.5, 0.55)))
-			continue
-		found += 1
-		var line := "%s   (%s)" % [def.display_name, def.family]
-		if def.slot == &"weapon":
-			var probe := Item.new()
-			probe.slot = def.slot
-			probe.attack_speed = def.attack_speed
-			line += "   " + probe.speed_text() + "   " + Item.attack_label(GameContent.skill(def.basic_attack))
-		_page_box.add_child(_text(line, 8, def.color.lightened(0.3)))
+	bases.sort_custom(func(a: ItemBaseDefinition, c: ItemBaseDefinition) -> bool: return a.display_name < c.display_name)
+	var ammo_list: Array = GameContent.ammo_list()
+	var has := func(id: StringName) -> bool: return notes != null and notes.has_found(id)
+	# Slot tabs in the header (lit once anything in them is on file), like the Bestiary's families.
+	var tabs: Array = []
+	for slot: StringName in Item.SLOTS:
+		var any := bases.any(func(d: ItemBaseDefinition) -> bool: return d.slot == slot and has.call(d.id))
+		tabs.append([String(slot), String(Item.SLOT_LABELS[slot]), BEAST_COLOR if any else DIM])
+	tabs.append(["ammo", "Ammo", BEAST_COLOR if ammo_list.any(func(a: AmmoDefinition) -> bool: return has.call(a.id)) else DIM])
+	_tab_row(tabs, _armory_slot, func(id: String) -> void:
+		_armory_slot = id
+		_show_page("guide"), "armory_", 7)
+	_page_box.add_child(_wrapped("Every piece of equipment you've touched, catalogued so I can bill you for it later. Entries persist between runs.", 7, Color(0.7, 0.7, 0.75)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	_page_box.add_child(row)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 2)
+	list.custom_minimum_size.x = BEAST_LIST_WIDTH
+	row.add_child(list)
+	var detail := VBoxContainer.new()
+	detail.add_theme_constant_override("separation", 2)
+	detail.custom_minimum_size.x = PAGE_WIDTH - BEAST_LIST_WIDTH - 6
+	row.add_child(detail)
+	var entries: Array = []  # [id, label, colour, Item probe or AmmoDefinition, known]
+	if _armory_slot == "ammo":
+		for ammo: AmmoDefinition in ammo_list:
+			entries.append([ammo.id, ammo.display_name, ammo.color, ammo, has.call(ammo.id)])
+	else:
+		for def: ItemBaseDefinition in bases:
+			if String(def.slot) == _armory_slot:
+				entries.append([def.id, def.display_name, def.color.lightened(0.3), LootRoller.make_basic(def), has.call(def.id)])
+	var first := -1
+	for i in entries.size():
+		var e: Array = entries[i]
+		var known: bool = e[4]
+		var b := _button("      " + (str(e[1]) if known else "???"), 8)
+		b.custom_minimum_size = Vector2(BEAST_LIST_WIDTH, 16)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.set_meta("focus_key", "armory_item_" + String(e[0]))
+		b.add_theme_color_override("font_color", e[2] if known else DIM)
+		var icon := _armory_icon(e[3], known)
+		icon.position = Vector2(3, 2)
+		icon.size = Vector2(12, 12)
+		b.add_child(icon)
+		var show := func() -> void:
+			_armory_id = e[0]
+			UiUtil.clear(detail)
+			_armory_detail(detail, e)
+		b.focus_entered.connect(show)
+		b.mouse_entered.connect(show)
+		list.add_child(b)
+		if first < 0 or e[0] == _armory_id:
+			first = i
+	if first >= 0:
+		UiUtil.clear(detail)
+		_armory_detail(detail, entries[first])
+	var found := bases.filter(func(d: ItemBaseDefinition) -> bool: return has.call(d.id)).size() \
+		+ ammo_list.filter(func(a: AmmoDefinition) -> bool: return has.call(a.id)).size()
+	_page_box.add_child(_text("Catalogued %d / %d." % [found, bases.size() + ammo_list.size()], 6, DIM))
+
+
+## A small picture for an Armory row: the item's drawn icon, or for ammo an arrow in its colour.
+func _armory_icon(thing: Variant, known: bool) -> Control:
+	if thing is Item:
+		var icon := ItemIcon.new().setup(thing as Item if known else null, (thing as Item).slot)
+		return icon
+	var arrow := Control.new()
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var color: Color = (thing as AmmoDefinition).color if known else ItemIcon.DIM
+	arrow.draw.connect(func() -> void:
+		var s := arrow.size
+		arrow.draw_line(Vector2(1, s.y - 1), Vector2(s.x - 2, 2), Color(0.85, 0.75, 0.6) if known else ItemIcon.DIM, 1.0)
+		arrow.draw_colored_polygon(PackedVector2Array([Vector2(s.x - 1, 1), Vector2(s.x - 6, 2), Vector2(s.x - 2, 6)]), color)
+		arrow.draw_line(Vector2(1, s.y - 1), Vector2(3, s.y - 5), color, 1.0)
+		arrow.draw_line(Vector2(1, s.y - 1), Vector2(5, s.y - 3), color, 1.0))
+	return arrow
+
+
+## The focused Armory entry: a big picture on a plate, the name, what it does and the appraisal.
+func _armory_detail(box: VBoxContainer, e: Array) -> void:
+	var width := PAGE_WIDTH - BEAST_LIST_WIDTH - 14
+	var known: bool = e[4]
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	box.add_child(head)
+	var plate := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.09, 0.1, 0.14)
+	style.border_color = Color(e[2], 0.55) if known else Color(0.25, 0.25, 0.3)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(2)
+	style.set_content_margin_all(3)
+	plate.add_theme_stylebox_override("panel", style)
+	var big := _armory_icon(e[3], known)
+	big.custom_minimum_size = Vector2(40, 40)
+	plate.add_child(big)
+	head.add_child(plate)
+	var title := VBoxContainer.new()
+	title.add_theme_constant_override("separation", 1)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	if not known:
+		title.add_child(_text("??? - NOT YET FOUND", 9, DIM))
+		var kit := e[3] is Item and not (GameContent.item_bases().get(e[0]) as ItemBaseDefinition).drops
+		title.add_child(InventoryPanel.detail_label("A class kit item: it comes with the job, not from the floor." if kit \
+			else "Not catalogued. Find one, buy one, or pry one from something that had it first.", 6, DIM, width - 56))
+		return
+	title.add_child(_text(str(e[1]).to_upper(), 9, e[2]))
+	if e[3] is Item:
+		var item := e[3] as Item
+		var def := GameContent.item_bases().get(e[0]) as ItemBaseDefinition
+		title.add_child(InventoryPanel.detail_label("%s  -  %s" % [String(Item.SLOT_LABELS[item.slot]), String(def.family).capitalize()], 6, Color(0.7, 0.7, 0.78), width - 56))
 		var mods := PackedStringArray()
 		for m in def.implicits:
 			mods.append(ModifierText.describe_text(m))
-		_page_box.add_child(_wrapped("%s  -  %s" % [", ".join(mods), def.description], 7, Color(0.85, 0.85, 0.9)))
-	_page_box.add_child(_text("SPECIAL AMMO", 9, GOLD))
-	for ammo: AmmoDefinition in GameContent.ammo_list():
-		if notes == null or not notes.has_found(ammo.id):
-			_page_box.add_child(_text("??? - not yet found", 8, Color(0.5, 0.5, 0.55)))
-			continue
-		found += 1
-		_page_box.add_child(_text("%s   %s" % [ammo.display_name, ammo.short_effect()], 8, ammo.color))
-		_page_box.add_child(_wrapped(ammo.description, 7, Color(0.85, 0.85, 0.9)))
-	_page_box.add_child(_text("Catalogued %d / %d." % [found, bases.size() + GameContent.ammo().size()], 8, DIM))
+		if not mods.is_empty():
+			title.add_child(InventoryPanel.detail_label(", ".join(mods), 7, Color(0.75, 0.85, 1.0), width - 56))
+		box.add_child(InventoryPanel.detail_label(item.flavor_text(), 6, Color(0.88, 0.88, 0.92), width))
+	else:
+		var ammo := e[3] as AmmoDefinition
+		title.add_child(InventoryPanel.detail_label("Special ammo  -  " + ammo.short_effect(), 6, Color(0.75, 0.85, 1.0), width - 56))
+		box.add_child(InventoryPanel.detail_label(ammo.description, 6, Color(0.88, 0.88, 0.92), width))
 
 
 ## Every species, filed by family (tabs in the header): a list on the left ("???" until met) and the
@@ -1184,6 +1301,12 @@ func _build_bestiary_tab() -> void:
 		var known := notes != null and notes.has_seen(def.id)
 		var b := _button((def.display_name if known else "???") + ("  (boss)" if known and def.behavior == &"boss" else ""), 8)
 		b.custom_minimum_size.x = BEAST_LIST_WIDTH
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.icon = ActorSprite.still(def.sprite)
+		b.add_theme_constant_override("icon_max_width", 12)
+		if not known:
+			for state in ["icon_normal_color", "icon_focus_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+				b.add_theme_color_override(state, Color(0.05, 0.05, 0.08, 0.9))
 		b.set_meta("focus_key", "beast_" + String(def.id))
 		b.add_theme_color_override("font_color", (BOSS_COLOR if def.behavior == &"boss" else BEAST_COLOR) if known else DIM)
 		b.focus_entered.connect(show_entry.bind(def))
@@ -1202,6 +1325,7 @@ func _bestiary_detail(box: VBoxContainer, def: EnemyDefinition, sets: Array) -> 
 	var width := PAGE_WIDTH - BEAST_LIST_WIDTH - 14
 	var boss := def.behavior == &"boss"
 	if notes == null or not notes.has_seen(def.id):
+		box.add_child(_beast_pictures(def, false))
 		box.add_child(_text("??? - NOT YET ENCOUNTERED", 9, DIM))
 		var hint := "Filmed on %d set(s). It hasn't met you yet. Lucky it." % sets.size() if not sets.is_empty() \
 			else "Turns up wherever someone raises the dead. Try not to be the reason."
@@ -1210,6 +1334,7 @@ func _bestiary_detail(box: VBoxContainer, def: EnemyDefinition, sets: Array) -> 
 		box.add_child(InventoryPanel.detail_label(hint, 7, DIM, width))
 		return
 	var entry: Dictionary = notes.bestiary[String(def.id)]
+	box.add_child(_beast_pictures(def, true))
 	box.add_child(_text(def.display_name.to_upper(), 10, def.color.lightened(0.35)))
 	var tag := String(EnemyDefinition.FAMILIES[def.family][0]) + ("   -   SEASON BOSS" if boss else "")
 	box.add_child(InventoryPanel.detail_label(tag, 7, BOSS_COLOR if boss else Color(0.7, 0.7, 0.78), width))
@@ -1230,6 +1355,46 @@ func _bestiary_detail(box: VBoxContainer, def: EnemyDefinition, sets: Array) -> 
 		box.add_child(InventoryPanel.detail_label("Filmed on: " + ", ".join(sets), 6, Color(0.75, 0.85, 1.0), width))
 	elif def.family == &"rehired":
 		box.add_child(InventoryPanel.detail_label("Filmed on: any set where someone raises the dead.", 6, Color(0.75, 0.85, 1.0), width))
+
+
+## The specimen photos: at rest, winding up and mid-attack, on little lit plates. Unmet species show
+## only a silhouette at rest.
+func _beast_pictures(def: EnemyDefinition, known: bool) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var shots: Array = [[&"idle", "AT REST"], [&"windup", "WINDING UP"], [&"attack", "ATTACKING"]] if known else [[&"idle", "???"]]
+	var boss := def.behavior == &"boss"
+	for shot: Array in shots:
+		var tex := ActorSprite.still(def.sprite, shot[0], 1 if shot[0] == &"windup" else 0)
+		if tex == null:
+			continue
+		var plate := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.09, 0.1, 0.14) if known else Color(0.06, 0.06, 0.08)
+		style.border_color = (BOSS_COLOR if boss else def.color.lightened(0.2)) if known else Color(0.25, 0.25, 0.3)
+		style.border_color.a = 0.55
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(2)
+		style.content_margin_left = 2
+		style.content_margin_right = 2
+		style.content_margin_top = 2
+		style.content_margin_bottom = 1
+		plate.add_theme_stylebox_override("panel", style)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		plate.add_child(col)
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2(56, 52)
+		if not known:
+			pic.self_modulate = Color(0.0, 0.0, 0.02, 0.85)
+		col.add_child(pic)
+		col.add_child(_text(String(shot[1]), 6, DIM, HORIZONTAL_ALIGNMENT_CENTER))
+		row.add_child(plate)
+	return row
 
 
 ## Every enemy on file, ghouls included (they aren't on any set's roster).

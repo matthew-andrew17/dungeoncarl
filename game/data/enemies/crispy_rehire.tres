@@ -9,6 +9,7 @@ display_name = "Crispy Rehire"
 description = "Rehired after a workplace fire (or explosion), slightly overcooked. Fast, fragile and furious about the dress code. Smells like a barbecue that went to HR."
 color = Color(0.55, 0.32, 0.2, 1)
 body_radius = 5.0
+sprite = &"crispy_rehire"
 max_health = 9.0
 move_speed = 88.0
 armor = 0.0

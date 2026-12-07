@@ -153,64 +153,69 @@ func _node(n: Dictionary, font: Font, accent: Color) -> void:
 
 ## Programmer-art icons by delivery: arrows for shots, rings for novas, jaws for traps, and so on.
 func _icon(def: SkillDefinition, r: Rect2, c: Color) -> void:
+	paint_icon(self, def, r, c)
+
+
+## The same icon drawn on any canvas item (the Field Guide's skill list uses it too).
+static func paint_icon(ci: CanvasItem, def: SkillDefinition, r: Rect2, c: Color) -> void:
 	var m := r.get_center()
 	var s := r.size.x * 0.5
 	match def.delivery:
 		&"projectile":
-			draw_line(m + Vector2(-s, s), m + Vector2(s * 0.7, -s * 0.7), c, 2.0)
-			draw_colored_polygon(PackedVector2Array([m + Vector2(s, -s), m + Vector2(s * 0.2, -s * 0.75), m + Vector2(s * 0.75, -s * 0.2)]), c)
-			draw_line(m + Vector2(-s, s * 0.4), m + Vector2(-s * 0.55, s), c, 1.0)
+			ci.draw_line(m + Vector2(-s, s), m + Vector2(s * 0.7, -s * 0.7), c, 2.0)
+			ci.draw_colored_polygon(PackedVector2Array([m + Vector2(s, -s), m + Vector2(s * 0.2, -s * 0.75), m + Vector2(s * 0.75, -s * 0.2)]), c)
+			ci.draw_line(m + Vector2(-s, s * 0.4), m + Vector2(-s * 0.55, s), c, 1.0)
 		&"lob":
 			var arc := PackedVector2Array()
 			for i in 9:
 				var t := i / 8.0
 				arc.append(m + Vector2(-s + 2.0 * s * t, s * 0.6 - 4.0 * s * 0.9 * t * (1.0 - t)))
-			draw_polyline(arc, c, 1.0)
-			draw_circle(m + Vector2(s * 0.6, s * 0.35), s * 0.35, c)
+			ci.draw_polyline(arc, c, 1.0)
+			ci.draw_circle(m + Vector2(s * 0.6, s * 0.35), s * 0.35, c)
 		&"nova":
-			draw_arc(m, s * 0.45, 0, TAU, 16, c, 2.0)
+			ci.draw_arc(m, s * 0.45, 0, TAU, 16, c, 2.0)
 			for i in 8:
 				var d := Vector2.from_angle(i * TAU / 8.0)
-				draw_line(m + d * s * 0.65, m + d * s, c, 1.0)
+				ci.draw_line(m + d * s * 0.65, m + d * s, c, 1.0)
 		&"zone":
-			draw_rect(Rect2(m - Vector2(s, s * 0.45), Vector2(s * 2, s * 0.9)), Color(c, 0.35))
+			ci.draw_rect(Rect2(m - Vector2(s, s * 0.45), Vector2(s * 2, s * 0.9)), Color(c, 0.35))
 			for i in 3:
 				var x := m.x - s * 0.6 + i * s * 0.6
-				draw_line(Vector2(x, m.y + s * 0.4), Vector2(x, m.y - s * 0.8), c, 1.5)
+				ci.draw_line(Vector2(x, m.y + s * 0.4), Vector2(x, m.y - s * 0.8), c, 1.5)
 		&"trap":
-			draw_arc(m + Vector2(0, s * 0.1), s * 0.8, PI, TAU, 10, c, 1.5)
-			draw_arc(m + Vector2(0, -s * 0.1), s * 0.8, 0, PI, 10, c, 1.5)
+			ci.draw_arc(m + Vector2(0, s * 0.1), s * 0.8, PI, TAU, 10, c, 1.5)
+			ci.draw_arc(m + Vector2(0, -s * 0.1), s * 0.8, 0, PI, 10, c, 1.5)
 			for i in 4:
 				var x := m.x - s * 0.6 + i * s * 0.4
-				draw_line(Vector2(x, m.y - s * 0.3), Vector2(x, m.y + s * 0.3), c, 1.0)
+				ci.draw_line(Vector2(x, m.y - s * 0.3), Vector2(x, m.y + s * 0.3), c, 1.0)
 		&"dash", &"dodge":
 			for i in 3:
 				var x := m.x - s * 0.8 + i * s * 0.6
-				draw_polyline(PackedVector2Array([Vector2(x, m.y - s * 0.6), Vector2(x + s * 0.5, m.y), Vector2(x, m.y + s * 0.6)]),
+				ci.draw_polyline(PackedVector2Array([Vector2(x, m.y - s * 0.6), Vector2(x + s * 0.5, m.y), Vector2(x, m.y + s * 0.6)]),
 					Color(c, 0.45 + 0.27 * i), 1.5)
 		&"buff":
-			draw_colored_polygon(PackedVector2Array([m + Vector2(0, -s), m + Vector2(s * 0.8, 0), m + Vector2(s * 0.3, 0),
+			ci.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -s), m + Vector2(s * 0.8, 0), m + Vector2(s * 0.3, 0),
 				m + Vector2(s * 0.3, s), m + Vector2(-s * 0.3, s), m + Vector2(-s * 0.3, 0), m + Vector2(-s * 0.8, 0)]), c)
 		&"summon":
-			draw_circle(m + Vector2(0, s * 0.35), s * 0.42, c)
+			ci.draw_circle(m + Vector2(0, s * 0.35), s * 0.42, c)
 			for p: Vector2 in [Vector2(-0.6, -0.25), Vector2(-0.22, -0.65), Vector2(0.22, -0.65), Vector2(0.6, -0.25)]:
-				draw_circle(m + p * s, s * 0.18, c)
+				ci.draw_circle(m + p * s, s * 0.18, c)
 		&"remote_view":
 			var eye := PackedVector2Array()
 			for i in 13:
 				var a := i * TAU / 12.0
 				eye.append(m + Vector2(cos(a) * s, sin(a) * s * 0.5))
-			draw_polyline(eye, c, 1.5)
-			draw_circle(m, s * 0.3, c)
+			ci.draw_polyline(eye, c, 1.5)
+			ci.draw_circle(m, s * 0.3, c)
 		&"remote_charge":
-			draw_rect(Rect2(m - Vector2(s * 0.7, s * 0.3), Vector2(s * 1.4, s * 0.9)), c)
-			draw_line(m + Vector2(s * 0.3, -s * 0.3), m + Vector2(s * 0.6, -s), c, 1.0)
-			draw_circle(m + Vector2(s * 0.6, -s), 1.5, Color(1, 0.4, 0.3))
+			ci.draw_rect(Rect2(m - Vector2(s * 0.7, s * 0.3), Vector2(s * 1.4, s * 0.9)), c)
+			ci.draw_line(m + Vector2(s * 0.3, -s * 0.3), m + Vector2(s * 0.6, -s), c, 1.0)
+			ci.draw_circle(m + Vector2(s * 0.6, -s), 1.5, Color(1, 0.4, 0.3))
 		_:
 			# Melee: a blade (strike, melee_combo and anything new).
-			draw_line(m + Vector2(-s * 0.8, s * 0.8), m + Vector2(s * 0.85, -s * 0.85), c, 2.5)
-			draw_line(m + Vector2(-s * 0.75, s * 0.15), m + Vector2(-s * 0.15, s * 0.75), c, 2.0)
-			draw_line(m + Vector2(-s, s), m + Vector2(-s * 0.6, s * 0.6), c.darkened(0.3), 3.0)
+			ci.draw_line(m + Vector2(-s * 0.8, s * 0.8), m + Vector2(s * 0.85, -s * 0.85), c, 2.5)
+			ci.draw_line(m + Vector2(-s * 0.75, s * 0.15), m + Vector2(-s * 0.15, s * 0.75), c, 2.0)
+			ci.draw_line(m + Vector2(-s, s), m + Vector2(-s * 0.6, s * 0.6), c.darkened(0.3), 3.0)
 
 
 func _panel(rect: Rect2, fill: Color, border: Color, border_width: int = 1) -> void:

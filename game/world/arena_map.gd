@@ -44,6 +44,8 @@ var collision_outline: WallOutline
 var _tileset: TileSet
 var _wall_body: StaticBody2D
 var _salt := 0
+## The biome wants square rooms (BiomeDefinition.square_walls): every wall cell is pinned.
+var _square := false
 
 
 func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = null) -> void:
@@ -68,6 +70,7 @@ func build(y_sort_root: Node2D, rows: Array = LAYOUT, biome: BiomeDefinition = n
 	y_sort_root.add_child(wall_layer)
 
 	_tileset = tileset
+	_square = biome != null and biome.square_walls
 	_wall_body = _make_body("WallCollision", Layers.WORLD)
 	var pit_body := _make_body("PitCollision", Layers.PITS)
 	_salt = hash(layout.rows)
@@ -293,6 +296,8 @@ func _is_pinned(cell: Vector2i) -> bool:
 		return false
 	if layout.is_door(cell) or layout.is_secret(cell):
 		return true
+	if _square:
+		return layout.is_wall(cell)
 	return layout.is_wall(cell) and _tileset.has_source(ArenaTiles.INNER_WALL) and not layout.is_front_edge(cell) \
 		and ArenaTiles.is_inner_wall(cell, _is_open)
 

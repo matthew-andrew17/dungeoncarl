@@ -713,8 +713,8 @@ Questions for the next playtest:
   notes saves the profile). On first launch an existing `field_notes.json` migrates into a **grandfathered** profile: every
   species and show stays unlocked, and the notes are kept. Perks still have to be bought, and Accounts Payable can revoke
   grandfathering for a clean start. Automated runs use an in-memory profile and never write.
-- **Residuals** are paid at the end of every season, win or lose: 10 per floor, 1 per 3 kills, 5 per run achievement,
-  2 per level and 50 for a win, times the show's pay rate (Gravemark ×1.35). The run summary shows the payout, the balance and the Fame change.
+- **Residuals** are paid at the end of every season, win or lose: 6 per floor, 1 per 6 kills, 3 per run achievement
+  (up to 12), 1 per level and 30 for a win, times the show's pay rate (Gravemark ×1.35). The run summary shows the payout, the balance and the Fame change.
 - **Fame** is derived, not banked: best floor per show, +3 per season won, +2 per retirement star and +1 per 4 career
   achievements (+5 for the Network Door). Titles: Background Extra, Recurring Guest (5), Fan Favourite (12), Household
   Name (25), Legend of Syndication (45).

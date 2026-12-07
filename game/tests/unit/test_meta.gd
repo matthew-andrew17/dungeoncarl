@@ -30,10 +30,23 @@ func _retiree(p: Profile, klass: StringName, org: StringName = &"velocorp", bail
 
 
 func test_residuals_reward_progress_and_scale_with_the_show() -> void:
-	assert_eq(MetaRules.residuals(0, 0, 0, 1, false), 2, "a floor-1 wipe still pays a little")
-	assert_eq(MetaRules.residuals(3, 30, 2, 6, false), 30 + 10 + 10 + 12)
-	assert_eq(MetaRules.residuals(5, 0, 0, 0, true), 100, "a win adds the bonus")
-	assert_eq(MetaRules.residuals(5, 0, 0, 0, true, 1.5), 150)
+	assert_eq(MetaRules.residuals(0, 0, 0, 1, false), 1, "a floor-1 wipe still pays a little")
+	assert_eq(MetaRules.residuals(3, 30, 2, 6, false), 18 + 5 + 6 + 6)
+	assert_eq(MetaRules.residuals(5, 0, 0, 0, true), 60, "a win adds the bonus")
+	assert_eq(MetaRules.residuals(5, 0, 0, 0, true, 1.5), 90)
+	assert_eq(MetaRules.residuals(0, 0, 40, 0, false), 3 * MetaRules.RESIDUAL_ACHIEVEMENTS_CAP, "achievements pay up to a cap")
+
+
+## Playtest: one season shouldn't buy everything. A strong first win (every floor, lots of kills,
+## achievements and levels) pays well under half of what Accounts Payable sells.
+func test_one_winning_season_cannot_buy_everything() -> void:
+	var total := 0
+	for def: UnlockDefinition in GameContent.unlock_list():
+		if def.challenge == &"":
+			total += def.cost
+	for org: OrgDefinition in GameContent.org_list():
+		var pay := MetaRules.residuals(org.season_floors, 400, 30, 15, true, org.residuals_mult)
+		assert_true(pay * 2 < total, "%s win pays %d of %d" % [org.id, pay, total])
 
 
 func test_fame_titles_climb_and_top_out() -> void:

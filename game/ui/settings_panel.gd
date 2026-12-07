@@ -91,6 +91,7 @@ func _build() -> void:
 		_rebuild("reset"))
 	_buttons["reset"] = reset
 	add_child(reset)
+	_link_rows()
 	if _refocus != "" and _buttons.has(_refocus):
 		UiUtil.focus_later(_buttons[_refocus] as Button)
 	_refocus = ""
@@ -100,6 +101,23 @@ func _keys() -> Array[String]:
 	if section == "sound":
 		return ["master_volume", "music_volume", "sfx_volume", "mute", "commentary"]
 	return ["window_mode", "resolution", "text_size", "vsync", "pixel_perfect", "screen_shake", "hitstop", "prompts", "dpad_legend", "tips"]
+
+
+## Left / right stay inside a row (wrapping at its ends). Without this Godot's geometric focus search
+## jumps from a row's "<" to a nearer button on the row below instead of the ">" across the value.
+func _link_rows() -> void:
+	for row in get_children():
+		if not row is HBoxContainer:
+			continue
+		var row_buttons: Array[Button] = []
+		for child in row.get_children():
+			if child is Button and (child as Button).focus_mode != Control.FOCUS_NONE:
+				row_buttons.append(child)
+		var n := row_buttons.size()
+		for i in n:
+			var b := row_buttons[i]
+			b.focus_neighbor_left = b.get_path_to(row_buttons[posmod(i - 1, n)])
+			b.focus_neighbor_right = b.get_path_to(row_buttons[posmod(i + 1, n)])
 
 
 func _rebuild(focus_key: String) -> void:

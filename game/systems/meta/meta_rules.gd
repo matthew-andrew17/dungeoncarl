@@ -22,6 +22,8 @@ const MAX_STAFF := 3
 const FAME_TITLES := [[0, "Background Extra"], [5, "Recurring Guest"], [12, "Fan Favourite"], [25, "Household Name"],
 	[45, "Legend of Syndication"]]
 const SIGNING_BONUS_GOLD := 40
+## Run achievements past this many add no more Residuals (a long season unlocks dozens of tiers).
+const RESIDUAL_ACHIEVEMENTS_CAP := 12
 const GREEN_ROOM_DISCOUNT := 0.9
 
 ## Training Guild: the next drill level costs this much per level (40, 80, 120); a tier allows that many levels.
@@ -86,9 +88,10 @@ const BARKS := {
 
 
 ## Residuals for one season, win or lose: floors cleared, kills, run achievements, level and a win
-## bonus, times the show's pay rate.
+## bonus, times the show's pay rate. Tuned (Dec 2026 playtest) so a first winning season buys a couple
+## of unlocks, not the whole Accounts Payable list: roughly 150-250 for a win against ~1,000 on offer.
 static func residuals(floors: int, kills: int, achievements: int, level: int, victory: bool, mult: float = 1.0) -> int:
-	var base := 10 * floors + kills / 3 + 5 * achievements + 2 * level + (50 if victory else 0)
+	var base := 6 * floors + kills / 6 + 3 * mini(achievements, RESIDUAL_ACHIEVEMENTS_CAP) + level + (30 if victory else 0)
 	return maxi(0, roundi(base * mult))
 
 

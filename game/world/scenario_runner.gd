@@ -551,6 +551,12 @@ func _dev() -> void:
 	await _frames(2)
 	_expect(DevTools.enabled(), "the Dev tools toggle turns them on")
 	_expect(_find_button(panel, "Launch season") != null, "Dev tools show the season launcher")
+	var show_prev := (panel.get("_buttons") as Dictionary).get("org-1") as Button
+	var show_next := (panel.get("_buttons") as Dictionary).get("org1") as Button
+	_expect(show_prev != null and show_next != null
+		and show_prev.get_node_or_null(show_prev.focus_neighbor_right) == show_next
+		and show_next.get_node_or_null(show_next.focus_neighbor_left) == show_prev,
+		"right / left on the Show row move between its < and > (not to the row below)")
 	Profile.active.residuals = 500
 	var title_id := title.get_instance_id()
 	_press_text(panel, "Reset career")
@@ -750,7 +756,7 @@ func _lot() -> void:
 	var hall := GuildHall.new()
 	hall.setup(rect, game.get("map") as ArenaMap)
 	(game.get("world") as Node).add_child(hall)
-	var coach := LotKiosk.new().setup(pc.global_position, "Guild Coach", "G", GuildHall.ACCENT, Callable())
+	var coach := GuildCoach.new().setup_coach(pc.global_position)
 	(game.get("world") as Node).add_child(coach)
 	hall.coach = coach
 	_expect(GreenRoom.is_safe(get_tree(), pc.global_position), "a Guild Hall is a safe room")

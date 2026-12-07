@@ -99,6 +99,7 @@ script = ExtResource("1_biome")
 id = &"hollowmere_manor"
 display_name = "Hollowmere Manor"
 layout_style = "manor"
+square_walls = true
 tile_art = &"hollowmere_manor"
 floor_decor = &"rug"
 prop_skins = {

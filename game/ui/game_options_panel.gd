@@ -51,6 +51,7 @@ func _build() -> void:
 		add_child(_wrapped("Turns on the season launcher below and a Dev Tools page in the pause menu (god mode, levels, gold, items, kill all, reveal map, jump to any floor).", 7, DIM))
 	else:
 		_launcher()
+	_link_rows()
 	if _refocus != "" and _buttons.has(_refocus):
 		UiUtil.focus_later(_buttons[_refocus] as Button)
 	_refocus = ""

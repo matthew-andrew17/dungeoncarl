@@ -827,7 +827,65 @@ def candles():
     return s.done()
 
 
-PROPS = {"desk": desk, "desk_back": desk_back, "plant": plant, "cooler": cooler, "copier": copier, "archive_box": archive_box,
+STAFF = hx({
+    "burg": "7e2438", "burg_hi": "a03650", "burg_lo": "561626", "marble": "e8e2d6", "marble_lo": "c4bcae",
+    "gold": "d4af37", "gold_hi": "f6dc7a", "gold_lo": "9c7c22", "plaque": "1c1a22", "screen": "0b2228",
+    "cyan": "5ff0ff", "cyan_lo": "2a8a98",
+    "oak": "8a5a32", "oak_hi": "a8743f", "oak_lo": "623e22", "paper": "f2ece0", "paper_lo": "cfc6b4",
+    "ink": "3a2a20", "pennant": "ff9e4d", "pennant_lo": "d06a24", "pole": "4a3a2c", "rope": "c8a868",
+})
+
+
+def concierge_desk():
+    """The Green Room concierge's counter: burgundy panelling, a marble top with a gold lip, a brass
+    service bell, a little cyan till and a plaque. The concierge (a sprite) stands behind it."""
+    s = Prop()
+    p = s.box(10, 4, 9, STAFF["marble"], STAFF["burg"], STAFF["burg_lo"])
+    for ix in (-6, -2, 2, 6):                                                    # panelling
+        s.line([p(ix, 4, 1.5), p(ix, 4, 7.5)], STAFF["burg_lo"])
+    s.line([p(-10, 4, 8), p(10, 4, 8)], STAFF["burg_hi"])
+    s.box(10.5, 4.5, 1, STAFF["marble"], STAFF["gold"], STAFF["gold_lo"], z0=9)  # the top, gold lip
+    s.poly([p(-3.5, 4, 3), p(3.5, 4, 3), p(3.5, 4, 6.5), p(-3.5, 4, 6.5)], STAFF["gold"])
+    s.poly([p(-2.8, 4, 3.6), p(2.8, 4, 3.6), p(2.8, 4, 5.9), p(-2.8, 4, 5.9)], STAFF["plaque"])
+    s.line([p(-2, 4, 4.8), p(2, 4, 4.8)], STAFF["gold_hi"])                      # "CONCIERGE", in brass
+    t = s.box(2.5, 1.5, 3, STAFF["cyan_lo"], STAFF["plaque"], STAFF["plaque"], z0=10, ox=-5, oy=-1)  # the till
+    s.poly([t(-2, 1.5, 0.8), t(2, 1.5, 0.8), t(2, 1.5, 2.6), t(-2, 1.5, 2.6)], STAFF["screen"])
+    x, y = t(0, 1.5, 1.8)
+    s.rect(round(x) - 1, round(y), round(x) + 1, round(y), STAFF["cyan"])
+    bx, by = P(s.ax, s.ay, 5, 0, 10)                                             # service bell
+    s.ell(bx - 3, by - 1, bx + 3, by + 1, STAFF["gold_lo"])
+    s.ell(bx - 2.5, by - 4, bx + 2.5, by + 0.5, STAFF["gold"])
+    s.dot(round(bx) - 1, round(by) - 3, STAFF["gold_hi"])
+    s.rect(round(bx), round(by) - 5, round(bx), round(by) - 4, STAFF["gold_lo"])
+    return s.done()
+
+
+def guild_lectern():
+    """A Guild Hall coach's stand: an oak lectern with the guild's ledger open on it and the guild
+    pennant on a pole behind."""
+    s = Prop()
+    px, py = P(s.ax, s.ay, -5, -4, 0)                                            # the pennant pole
+    s.rect(round(px), round(py) - 44, round(px) + 1, round(py), STAFF["pole"])
+    s.ell(round(px) - 1, round(py) - 46, round(px) + 2, round(py) - 43, STAFF["gold"])
+    top = round(py) - 41
+    s.poly([(px + 2, top), (px + 15, top + 4), (px + 2, top + 10)], STAFF["pennant"])
+    s.poly([(px + 2, top + 6), (px + 15, top + 4), (px + 2, top + 10)], STAFF["pennant_lo"])
+    s.ell(px + 4, top + 3, px + 8, top + 7, STAFF["gold"])                         # the guild seal
+    s.dot(round(px) + 6, top + 5, STAFF["gold_lo"])
+    s.box(5, 4, 2, STAFF["oak_hi"], STAFF["oak"], STAFF["oak_lo"])               # foot
+    s.box(1.8, 1.8, 10, STAFF["oak_hi"], STAFF["oak"], STAFF["oak_lo"], z0=2)    # stem
+    p = s.box(6, 4.5, 2, STAFF["oak_hi"], STAFF["oak"], STAFF["oak_lo"], z0=12)  # desk
+    s.poly([p(-5, -3.5, 2), p(0, -3.5, 2.6), p(0, 3.5, 2.6), p(-5, 3.5, 2)], STAFF["paper"])   # the ledger, open
+    s.poly([p(0, -3.5, 2.6), p(5, -3.5, 2), p(5, 3.5, 2), p(0, 3.5, 2.6)], STAFF["paper_lo"])
+    for iy in (-1.5, 1.5):
+        s.line([p(-4, iy, 2.2), p(-1, iy, 2.5)], STAFF["ink"])
+    s.line([p(0, -3.5, 2.6), p(0, 3.5, 2.6)], STAFF["oak_lo"])
+    rx, ry = p(2.5, 3.6, 2.3)
+    s.rect(round(rx), round(ry), round(rx), round(ry) + 4, STAFF["pennant"])     # bookmark ribbon
+    return s.done()
+
+
+PROPS = {"concierge_desk": concierge_desk, "guild_lectern": guild_lectern, "desk": desk, "desk_back": desk_back, "plant": plant, "cooler": cooler, "copier": copier, "archive_box": archive_box,
          "dust_sheet": dust_sheet, "skull_pile": skull_pile, "candelabra": candelabra, "candles": candles}
 
 TILESETS = {"cubicle_farm": cubicle_tiles, "hollowmere_manor": manor_tiles, "ossuary_set": ossuary_tiles}
