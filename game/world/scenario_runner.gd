@@ -855,6 +855,18 @@ func _lot() -> void:
 				menu.step_row(row, -1)
 				await _frames(2)
 				_expect(RunState.chosen_race == before, "stepping back left restores it")
+				# Airing: with a win on the show, the row steps between the first airing and Rerun 1.
+				var series_before: Dictionary = p.series.duplicate(true)
+				p.series[String(RunState.chosen_org)] = {"played": 1, "victories": 1, "best_floor": 5}
+				var airing := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Airing"))
+				var was := TitleScreen.chosen_airing(RunState.chosen_org)
+				_expect(airing >= 0 and menu.step_row(airing, 1), "the Stage Door's Airing row steps")
+				await _frames(2)
+				_expect(TitleScreen.chosen_airing(RunState.chosen_org) != was, "stepping the Airing row changes the season or rerun")
+				_expect(Array(menu.row_texts()).any(func(t: String) -> bool: return t.begins_with("Airing")), "the Airing row stays listed")
+				p.series = series_before
+				RunState.chosen_season = -1
+				RunState.chosen_rerun = -1
 		if booth != "stage":
 			menu.close()
 			await _frames(2)

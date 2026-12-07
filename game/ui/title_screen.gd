@@ -242,30 +242,42 @@ static func airings(org: StringName) -> Array[Array]:
 
 
 func _cycle_season(step: int) -> void:
-	var options := airings(RunState.chosen_org)
-	var now := chosen_airing(RunState.chosen_org)
-	var pick: Array = options[posmod(_airing_index(options, now[0], now[1]) + step, options.size())]
-	RunState.chosen_season = int(pick[0])
-	RunState.chosen_rerun = int(pick[1])
+	step_airing(RunState.chosen_org, step)
 	_refresh_season()
 	_season_button.grab_focus()
 	_info_season()
 
 
+## Steps the next season's airing (season / rerun) through airings(org). Shared with the Stage Door.
+static func step_airing(org: StringName, step: int) -> void:
+	var options := airings(org)
+	var now := chosen_airing(org)
+	var pick: Array = options[posmod(_airing_index(options, now[0], now[1]) + step, options.size())]
+	RunState.chosen_season = int(pick[0])
+	RunState.chosen_rerun = int(pick[1])
+
+
+## "Season 1" / "Season 1  Rerun 2": the airing the next new season on a show uses.
+static func airing_text(org: StringName) -> String:
+	var pick := chosen_airing(org)
+	return "Season %d%s" % [pick[0], "  Rerun %d" % pick[1] if pick[1] > 0 else ""]
+
+
 func _refresh_season() -> void:
-	var pick := chosen_airing(RunState.chosen_org)
-	var many := airings(RunState.chosen_org).size() > 1
-	var text := "Season %d%s" % [pick[0], "  Rerun %d" % pick[1] if pick[1] > 0 else ""]
-	_season_button.text = "Airing:  < %s >" % text if many else "Airing:  %s" % text
+	var text := airing_text(RunState.chosen_org)
+	_season_button.text = "Airing:  < %s >" % text if airings(RunState.chosen_org).size() > 1 else "Airing:  %s" % text
 
 
 func _info_season() -> void:
-	var org := GameContent.org(RunState.chosen_org)
-	var pick := chosen_airing(org.id)
-	var story := StoryBook.load_for(org.id, pick[0], pick[1])
+	_show_info("AIRING", airing_detail(RunState.chosen_org) + "\n\nClick or D: next.  Right-click or A: previous.")
+
+
+## What the chosen airing is: the season, its logline, and a rerun's difficulty and pay.
+static func airing_detail(org_id: StringName) -> String:
+	var pick := chosen_airing(org_id)
+	var story := StoryBook.load_for(org_id, pick[0], pick[1])
 	if story.is_empty():
-		_show_info("AIRING", "This show has no storyline yet. It airs anyway.")
-		return
+		return "This show has no storyline yet. It airs anyway."
 	var body := "%s\n\"%s\"" % [story.season_label(), story.blurb]
 	if story.is_rerun():
 		body += "\n\nRERUN %d: enemies have +%d%% health and +%d%% damage and are %d level(s) higher. XP and Residuals x%.2f, and winning it adds to your Fame." % [
@@ -273,9 +285,8 @@ func _info_season() -> void:
 			story.rerun * StoryBook.RERUN_LEVEL, story.reward_mult()]
 	else:
 		body += "\n\nA first airing. Win it and its reruns open: same story, harder, better paid."
-	var cap := Profile.active.rerun_cap(org.id, pick[0])
-	body += "\n\nReruns open for this season: %d of %d. Each win on this show opens the next one." % [cap, StoryBook.MAX_RERUN]
-	_show_info("AIRING", body + "\n\nClick or D: next.  Right-click or A: previous.")
+	var cap := Profile.active.rerun_cap(org_id, pick[0]) if Profile.active else 0
+	return body + "\n\nReruns open for this season: %d of %d. Each win on this show opens the next one." % [cap, StoryBook.MAX_RERUN]
 
 
 func _cycle_race(step: int) -> void:

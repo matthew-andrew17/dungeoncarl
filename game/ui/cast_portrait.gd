@@ -2,7 +2,9 @@ class_name CastPortrait
 extends Control
 ## A cast member's little portrait (the premiere's STARRING cards and the pause menu's Cast tab): the
 ## member's "sprite" (an ActorSprite sheet, shown at rest) or a code-drawn bust named by "look"
-## (StoryBook.PORTRAIT_LOOKS). Busts are drawn on a 48x56 canvas and scaled to the control.
+## (StoryBook.PORTRAIT_LOOKS). Busts are drawn on a 48x56 canvas and scaled to the control. The
+## "contestant" look is the player's own sprite, dressed like them (species, colours, gear), when a
+## contestant is on the floor; otherwise a drawn stand-in.
 
 const CANVAS := Vector2(48, 56)
 const PLATE := Color(0.09, 0.1, 0.14)
@@ -10,6 +12,7 @@ const PLATE := Color(0.09, 0.1, 0.14)
 var member: Dictionary = {}
 var accent := Color(0.8, 0.8, 0.9)
 var _tex: Texture2D
+var _has_actor := false
 
 
 ## Builds a portrait for a cast entry ({name, role, line, sprite or look}).
@@ -22,7 +25,30 @@ static func create(p_member: Dictionary, p_size: Vector2, p_accent: Color) -> Ca
 	var sprite := str(p_member.get("sprite", ""))
 	if sprite != "":
 		p._tex = ActorSprite.still(StringName(sprite))
+	elif p.look() == "contestant":
+		p._dress_as_player()
 	return p
+
+
+## The first contestant's own sprite and look, standing in the portrait, feet on the plate's floor.
+func _dress_as_player() -> void:
+	var players := PlayerRegistry.get_players()
+	var pc := players[0] as PlayerCharacter if not players.is_empty() else null
+	if pc == null:
+		return
+	var actor := ActorSprite.create(&"contestant")
+	if actor == null:
+		return
+	clip_contents = true
+	var look_now := pc.look()
+	actor.set_look(look_now)
+	actor.set_facing(Vector2.DOWN)
+	actor.play(&"idle")
+	var k := (custom_minimum_size.y - 6.0) / 28.0
+	actor.scale = Vector2(look_now.width, look_now.height) * k
+	actor.position = Vector2(custom_minimum_size.x * 0.5, custom_minimum_size.y - 3.0)
+	add_child(actor)
+	_has_actor = true
 
 
 func look() -> String:
@@ -42,7 +68,7 @@ func _draw() -> void:
 		s = maxf(1.0, floorf(s)) if s >= 1.0 else s
 		var dst := Rect2((size - t * s) * Vector2(0.5, 1.0) - Vector2(0, 2), t * s)
 		draw_texture_rect(_tex, dst, false)
-	else:
+	elif not _has_actor:
 		var k := minf(size.x / CANVAS.x, size.y / CANVAS.y)
 		draw_set_transform((size - CANVAS * k) * 0.5, 0.0, Vector2(k, k))
 		match look():
