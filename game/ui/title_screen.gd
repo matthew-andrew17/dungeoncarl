@@ -177,7 +177,9 @@ func _new_season() -> void:
 ## A fresh season on the chosen show (title screen, The Lot's Stage Door). The caller changes scene.
 static func begin_season() -> void:
 	RunState.delete_save()
-	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, GameContent.org(RunState.chosen_org))
+	var org := GameContent.org(RunState.chosen_org)
+	var season := Profile.active.story_season(org.id) if Profile.active else 1
+	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, org, season)
 	LotHub.pending = false
 	ProgressTracker.start_run()
 

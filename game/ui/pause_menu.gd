@@ -17,6 +17,7 @@ const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["tree", "Skill Tree"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Skill Tree indent per level of requirement.
 const TREE_VIEW_WIDTH := 240.0
+const SHOW_TABS := [["overview", "Overview"], ["quests", "Quests"]]
 const NOTEBOOK_TABS := [["notes", "Field Notes"], ["story", "Storylines"], ["rules", "Rulebook"], ["season", "This Season"], ["career", "Career"]]
 const BEAST_LIST_WIDTH := 130.0
 const ENEMY_DIR := "res://data/enemies/"
@@ -48,6 +49,7 @@ var _beast_id: StringName = &""
 var _armory_slot := "weapon"
 var _armory_id: StringName = &""
 var _notebook_tab := "notes"
+var _show_tab := "overview"
 var _dev_floor := 0
 
 
@@ -234,6 +236,9 @@ func step_tab(step: int) -> bool:
 		"notebook":
 			tabs = NOTEBOOK_TABS
 			current = _notebook_tab
+		"show":
+			tabs = SHOW_TABS
+			current = _show_tab
 		_:
 			return false
 	var i := 0
@@ -243,6 +248,8 @@ func step_tab(step: int) -> bool:
 	var next: String = tabs[wrapi(i + step, 0, tabs.size())][0]
 	if _page == "guide":
 		_guide_tab = next
+	elif _page == "show":
+		_show_tab = next
 	else:
 		_notebook_tab = next
 	var focus := get_viewport().gui_get_focus_owner()
@@ -578,6 +585,9 @@ func open_page(id: String) -> void:
 	elif id.begins_with("notebook_"):
 		_notebook_tab = id.trim_prefix("notebook_")
 		id = "notebook"
+	elif id.begins_with("show_"):
+		_show_tab = id.trim_prefix("show_")
+		id = "show"
 	_page = id
 	if visible:
 		_show_page(id)
@@ -804,6 +814,15 @@ func _build_show_page() -> void:
 		return
 	var org := director.org
 	var run := director.run
+	var tabs: Array = []
+	for tab: Array in SHOW_TABS:
+		tabs.append([tab[0], tab[1], TAB_COLOR])
+	_tab_row(tabs, _show_tab, func(id: String) -> void:
+		_show_tab = id
+		_show_page("show"), "show_")
+	if _show_tab == "quests":
+		_build_quests(org, run)
+		return
 	_page_head.add_child(_text(org.display_name.to_upper(), 11, org.accent))
 	_page_head.add_child(_text("Show-runner: %s   |   %s   |   Floor %d of %d" % [org.showrunner_name, org.genre, run.depth, run.season_floors], 8, DIM))
 	_page_box.add_child(_wrapped(org.tagline, 8, Color(0.85, 0.85, 0.9)))
@@ -813,21 +832,59 @@ func _build_show_page() -> void:
 	_page_box.add_child(_text("THE SETS", 9, GOLD))
 	var first := {}
 	var last := {}
+	var story := StoryBook.for_run(run)
 	for d in range(1, run.season_floors + 1):
-		var b := org.biome_for(d)
+		var b := story.biome_for(org, d)
 		if not first.has(b):
 			first[b] = d
 		last[b] = d
-	for b: BiomeDefinition in org.biomes:
+	for b: BiomeDefinition in story.biomes(org):
 		if not first.has(b):
 			continue
-		var here := org.biome_for(run.depth) == b
+		var here := story.biome_for(org, run.depth) == b
 		var floors := "Floor %d" % first[b] if first[b] == last[b] else "Floors %d-%d" % [first[b], last[b]]
 		var filmed: bool = run.depth >= int(first[b])
 		_page_box.add_child(_text("%s:  %s%s" % [floors, b.display_name if filmed else "???", "   < you are here" if here else ""], 8,
 			GOLD if here else (Color.WHITE if filmed else DIM)))
 		if filmed and b.blurb != "":
 			_page_box.add_child(_wrapped(b.blurb, 7, Color(0.7, 0.7, 0.78)))
+
+
+## The Quests tab: this season's storyline as a quest log. A chapter per floor, then the cast: the
+## story item's document once picked up this run (dimmer if only found on an earlier run), else what's
+## known so far.
+func _build_quests(org: OrgDefinition, run: RunState) -> void:
+	var story := StoryBook.for_run(run)
+	if story.is_empty():
+		_page_box.add_child(_wrapped("This show has no storyline. Just violence, which is cheaper to write.", 8, Color.WHITE))
+		return
+	_page_head.add_child(_text("%s  -  %s" % [org.display_name.to_upper(), story.season_label().to_upper()], 10, org.accent))
+	_page_box.add_child(_wrapped(story.blurb, 8, Color(0.85, 0.85, 0.9)))
+	if story.is_rerun():
+		_page_box.add_child(_wrapped("The writers are on strike, so this is a rerun. The locals have been told to try harder.", 7, DIM))
+	var notes := FieldNotes.active
+	var found_now := run.story_found.size()
+	_page_box.add_child(_section_head("STORY ITEMS", "%d / %d this run" % [found_now, story.chapters.size()]))
+	for depth in range(1, story.chapters.size() + 1):
+		var chapter := story.chapter(depth)
+		var prop: Dictionary = chapter.get("prop", {})
+		var this_run := run.story_found.has(depth)
+		var before := notes != null and notes.discoveries.has(story.entry_id(depth))
+		if this_run or before:
+			_page_box.add_child(_objective_card({"title": "%s  /  %s" % [chapter.get("title", ""), prop.get("title", "")],
+				"status": "FOUND" if this_run else "FOUND ON AN EARLIER RUN", "state": &"done" if this_run else &"info",
+				"text": str(prop.get("text", ""))}))
+		elif depth == run.depth:
+			_page_box.add_child(_objective_card({"title": "%s" % chapter.get("title", ""), "status": "ON THIS FLOOR", "state": &"on_track",
+				"text": "Somewhere on this floor: one %s, under a spotlight. Walk over it." % prop.get("kind", "document")}))
+		elif depth < run.depth:
+			_page_box.add_child(_text("   %s - missed. It's still down there, judging you." % chapter.get("title", ""), 7, DIM))
+		else:
+			_page_box.add_child(_text("   ??? - episode %d hasn't aired" % depth, 7, Color(0.5, 0.5, 0.55)))
+	_page_box.add_child(_section_head("THE CAST", ""))
+	for c: Dictionary in story.cast:
+		_page_box.add_child(_objective_card({"title": "%s  -  %s" % [c.get("name", ""), c.get("role", "")], "status": "", "state": &"info",
+			"text": str(c.get("line", ""))}))
 
 
 func _objective_card(row: Dictionary) -> PanelContainer:
@@ -1492,7 +1549,7 @@ func _build_storylines(notes: FieldNotes) -> void:
 		for depth in range(1, book.chapters.size() + 1):
 			if has.call(book.entry_id(depth)):
 				found += 1
-		_page_box.add_child(_section_head("%s: %s" % [GameContent.org(book.org).display_name.to_upper(), book.title.to_upper()],
+		_page_box.add_child(_section_head("%s: %s" % [GameContent.org(book.org).display_name.to_upper(), book.season_label().to_upper()],
 			"%d / %d" % [found, book.chapters.size()]))
 		for depth in range(1, book.chapters.size() + 1):
 			var chapter := book.chapter(depth)

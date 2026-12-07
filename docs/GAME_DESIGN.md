@@ -391,6 +391,9 @@ Rules of thumb:
   document written by the characters; the System AI files it in the Notebook's Storylines tab, under protest.
   Velocorp: *Hostile Takeover* (Paragon Synergistics buys the show; the VP of Synergy is their man).
   Gravemark: *The Hollowmere Inheritance* (the missing heir hid as the intern who winds the Curator).
+  Each run opens with a **season premiere** (the show, the season, the cast). Seasons are **persistent per
+  show**: win season 1 and the next run is season 2, with a new plot, its own difficulty and its own mix
+  of sets; past the last written season the last one reruns, harder each time.
 
 ### Tone
 **No holds barred.** The satire targets reality TV, late-stage capitalism, corporate sponsorship,
@@ -671,6 +674,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-20 | **New players learn from contextual tips, not a tutorial level** (Contestant Orientation): each mechanic gets a one-time card the first time it comes up, in runs and on The Lot, written as System AI "rules updates" (show mechanics as show-runner production notes) and filed in a Notebook Rulebook. Tips are data and name controls from the live bindings. A separate Lobby tutorial floor is parked for M6. |
 | 2026-12-21 | Second M5 playtest: **enemies have a creature type** (Flesh, Undead, Construct, Ooze) separate from family, and damage types are x1.5 / x0.5 against them (fire, blunt, arcane; `Damage.TYPE_CHART`), shown in the Bestiary and called out as SUPER EFFECTIVE for a little hype. **Finishers are earned as sponsor contracts**: a patron's contract tier unlocks the class finisher for the run, with the sponsor's billing and twist; otherwise full hype plays the confetti nova. Sponsors come back. Residuals cut so one win buys a couple of unlocks. Each show will get a **season storyline** (show-runner beats plus one story prop per floor). |
 | 2026-12-22 | **Season storylines** (playtest pick 3A): every show gets a chapter per floor told by its show-runner (floor-intro recap and intro, a reaction to the story prop, a finale at the boss) and one walk-over story prop per floor that pays 8 hype and files the chapter in the Notebook's Storylines tab. Story text is data (`data/stories/<org>.json`, validated against the org's season length); the prop's cell is hashed, not drawn from the generator's RNG, so existing floors don't change. |
+| 2026-12-22 | Storyline rework (Matt): a **premiere splash** introduces the show and cast at the start of each run; story items are held up as a **document overlay** and logged in a **Quests** tab (pause menu, The Show); storylines are **persistent seasons per show** (season = wins + 1), each with its own difficulty and set mix, rerunning harder past the last written one. Only season 1 is written for now. |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.

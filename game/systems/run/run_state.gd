@@ -22,6 +22,13 @@ static var save_path: String = SAVE_PATH
 var run_seed: int = 0
 var org_id: StringName = &""
 var season_floors: int = 5
+## Which season of the show's storyline this run plays (StoryBook; 1 = the first). Set from the
+## career (Profile.story_season) when the run starts; old saves load as season 1.
+var story_season: int = 1
+## Depths whose story prop was picked up this run (the pause menu's Quests tab).
+var story_found: Array[int] = []
+## The season premiere splash has been shown (once per run, even across a resume).
+var premiered := false
 var default_bailouts: int = 1
 var depth: int = 1
 ## Game-time seconds played this run.
@@ -44,10 +51,11 @@ var outcome: String = ""
 var persist: bool = true
 
 
-static func create(p_seed: int, org: OrgDefinition) -> RunState:
+static func create(p_seed: int, org: OrgDefinition, p_story_season: int = 1) -> RunState:
 	var run := RunState.new()
 	run.run_seed = p_seed
 	run.org_id = org.id
+	run.story_season = maxi(1, p_story_season)
 	run.season_floors = org.season_floors
 	run.default_bailouts = org.bailouts
 	for key in STAT_KEYS:
@@ -91,7 +99,7 @@ static func unpack_bytes(packed: Dictionary) -> PackedByteArray:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": VERSION, "seed": run_seed, "org": String(org_id), "season_floors": season_floors,
+		"version": VERSION, "seed": run_seed, "org": String(org_id), "season_floors": season_floors, "story_season": story_season, "story_found": story_found, "premiered": premiered,
 		"default_bailouts": default_bailouts, "depth": depth, "elapsed": elapsed, "stats": stats,
 		"players": players, "achievements": achievements, "checkpoint": checkpoint,
 		"floor_log": floor_log, "outcome": outcome,
@@ -107,6 +115,10 @@ static func from_dict(d: Dictionary) -> RunState:
 	run.run_seed = int(d.seed)
 	run.org_id = StringName(String(d.get("org", "")))
 	run.season_floors = int(d.get("season_floors", 5))
+	run.story_season = maxi(1, int(d.get("story_season", 1)))
+	run.premiered = bool(d.get("premiered", false))
+	for depth: Variant in d.get("story_found", []):
+		run.story_found.append(int(depth))
 	run.default_bailouts = int(d.get("default_bailouts", 1))
 	run.depth = int(d.get("depth", 1))
 	run.elapsed = float(d.get("elapsed", 0.0))

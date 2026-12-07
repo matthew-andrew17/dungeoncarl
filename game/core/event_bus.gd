@@ -56,6 +56,8 @@ signal item_found(player: Node, item: Item, result: String)
 signal showrunner_line(text: String)
 ## A season storyline beat (StoryBook): held on the ON AIR banner for `seconds`, over ordinary barks.
 signal story_line(text: String, story_title: String, seconds: float)
+## The season premiere splash was dismissed (the floor starts playing).
+signal premiere_closed()
 ## A contestant picked up the floor's story prop (StoryProp).
 signal story_found(player: Node, org_id: StringName, depth: int)
 signal patron_line(patron_name: String, text: String, color: Color)

@@ -185,7 +185,7 @@ func _on_floor_started(_depth: int, biome_name: String, _seed: int) -> void:
 ## The season's storyline (StoryBook), loaded on first use.
 func _story() -> StoryBook:
 	if _story_book == null:
-		_story_book = StoryBook.load_for(RunState.current.org_id if RunState.current else &"")
+		_story_book = StoryBook.for_run(RunState.current)
 	return _story_book
 
 
@@ -194,7 +194,7 @@ func _on_story_found(_p: Node, _org: StringName, depth: int) -> void:
 	var story := _story()
 	_discover("story_props")
 	if story.has_chapter(depth) and notes.record_discovery(story.entry_id(depth)):
-		EventBus.announcer_aside.emit("Filed under Storylines: %s. I read it. It's beneath both of us." % str(story.chapter(depth).prop.title))
+		EventBus.announcer_aside.emit("Filed under Quests: %s. I read it. It's beneath both of us." % str(story.chapter(depth).prop.title))
 
 
 func _discover(id: String) -> void:

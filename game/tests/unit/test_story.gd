@@ -30,8 +30,65 @@ func test_intro_lines_recap_the_last_cliffhanger() -> void:
 	assert_true(StoryBook.load_for(&"no_such_show").is_empty())
 
 
+func test_seasons_are_numbered_in_order() -> void:
+	for org: OrgDefinition in GameContent.org_list():
+		var count := StoryBook.season_count(org.id)
+		assert_true(count >= 1, "%s has a season" % org.id)
+		for n in range(1, count + 1):
+			assert_eq(StoryBook.load_for(org.id, n).written, n, "%s season %d is numbered %d" % [org.id, n, n])
+
+
+func test_reruns_past_the_last_season_get_harder() -> void:
+	var count := StoryBook.season_count(&"velocorp")
+	var last := StoryBook.load_for(&"velocorp", count)
+	var rerun := StoryBook.load_for(&"velocorp", count + 2)
+	assert_false(last.is_rerun())
+	assert_eq(rerun.number, count + 2)
+	assert_eq(rerun.written, count, "plays the last written season")
+	assert_eq(rerun.title, last.title)
+	assert_true(rerun.is_rerun() and rerun.season_label().ends_with("(Rerun)"))
+	assert_eq(rerun.level_bonus(), last.level_bonus() + 2 * StoryBook.RERUN_LEVEL)
+	assert_true(rerun.health_mult() > last.health_mult() and rerun.damage_mult() > last.damage_mult())
+	assert_eq(rerun.entry_id(1), last.entry_id(1), "reruns file the same pages")
+
+
+func test_a_season_can_shoot_on_its_own_sets() -> void:
+	var org := GameContent.org(&"velocorp")
+	var plain := StoryBook.load_for(&"velocorp")
+	for d in range(1, org.season_floors + 1):
+		assert_eq(plain.biome_for(org, d), org.biome_for(d), "no biome list: the org's sets")
+	var mix := StoryBook.from_dict({"season": 2, "biomes": ["cubicle_farm", "sewers"]}, &"velocorp")
+	assert_eq(mix.biome_for(org, 1).id, &"cubicle_farm")
+	assert_eq(mix.biome_for(org, org.season_floors).id, &"sewers")
+	assert_eq(mix.biomes(org).size(), 2)
+	assert_eq(mix.entry_id(3), "story_velocorp_s2_3", "later seasons get their own Notebook ids")
+	assert_true(" ".join(StoryBook.from_dict({"season": 2, "biomes": ["nowhere"]}, &"x").validate()).contains("unknown biome nowhere"))
+
+
+func test_the_next_season_follows_wins() -> void:
+	var profile := Profile.new()
+	assert_eq(profile.story_season(&"velocorp"), 1)
+	profile.series["velocorp"] = {"played": 3, "victories": 1, "best_floor": 5}
+	assert_eq(profile.story_season(&"velocorp"), 2)
+	assert_eq(profile.story_season(&"gravemark"), 1, "each show keeps its own season")
+	var run := RunState.create(5, GameContent.org(&"velocorp"), 2)
+	run.story_found.append(3)
+	run.premiered = true
+	var again := RunState.from_dict(run.to_dict())
+	assert_eq(again.story_season, 2)
+	assert_eq(again.story_found, [3] as Array[int])
+	assert_true(again.premiered)
+	var old := run.to_dict()
+	old.erase("story_season")
+	old.erase("story_found")
+	old.erase("premiered")
+	var legacy := RunState.from_dict(old)
+	assert_eq(legacy.story_season, 1, "older saves play season 1")
+	assert_false(legacy.premiered)
+
+
 func test_validator_catches_broken_stories() -> void:
-	var book := StoryBook.from_dict({"org": "x", "title": "T", "finale": "F", "chapters": [
+	var book := StoryBook.from_dict({"org": "x", "title": "T", "finale": "F", "cast": [{"name": "n", "role": "r", "line": "l"}], "chapters": [
 		{"title": "a", "intro": "i", "found": "f", "cliffhanger": "c", "prop": {"kind": "memo", "title": "m", "text": "t"}},
 		{"title": "b", "intro": "i", "found": "f", "prop": {"kind": "napkin", "title": "m", "text": "t"}},
 		{"title": "c", "intro": "i", "found": "f", "cliffhanger": "dangling", "prop": {"kind": "memo", "title": "m", "text": "t"}}]})

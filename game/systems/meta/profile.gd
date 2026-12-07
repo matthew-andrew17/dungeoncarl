@@ -111,6 +111,11 @@ func series_stats(org: StringName) -> Dictionary:
 	return series.get(String(org), {"played": 0, "victories": 0, "best_floor": 0})
 
 
+## The season of a show's storyline the next run plays: one past every season won (StoryBook).
+func story_season(org: StringName) -> int:
+	return int(series_stats(org).victories) + 1
+
+
 # --- Unlocks ------------------------------------------------------------------------------------
 
 ## The unlock that gates a species or show (null: nothing gates it, so it's always available).
