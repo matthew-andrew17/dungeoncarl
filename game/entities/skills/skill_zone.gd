@@ -6,7 +6,9 @@ extends Node2D
 ## Fire and blast zones (Explosion.FIERY: burning ground, Fire Wall) burn like the fireball that made
 ## them: a charred patch with a glowing ember bed on the floor, and real flame tongues, embers and
 ## smoke (FxParticles, the fireball's own colour ramps) that flare up, lick upwards and die down as it
-## runs out. Other zones (acid, sludge) keep the flat tinted pool.
+## runs out. Other zones (acid, sludge: puddle spitters) are a pool of liquid: it splats out from the impact
+## with a ragged, slowly wobbling edge and stray droplets, glints, bubbles that swell and pop, and shrinks
+## back to a damp stain as it dries.
 
 const DEFAULT_TICK := 0.5
 
@@ -30,6 +32,12 @@ var _fx_rng := RandomNumberGenerator.new()
 var _emit_debt := 0.0
 ## Ember specks in the bed: [offset index, position, phase, size], fixed when the zone starts.
 var _specks: Array = []
+## Liquid pools: per offset, the ragged outline's radius factors (POOL_POINTS of them) and their wobble
+## phases; stray droplets [offset index, position, size]; live bubbles [offset index, position, age, life, size].
+var _shape: Array = []
+var _drops: Array = []
+var _bubbles: Array = []
+var _bubble_debt := 0.0
 
 
 ## Ground effects live on the FloorDecals layer (above the floor, under bodies) when there is one.
@@ -75,6 +83,8 @@ func _ready() -> void:
 	fiery = spec != null and Explosion.FIERY.has(spec.damage_type)
 	if fiery:
 		_start_fire()
+	else:
+		_start_pool()
 
 
 ## The fire layers: flames and smoke go in the y-sorted World (above bodies, like the fireball's own
@@ -165,6 +175,8 @@ func _physics_process(delta: float) -> void:
 	if fiery:
 		_process_fire(delta)
 		_glow.queue_redraw()
+	else:
+		_process_pool(delta)
 	queue_redraw()
 
 
@@ -189,17 +201,7 @@ func _draw() -> void:
 	if fiery:
 		_draw_scorch()
 		return
-	var fade := clampf((duration - _t) / 0.5, 0.0, 1.0)
-	var flicker := 0.8 + 0.2 * sin(_t * 18.0)
-	for o in offsets:
-		draw_set_transform(o, 0.0, Vector2(1.0, 0.6))
-		draw_circle(Vector2.ZERO, radius, Color(color, 0.22 * fade))
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 20, Color(color, 0.6 * fade), 1.0)
-		draw_set_transform(Vector2.ZERO)
-		for k in 3:
-			var x := o.x + (k - 1) * radius * 0.45
-			var h := (4.0 + 3.0 * sin(_t * 12.0 + k * 2.1 + o.x)) * flicker
-			draw_line(Vector2(x, o.y), Vector2(x, o.y - h), Color(color.lightened(0.3), 0.8 * fade), 2.0)
+	_draw_pool()
 
 
 ## The charred patch under the fire: a ragged dark ellipse that stays a moment after the flames.
@@ -236,3 +238,145 @@ func _draw_glow() -> void:
 		var c := FxParticles.sample(FxParticles.EMBER, 1.0 - flick * heat)
 		_glow.draw_rect(Rect2(o + (sp[1] as Vector2) - Vector2.ONE * 0.5 * float(sp[3]), Vector2.ONE * float(sp[3])),
 			Color(c, c.a * fade))
+
+
+# --- Liquid pools -----------------------------------------------------------------------------------
+
+const POOL_POINTS := 28
+const POOL_HALF := 14
+## Seconds the splat takes to spread to full size, and the share of the duration spent drying up.
+const POOL_SPREAD := 0.22
+const POOL_DRY := 0.35
+
+
+## The pool's fixed shape: a ragged outline (a few overlaid waves, so no two splats match) and the
+## droplets thrown clear of it. Cosmetic RNG seeded from the position, never a gameplay stream.
+func _start_pool() -> void:
+	_fx_rng.seed = hash(Vector2i(global_position)) ^ int(duration * 1000.0)
+	for i in offsets.size():
+		var radii := PackedFloat32Array()
+		var phases := PackedFloat32Array()
+		var waves: Array[Vector2] = []
+		for w in 3:
+			waves.append(Vector2(float(2 + w * 2 + _fx_rng.randi() % 2), _fx_rng.randf() * TAU))
+		for k in POOL_POINTS:
+			var a := TAU * float(k) / POOL_POINTS
+			var f := 1.0
+			for w in waves.size():
+				f += (0.09 / (1.0 + w * 0.6)) * sin(a * waves[w].x + waves[w].y)
+			radii.append(f)
+			phases.append(_fx_rng.randf() * TAU)
+		_shape.append([radii, phases])
+		for k in _fx_rng.randi_range(4, 7):
+			var a := _fx_rng.randf() * TAU
+			var d := radius * _fx_rng.randf_range(1.05, 1.4)
+			_drops.append([i, Vector2.from_angle(a) * d, radius * _fx_rng.randf_range(0.06, 0.14)])
+
+
+## Bubbles rise in the wet part of the pool, fewer as it dries.
+func _process_pool(delta: float) -> void:
+	var wet := 1.0 - _dryness()
+	_bubble_debt += delta * clampf(radius * 0.25, 2.0, 7.0) * offsets.size() * wet
+	while _bubble_debt >= 1.0:
+		_bubble_debt -= 1.0
+		var a := _fx_rng.randf() * TAU
+		var d := sqrt(_fx_rng.randf()) * radius * 0.7 * _spread()
+		_bubbles.append([_fx_rng.randi() % offsets.size(), Vector2.from_angle(a) * d, 0.0,
+			_fx_rng.randf_range(0.45, 0.9), radius * _fx_rng.randf_range(0.07, 0.13)])
+	var keep: Array = []
+	for b: Array in _bubbles:
+		b[2] = float(b[2]) + delta
+		if float(b[2]) < float(b[3]) + 0.15:
+			keep.append(b)
+	_bubbles = keep
+
+
+## 0..1: how far the splat has spread (fast, easing out, with a slight overshoot that settles).
+func _spread() -> float:
+	var t := clampf(_t / POOL_SPREAD, 0.0, 1.0)
+	var ease_out := 1.0 - pow(1.0 - t, 3.0)
+	return ease_out + 0.06 * sin(t * PI)
+
+
+## 0..1: how dried up it is (0 until the last POOL_DRY of its time).
+func _dryness() -> float:
+	var dry_time := maxf(0.3, duration * POOL_DRY)
+	return clampf(1.0 - (duration - _t) / dry_time, 0.0, 1.0)
+
+
+func _pool_outline(i: int, scale: float, wobble: float) -> PackedVector2Array:
+	var radii: PackedFloat32Array = _shape[i][0]
+	var phases: PackedFloat32Array = _shape[i][1]
+	var out := PackedVector2Array()
+	for k in POOL_POINTS:
+		var a := TAU * float(k) / POOL_POINTS
+		var r := radius * scale * (radii[k] + wobble * sin(_t * 2.2 + phases[k]))
+		out.append(Vector2(cos(a) * r, sin(a) * r * SQUASH))
+	return out
+
+
+## Layers, bottom up: a dark wet stain, the liquid body, a lighter surface, glints that drift with the
+## wobble, then bubbles (a swelling dome with a highlight, popping into a ring and a few specks).
+func _draw_pool() -> void:
+	if _shape.is_empty():
+		return
+	var spread := _spread()
+	var dry := _dryness()
+	var shrink := spread * (1.0 - 0.35 * dry)
+	var deep := color.darkened(0.55)
+	var body := color.darkened(0.15)
+	var surface := color.lightened(0.15)
+	var alive := 1.0 - dry
+	for i in offsets.size():
+		var o := offsets[i]
+		draw_set_transform(o)
+		# The damp stain where it has already soaked in (stays a touch larger as the pool shrinks).
+		draw_colored_polygon(_pool_outline(i, spread * 1.04, 0.0), Color(deep, 0.32 * (1.0 - 0.6 * dry)))
+		if shrink > 0.05 and alive > 0.0:
+			var edge := _pool_outline(i, shrink, 0.025)
+			draw_colored_polygon(edge, Color(body, 0.55 * alive + 0.1))
+			draw_colored_polygon(_pool_outline(i, shrink * 0.72, 0.035), Color(surface, 0.35 * alive))
+			# Meniscus: a thin bright rim on the near (lower) edge, a dark one on the far edge.
+			var rim := edge.duplicate()
+			rim.append(edge[0])
+			draw_polyline(rim.slice(0, POOL_HALF + 1), Color(surface.lightened(0.3), 0.5 * alive), 1.0)
+			draw_polyline(rim.slice(POOL_HALF, POOL_POINTS + 1), Color(deep, 0.6 * alive), 1.0)
+			# Glints: two small sheens that slide a little as the surface moves.
+			for g in 2:
+				var at := Vector2(-0.3 + 0.18 * g, -0.25 + 0.3 * g) * radius * shrink
+				at += Vector2(sin(_t * 1.3 + g * 2.0), cos(_t * 1.1 + g) * SQUASH) * radius * 0.06
+				var gw := radius * (0.22 - 0.08 * g) * shrink
+				draw_set_transform(o + at, -0.25, Vector2(1.0, 0.35))
+				draw_circle(Vector2.ZERO, gw, Color(1, 1, 1, (0.22 - 0.07 * g) * alive))
+				draw_set_transform(o)
+		draw_set_transform(Vector2.ZERO)
+	# Stray droplets thrown clear of the splat; they soak in first.
+	for d: Array in _drops:
+		var at: Vector2 = offsets[int(d[0])] + (d[1] as Vector2) * Vector2(1.0, SQUASH) * spread
+		var r: float = float(d[2]) * clampf(1.0 - dry * 1.6, 0.0, 1.0)
+		if r <= 0.3:
+			continue
+		draw_set_transform(at, 0.0, Vector2(1.0, SQUASH))
+		draw_circle(Vector2.ZERO, r, Color(body, 0.7))
+		draw_circle(Vector2(-r * 0.3, -r * 0.3), r * 0.4, Color(surface.lightened(0.3), 0.5))
+		draw_set_transform(Vector2.ZERO)
+	for b: Array in _bubbles:
+		var at: Vector2 = offsets[int(b[0])] + (b[1] as Vector2) * Vector2(1.0, SQUASH)
+		var age: float = b[2]
+		var life: float = b[3]
+		var size: float = b[4]
+		if age < life:
+			# Swelling dome: lit from the top left, a dark lip where it meets the pool.
+			var r := size * sqrt(age / life)
+			draw_circle(at + Vector2(0, -r * 0.4), r, Color(body.lightened(0.1), 0.85))
+			draw_arc(at + Vector2(0, -r * 0.4), r, 0.2, PI - 0.2, 8, Color(deep, 0.7), 1.0)
+			draw_circle(at + Vector2(-r * 0.35, -r * 0.8), maxf(0.5, r * 0.3), Color(1, 1, 1, 0.6))
+		else:
+			# Pop: a ring that spreads and fades, and a few specks flicked up.
+			var p := (age - life) / 0.15
+			draw_set_transform(at, 0.0, Vector2(1.0, SQUASH))
+			draw_arc(Vector2.ZERO, size * (1.0 + 1.2 * p), 0.0, TAU, 12, Color(surface.lightened(0.25), 0.6 * (1.0 - p)), 1.0)
+			draw_set_transform(Vector2.ZERO)
+			for k in 3:
+				var dir := Vector2.from_angle(-PI * 0.5 + (k - 1) * 0.9)
+				draw_rect(Rect2(at + dir * size * (1.0 + 2.5 * p) + Vector2(0, -2.0 * p), Vector2.ONE), Color(surface.lightened(0.3), 1.0 - p))

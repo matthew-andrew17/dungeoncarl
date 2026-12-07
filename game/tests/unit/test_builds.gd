@@ -35,6 +35,7 @@ func test_attributes_derive_from_points_above_baseline() -> void:
 	Attributes.refresh(stats)
 	var hp := stats.get_value(StatBlock.MAX_HEALTH)
 	var mana := stats.get_value(StatBlock.MAX_MANA)
+	var regen := stats.get_value(StatBlock.MANA_REGEN)
 	stats.add_modifier(Modifier.new(StatBlock.VITALITY, Modifier.Kind.FLAT, 5.0, &"test"))
 	stats.add_modifier(Modifier.new(StatBlock.INTELLECT, Modifier.Kind.FLAT, 4.0, &"test"))
 	stats.add_modifier(Modifier.new(StatBlock.AGILITY, Modifier.Kind.FLAT, 10.0, &"test"))
@@ -42,6 +43,7 @@ func test_attributes_derive_from_points_above_baseline() -> void:
 	Attributes.refresh(stats)
 	assert_almost(stats.get_value(StatBlock.MAX_HEALTH), hp + 5.0 * Attributes.VITALITY_HEALTH)
 	assert_almost(stats.get_value(StatBlock.MAX_MANA), mana + 4.0 * Attributes.INTELLECT_MANA)
+	assert_almost(stats.get_value(StatBlock.MANA_REGEN), regen + 4.0 * Attributes.INTELLECT_REGEN, 0.001, "Intellect speeds mana regen")
 	assert_almost(stats.get_value(StatBlock.ATTACK_SPEED), 1.0 + 10.0 * Attributes.AGILITY_ATTACK_SPEED)
 	assert_almost(Attributes.price_multiplier(stats), 1.0 - Attributes.MAX_DISCOUNT, 0.001, "discount is capped")
 	# Refreshing twice doesn't stack.
@@ -504,3 +506,10 @@ func test_retirees_look_like_they_finished() -> void:
 	assert_eq(old.jacket, bases[&"hi_vis_vest"].color, "older retirees wear their signature item")
 	assert_true(old.beard)
 	assert_eq(ContestantLook.for_retiree({}, bases).skin, GameContent.race(&"human").skin_color, "an empty record still draws")
+
+func test_only_self_heals_work_in_safe_rooms() -> void:
+	assert_true(GameContent.skill(&"hydration_break").safe_room_ok(), "Hydration Break works in the Green Room")
+	assert_false(GameContent.skill(&"grenade").safe_room_ok(), "grenades don't")
+	for def: SkillDefinition in GameContent.skills().values():
+		if def.safe_room_ok():
+			assert_true(def.damage <= 0.0, "%s is allowed in safe rooms but deals damage" % def.id)

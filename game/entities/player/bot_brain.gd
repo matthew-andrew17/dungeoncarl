@@ -88,7 +88,7 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 	var distance := to_enemy.length()
 	out.aim = to_enemy
 	out.aim_distance = distance
-	if player.hype.is_full() and _count_enemies_near(player.global_position, PlayerCharacter.FINISHER_RADIUS * 0.8) >= 2:
+	if player.hype.is_full() and not player.finisher_locked() and _count_enemies_near(player.global_position, PlayerCharacter.FINISHER_RADIUS * 0.8) >= 2:
 		_finisher_toggle = not _finisher_toggle
 		out.finisher = _finisher_toggle
 	if player.safe:

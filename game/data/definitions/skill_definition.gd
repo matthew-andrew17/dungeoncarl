@@ -74,6 +74,12 @@ func is_aimed() -> bool:
 	return AIMED.has(delivery)
 
 
+## Can go off inside a safe room (Green Room, Guild Hall), where violence is against union rules: a
+## self-heal buff (Hydration Break). Playtest 2026-12-07.
+func safe_room_ok() -> bool:
+	return delivery == &"buff" and tags.has("heal")
+
+
 func is_movement() -> bool:
 	return category == &"movement"
 

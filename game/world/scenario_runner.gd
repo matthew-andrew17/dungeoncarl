@@ -159,6 +159,8 @@ func _menus() -> void:
 		for page: String in ["inventory", "character", "show", "guide", "notebook", "controls", "settings"]:
 			hud.open_pause_page(page)
 			await _frames(2)
+			if page == "inventory":
+				await _left_to_sidebar(pause)
 			if page == "show":
 				var texts := (pause.get("_page_box") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 				_expect(texts.has("Express Delivery") and texts.has("THE SETS"), "the Show page lists Velocorp's quest and its sets")
@@ -276,6 +278,37 @@ func _buttons(root: Node) -> Array[Button]:
 	return out
 
 
+## Left from a control low on a page goes up to the open page's sidebar entry, not the sidebar row
+## level with it.
+func _left_to_sidebar(pause: PauseMenu) -> void:
+	var side := pause.get("_side") as Control
+	var own := (pause.get("_buttons") as Dictionary)[pause.get("_page")] as Button
+	var low: Control = null
+	var controls := (pause.get("_page_box") as Node).find_children("*", "Control", true, false)
+	controls.reverse()
+	for c: Control in controls:
+		if c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree():
+			var left := c.find_valid_focus_neighbor(SIDE_LEFT)
+			if left and side.is_ancestor_of(left) and left != own:
+				low = c
+				break
+	_expect(low != null, "a control low on the page sits level with another sidebar row")
+	if low == null:
+		return
+	low.grab_focus()
+	await _frames(1)
+	var ev := InputEventAction.new()
+	ev.action = &"ui_left"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(2)
+	var release := InputEventAction.new()
+	release.action = &"ui_left"
+	Input.parse_input_event(release)
+	await _frames(1)
+	_expect(get_viewport().gui_get_focus_owner() == own, "left out of the page lands on its own sidebar entry (got %s)" % get_viewport().gui_get_focus_owner())
+
+
 # --- show ---
 
 func _show() -> void:
@@ -288,6 +321,11 @@ func _show() -> void:
 	var boxes_before := pc.boxes.size()
 	while not pc.hype.is_full():
 		pc.add_hype(&"boss_kill")
+	# Floor 1 is the pilot: a full meter holds, but no finisher until floor 2.
+	_expect(director.run.depth == 1 and pc.finisher_locked(), "finishers are locked on a season's first floor")
+	_expect(not pc.try_finisher() and pc.hype.is_full(), "a locked finisher keeps the full meter")
+	director.run.depth = HypeMeter.FINISHER_FLOOR
+	_expect(not pc.finisher_locked(), "finishers air from floor %d" % HypeMeter.FINISHER_FLOOR)
 	_expect(pc.try_finisher(), "the finisher fires at full hype")
 	_expect(not pc.hype.is_full(), "the finisher spends the hype")
 	var moves := game.find_children("*", "Finisher", true, false)

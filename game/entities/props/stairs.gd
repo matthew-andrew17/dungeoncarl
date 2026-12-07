@@ -2,7 +2,7 @@ class_name Stairs
 extends Node2D
 ## The way down to the next floor: a stairwell hatch, a ladder down a hole or a fire-exit door (style,
 ## from the biome's exit_styles). A contestant standing on it presses Interact to end the floor, as long as
-## the whole (living) cast is gathered nearby. Deliberate input, so fights near the hatch never
+## the whole (living) cast is gathered nearby and nobody has a level-up left to spend. Deliberate input, so fights near the hatch never
 ## end a floor by accident. On the season's final floor it's the finale exit, sealed while the boss
 ## lives. Lives on the floor-decal layer, under actors.
 
@@ -95,8 +95,26 @@ func _try_use(alive: Array[Node2D]) -> void:
 				_last_nag = _t
 				EventBus.announcer_line.emit("Stairwell access denied: all living contestants must be present. Count harder.")
 			return
+	# Level-ups are spent before the floor ends (playtest 2026-12-07): the picker opens for whoever owes one.
+	var owing: PlayerCharacter = null if final else level_up_owed()
+	if owing:
+		if _t - _last_nag >= NAG_COOLDOWN:
+			_last_nag = _t
+			EventBus.announcer_line.emit("Descent denied: P%d has an unspent level-up. Management doesn't send unopened paperwork downstairs. Pick something." % (owing.player_index + 1))
+		EventBus.level_up_requested.emit(owing)
+		return
 	used = true
 	EventBus.stairs_used.emit(depth)
+
+
+## The first living human contestant with a level-up (card pick or attribute points) still banked;
+## null when everyone has spent theirs. Bots spend their own as they level.
+static func level_up_owed() -> PlayerCharacter:
+	for p in PlayerRegistry.get_alive_players():
+		var pc := p as PlayerCharacter
+		if pc and pc.input.source != PlayerInput.Source.BOT and pc.build.has_level_up():
+			return pc
+	return null
 
 
 const STYLES := BiomeDefinition.EXIT_STYLES
@@ -118,6 +136,8 @@ func _draw() -> void:
 		_prompt.text = "SEALED: DEFEAT THE MANAGEMENT"
 	elif final:
 		_prompt.text = "[%s] FINALE EXIT" % Keybinds.short_label(&"interact") if _someone_on else "EXIT (SEASON FINALE)"
+	elif _someone_on and not final and level_up_owed():
+		_prompt.text = "[%s] LEVEL UP FIRST" % Keybinds.short_label(&"level_up")
 	else:
 		_prompt.text = "[%s] %s" % [Keybinds.short_label(&"interact"), VERBS.get(style, "DESCEND")] if _someone_on else String(NAMES.get(style, NAMES.stairs))
 	_prompt.color = Color(col, 1.0 if _someone_on else pulse)

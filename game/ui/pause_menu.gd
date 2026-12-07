@@ -34,6 +34,8 @@ var _page := "controls"
 var _page_head: VBoxContainer
 var _page_box: VBoxContainer
 var _scroll: ScrollContainer
+## The sidebar column (section buttons).
+var _side: VBoxContainer
 var _info: Label
 var _status: Label
 var _buttons := {}
@@ -75,6 +77,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 10)
 	outer.add_child(row)
 	var side := VBoxContainer.new()
+	_side = side
 	side.add_theme_constant_override("separation", 2)
 	side.custom_minimum_size = Vector2(104, 0)
 	row.add_child(side)
@@ -196,6 +199,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		(_buttons[_page] as Button).grab_focus()
 	else:
 		resume()
+
+
+## Left out of a page into the sidebar always lands on the open page's own entry (one level up), not on
+## whichever sidebar row sits level with the control that had focus (Boots used to land on Dev Tools).
+## _input, because key / pad events only reach the focused control's gui_input. Playtest 2026-12-07.
+func _input(event: InputEvent) -> void:
+	if not visible or is_capturing() or not event.is_action_pressed(&"ui_left", true) or not _buttons.has(_page):
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus == null or not (_scroll.is_ancestor_of(focus) or _page_head.is_ancestor_of(focus)):
+		return
+	var next := focus.find_valid_focus_neighbor(SIDE_LEFT)
+	if next == null or not _side.is_ancestor_of(next):
+		return
+	get_viewport().set_input_as_handled()
+	(_buttons[_page] as Button).grab_focus()
 
 
 ## Right from the sidebar enters the page at its first control (its tabs, or the top of the body), rather

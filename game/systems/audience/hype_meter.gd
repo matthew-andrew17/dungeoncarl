@@ -24,6 +24,9 @@ const GAINS := {
 	&"leader_kill": 8.0, &"flee_kill": 2.0, &"ghoul_kill": 0.5, &"close_dodge": 2.0, &"boss_hit": 0.5,
 	&"hit": 0.3, &"super_effective": 1.0, &"secret": 6.0, &"story": 8.0, &"boss_kill": 40.0,
 }
+## Finishers air from this floor of a season on (the pilot doesn't get one): a full meter on floor 1
+## holds until then. Runs without floors (the arena) have no gate. Playtest 2026-12-07.
+const FINISHER_FLOOR := 2
 ## Contestant health share under which a kill counts as low_hp_kill.
 const LOW_HP := 0.3
 const TIER_NAMES: Array[String] = ["Background Noise", "Mildly Trending", "Water-Cooler Talk", "Must-See TV", "VIRAL"]

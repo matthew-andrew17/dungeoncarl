@@ -30,9 +30,24 @@ func _ready() -> void:
 	add_child(_sign)
 
 
-## No autosave and no Green Room events: a Guild Hall is only a safe room with a coach.
+## No autosave and no Green Room events: a Guild Hall is only a safe room with a coach. The sign says
+## whether it serves anyone on the cast.
 func _physics_process(_delta: float) -> void:
-	pass
+	var open := any_open()
+	_sign.text = "GUILD HALL - MEMBERS ONLY, NO VIOLENCE" if open else "GUILD HALL - CLOSED UNTIL A RETIREE COACHES"
+	_sign.color = ACCENT if open else Color(0.62, 0.6, 0.66)
+
+
+## True when the hall serves someone: a living contestant whose class guild is open (a retiree of that
+## class coaches). Closed halls keep their furniture under dust sheets.
+static func any_open() -> bool:
+	if Profile.active == null:
+		return false
+	for p in PlayerRegistry.get_alive_players():
+		var klass := class_for(p as PlayerCharacter)
+		if klass and Profile.active.guild_tier(klass.id) > 0:
+			return true
+	return false
 
 
 func _draw() -> void:

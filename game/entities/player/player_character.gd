@@ -524,6 +524,8 @@ func load_record(record: Dictionary) -> void:
 	_hype_tier = hype.tier()
 	experience.set_total(int(record.xp))
 	build.on_level(experience.level)
+	# _ready already dressed the sprite from the fresh default build; dress it from the loaded one.
+	_look = null
 	_apply_level_stats()
 	var ratio := float(record.health) if bool(record.alive) and float(record.health) > 0.0 else 0.5
 	health.set_current(maxi(1, roundi(health.max_health * ratio)))
@@ -585,9 +587,20 @@ func _check_hype_tier() -> void:
 		EventBus.hype_tier_changed.emit(self, t)
 
 
-## Spends full hype on the finisher. False (with a nudge) if the meter isn't full.
+## True while finishers can't air yet: a season's first floor (HypeMeter.FINISHER_FLOOR).
+func finisher_locked() -> bool:
+	return RunState.current != null and RunState.current.depth < HypeMeter.FINISHER_FLOOR
+
+
+## Spends full hype on the finisher. False (with a nudge) if the meter isn't full or it's too early.
 func try_finisher() -> bool:
 	if not is_alive() or safe or finisher_window > 0.0 or state in [State.DODGE, State.DASH]:
+		return false
+	if finisher_locked():
+		if _deny_timer <= 0.0 and world:
+			_deny_timer = DENY_COOLDOWN
+			world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28),
+				"Finishers air from floor %d. Pilots don't get one." % HypeMeter.FINISHER_FLOOR, Color(0.8, 0.8, 0.9), 7, 1.0))
 		return false
 	if not hype.is_full():
 		if _deny_timer <= 0.0 and world:
@@ -776,9 +789,9 @@ func _process_free() -> Vector2:
 		facing = input.aim
 	if _try_dodge():
 		return Vector2.ZERO
+	if _try_buffered_skill(safe):
+		return Vector2.ZERO
 	if not safe:
-		if _try_buffered_skill():
-			return Vector2.ZERO
 		if _attack_buffer > 0.0 or (input.attack_held and not _attack_spent):
 			if _try_basic_attack():
 				return Vector2.ZERO
@@ -1008,13 +1021,17 @@ func _activate_melee(step: Dictionary) -> void:
 
 ## Casts the first skill whose press is still buffered and can go now. A press that can't (no mana,
 ## or a cooldown longer than the buffer) complains once and is dropped; a short wait stays queued.
-func _try_buffered_skill() -> bool:
+## In a safe room (safe_only) only skills allowed there go off (SkillDefinition.safe_room_ok: a heal
+## like Hydration Break); the rest stay buffered and lapse.
+func _try_buffered_skill(safe_only: bool = false) -> bool:
 	for i in _skill_buffer.size():
 		if _skill_buffer[i] <= 0.0:
 			continue
 		var def := slot_def(i)
 		if def == null:
 			_skill_buffer[i] = 0.0
+			continue
+		if safe_only and not def.safe_room_ok():
 			continue
 		var castable := can_cast(def) or (def.delivery == &"remote_charge" and has_charge_out(def.id))
 		if not castable:

@@ -57,7 +57,7 @@ func _ready() -> void:
 			return
 		if tier >= 1:
 			fire("hype")
-		if tier >= HypeMeter.TIER_AT.size() - 1:
+		if tier >= HypeMeter.TIER_AT.size() - 1 and not (p as PlayerCharacter).finisher_locked():
 			fire("finisher"))
 	EventBus.loot_box_awarded.connect(func(p: Node, _t: int, _r: String) -> void:
 		if _human(p):

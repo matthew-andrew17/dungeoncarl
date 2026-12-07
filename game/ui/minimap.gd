@@ -1,7 +1,8 @@
 class_name Minimap
 extends CanvasLayer
 ## Isometric minimap of explored cells (from the fog's VisionGrid), with players, enemies and the
-## stairs once seen. Enemies only appear once you've actually seen them: hunting ones (already seen)
+## stairs once seen, and the safe rooms (Green Room, Guild Hall: tinted floor and a marker) once any of
+## their floor has been seen. Enemies only appear once you've actually seen them: hunting ones (already seen)
 ## stay as red dots in the fog, idle ones only while visible. The map toggle (Tab / M by default)
 ## switches between the corner radar and a big centred view.
 ##
@@ -24,7 +25,14 @@ const COLORS := {
 	"wall": Color(0.75, 0.62, 0.5),
 	"pit": Color(0.12, 0.3, 0.2),
 	"door": Color(0.35, 0.9, 0.5),
+	"green_room": Color(0.3, 0.72, 0.52),
+	"guild": Color(0.82, 0.55, 0.28),
 }
+## Safe rooms on the map: [plan room field, terrain colour key, marker colour, big-map label].
+const SAFE_ROOMS := [
+	["green_room", "green_room", Color(0.45, 1.0, 0.65), "GREEN ROOM"],
+	["guild_room", "guild", Color(1.0, 0.68, 0.32), "GUILD HALL"],
+]
 const UNDRAWN := 255
 
 var map: ArenaMap
@@ -43,6 +51,8 @@ var _w := 0
 var _h := 0
 var _origin_px := Vector2.ZERO
 var _origin_world := Vector2.ZERO
+## Safe rooms found so far: plan room index -> true (checked against the fog each refresh until seen).
+var _rooms_seen := {}
 
 
 func setup(p_map: ArenaMap, p_fog: FogOfWar, p_plan: FloorPlan) -> void:
@@ -80,6 +90,7 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = REFRESH
 		_refresh_image()
+		_update_rooms_seen()
 	_view.queue_redraw()
 
 
@@ -151,8 +162,58 @@ func _terrain_color(cell: Vector2i) -> Color:
 	if lay.is_door(cell):
 		return COLORS.door
 	if lay.is_walkable(cell):
-		return COLORS.floor
+		var room := _safe_room_at(cell)
+		return COLORS.floor if room.is_empty() else COLORS[room[1]]
 	return Color(0, 0, 0, 0)
+
+
+## The SAFE_ROOMS row whose room holds this cell, or [].
+func _safe_room_at(cell: Vector2i) -> Array:
+	if plan == null:
+		return []
+	for row: Array in SAFE_ROOMS:
+		var index := int(plan.get(row[0]))
+		if index >= 0 and index < plan.rooms.size() and (plan.rooms[index].rect as Rect2i).has_point(cell):
+			return row
+	return []
+
+
+## Marks safe rooms seen once any of their floor is explored.
+func _update_rooms_seen() -> void:
+	if plan == null:
+		return
+	for row: Array in SAFE_ROOMS:
+		var index := int(plan.get(row[0]))
+		if index < 0 or index >= plan.rooms.size() or _rooms_seen.has(index):
+			continue
+		var rect: Rect2i = plan.rooms[index].rect
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var cell := Vector2i(x, y)
+				if map.layout.is_walkable(cell) and fog.grid.is_explored(cell):
+					_rooms_seen[index] = true
+					break
+			if _rooms_seen.has(index):
+				break
+
+
+## A safe room's marker: a little framed badge (a cross for the Green Room, a pennant for the Guild Hall)
+## over the room's centre, with its name on the big map.
+func _draw_room_marker(row: Array, at: Vector2, dot: float) -> void:
+	var col: Color = row[2]
+	var r := dot * 1.8
+	_view.draw_rect(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), Color(0.03, 0.02, 0.06, 0.85))
+	_view.draw_rect(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), col, false, 1.0)
+	var w := maxf(1.0, r * 0.35)
+	if row[0] == "green_room":
+		_view.draw_rect(Rect2(at - Vector2(w * 0.5, r * 0.65), Vector2(w, r * 1.3)), col)
+		_view.draw_rect(Rect2(at - Vector2(r * 0.65, w * 0.5), Vector2(r * 1.3, w)), col)
+	else:
+		_view.draw_line(at + Vector2(-r * 0.4, r * 0.65), at + Vector2(-r * 0.4, -r * 0.65), col, maxf(1.0, w * 0.6))
+		_view.draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 0.4, -r * 0.65), at + Vector2(r * 0.6, -r * 0.3),
+			at + Vector2(-r * 0.4, r * 0.05)]), col)
+	if big:
+		_view.draw_string(ThemeDB.fallback_font, at + Vector2(r + 2.0, 3.0), str(row[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
 
 
 func _draw_view() -> void:
@@ -180,6 +241,15 @@ func _draw_view() -> void:
 		if screen.has_point(s):
 			var blink := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0)
 			_view.draw_circle(s, 2.0 * dot, Color(0.3, 1.0, 0.6, blink))
+	if plan:
+		for row: Array in SAFE_ROOMS:
+			var index := int(plan.get(row[0]))
+			if _rooms_seen.has(index):
+				var rect: Rect2i = plan.rooms[index].rect
+				var center := map.cell_to_world(rect.position).lerp(map.cell_to_world(rect.end - Vector2i.ONE), 0.5)
+				var m: Vector2 = to_view.call(center)
+				if screen.has_point(m):
+					_draw_room_marker(row, m, dot)
 	# Hunting enemies you've already seen stay as red dots in the fog; idle ones only show while
 	# visible, as small muted squares. Nothing you haven't discovered is ever shown.
 	var active: Array[Vector2] = []
