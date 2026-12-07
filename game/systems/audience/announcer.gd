@@ -14,8 +14,12 @@ const LOW_HP := 0.3
 const ASIDES: Array[String] = ["super_effective", "resisted", "alert", "trap", "secret", "ambush", "wave", "level", "panic", "ghoul",
 	"ally", "leader_kill", "dark_floor", "patron_signed", "box_awarded"]
 const ASIDE_GAP := 20.0
+## Seconds into a floor before the storyline's "Previously on..." starts.
+const STORY_DELAY := 1.0
 
 var book: BarkBook
+## The season's storyline (StoryBook): told at each floor's intro, when its prop is found and at the boss.
+var story: StoryBook
 var _time := 0.0
 var _last_aside := -INF
 
@@ -23,6 +27,7 @@ var _last_aside := -INF
 func _ready() -> void:
 	var org_id := RunState.current.org_id if RunState.current else &""
 	book = BarkBook.load_for(GameContent.org(org_id).id)
+	story = StoryBook.load_for(GameContent.org(org_id).id)
 	EventBus.player_died.connect(func(_p: Node) -> void:
 		_system("death")
 		_showrunner("death"))
@@ -38,7 +43,11 @@ func _ready() -> void:
 	EventBus.floor_started.connect(func(depth: int, biome_name: String, _seed: int) -> void:
 		var vars := {"biome": biome_name, "depth": depth}
 		_system("floor", vars)
-		_showrunner("floor", vars)
+		var resumed := RunState.current != null and str(RunState.current.checkpoint.get("spawn", "")) == "green_room"
+		if story.has_chapter(depth) and not resumed:
+			_tell(story.intro_lines(depth), STORY_DELAY)
+		else:
+			_showrunner("floor", vars)
 		if LightMap.current:
 			get_tree().create_timer(4.0).timeout.connect(func() -> void:
 				_system("dark_floor")
@@ -64,6 +73,9 @@ func _ready() -> void:
 			_showrunner("hype_viral"))
 	EventBus.finisher_used.connect(func(_p: Node, _k: int) -> void: _showrunner("finisher"))
 	EventBus.green_room_entered.connect(func(_p: Node) -> void: _showrunner("green_room"))
+	EventBus.story_found.connect(func(_p: Node, _org: StringName, depth: int) -> void:
+		if story.has_chapter(depth):
+			_tell([str(story.chapter(depth).get("found", ""))], 0.6))
 
 
 func _process(delta: float) -> void:
@@ -88,7 +100,10 @@ func _on_died(entity: Node, _killer: Node) -> void:
 	if enemy == null:
 		return
 	if enemy.definition.behavior == &"boss":
-		_showrunner("boss_kill")
+		if story.finale != "":
+			_tell([story.finale], 1.0)
+		else:
+			_showrunner("boss_kill")
 	elif enemy.is_leader:
 		_system("leader_kill")
 		_showrunner("leader_kill")
@@ -112,3 +127,15 @@ func _showrunner(event: String, vars: Dictionary = {}) -> void:
 	var text := book.line("showrunner", event, _time, Rng.stream(&"announcer"), Settings.max_spice(), -1, vars)
 	if text != "":
 		EventBus.showrunner_line.emit(text)
+
+
+## Tells storyline beats on the ON AIR banner one after another, each held long enough to read.
+func _tell(lines: Array, delay: float) -> void:
+	var at := delay
+	var title := story.title
+	for text: String in lines:
+		if text == "":
+			continue
+		var hold := StoryBook.read_time(text)
+		get_tree().create_timer(at).timeout.connect(func() -> void: EventBus.story_line.emit(text, title, hold))
+		at += hold + 0.3

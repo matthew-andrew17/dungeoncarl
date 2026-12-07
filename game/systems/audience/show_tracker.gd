@@ -69,6 +69,10 @@ func _ready() -> void:
 		if p:
 			p.add_hype(&"secret")
 			_tag(p, &"secret"))
+	EventBus.story_found.connect(func(p: Node, _org: StringName, _depth: int) -> void:
+		var pc := p as PlayerCharacter
+		if pc and pc.is_alive():
+			pc.add_hype(&"story"))
 	EventBus.potion_used.connect(func(p: Node) -> void: _tag(p as PlayerCharacter, &"potion"))
 	EventBus.green_room_entered.connect(func(p: Node) -> void: _tag(p as PlayerCharacter, &"green_room"))
 	EventBus.bailout_used.connect(func(p: Node) -> void: _tag(p as PlayerCharacter, &"bailout"))

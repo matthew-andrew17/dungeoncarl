@@ -22,6 +22,7 @@ const NOTEBOOK := {
 	"skill_tree": ["The Skill Org Chart", "Every class, every skill and what each one takes to unlock, now in your Field Guide. Skills you haven't been offered stay redacted. Ambition is a privilege."],
 	"critics_choice": ["Critics' Choice", "Gravemark's floor quest: land a handful of ambush hits on one floor (strike something that hasn't noticed anyone, by sneaking up or shooting first) and every contestant gets a Silver box at the stairs. Its sister, Clean Exit, pays XP for every resident you leave none the wiser when you take the stairs. Progress is on your HUD (AMBUSH) and the pause menu's Show page. Murder patiently, or not at all; the critics love both."],
 	"express_delivery": ["Express Delivery", "Velocorp's floor quest: reach the stairs with half the strike timer still on the clock and every contestant gets a Bronze box. Chad calls it 'pacing'. The pause menu's Show page keeps score."],
+	"story_props": ["Story Props", "Every show leaves one piece of its plot lying around each floor: a memo, a script page, a letter, under a little spotlight because subtlety is expensive. Walk over it. The finder gets some hype, I file the page under Storylines in this Notebook, and the show-runner pretends it was an accident."],
 	"sets": ["Sets", "Each show films its season on several sets, in order. New set, new locals, new floor plans, same you. The pause menu's Show page lists them."],
 	"cracked_wall": ["Cracked Walls", "Some walls have hairline cracks. Hit them enough and they stop being walls. Behind them: rooms I hid, loot I resent giving you, and no guards, because the guards couldn't find them either."],
 	"hype": ["Hype", "The audience meter under your health. Kills, streaks, ambushes, crits and near misses fill it; standing around drains it. Each tier pays more gold and XP, and a full meter arms a Finisher. The plain one is confetti; your class's signature finisher comes with a sponsor contract (sign at the Concierge, reach their contract tier). Viewers are fickle; so am I."],
@@ -32,7 +33,7 @@ const NOTEBOOK := {
 ## The notebook's chapters, in reading order. Every NOTEBOOK id appears in exactly one.
 const CHAPTERS := [
 	["The Set", ["crate", "office_furniture", "lockbox", "liability_plate", "cracked_wall", "stairwell", "green_room", "darkness"]],
-	["Show Business", ["sets", "overtime", "critics_choice", "express_delivery", "loot_boxes"]],
+	["Show Business", ["sets", "story_props", "overtime", "critics_choice", "express_delivery", "loot_boxes"]],
 	["Technique", ["ambush", "creature_types", "hype", "ghouls", "skill_tree"]],
 ]
 
