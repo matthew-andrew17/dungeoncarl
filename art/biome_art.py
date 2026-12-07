@@ -885,8 +885,260 @@ def guild_lectern():
     return s.done()
 
 
+# --- Safe-room furniture: the Green Room is a TV green room (a lounge backstage), the Guild Hall a gym ---
+
+FURN = hx({
+    "velvet": "3f7a4e", "velvet_hi": "5a9a68", "velvet_lo": "2b5838", "velvet_dk": "1f4229",
+    "wood": "6b4a3a", "wood_hi": "8a6450", "wood_lo": "4c3226", "mirror": "a9d8e6", "mirror_hi": "e4f6fb",
+    "bulb": "fff2b0", "bulb_lo": "e8c860", "cloth": "eeeae0", "cloth_lo": "c9c3b4", "cloth_dk": "a8a192",
+    "chrome": "c8ccd4", "chrome_lo": "8a8f9a", "chrome_dk": "5a5f6a", "urn": "9aa0aa",
+    "donut_box": "f29ab8", "donut_box_lo": "c86e90", "donut": "d9a05b", "icing": "ff7fb0",
+    "apple": "d9493e", "lemon": "f2d34e", "grape": "7a4fb0", "bowl": "e0d8c8",
+    "sequin": "f2c14e", "sequin_lo": "b8862a", "cape": "c23f3f", "cape_lo": "8a2626", "suit": "6a4fa8",
+    "suit_lo": "4a3478", "denim": "3b6fd1", "denim_lo": "2a4f99",
+    "tv": "23252e", "tv_lo": "15161c", "screen": "1d5a6e", "screen_hi": "5ff0ff", "onair": "ff4f4f",
+    "oak": "8a5a32", "oak_hi": "a8743f", "oak_lo": "623e22", "steel": "d0d6de", "steel_lo": "8c949e",
+    "iron": "3a3d45", "iron_hi": "5a5e68", "straw": "d8b86a", "straw_lo": "a88a42", "straw_dk": "86692e",
+    "red": "d9493e", "white": "f2f2ee", "yellow": "f2c14e", "blue": "3b6fd1", "board": "f4f4f0",
+    "board_lo": "c8c8c2", "marker_r": "d9493e", "marker_b": "2f5fc0", "towel": "f2f2ee", "towel_s": "3b6fd1",
+    "bottle": "7fd0ff",
+})
+
+
+def gr_sofa():
+    """A green-room couch in tired green velvet, cushions dented by every contestant who sat in it once."""
+    s = Prop()
+    s.box(7, 1.4, 11, FURN["velvet_hi"], FURN["velvet"], FURN["velvet_lo"], oy=-3.6)          # backrest
+    s.box(1.4, 4.5, 7, FURN["velvet_hi"], FURN["velvet"], FURN["velvet_lo"], ox=-7)           # arms
+    p = s.box(5.6, 3.6, 5, FURN["velvet_hi"], FURN["velvet"], FURN["velvet_lo"], oy=0.8)      # seat
+    s.line([p(0, -3.6, 5), p(0, 3.6, 5)], FURN["velvet_dk"])                                   # two cushions
+    s.box(1.4, 4.5, 7, FURN["velvet_hi"], FURN["velvet"], FURN["velvet_lo"], ox=7)
+    s.box(1.5, 1, 3.5, FURN["donut_box"], FURN["donut_box_lo"], FURN["donut_box_lo"], z0=5, ox=-3, oy=0)  # a pillow
+    for ix in (-7, 7):
+        for iy in (-4, 4):
+            x, y = P(s.ax, s.ay, ix, iy)
+            s.rect(round(x), round(y), round(x), round(y) + 1, FURN["wood_lo"])                   # stubby feet
+    return s.done()
+
+
+def gr_vanity():
+    """A make-up mirror ringed with bulbs, on a little table of powder, brushes and lanyards."""
+    s = Prop()
+    p = s.box(6.5, 3.2, 8, FURN["wood_hi"], FURN["wood"], FURN["wood_lo"], oy=0.5)
+    s.line([p(-6.5, 3.2, 4), p(6.5, 3.2, 4)], FURN["wood_lo"])                                 # drawer line
+    q = lambda ix, z: P(s.ax, s.ay, ix, -2.5, z)  # the mirror stands at the table's back
+    s.poly([q(-6, 8), q(6, 8), q(6, 23), q(-6, 23)], FURN["wood_lo"])
+    s.poly([q(-4.8, 9.5), q(4.8, 9.5), q(4.8, 21.5), q(-4.8, 21.5)], FURN["mirror"])
+    s.poly([q(-3.5, 13), q(-1.5, 13), q(1, 20), q(-1, 20)], FURN["mirror_hi"])                # a glint
+    for ix in (-5.4, -1.8, 1.8, 5.4):
+        x, y = q(ix, 22.4)
+        disc(s.img, x, y, 1.1, FURN["bulb"])
+    for z in (11, 14.5, 18):
+        for ix in (-5.4, 5.4):
+            x, y = q(ix, z)
+            disc(s.img, x, y, 1.1, FURN["bulb"])
+    s.box(1, 1, 2, FURN["cape"], FURN["cape_lo"], FURN["cape_lo"], z0=8, ox=3, oy=1.5)       # lipstick, powder
+    s.box(1.6, 1.6, 1, FURN["cloth"], FURN["cloth_lo"], FURN["cloth_lo"], z0=8, ox=-3, oy=1)
+    return s.done()
+
+
+def gr_snacks():
+    """Craft services: a cloth-draped table, a coffee urn, a box of donuts and a fruit bowl for show."""
+    s = Prop()
+    p = s.box(8, 5, 8, FURN["cloth"], FURN["cloth_lo"], FURN["cloth_dk"])
+    for ix in (-4, 0, 4):                                                                      # cloth folds
+        s.line([p(ix, 5, 1), p(ix, 5, 6)], FURN["cloth_dk"])
+    for iy in (-2, 2):
+        s.line([p(8, iy, 1), p(8, iy, 6)], FURN["cloth_lo"])
+    u = s.box(1.8, 1.8, 7, FURN["chrome"], FURN["urn"], FURN["chrome_lo"], z0=8, ox=-5, oy=-2.5)  # coffee urn
+    s.box(2.1, 2.1, 1, FURN["chrome_dk"], FURN["chrome_dk"], FURN["chrome_dk"], z0=15, ox=-5, oy=-2.5)
+    x, y = u(0, 1.8, 2)
+    s.rect(round(x), round(y), round(x), round(y) + 1, FURN["iron"])                            # tap
+    d = s.box(3.5, 2.6, 1.6, FURN["donut_box"], FURN["donut_box_lo"], FURN["donut_box_lo"], z0=8, ox=1.5, oy=1.5)
+    for (ix, iy) in ((-1.8, -1.2), (0, -1.2), (1.8, -1.2), (-1.8, 1.2), (1.8, 1.2)):
+        x, y = d(ix, iy, 1.6)
+        disc(s.img, x, y, 1.1, FURN["donut"])
+        s.dot(round(x), round(y) - 1, FURN["icing"])
+    bx, by = P(s.ax, s.ay, 5, -2.5, 9)                                                         # fruit bowl
+    s.ell(bx - 4, by - 1, bx + 4, by + 2, FURN["bowl"])
+    for (dx, dy, c) in ((-2, -1, "apple"), (0, -2, "lemon"), (2, -1, "grape"), (1, 0, "apple")):
+        disc(s.img, bx + dx, by + dy, 1.3, FURN[c])
+    return s.done()
+
+
+def gr_rack():
+    """A wardrobe rail of costumes: sequins, a cape, a purple suit and somebody's own jeans."""
+    s = Prop()
+    for ix in (-7, 7):
+        s.box(1.6, 3, 0.8, FURN["chrome"], FURN["chrome_lo"], FURN["chrome_dk"], ox=ix)        # feet
+        x0, y0 = P(s.ax, s.ay, ix, 0, 0)
+        s.rect(round(x0), round(y0) - 24, round(x0), round(y0), FURN["chrome_lo"])
+    a = P(s.ax, s.ay, -7, 0, 24)
+    b = P(s.ax, s.ay, 7, 0, 24)
+    s.line([a, b], FURN["chrome"])
+    for (ix, col, lo, long) in ((-4.8, "sequin", "sequin_lo", 13), (-1.6, "cape", "cape_lo", 17),
+                                (1.6, "suit", "suit_lo", 14), (4.8, "denim", "denim_lo", 11)):
+        hx_, hy = P(s.ax, s.ay, ix, 0, 24)
+        s.line([(hx_, hy), (hx_, hy + 2)], FURN["chrome_dk"])                                 # hanger
+        top, bot = hy + 2, hy + 2 + long
+        s.poly([(hx_ - 3, top), (hx_ + 3, top), (hx_ + 4, bot), (hx_ - 4, bot)], FURN[col])
+        s.line([(hx_ + 3, top), (hx_ + 4, bot)], FURN[lo])
+        if col == "sequin":
+            for k in range(3):
+                s.dot(round(hx_) - 2 + 2 * k, round(top) + 3 + 3 * k, FURN["white"])
+    return s.done()
+
+
+def gr_tv():
+    """The green-room monitor, showing the live feed, so contestants can watch themselves not be there."""
+    s = Prop()
+    s.box(3, 3, 1, FURN["iron_hi"], FURN["iron"], FURN["iron"])                               # base
+    s.box(0.8, 0.8, 12, FURN["iron_hi"], FURN["iron"], FURN["iron"], z0=1)                     # pole
+    p = s.box(8, 1.2, 11, FURN["tv"], FURN["tv"], FURN["tv_lo"], z0=12)
+    s.poly([p(-7, 1.2, 1.2), p(7, 1.2, 1.2), p(7, 1.2, 9.8), p(-7, 1.2, 9.8)], FURN["screen"])
+    for (ix, z, w, c) in ((-5, 7.5, 4, "screen_hi"), (-5, 5.5, 7, "screen_hi"), (-5, 3.5, 5, "screen_hi")):
+        s.line([p(ix, 1.2, z), p(ix + w, 1.2, z)], FURN[c])
+    x, y = p(5.2, 1.2, 8)
+    disc(s.img, x, y, 1.2, FURN["onair"])                                                      # ON AIR dot
+    return s.done()
+
+
+def gh_weapon_rack():
+    """A practice-weapon rack: a wooden sword, a blunted spear and an axe someone sharpened anyway."""
+    s = Prop()
+    s.box(8, 2, 1.5, FURN["oak_hi"], FURN["oak"], FURN["oak_lo"])                             # base
+    for ix in (-7, 7):
+        s.box(1, 1, 18, FURN["oak_hi"], FURN["oak"], FURN["oak_lo"], ox=ix, oy=-1)
+    for z in (8, 16):
+        s.box(7, 0.6, 1.2, FURN["oak_hi"], FURN["oak"], FURN["oak_lo"], z0=z, oy=-1)
+    # Weapons leaning on the bars (screen space, from the base up).
+    for (ix, lean, top, col, lo) in ((-4.5, -2, 24, "steel", "steel_lo"), (-0.5, 1, 30, "oak_lo", "oak_lo"),
+                                     (3.5, 2, 21, "oak", "oak_lo")):
+        bx, by = P(s.ax, s.ay, ix, 0.5, 1.5)
+        tx, ty = bx + lean, by - top
+        s.line([(bx, by), (tx, ty)], FURN[col], 2 if col == "steel" else 1)
+        if col == "steel":                                                                     # sword guard + grip
+            s.line([(bx + lean * 0.3 - 3, by - 7), (bx + lean * 0.3 + 3, by - 7)], FURN["iron"])
+            s.line([(bx, by), (bx + lean * 0.2, by - 6)], FURN["wood_lo"])
+        elif lean == 1:                                                                        # spear tip
+            s.poly([(tx - 1.5, ty + 3), (tx + 1.5, ty + 3), (tx, ty - 2)], FURN["steel"])
+        else:                                                                                  # axe head
+            s.poly([(tx, ty + 1), (tx + 5, ty - 1), (tx + 5, ty + 6), (tx, ty + 4)], FURN["steel"])
+            s.line([(tx + 5, ty - 1), (tx + 5, ty + 6)], FURN["steel_lo"])
+    return s.done()
+
+
+def gh_dummy():
+    """A straw training dummy on a post, a target painted on its chest, its arms out for the hug it won't get."""
+    s = Prop()
+    s.box(4, 4, 2, FURN["oak_hi"], FURN["oak"], FURN["oak_lo"])                               # stand
+    x0, y0 = P(s.ax, s.ay, 0, 0, 2)
+    x0, y0 = round(x0), round(y0)
+    s.rect(x0 - 1, y0 - 12, x0, y0, FURN["oak_lo"])                                            # post
+    s.ell(x0 - 6, y0 - 27, x0 + 5, y0 - 10, FURN["straw_lo"])                                  # body
+    s.ell(x0 - 5, y0 - 27, x0 + 4, y0 - 11, FURN["straw"])
+    s.line([(x0 - 11, y0 - 23), (x0 + 10, y0 - 23)], FURN["oak"], 2)                           # arms
+    s.rect(x0 - 12, y0 - 24, x0 - 11, y0 - 21, FURN["straw_dk"])
+    s.rect(x0 + 10, y0 - 24, x0 + 11, y0 - 21, FURN["straw_dk"])
+    disc(s.img, x0, y0 - 31, 4, FURN["straw"])                                                 # head
+    s.line([(x0 - 2, y0 - 32), (x0 - 1, y0 - 32)], FURN["straw_dk"])
+    s.line([(x0 + 1, y0 - 32), (x0 + 2, y0 - 32)], FURN["straw_dk"])
+    disc(s.img, x0, y0 - 19, 3.5, FURN["white"])                                               # target
+    disc(s.img, x0, y0 - 19, 2.3, FURN["red"])
+    disc(s.img, x0, y0 - 19, 1, FURN["white"])
+    for (dx, dy) in ((-4, -14), (3, -25), (-3, -24)):                                          # loose straw
+        s.dot(x0 + dx, y0 + dy, FURN["straw_dk"])
+    return s.done()
+
+
+def gh_weights():
+    """A two-tier dumbbell rack, chrome bars and black plates, and a red kettlebell on the floor beside it."""
+    s = Prop()
+    for ix in (-7, 7):                                                                         # side frames
+        s.box(0.7, 3, 9, FURN["steel"], FURN["steel_lo"], FURN["chrome_dk"], ox=ix, oy=-0.5)
+    s.box(7, 1.2, 0.8, FURN["steel"], FURN["steel_lo"], FURN["chrome_dk"], z0=4, oy=1)        # low shelf (front)
+    s.box(7, 1.2, 0.8, FURN["steel"], FURN["steel_lo"], FURN["chrome_dk"], z0=8.5, oy=-1.8)   # high shelf (back)
+    for (z, oy, ixs) in ((9.3, -1.8, (-4.5, 0, 4.5)), (4.8, 1, (-4.5, 0, 4.5))):
+        for ix in ixs:
+            a = P(s.ax, s.ay, ix - 1.8, oy, z + 1.4)
+            b = P(s.ax, s.ay, ix + 1.8, oy, z + 1.4)
+            s.line([a, b], FURN["chrome"])
+            for e in (a, b):
+                disc(s.img, e[0], e[1], 1.7, FURN["iron"])
+                s.dot(round(e[0]) - 1, round(e[1]) - 1, FURN["iron_hi"])
+    kx, ky = P(s.ax, s.ay, 3, 5.5, 0)                                                          # kettlebell
+    s.d.arc((kx - 2.5, ky - 10, kx + 2.5, ky - 5), 180, 360, fill=A(FURN["cape_lo"]), width=1)
+    disc(s.img, kx, ky - 3, 3.2, FURN["cape"])
+    s.dot(round(kx) - 1, round(ky) - 5, FURN["apple"])
+    return s.done()
+
+
+def gh_bench():
+    """A wooden gym bench, a towel slung over one end and a water bottle nobody will refill."""
+    s = Prop()
+    for ix in (-6, 6):
+        s.box(0.8, 2.4, 5, FURN["oak_lo"], FURN["oak_lo"], FURN["oak_lo"], ox=ix)
+    s.box(8, 2.8, 1.6, FURN["oak_hi"], FURN["oak"], FURN["oak_lo"], z0=5)
+    t = s.box(2.2, 3, 0.5, FURN["towel"], FURN["towel"], FURN["cloth_lo"], z0=6.6, ox=4)      # towel
+    s.line([t(-1, -3, 0.5), t(-1, 3, 0.5)], FURN["towel_s"])
+    s.poly([t(-2.2, 3, 0), t(2.2, 3, 0), t(2.2, 3.2, -4), t(-2.2, 3.2, -4)], FURN["towel"])   # hanging over
+    s.box(0.9, 0.9, 4, FURN["bottle"], FURN["denim"], FURN["denim_lo"], z0=6.6, ox=-4)        # bottle
+    return s.done()
+
+
+def gh_target():
+    """An archery target on an easel, three arrows in it, none near the middle."""
+    s = Prop()
+    for (ix, iy) in ((-5, 2), (5, 2), (0, -4)):
+        a = P(s.ax, s.ay, ix, iy, 0)
+        s.line([a, P(s.ax, s.ay, 0, 0, 26)], FURN["oak_lo"])
+    cx, cy = P(s.ax, s.ay, 0, 1, 15)
+    for (r, c) in ((9, "straw_lo"), (8, "white"), (6, "red"), (4, "white"), (2.2, "yellow")):
+        s.ell(cx - r * 0.85, cy - r, cx + r * 0.85, cy + r, FURN[c])
+    for (dx, dy) in ((-5, -5), (4, 3), (-2, 6)):                                              # arrows
+        x, y = cx + dx, cy + dy
+        s.line([(x, y), (x + 4, y + 2)], FURN["oak"])
+        s.dot(round(x) + 4, round(y) + 2, FURN["cape"])
+    return s.done()
+
+
+def gh_playbook():
+    """A whiteboard on a stand with today's plan: Xs, Os and an arrow that ends in a skull."""
+    s = Prop()
+    for ix in (-6, 6):
+        s.box(0.7, 2.5, 1, FURN["chrome"], FURN["chrome_lo"], FURN["chrome_dk"], ox=ix)
+        a = P(s.ax, s.ay, ix, 0, 1)
+        s.line([a, P(s.ax, s.ay, ix, 0, 12)], FURN["chrome_lo"])
+    q = lambda ix, z: P(s.ax, s.ay, ix, 0.3, z)
+    s.poly([q(-7.5, 10), q(7.5, 10), q(7.5, 26), q(-7.5, 26)], FURN["chrome_lo"])
+    s.poly([q(-7, 10.6), q(7, 10.6), q(7, 25.4), q(-7, 25.4)], FURN["board"])
+    for (ix, z) in ((-5, 22), (-2, 15)):                                                       # Xs
+        x, y = q(ix, z)
+        s.line([(x - 1, y - 1), (x + 1, y + 1)], FURN["marker_r"])
+        s.line([(x - 1, y + 1), (x + 1, y - 1)], FURN["marker_r"])
+    for (ix, z) in ((2, 21), (4.5, 14)):                                                       # Os
+        x, y = q(ix, z)
+        s.d.ellipse((x - 1.5, y - 1.5, x + 1.5, y + 1.5), outline=A(FURN["marker_b"]))
+    a, b, c = q(-4.5, 20), q(0, 18), q(3.5, 17)
+    s.line([a, b, c], FURN["marker_b"])
+    s.dot(round(c[0]) - 1, round(c[1]) - 1, FURN["marker_b"])
+    s.dot(round(c[0]) - 1, round(c[1]) + 1, FURN["marker_b"])
+    x, y = q(5.5, 23)                                                                          # the skull
+    s.rect(round(x) - 1, round(y) - 1, round(x) + 1, round(y), FURN["iron"])
+    s.rect(round(x) - 1, round(y) + 1, round(x) + 1, round(y) + 1, FURN["board_lo"])
+    s.line([q(-7, 10.6), q(7, 10.6)], FURN["board_lo"])                                        # marker tray
+    s.box(1, 0.5, 0.6, FURN["marker_r"], FURN["marker_r"], FURN["marker_r"], z0=10.6, ox=-3, oy=0.8)
+    return s.done()
+
+
+SAFE_ROOM_PROPS = {"gr_sofa": gr_sofa, "gr_vanity": gr_vanity, "gr_snacks": gr_snacks, "gr_rack": gr_rack, "gr_tv": gr_tv,
+                   "gh_weapon_rack": gh_weapon_rack, "gh_dummy": gh_dummy, "gh_weights": gh_weights, "gh_bench": gh_bench,
+                   "gh_target": gh_target, "gh_playbook": gh_playbook}
+
+
 PROPS = {"concierge_desk": concierge_desk, "guild_lectern": guild_lectern, "desk": desk, "desk_back": desk_back, "plant": plant, "cooler": cooler, "copier": copier, "archive_box": archive_box,
-         "dust_sheet": dust_sheet, "skull_pile": skull_pile, "candelabra": candelabra, "candles": candles}
+         "dust_sheet": dust_sheet, "skull_pile": skull_pile, "candelabra": candelabra, "candles": candles,
+         **SAFE_ROOM_PROPS}
 
 TILESETS = {"cubicle_farm": cubicle_tiles, "hollowmere_manor": manor_tiles, "ossuary_set": ossuary_tiles}
 

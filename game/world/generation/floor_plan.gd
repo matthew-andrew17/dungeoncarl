@@ -44,6 +44,9 @@ var secrets: Array[Array] = []
 var packs: Array[Dictionary] = []
 ## [{kind: StringName, cell: Vector2i}] with kind in crate / chest / trap.
 var props: Array[Dictionary] = []
+## Safe-room furniture (Green Room, Guild Hall): [{kind: StringName (a SpriteMeta.PROPS sprite), cell}].
+## Solid and unbreakable; blocks pathing like a crate.
+var furniture: Array[Dictionary] = []
 var budget: int = 0
 var budget_spent: int = 0
 
@@ -83,6 +86,8 @@ func fingerprint() -> String:
 		parts.append(str(pack.anchor) + str(pack.enemies))
 	for p in props:
 		parts.append("%s%s" % [p.kind, p.cell])
+	for f in furniture:
+		parts.append("%s%s" % [f.kind, f.cell])
 	return "|".join(parts)
 
 
@@ -99,6 +104,8 @@ func to_ascii() -> String:
 	for pack in packs:
 		for e: Dictionary in pack.enemies:
 			put.call(e.cell, {&"spitter": "s", &"supervisor": "v"}.get(e.kind, "g"))
+	for f in furniture:
+		put.call(f.cell, "h")
 	if green_room >= 0:
 		put.call(terminal_cell, "G")
 	if guild_room >= 0:
@@ -124,6 +131,8 @@ func validate() -> PackedStringArray:
 	for p in props:
 		if SOLID_PROPS.has(p.kind):
 			blocked[p.cell] = true
+	for f in furniture:
+		blocked[f.cell] = true
 	var reach := _reachable(lay, start_cell, blocked)
 	if not reach.has(stairs_cell):
 		errors.append("stairs %s unreachable from start %s" % [stairs_cell, start_cell])
@@ -143,6 +152,11 @@ func validate() -> PackedStringArray:
 		if occupied.has(p.cell) or p.cell == start_cell or p.cell == stairs_cell:
 			errors.append("prop %s overlaps something at %s" % [p.kind, p.cell])
 		occupied[p.cell] = true
+	for f in furniture:
+		if not lay.is_walkable(f.cell) or occupied.has(f.cell) or f.cell == start_cell or f.cell == stairs_cell \
+				or f.cell == terminal_cell or f.cell == guild_cell or f.cell == story_cell:
+			errors.append("furniture %s overlaps something at %s" % [f.kind, f.cell])
+		occupied[f.cell] = true
 	if rooms.size() < 4:
 		errors.append("only %d rooms" % rooms.size())
 	if green_room >= 0:

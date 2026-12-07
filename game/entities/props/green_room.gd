@@ -11,6 +11,9 @@ const EDGE := Color(0.35, 1.0, 0.55, 0.45)
 var rect: Rect2i
 var map: ArenaMap
 var _inside := {}
+## The concierge's (or coach's) cell: a rug is laid round it (RUG cells each way). (-1, -1): no rug.
+var rug_center := Vector2i(-1, -1)
+const RUG := 2
 var _sign: WorldPrompt
 
 
@@ -57,6 +60,7 @@ func _physics_process(_delta: float) -> void:
 
 func _draw() -> void:
 	_draw_zone(TINT, EDGE)
+	_draw_rug(Color(0.55, 0.1, 0.14, 0.85), Color(0.83, 0.66, 0.25, 0.9), false)
 
 
 ## Tinted floor diamonds and an outline round the room.
@@ -80,3 +84,36 @@ func _draw_zone(tint: Color, edge: Color) -> void:
 	for i in corners.size():
 		corners[i] -= global_position
 	draw_polyline(corners, edge, 1.0)
+
+
+## A rug round rug_center: the Green Room's red carpet with a gold border, the Guild Hall's blue
+## sparring mat (`mat`: white boundary and a centre circle instead).
+func _draw_rug(fill: Color, trim: Color, mat: bool) -> void:
+	if rug_center.x < 0:
+		return
+	var half := Vector2(ArenaTiles.TILE_SIZE) * 0.5
+	for y in range(rug_center.y - RUG, rug_center.y + RUG + 1):
+		for x in range(rug_center.x - RUG, rug_center.x + RUG + 1):
+			var cell := Vector2i(x, y)
+			if not map.layout.is_walkable(cell) or not rect.has_point(cell):
+				continue
+			var c := map.cell_to_world(cell) - global_position
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -half.y), c + Vector2(half.x, 0), c + Vector2(0, half.y),
+				c + Vector2(-half.x, 0)]), fill)
+	var a := map.cell_to_world(rug_center - Vector2i(RUG, RUG)) - global_position
+	var b := map.cell_to_world(rug_center + Vector2i(RUG, -RUG)) - global_position
+	var c2 := map.cell_to_world(rug_center + Vector2i(RUG, RUG)) - global_position
+	var d := map.cell_to_world(rug_center + Vector2i(-RUG, RUG)) - global_position
+	var outer := PackedVector2Array([a + Vector2(0, -half.y), b + Vector2(half.x, 0), c2 + Vector2(0, half.y), d + Vector2(-half.x, 0)])
+	var mid := (outer[0] + outer[2]) * 0.5
+	var inner := PackedVector2Array()
+	for p in outer:
+		inner.append(mid + (p - mid) * 0.86)
+	outer.append(outer[0])
+	inner.append(inner[0])
+	draw_polyline(outer, trim, 2.0)
+	draw_polyline(inner, Color(trim, trim.a * 0.6), 1.0)
+	if mat:
+		draw_set_transform(mid, 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, half.x * 1.3, 0.0, TAU, 32, trim, 1.5)
+		draw_set_transform(Vector2.ZERO)

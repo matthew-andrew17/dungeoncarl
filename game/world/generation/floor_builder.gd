@@ -59,6 +59,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 	out.stairs = stairs
 	if plan.green_room >= 0:
 		var room := GreenRoom.new().setup(plan.rooms[plan.green_room].rect, map)
+		room.rug_center = plan.terminal_cell
 		decals.add_child(room)
 		var terminal := ShopTerminal.new().setup(map.cell_to_world(plan.terminal_cell))
 		world.add_child(terminal)
@@ -67,11 +68,14 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 	if plan.guild_room >= 0:
 		var hall := GuildHall.new()
 		hall.setup(plan.rooms[plan.guild_room].rect, map)
+		hall.rug_center = plan.guild_cell
 		decals.add_child(hall)
 		var coach := GuildCoach.new().setup_coach(map.cell_to_world(plan.guild_cell))
 		world.add_child(coach)
 		hall.coach = coach
 		out.guild = hall
+	for f in plan.furniture:
+		world.add_child(Furniture.new().setup(f.kind, f.cell, map, bool(f.get("flip", false))))
 	for prop in plan.props:
 		if broken.has(prop_key(prop.cell)):
 			continue

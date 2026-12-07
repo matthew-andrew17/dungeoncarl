@@ -58,6 +58,17 @@ const PROPS := {
 	&"skull_pile": {"rect": Rect2i(432, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
 	&"candelabra": {"rect": Rect2i(480, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-7, -30), Vector2i(-1, -33), Vector2i(5, -30)]},
 	&"candles": {"rect": Rect2i(528, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": [Vector2i(-8, -9), Vector2i(-3, -15), Vector2i(2, -12), Vector2i(7, -6), Vector2i(-1, -7), Vector2i(5, -18)]},
+	&"gr_sofa": {"rect": Rect2i(576, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gr_vanity": {"rect": Rect2i(624, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gr_snacks": {"rect": Rect2i(672, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gr_rack": {"rect": Rect2i(720, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gr_tv": {"rect": Rect2i(768, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gh_weapon_rack": {"rect": Rect2i(816, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gh_dummy": {"rect": Rect2i(864, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gh_weights": {"rect": Rect2i(912, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gh_bench": {"rect": Rect2i(960, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gh_target": {"rect": Rect2i(1008, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
+	&"gh_playbook": {"rect": Rect2i(1056, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
 }
 
 ## Loot boxes (art/biome_art.py): one column per LootBox tier, row 0 closed, row 1 open.

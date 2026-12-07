@@ -442,3 +442,36 @@ func test_guild_halls_are_safe_side_rooms_on_every_layout() -> void:
 		again.with_guild = true
 		assert_eq(again.generate(3, 5).fingerprint(), gen.generate(3, 5).fingerprint(), "%s: deterministic" % id)
 	assert_true(with_hall > 200, "nearly every floor gets a hall (%d of 240)" % with_hall)
+
+
+func test_safe_rooms_are_furnished_clear_of_doors_and_staff() -> void:
+	var furnished := 0
+	var rooms := 0
+	for id: String in ["sewers", "cubicle_farm", "hollowmere_manor", "ossuary_set"]:
+		var gen := FloorGenerator.new(load("res://data/biomes/%s.tres" % id) as BiomeDefinition)
+		gen.with_guild = true
+		for s in 40:
+			var plan := gen.generate(2 + s % 3, 300 + s)
+			assert_eq(gen.last_errors, PackedStringArray(), "%s seed %d" % [id, s])
+			var lay := plan.layout()
+			var per_room := {}
+			for f: Dictionary in plan.furniture:
+				var cell: Vector2i = f.cell
+				var room := plan.room_at(cell)
+				assert_true(room == plan.green_room or room == plan.guild_room, "%s seed %d: furniture only in safe rooms" % [id, s])
+				assert_true(SpriteMeta.PROPS.has(f.kind), "%s seed %d: %s has a sprite" % [id, s, f.kind])
+				var staff := plan.terminal_cell if room == plan.green_room else plan.guild_cell
+				assert_true(maxi(absi(cell.x - staff.x), absi(cell.y - staff.y)) >= 2, "%s seed %d: clear of the counter" % [id, s])
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						assert_false(lay.door_cells.has(cell + Vector2i(dx, dy)), "%s seed %d: %s not by a door" % [id, s, cell])
+				per_room[room] = int(per_room.get(room, 0)) + 1
+			for room: int in [plan.green_room, plan.guild_room]:
+				if room >= 0:
+					rooms += 1
+					if int(per_room.get(room, 0)) >= 3:
+						furnished += 1
+		var again := FloorGenerator.new(load("res://data/biomes/%s.tres" % id) as BiomeDefinition)
+		again.with_guild = true
+		assert_eq(str(again.generate(3, 301).furniture), str(gen.generate(3, 301).furniture), "%s: deterministic" % id)
+	assert_true(furnished > rooms * 0.8, "most safe rooms get three or more pieces (%d of %d)" % [furnished, rooms])

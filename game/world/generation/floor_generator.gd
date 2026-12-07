@@ -30,6 +30,16 @@ const BANK_ONE_SIDED := 0.25
 ## Chance of a plant, cooler or copier standing at the end of a bank.
 const PARTITION_PROP_CHANCE := 0.35
 const CLUSTER_ENDS: Array[StringName] = [&"plant", &"cooler", &"copier", &"plant"]
+## Safe-room furniture (FloorPlan.furniture, SpriteMeta.PROPS sprites): the Green Room is a TV green
+## room, the Guild Hall a training gym. Pieces stand against the walls, clear of doors and the
+## concierge / coach, never closing off the room; each kind once before any repeats.
+const SAFE_ROOM_FURNITURE := {
+	"green_room": [&"gr_sofa", &"gr_snacks", &"gr_vanity", &"gr_rack", &"gr_tv", &"plant", &"cooler"],
+	"guild": [&"gh_weapon_rack", &"gh_dummy", &"gh_weights", &"gh_bench", &"gh_target", &"gh_playbook"],
+}
+## About one piece per this many floor cells, at most SAFE_ROOM_FURNITURE_MAX.
+const SAFE_ROOM_FURNITURE_CELLS := 9
+const SAFE_ROOM_FURNITURE_MAX := 10
 ## Manor: rooms this far apart (the shared wall) are joined by a doorway instead of a corridor.
 const MANOR_WALL_MAX := 3
 ## Caverns: per-pass chance that open-adjacent rock is eaten, and the rock column chance.
@@ -138,6 +148,7 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 	_populate(depth)
 	_plan.rows = _to_rows()
 	_place_story()
+	_furnish_safe_rooms()
 	return _plan
 
 
@@ -1227,3 +1238,105 @@ func _to_rows() -> PackedStringArray:
 			line[_plan.start_cell.x] = "P".unicode_at(0)
 		rows.append(line.get_string_from_ascii())
 	return rows
+
+
+## Dresses the Green Room and Guild Hall (SAFE_ROOM_FURNITURE), picked by its own hash so _rng (and so
+## every existing floor) is untouched. A piece goes on floor against a wall, two cells or more from the
+## concierge / coach (the respawn spots), not next to a door or another piece, and only if the rest of
+## the room's floor stays connected.
+func _furnish_safe_rooms() -> void:
+	for room: int in [_plan.green_room, _plan.guild_room]:
+		if room < 0:
+			continue
+		var role: String = _plan.rooms[room].role
+		var rect: Rect2i = _plan.rooms[room].rect
+		var center := _plan.terminal_cell if role == "green_room" else _plan.guild_cell
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("furniture:%s:%d:%d:%s" % [biome.id, _plan.floor_seed, _plan.depth, role])
+		var floor_cells: Array[Vector2i] = []
+		var candidates: Array[Vector2i] = []
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var c := Vector2i(x, y)
+				if _cell_at(c) != FLOOR:
+					continue
+				floor_cells.append(c)
+				if _furniture_spot(c, rect, center):
+					candidates.append(c)
+		# Fisher-Yates with the room's own RNG.
+		for i in range(candidates.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var t := candidates[i]
+			candidates[i] = candidates[j]
+			candidates[j] = t
+		# Against the back walls (up / left: the camera sees the piece's front) before the front walls.
+		var back: Array[Vector2i] = []
+		var front: Array[Vector2i] = []
+		for c in candidates:
+			(back if _cell_at(c + Vector2i.UP) == WALL or _cell_at(c + Vector2i.LEFT) == WALL else front).append(c)
+		candidates = back + front
+		var kinds: Array = (SAFE_ROOM_FURNITURE[role] as Array).duplicate()
+		for i in range(kinds.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var t: Variant = kinds[i]
+			kinds[i] = kinds[j]
+			kinds[j] = t
+		var placed := {}
+		var count := mini(clampi(floor_cells.size() / SAFE_ROOM_FURNITURE_CELLS, 3, SAFE_ROOM_FURNITURE_MAX), candidates.size() / 2)
+		for c in candidates:
+			if placed.size() >= count:
+				break
+			var crowded := false
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if placed.has(c + Vector2i(dx, dy)):
+						crowded = true
+			if crowded:
+				continue
+			placed[c] = true
+			if not _room_connected(floor_cells, placed, center):
+				placed.erase(c)
+				continue
+			_occupied[c] = true
+			# Sprites face down-left; one with its back to a left-hand wall is mirrored to face down-right.
+			var flip := _cell_at(c + Vector2i.LEFT) == WALL and _cell_at(c + Vector2i.UP) != WALL
+			_plan.furniture.append({"kind": kinds[(placed.size() - 1) % kinds.size()], "cell": c, "flip": flip})
+
+
+func _furniture_spot(c: Vector2i, rect: Rect2i, center: Vector2i) -> bool:
+	if _occupied.has(c) or c == _plan.story_cell or maxi(absi(c.x - center.x), absi(c.y - center.y)) < 2:
+		return false
+	var against_wall := false
+	for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		if _cell_at(c + d) == WALL:
+			against_wall = true
+	if not against_wall:
+		return false
+	# Keep doorways and corridor mouths clear: no door, cracked wall or outside floor next to it.
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var n := c + Vector2i(dx, dy)
+			var ch := _cell_at(n)
+			if ch == DOOR or ch == SECRET or (ch == FLOOR and not rect.has_point(n)):
+				return false
+	return true
+
+
+## Whether every floor cell of the room not under furniture is reachable from `start`.
+func _room_connected(floor_cells: Array[Vector2i], blocked: Dictionary, start: Vector2i) -> bool:
+	var open := {}
+	for c in floor_cells:
+		if not blocked.has(c):
+			open[c] = true
+	if not open.has(start):
+		return false
+	var seen := {start: true}
+	var frontier: Array[Vector2i] = [start]
+	while not frontier.is_empty():
+		var c: Vector2i = frontier.pop_back()
+		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n := c + d
+			if open.has(n) and not seen.has(n):
+				seen[n] = true
+				frontier.append(n)
+	return seen.size() == open.size()

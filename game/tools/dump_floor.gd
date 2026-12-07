@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless -s res://tools/dump_floor.gd -- --seed=42 --depth=1 [--biome=sewers] [--stats=N]
 ## With --stats=N it generates N seeds and prints size/enemy/attempt statistics instead.
 
-const LEGEND := "P start  S stairs  g intern  s spitter  b crate  c chest  t trap  d desk  f plant  w cooler  x copier  # wall  O pillar  ~ sludge"
+const LEGEND := "P start  S stairs  g intern  s spitter  b crate  c chest  t trap  d desk  f plant  w cooler  x copier  h safe-room furniture  # wall  O pillar  ~ sludge"
 
 
 func _initialize() -> void:

@@ -37,6 +37,7 @@ func _physics_process(_delta: float) -> void:
 
 func _draw() -> void:
 	_draw_zone(HALL_TINT, HALL_EDGE)
+	_draw_rug(Color(0.16, 0.3, 0.55, 0.85), Color(0.92, 0.92, 0.88, 0.85), true)
 
 
 ## The guild serving this contestant (their class; unclassed contestants have none yet).
