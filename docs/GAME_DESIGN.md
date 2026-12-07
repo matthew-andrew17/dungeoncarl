@@ -150,6 +150,13 @@ The System AI stays the same administrator throughout.
 - **Hungering Deep**: the **nature / survival documentary**. A narrator whispers about you as if you were wildlife.
 - **Apex**: **sports broadcasting**. Pundits, replays, stats overlays, betting odds on your death.
 
+**Storylines are mostly played straight (Matt, 2026-12-07):** each show's seasons should be a normal, satirical
+take on its TV format (a reality competition, a gothic mystery, a game show, a nature doc), not a story about
+the show itself. Velocorp season 1 (*Hostile Takeover*, the production company buying the dungeon) is the one
+allowed meta season; keep later seasons and other shows in-world. Each episode is tied to the floor's set
+(chapter `set`, checked against the floor order) and says what you're there to do (`objective`, "Infiltrate
+the Sewers and find..."), so the told story follows the levels.
+
 ---
 
 ## 4. Characters & Builds
@@ -681,7 +688,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-22 | **Season storylines** (playtest pick 3A): every show gets a chapter per floor told by its show-runner (floor-intro recap and intro, a reaction to the story prop, a finale at the boss) and one walk-over story prop per floor that pays 8 hype and files the chapter in the Notebook's Storylines tab. Story text is data (`data/stories/<org>.json`, validated against the org's season length); the prop's cell is hashed, not drawn from the generator's RNG, so existing floors don't change. |
 | 2026-12-22 | Storyline rework (Matt): a **premiere splash** introduces the show and cast at the start of each run; story items are held up as a **document overlay** and logged in a **Quests** tab (pause menu, The Show); storylines are **persistent seasons per show** (season = wins + 1), each with its own difficulty and set mix, rerunning harder past the last written one. Only season 1 is written for now. |
 | 2026-12-07 | Playtest fixes (Dec 7 notes): **finishers air from a season's second floor** (`HypeMeter.FINISHER_FLOOR`; a full meter on floor 1 holds); **level-ups must be spent before taking the exit** (the picker opens at the stairs; bots spend their own); Hydration Break (self-heal buffs) works in safe rooms; Intellect gives +0.1 mana/s per point (was 0.05); closed Guild Halls keep their furniture under dust sheets; the map marks the Green Room and Guild Hall. |
-| 2026-12-07 | Story notes (Matt): reruns keep their season number ("Season 1 (Rerun 1)") and are **selectable** on the title screen (Airing row; each win on a show opens one more rerun, up to 5); a rerun pays XP and Residuals x1.25 per rerun and a won rerun adds Fame. *Hostile Takeover* rewritten so Velocorp (the production company) is the buyer, not the bought. Seasons carry a `premise` and the cast names who each person is, each with a portrait (enemy sprite or code-drawn bust), on the premiere and a new Cast tab. |
+| 2026-12-07 | Story notes (Matt): reruns keep their season number ("Season 1 (Rerun 1)") and are **selectable** on the title screen (Airing row; each win on a show opens one more rerun, up to 5); a rerun pays XP and Residuals x1.25 per rerun and a won rerun adds Fame. *Hostile Takeover* rewritten so Velocorp (the production company) is the buyer, not the bought. Seasons carry a `premise` and the cast names who each person is, each with a portrait (enemy sprite or code-drawn bust), on the premiere and a new Cast tab. Later the same day: chapters name their `set` (validated against the floor order) and an `objective` shown at floor start and on the Quests tab; the Lot's Stage Door gets the Airing row; the "You" portrait is your own contestant sprite; most shows' storylines are straight satirical takes on their format, Velocorp S1 is the meta exception. |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.

@@ -900,7 +900,7 @@ func _build_quests(org: OrgDefinition, run: RunState) -> void:
 				"text": str(prop.get("text", ""))}))
 		elif depth == run.depth:
 			_page_box.add_child(_objective_card({"title": "%s" % chapter.get("title", ""), "status": "ON THIS FLOOR", "state": &"on_track",
-				"text": "Somewhere on this floor: one %s, under a spotlight. Walk over it." % prop.get("kind", "document")}))
+				"text": "%s\nSomewhere on this floor: one %s, under a spotlight. Walk over it." % [story.objective(depth), prop.get("kind", "document")]}))
 		elif depth < run.depth:
 			_page_box.add_child(_text("   %s - missed. It's still down there, judging you." % chapter.get("title", ""), 7, DIM))
 		else:

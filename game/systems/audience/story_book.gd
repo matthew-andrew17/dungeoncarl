@@ -53,7 +53,9 @@ var enemy_damage := 1.0
 var enemy_level := 0
 ## Biome ids this season is shot on, in order (empty: the org's own sets).
 var biome_ids: Array[String] = []
-## [{title, intro, prop: {kind, title, text}, found, cliffhanger}]
+## [{title, set, objective, intro, prop: {kind, title, text}, found, cliffhanger}]. set is the biome the
+## floor is shot on (the validator checks it against biome_for, so the story follows the floors), and
+## objective says what the episode asks of you ("Infiltrate the Sewers and find...").
 var chapters: Array[Dictionary] = []
 
 
@@ -198,7 +200,8 @@ func chapter(depth: int) -> Dictionary:
 	return chapters[depth - 1] if has_chapter(depth) else {}
 
 
-## The floor's opening lines: "Previously on..." (from the second floor on) and the intro.
+## The floor's opening lines: "Previously on..." (from the second floor on), the intro and the
+## episode's objective.
 func intro_lines(depth: int) -> Array[String]:
 	var out: Array[String] = []
 	if not has_chapter(depth):
@@ -207,7 +210,14 @@ func intro_lines(depth: int) -> Array[String]:
 	if before != "":
 		out.append("Previously on %s: %s" % [title, before])
 	out.append(str(chapter(depth).get("intro", "")))
+	if objective(depth) != "":
+		out.append("THIS EPISODE: " + objective(depth))
 	return out
+
+
+## What a floor's episode asks of you ("Infiltrate the Sewers and find...").
+func objective(depth: int) -> String:
+	return str(chapter(depth).get("objective", ""))
 
 
 ## The Notebook id of a chapter's prop ("story_<org>_<depth>"); the finale is "story_<org>_finale".
@@ -228,7 +238,8 @@ static func read_time(text: String) -> float:
 	return maxf(READ_BASE, 1.5 + text.length() / READ_CHARS_PER_SECOND)
 
 
-func validate(season_floors: int = -1) -> PackedStringArray:
+## season_floors: one chapter per floor. p_org: each chapter's set must be the floor's set.
+func validate(season_floors: int = -1, p_org: OrgDefinition = null) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var who := "story %s season %d" % [org, written]
 	if org == &"":
@@ -267,9 +278,13 @@ func validate(season_floors: int = -1) -> PackedStringArray:
 	for i in chapters.size():
 		var c := chapters[i]
 		var at := "%s chapter %d" % [who, i + 1]
-		for key: String in ["title", "intro", "found"]:
+		for key: String in ["title", "set", "objective", "intro", "found"]:
 			if str(c.get(key, "")) == "":
 				errors.append("%s: missing %s" % [at, key])
+		if p_org and str(c.get("set", "")) != "":
+			var shot_on := biome_for(p_org, i + 1)
+			if shot_on and String(shot_on.id) != str(c.get("set", "")):
+				errors.append("%s: set %s, but floor %d is shot on %s (the story must follow the floors)" % [at, c.get("set", ""), i + 1, shot_on.id])
 		var last := i == chapters.size() - 1
 		if not last and str(c.get("cliffhanger", "")) == "":
 			errors.append("%s: missing cliffhanger (every chapter but the last has one)" % at)

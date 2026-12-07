@@ -48,6 +48,8 @@
 			"chapters": [
 				{
 					"title": "Episode 1: The Offer",
+					"set": "sewers",
+					"objective": "Infiltrate the Sewers and find Velocorp's offer letter. Dungeon Management has already answered it.",
 					"intro": "Welcome to Velocorp, everybody! Big season! We are done renting these sets. Velocorp has made a generous offer to buy this whole dungeon from Dungeon Management. They haven't said yes yet. That's where you come in, champ.",
 					"prop": {
 						"kind": "letter",
@@ -59,6 +61,8 @@
 				},
 				{
 					"title": "Episode 2: Going Over Their Heads",
+					"set": "sewers",
+					"objective": "Win over the Sewers' staff, or get through them, and find out what the Regional Manager told his interns.",
 					"intro": "Episode two! When management says no, you go straight to the staff. Every intern down here gets a free Velocorp hoodie if they stop biting you. Results so far: mixed. Hoodies: gone.",
 					"prop": {
 						"kind": "memo",
@@ -66,32 +70,38 @@
 						"text": "FROM: The Regional Manager. TO: All unpaid interns. Velocorp is offering you hoodies to switch sides. Reminder: you are unpaid and cannot afford the emotional cost of a hoodie. Keep biting the contestant. Pizza Friday is cancelled until the takeover is over."
 					},
 					"found": "He cancelled PIZZA FRIDAY? That's a hostile act! We're the hostile ones! That's OUR thing!",
-					"cliffhanger": "the Regional Manager resigned and left down a drain. The Sewers are ours! Upstairs, the VP of Synergy called an emergency board meeting."
+					"cliffhanger": "the Regional Manager barricaded himself in his corner office. Which is a drain. We're going in."
 				},
 				{
-					"title": "Episode 3: The Board Meeting",
-					"intro": "Episode three! Welcome to the Cubicle Farm, Dungeon Management's head office. The board votes on our offer this week. Every manager you get past is one less vote against. That's democracy. Corporate democracy.",
+					"title": "Episode 3: The Corner Office",
+					"set": "sewers",
+					"objective": "Reach the Regional Manager's office at the bottom of the Sewers and find his letter to the board.",
+					"intro": "Episode three! The Regional Manager is somewhere down here, in an office that is also a drain. He's one vote on the board. Make him reconsider. Nicely. On camera.",
 					"prop": {
-						"kind": "report",
-						"title": "Board Minutes (Draft)",
-						"text": "Item 1: Velocorp's offer. VP of Synergy: 'No.' Board: 'No.' / Item 2: the contestant is removing voting members. Motion to stop the contestant. Seconded. Nobody volunteers. / Item 3: Pizza Friday. Tabled."
+						"kind": "letter",
+						"title": "The Regional Manager's Resignation",
+						"text": "TO: The Board, Dungeon Management. I resign. The contestant got past forty interns, three hoodie drops and my door, which is a grate. I will not be voting. I will be in the drain. / P.S. The VP of Synergy has a poison pill. Ask him. Or don't. Please don't."
 					},
-					"found": "We're winning on attendance! You can't vote no from the infirmary!",
-					"cliffhanger": "the VP of Synergy announced a 'poison pill'. Nobody knows what it is. He said it in a very calm voice."
+					"found": "He RESIGNED! That's one vote down! The Sewers are OURS! ...Somebody tell the interns. Nobody tell the interns.",
+					"cliffhanger": "the Regional Manager resigned and the Sewers are ours. Upstairs, in the Cubicle Farm, the VP of Synergy called an emergency board meeting. He mentioned a 'poison pill'."
 				},
 				{
 					"title": "Episode 4: The Poison Pill",
-					"intro": "Episode four! The poison pill: the VP of Synergy hired every Seasonal Temp in the dungeon on a lifetime contract, so whoever buys the place pays them forever. Clever. Evil. I respect it. Hit them gently. They're expensive now.",
+					"set": "cubicle_farm",
+					"objective": "Get into the Cubicle Farm, Dungeon Management's head office, and find out what the VP of Synergy's poison pill is.",
+					"intro": "Episode four! Welcome to the Cubicle Farm, Dungeon Management's head office. The board is in session and the VP of Synergy has a 'poison pill'. Find out what it is before it finds out what you are.",
 					"prop": {
 						"kind": "ledger",
 						"title": "Temp Agency Invoice",
 						"text": "Seasonal Temps: 400. Contract: lifetime. Benefits: none. Payable by: any new owner, forever. Signed: the VP of Synergy. Countersigned: a temp, under protest."
 					},
-					"found": "Four hundred temps on lifetime contracts? That's fine, actually. A lifetime down here is about nine minutes.",
-					"cliffhanger": "there's one vote left on the board, and it belongs to the VP of Synergy. He's waiting upstairs with a slide deck and a grudge."
+					"found": "He hired four hundred temps on lifetime contracts so whoever buys the place pays them forever! That's fine, actually. A lifetime down here is about nine minutes.",
+					"cliffhanger": "there's one vote left on the board, and it belongs to the VP of Synergy. He's waiting in his glass office with a slide deck and a grudge."
 				},
 				{
 					"title": "Episode 5: Slide 47",
+					"set": "cubicle_farm",
+					"objective": "Take the Cubicle Farm floor by floor to the VP of Synergy's glass office, find slide 47, and win the last vote.",
 					"intro": "THE FINALE! One vote left, and he's upstairs. Show the VP of Synergy what 'organic engagement' looks like! For Velocorp! For me! Mostly for me!",
 					"prop": {
 						"kind": "slide",
