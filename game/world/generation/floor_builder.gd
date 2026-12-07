@@ -57,8 +57,10 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			stairs.wall_offset = (map.cell_to_world(plan.door_wall) - map.cell_to_world(plan.stairs_cell)) * 0.5
 	elif not biome.exit_styles.is_empty():
 		stairs.style = biome.exit_styles[absi(plan.stairs_cell.x * 7 + plan.stairs_cell.y * 13 + plan.depth) % biome.exit_styles.size()]
+	if org:
+		stairs.up = story.exit_goes_up(org, plan.depth) if story else StoryBook.new().exit_goes_up(org, plan.depth)
 	decals.add_child(stairs)
-	if stairs.style == "door" and stairs.wall_offset != Vector2.ZERO:
+	if stairs.needs_leaf():
 		world.add_child(stairs.make_door_leaf())
 	out.stairs = stairs
 	if plan.green_room >= 0:

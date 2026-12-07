@@ -48,9 +48,13 @@ const EXIT_STYLES: Array[String] = ["stairs", "ladder", "door"]
 ## Extra corridors beyond the spanning tree, as a fraction of rooms (loops make floors less linear).
 @export_range(0.0, 1.0) var loop_fraction: float = 0.25
 
-## How this set's floors are left: "door" (a fire exit), "ladder" (down a hole) or "stairs" (the
-## classic hatch). One is picked per floor from the list.
+## How this set's floors are left: "door" (a fire exit), "ladder" or "stairs" (up or down, see
+## elevation). One is picked per floor from the list.
 @export var exit_styles: PackedStringArray = PackedStringArray(["stairs"])
+## Where this set sits in the world, relative to the others (higher = further up): the sewers are
+## under the office, the ossuary under the manor. An exit leads toward the next floor's set, so
+## leaving the sewers for the office is a way UP (StoryBook.exit_goes_up; playtest 2026-12-07).
+@export_range(-5, 5) var elevation: int = 0
 
 @export_group("Encounters")
 ## Enemy kind -> EnemyDefinition (its budget_cost is what packs spend).

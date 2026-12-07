@@ -194,3 +194,4 @@ floor_colors = PackedColorArray(0.2471, 0.2235, 0.2078, 1, 0.2196, 0.1961, 0.180
 wall_colors = PackedColorArray(0.4980, 0.4627, 0.4078, 1, 0.3569, 0.3255, 0.2863, 1, 0.2745, 0.2471, 0.2157, 1)
 pit_colors = PackedColorArray(0.0471, 0.0235, 0.0235, 1, 0.1412, 0.0784, 0.0784, 1)
 exit_styles = PackedStringArray("ladder", "stairs")
+elevation = -1

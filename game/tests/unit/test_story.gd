@@ -158,3 +158,20 @@ func test_story_cell_is_reachable_free_and_deterministic() -> void:
 				assert_true(room >= 0 and not plan.rooms[room].get("hidden", false), "%s: in a visible room" % where)
 				assert_true(room != plan.green_room and room != plan.guild_room, "%s: not in a safe room" % where)
 				assert_eq(FloorGenerator.new(biome, org).generate(depth, 100 + s).story_cell, plan.story_cell, where)
+
+
+func test_exits_follow_the_sets_elevation() -> void:
+	# Velocorp climbs out of the sewers into the office; Gravemark goes down from the manor into the ossuary.
+	var velocorp := GameContent.org(&"velocorp")
+	var gravemark := GameContent.org(&"gravemark")
+	for org: OrgDefinition in [velocorp, gravemark]:
+		var story := StoryBook.load_for(org.id)
+		for depth in range(1, org.season_floors + 1):
+			var here := story.biome_for(org, depth).elevation
+			var up := story.exit_goes_up(org, depth)
+			if depth < org.season_floors:
+				var next := story.biome_for(org, depth + 1).elevation
+				if next != here:
+					assert_eq(up, next > here, "%s floor %d heads toward the next set" % [org.id, depth])
+	assert_true(StoryBook.load_for(&"velocorp").exit_goes_up(velocorp, 1), "the sewers' exits climb toward the office")
+	assert_false(StoryBook.load_for(&"gravemark").exit_goes_up(gravemark, 1), "the manor's exits go down to the ossuary")

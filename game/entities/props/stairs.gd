@@ -1,7 +1,8 @@
 class_name Stairs
 extends Node2D
-## The way down to the next floor: a stairwell hatch, a ladder down a hole or a fire-exit door (style,
-## from the biome's exit_styles). A contestant standing on it presses Interact to end the floor, as long as
+## The way to the next floor: a stairwell (a hatch down, or a flight of steps up), a ladder (down a
+## hole, or up to a manhole) or a fire-exit door (style, from the biome's exit_styles). Up or down follows
+## the sets' elevation (StoryBook.exit_goes_up): the sewers are under the office, so you climb out. A contestant standing on it presses Interact to end the floor, as long as
 ## the whole (living) cast is gathered nearby and nobody has a level-up left to spend. Deliberate input, so fights near the hatch never
 ## end a floor by accident. On the season's final floor it's the finale exit, sealed while the boss
 ## lives. Lives on the floor-decal layer, under actors.
@@ -16,6 +17,8 @@ var used := false
 var final := false
 ## "stairs", "ladder" or "door" (looks and wording only).
 var style := "stairs"
+## The next floor is above this one (stairs rise, the ladder goes up to a manhole).
+var up := false
 ## Doors: offset from the exit cell's centre to the wall edge behind it (the door is drawn there).
 var wall_offset := Vector2.ZERO
 ## Doors: the upright leaf lives on the y-sorted world layer (the hatch layer draws under walls).
@@ -120,6 +123,8 @@ static func level_up_owed() -> PlayerCharacter:
 const STYLES := BiomeDefinition.EXIT_STYLES
 const NAMES := {"stairs": "STAIRS (DOWN, OBVIOUSLY)", "ladder": "LADDER (DOWN, CAREFULLY)", "door": "FIRE EXIT (STAFF ONLY)"}
 const VERBS := {"stairs": "DESCEND", "ladder": "CLIMB DOWN", "door": "EXIT"}
+const NAMES_UP := {"stairs": "STAIRS (UP, FOR ONCE)", "ladder": "LADDER (UP, TOWARD MANAGEMENT)", "door": "FIRE EXIT (STAFF ONLY)"}
+const VERBS_UP := {"stairs": "ASCEND", "ladder": "CLIMB UP", "door": "EXIT"}
 
 
 func _draw() -> void:
@@ -128,9 +133,11 @@ func _draw() -> void:
 	var locked := is_locked()
 	var col := Color(1.0, 0.35, 0.3) if locked else (Color(1.0, 0.85, 0.3) if final else Color(0.3, 1.0, 0.6))
 	match style:
-		"ladder": _draw_ladder(outer)
+		"ladder": draw_colored_polygon(outer, Color("2b2f36")) if up else _draw_ladder(outer)
 		"door": _draw_door(outer, col, pulse)
-		_: _draw_hatch(outer)
+		_: draw_colored_polygon(outer, Color("2b2f36")) if up else _draw_hatch(outer)
+	if up and style != "door" and not is_instance_valid(_leaf):
+		_paint_up(self)
 	draw_polyline(outer + PackedVector2Array([outer[0]]), Color(col, pulse), 1.0)
 	if locked:
 		_prompt.text = "SEALED: DEFEAT THE MANAGEMENT"
@@ -139,7 +146,9 @@ func _draw() -> void:
 	elif _someone_on and not final and level_up_owed():
 		_prompt.text = "[%s] LEVEL UP FIRST" % Keybinds.short_label(&"level_up")
 	else:
-		_prompt.text = "[%s] %s" % [Keybinds.short_label(&"interact"), VERBS.get(style, "DESCEND")] if _someone_on else String(NAMES.get(style, NAMES.stairs))
+		var verbs := VERBS_UP if up else VERBS
+		var names := NAMES_UP if up else NAMES
+		_prompt.text = "[%s] %s" % [Keybinds.short_label(&"interact"), verbs.get(style, "DESCEND")] if _someone_on else String(names.get(style, names.stairs))
 	_prompt.color = Color(col, 1.0 if _someone_on else pulse)
 
 
@@ -151,6 +160,56 @@ func _draw_hatch(outer: PackedVector2Array) -> void:
 		var y := -3.0 + i * 2.5
 		var half := 8.0 - absf(y) * 1.4
 		draw_line(Vector2(-half, y), Vector2(half, y), Color("6b5d52"), 1.0)
+
+
+## A flight of steps rising out of the floor toward the back, lit from the landing above.
+func _draw_steps_up(c: CanvasItem) -> void:
+	var light := 0.6 + 0.4 * sin(_t * 3.0)
+	const STEPS := 5
+	var width := Vector2(14, 7)
+	var depth := Vector2(5, -2.5)
+	var rise := Vector2(0, -5)
+	var start := Vector2(-9, 1)
+	# A shaft of light falling onto the flight from the landing above.
+	var top := start + (depth + rise) * STEPS
+	c.draw_colored_polygon(PackedVector2Array([top + Vector2(-2, -24), top + width + Vector2(2, -24), start + width + Vector2(2, 4), start + Vector2(-2, 4)]),
+		Color(1.0, 0.95, 0.75, 0.12 * light))
+	# Back to front, so nearer steps overlap the ones behind: a lit tread on a darker riser, the end face darkest.
+	for i in range(STEPS - 1, -1, -1):
+		var b := start + (depth + rise) * i
+		var tread := PackedVector2Array([b + rise, b + width + rise, b + width + depth + rise, b + depth + rise])
+		var riser := PackedVector2Array([b, b + width, b + width + rise, b + rise])
+		var side := PackedVector2Array([b + width, b + width + depth, b + width + depth + rise, b + width + rise])
+		c.draw_colored_polygon(side, Color("2e2a27"))
+		c.draw_colored_polygon(riser, Color("4a423b").lightened(0.05 * i))
+		c.draw_colored_polygon(tread, Color("8a7a6a").lightened(0.05 * i))
+		c.draw_line(b + rise, b + width + rise, Color("b8a68f").lightened(0.04 * i), 1.0)
+	# The handrail along the open side, with posts at the bottom and the top.
+	var rail := Color("a08a5c")
+	var lo := start + width + Vector2(0, -12)
+	var hi := top + width + Vector2(0, -12)
+	c.draw_line(lo, hi, rail, 1.0)
+	c.draw_line(lo, start + width, rail, 1.0)
+	c.draw_line(hi, top + width, rail, 1.0)
+
+
+## A ladder bolted upright, climbing to a manhole of daylight overhead.
+func _draw_ladder_up(c: CanvasItem) -> void:
+	var light := 0.6 + 0.4 * sin(_t * 3.0)
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-7, -46), Vector2(7, -46), Vector2(12, 3), Vector2(-12, 3)]),
+		Color(1.0, 0.97, 0.8, 0.12 * light))
+	# The manhole: a bright ring of sky above.
+	var hole := PackedVector2Array()
+	for i in 16:
+		var a := TAU * i / 16.0
+		hole.append(Vector2(cos(a) * 9.0, -48.0 + sin(a) * 3.5))
+	c.draw_colored_polygon(hole, Color(0.95, 0.92, 0.78, 0.85))
+	c.draw_polyline(hole + PackedVector2Array([hole[0]]), Color("5a5f66"), 1.5)
+	var rail := Color("a08a5c")
+	for x: float in [-4.0, 4.0]:
+		c.draw_line(Vector2(x, 3), Vector2(x, -46), rail, 1.0)
+	for y in range(0, 46, 6):
+		c.draw_line(Vector2(-4, -float(y)), Vector2(4, -float(y)), rail.darkened(0.2), 1.0)
 
 
 ## A round hole with a ladder's rails poking up out of it.
@@ -176,7 +235,24 @@ func _draw_door(outer: PackedVector2Array, _col: Color, _pulse: float) -> void:
 
 
 func _draw_door_leaf() -> void:
-	_paint_door(_leaf, Vector2.ZERO)
+	if style == "door":
+		_paint_door(_leaf, Vector2.ZERO)
+	else:
+		_paint_up(_leaf)
+
+
+## Whether this exit needs an upright piece on the y-sorted world layer (make_door_leaf): a door set in
+## a wall, or a way up (steps or a ladder stand up out of the floor, so walls and actors must overlap them
+## properly).
+func needs_leaf() -> bool:
+	return (style == "door" and wall_offset != Vector2.ZERO) or (up and style != "door")
+
+
+func _paint_up(c: CanvasItem) -> void:
+	if style == "ladder":
+		_draw_ladder_up(c)
+	else:
+		_draw_steps_up(c)
 
 
 ## An upright fire door with a glowing EXIT sign above it, set into the wall behind the exit cell.

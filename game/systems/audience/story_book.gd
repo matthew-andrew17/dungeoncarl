@@ -178,6 +178,20 @@ func biome_for(p_org: OrgDefinition, depth: int) -> BiomeDefinition:
 	return load("%s/%s.tres" % [BIOME_DIR, biome_ids[i]]) as BiomeDefinition
 
 
+## Whether the way out of a floor leads up (BiomeDefinition.elevation): toward the next floor's set
+## when it sits higher or lower; within one set, the way the season is heading overall (the sewers'
+## floors climb toward the office); down when the whole season is on one level.
+func exit_goes_up(p_org: OrgDefinition, depth: int) -> bool:
+	var here := biome_for(p_org, depth).elevation
+	if depth < p_org.season_floors:
+		var next := biome_for(p_org, depth + 1).elevation
+		if next != here:
+			return next > here
+	var first := biome_for(p_org, 1).elevation
+	var last := biome_for(p_org, p_org.season_floors).elevation
+	return last > first
+
+
 ## Every set this season is shot on, in order.
 func biomes(p_org: OrgDefinition) -> Array[BiomeDefinition]:
 	var out: Array[BiomeDefinition] = []

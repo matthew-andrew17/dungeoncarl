@@ -196,4 +196,5 @@ packs = Array[Dictionary]([{
 floor_colors = PackedColorArray(0.3529, 0.3333, 0.2824, 1, 0.3216, 0.3020, 0.2588, 1, 0.2431, 0.3333, 0.3216, 1)
 wall_colors = PackedColorArray(0.6118, 0.6039, 0.5725, 1, 0.4667, 0.4588, 0.4275, 1, 0.3647, 0.3569, 0.3333, 1)
 pit_colors = PackedColorArray(0.0392, 0.0471, 0.0941, 1, 0.1098, 0.1333, 0.2196, 1)
-exit_styles = PackedStringArray("door", "ladder")
+exit_styles = PackedStringArray("door", "stairs")
+elevation = 1

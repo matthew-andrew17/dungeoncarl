@@ -199,3 +199,4 @@ packs = Array[Dictionary]([{
 "weight": 1.0
 }])
 exit_styles = PackedStringArray("ladder")
+elevation = -1
