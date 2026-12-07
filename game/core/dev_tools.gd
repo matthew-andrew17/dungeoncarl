@@ -90,6 +90,17 @@ static func grant_items(player: PlayerCharacter, count: int, depth: int) -> void
 			player.take_item(item)
 
 
+## Puts a plain copy of a weapon base in the player's hands (--weapon=ID; art checks).
+static func wield(player: PlayerCharacter, base_id: StringName) -> void:
+	var base := GameContent.item_bases().get(base_id) as ItemBaseDefinition
+	if base == null:
+		push_warning("--weapon: no item base %s" % base_id)
+		return
+	player.build.bag.append(LootRoller.make_basic(base, 1))
+	player.build.equip_from_bag(player.build.bag.size() - 1)
+	player.refresh_build()
+
+
 static func grant_ammo(player: PlayerCharacter, count: int) -> void:
 	for def: AmmoDefinition in GameContent.ammo_list():
 		player.build.add_ammo(def.id, count)

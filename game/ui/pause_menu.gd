@@ -743,28 +743,29 @@ func _build_character_page() -> void:
 		Keybinds.short_label(&"character")], 8, Color(0.85, 0.85, 0.9)))
 
 ## The finisher under the skills (playtest 2026-12-07): what full hype plays now, how charged it is,
-## its damage, and how to get the class's own finisher (a sponsor contract) if it isn't live.
+## its damage, and how to get one (a sponsor contract) if none is live. Nobody starts with a finisher.
 func _finisher_block(pc: PlayerCharacter) -> void:
-	var klass := pc.build.class_def()
 	var contract := pc.finisher_contract()
 	var key := Keybinds.short_label(&"finisher")
-	var accent := klass.accent if pc.build.has_class() else Color(1.0, 0.5, 0.9)
-	var move_name := klass.finisher_name if contract and pc.build.has_class() else "Season Finale (confetti nova)"
 	_page_box.add_child(_text("FINISHER", 9, GOLD))
+	if contract == null:
+		var offers := PackedStringArray()
+		for def: PatronDefinition in GameContent.patron_list():
+			offers.append("%s's %s (tier %d)" % [def.display_name, def.finisher_name, def.finisher_tier])
+		var signed := GameContent.patron(pc.patron) if pc.patron != &"" else null
+		_page_box.add_child(_text("None. Finishers belong to sponsors.", 8, Color(0.7, 0.7, 0.78)))
+		_page_box.add_child(_wrapped(("Signed with %s: reach favour tier %d and full hype plays %s." % [signed.display_name, signed.finisher_tier, signed.finisher_name])
+			if signed else "Sign a sponsor in the Concierge's Sponsors tab and reach their contract tier: %s." % ", ".join(offers), 7, Color(0.8, 0.8, 0.85)))
+		return
+	var accent := contract.color
+	var move_name := contract.finisher_name
 	var charge := "READY" if pc.hype.is_full() else "hype %d%%" % roundi(pc.hype.ratio() * 100.0)
 	if pc.finisher_locked():
 		charge += ", airs from floor %d" % HypeMeter.FINISHER_FLOOR
 	_page_box.add_child(_text("[%s] %s  -  %s" % [key, move_name, charge], 8, accent))
 	var line := "Spends a full hype meter: you're shielded while it plays and it hits everything within %d px for ~%d %s damage." % [
-		roundi(PlayerCharacter.FINISHER_RADIUS), roundi(pc.finisher_damage()), String(contract.finisher_type() if contract else &"blast")]
-	if contract:
-		line += " Billed by %s: %s" % [contract.display_name, contract.finisher_text]
-	elif pc.build.has_class():
-		var offers := PackedStringArray()
-		for def: PatronDefinition in GameContent.patron_list():
-			offers.append("%s (tier %d)" % [def.display_name, def.finisher_tier])
-		line += " Your class finisher, %s, needs a sponsor contract: sign one in the shop's Sponsors tab and reach %s favour." % [
-			klass.finisher_name, " or ".join(offers) if not offers.is_empty() else "their contract tier"]
+		roundi(PlayerCharacter.FINISHER_RADIUS), roundi(pc.finisher_damage()), String(contract.finisher_type())]
+	line += " Billed by %s: %s" % [contract.display_name, contract.finisher_text]
 	_page_box.add_child(_wrapped(line, 7, Color(0.8, 0.8, 0.85)))
 
 

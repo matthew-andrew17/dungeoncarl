@@ -284,7 +284,7 @@ func on_level(level: int) -> int:
 ## Rolls the offer if a pick is banked and none is open. Returns the open offer.
 func open_offer(rng: RandomNumberGenerator) -> Array:
 	if picks > 0 and offer.is_empty():
-		offer = LevelUpOffers.roll(self, rng, LevelUpOffers.card_count(self))
+		offer = LevelUpOffers.deal(self, rng)
 	return offer
 
 
@@ -293,7 +293,7 @@ func reroll_offer(rng: RandomNumberGenerator) -> bool:
 	if rerolls_left <= 0 or picks <= 0 or offer.is_empty():
 		return false
 	rerolls_left -= 1
-	offer = LevelUpOffers.roll(self, rng, LevelUpOffers.card_count(self))
+	offer = LevelUpOffers.deal(self, rng)
 	return true
 
 
@@ -306,7 +306,7 @@ func banish(index: int, rng: RandomNumberGenerator) -> bool:
 	banished.append(LevelUpOffers.card_key(offer[index]))
 	var rest := offer.duplicate()
 	rest.remove_at(index)
-	var fresh := LevelUpOffers.roll(self, rng, 1, rest)
+	var fresh := LevelUpOffers.roll(self, rng, 1, rest, LevelUpOffers.row_of(offer[index]))
 	offer = rest
 	if not fresh.is_empty():
 		offer.insert(index, fresh[0])

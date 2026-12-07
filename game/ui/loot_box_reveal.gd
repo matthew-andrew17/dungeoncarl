@@ -18,6 +18,8 @@ const BOX_SCALE := 1.5
 const AFTERGLOW := 2.0
 const CONFETTI := 28
 
+static var _icons := {}
+
 var tier := -1
 var lines := PackedStringArray()
 var notes := PackedStringArray()
@@ -205,10 +207,17 @@ static func icon(p_tier: int, open: bool) -> AtlasTexture:
 	return icon_row(p_tier, 1 if open else 0)
 
 
-## Row 0 closed, 1 open (no lid), 2 the lid alone.
+## Row 0 closed, 1 open (no lid), 2 the lid alone. Cached: a texture made inside _draw and dropped
+## when _draw returns is freed before the frame renders, so the box drew as a white square once the
+## shop's last box row (the only other holder of the sheet) was gone (playtest 2026-12-07: the 4th box).
 static func icon_row(p_tier: int, row: int) -> AtlasTexture:
+	var t := clampi(p_tier, 0, SpriteMeta.LOOT_BOX_TIERS - 1)
+	var key := t * 10 + row
+	if _icons.has(key):
+		return _icons[key]
 	var tex := AtlasTexture.new()
 	tex.atlas = load(SpriteMeta.LOOT_BOXES_PATH) as Texture2D
 	var size := Vector2(SpriteMeta.LOOT_BOX_SIZE)
-	tex.region = Rect2(Vector2(clampi(p_tier, 0, SpriteMeta.LOOT_BOX_TIERS - 1), row) * size, size)
+	tex.region = Rect2(Vector2(t, row) * size, size)
+	_icons[key] = tex
 	return tex

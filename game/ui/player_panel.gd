@@ -171,7 +171,7 @@ func _draw_light(font: Font) -> void:
 	draw_string(font, Vector2(4, 50), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, color)
 
 
-## The hype bar in the current tier's colour; full = a pulsing FINISHER prompt.
+## The hype bar in the current tier's colour; full = a pulsing FINISHER prompt (with a sponsor's contract).
 func _draw_hype(font: Font) -> void:
 	var hype := player.hype
 	var tier := hype.tier()
@@ -180,7 +180,11 @@ func _draw_hype(font: Font) -> void:
 	draw_rect(bar, Color(0.12, 0.08, 0.14))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * hype.ratio(), bar.size.y)), color)
 	draw_string(font, Vector2(4, 65), "HYPE", HORIZONTAL_ALIGNMENT_LEFT, -1, 5, color)
-	if hype.is_full() and player.finisher_locked():
+	if hype.is_full() and player.finisher_contract() == null:
+		# No sponsor contract, no finisher: the full meter only says so.
+		draw_rect(bar.grow(1), Color(color, 0.4), false, 1.0)
+		draw_string(font, Vector2(84, 65), "NO SPONSOR", HORIZONTAL_ALIGNMENT_LEFT, 46, 5, Color(0.7, 0.7, 0.78))
+	elif hype.is_full() and player.finisher_locked():
 		draw_rect(bar.grow(1), Color(color, 0.4), false, 1.0)
 		draw_string(font, Vector2(84, 65), "FINISHER: FLOOR %d" % HypeMeter.FINISHER_FLOOR, HORIZONTAL_ALIGNMENT_LEFT, 46, 5, Color(0.7, 0.7, 0.78))
 	elif hype.is_full():

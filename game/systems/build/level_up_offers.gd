@@ -1,16 +1,24 @@
 class_name LevelUpOffers
 extends RefCounted
-## Level-up cards (pure; unit tested). Each banked level offers a few cards: a new skill (class
-## tree or generic), a rank on one you know (including weapon training and your dodge), or a perk.
-## Weapon training (the basic attack's shared rank) is offered every time until it maxes out.
-## Pick one. Attribute points come separately every level (CharacterBuild.STAT_POINTS_PER_LEVEL),
-## Diablo 2 style. Cards are plain dictionaries ({type, id, amount}) so the open offer can be saved;
+## Level-up cards (pure; unit tested). Each banked level deals two rows of cards and you pick one
+## card (playtest 2026-12-07: four of each, not two and two):
+## - Skills (SKILL_CARDS, plus the species' extra card): a new skill (class tree or generic), a rank on
+##   one you know (including weapon training and your dodge). Weapon training (the basic attack's
+##   shared rank) is always dealt until it maxes out.
+## - General upgrades (UPGRADE_CARDS): perks.
+## Attribute points come separately every level (CharacterBuild.STAT_POINTS_PER_LEVEL), Diablo 2
+## style. Cards are plain dictionaries ({type, id, amount}) so the open offer can be saved;
 ## "attribute" cards from older saves still apply.
 
-const BASE_CARDS := 3
+const SKILL_CARDS := 4
+const UPGRADE_CARDS := 4
 const ATTRIBUTE_POINTS := 2
-## At most this many cards of one type per offer, so there's always a real choice.
-const MAX_PER_TYPE := 2
+## At most this many skills (or ranks) in the skills row, so it mixes new skills and ranks when it
+## can. The upgrades row is all perks.
+const MAX_PER_TYPE := 3
+const ROW_SKILLS := "skills"
+const ROW_UPGRADES := "upgrades"
+const ROW_TITLES := {ROW_SKILLS: "SKILLS AND WEAPON TRAINING", ROW_UPGRADES: "GENERAL UPGRADES"}
 ## Rerolls (a fresh hand) and banishes (a card never offered again this season, replaced) aren't free:
 ## they're bought at the Concierge (ShopCatalog "reroll" / "banish") or come with the Writers' Room
 ## unlock. A contestant holds at most this many of each.
@@ -20,8 +28,19 @@ const WEIGHTS := {"class_skill": 4.0, "generic_skill": 2.0, "rank": 3.0, "basic_
 	"dodge_rank": 1.0, "perk": 1.5}
 
 
+## Cards in a full hand: both rows.
 static func card_count(build: CharacterBuild) -> int:
-	return BASE_CARDS + build.race_def().extra_offer_cards
+	return skill_card_count(build) + UPGRADE_CARDS
+
+
+## Cards in the skills row (the species' extra card lands here).
+static func skill_card_count(build: CharacterBuild) -> int:
+	return SKILL_CARDS + build.race_def().extra_offer_cards
+
+
+## Which row a card belongs to.
+static func row_of(card: Dictionary) -> String:
+	return ROW_UPGRADES if str(card.get("type", "")) in ["perk", "attribute"] else ROW_SKILLS
 
 
 ## "type:id": what a banish remembers (a banished rank card stops that skill's rank cards).
@@ -53,18 +72,32 @@ static func _all_candidates(build: CharacterBuild) -> Array[Dictionary]:
 	return out
 
 
-## Weapon training is always one of the cards while it can still rank up, so a class pick (whose tree
-## and skill cards crowd the pool) never starves your weapon progression.
-static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int, keep: Array = []) -> Array:
+## A full hand: the skills row, then the general upgrades row.
+static func deal(build: CharacterBuild, rng: RandomNumberGenerator) -> Array:
+	var hand := roll(build, rng, skill_card_count(build), [], ROW_SKILLS)
+	hand.append_array(roll(build, rng, UPGRADE_CARDS, [], ROW_UPGRADES))
+	return hand
+
+
+## count cards from one row ("" = any). Weapon training is always one of the skills while it can
+## still rank up, so a class pick (whose tree and skill cards crowd the pool) never starves your
+## weapon progression.
+static func _cap(type: String) -> int:
+	return UPGRADE_CARDS if type == "perk" else MAX_PER_TYPE
+
+
+static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int, keep: Array = [], row: String = "") -> Array:
 	# keep: cards already on the table (a banish's replacement): never dealt twice, and they count
 	# toward MAX_PER_TYPE.
 	var taken: Array[String] = []
 	var per_type := {}
 	for c: Dictionary in keep:
 		taken.append(card_key(c))
-		per_type[str(c.type)] = int(per_type.get(str(c.type), 0)) + 1
+		if row == "" or row_of(c) == row:
+			per_type[str(c.type)] = int(per_type.get(str(c.type), 0)) + 1
 	var pool := candidates(build).filter(func(c: Dictionary) -> bool:
-		return not taken.has(card_key(c)) and int(per_type.get(str(c.type), 0)) < MAX_PER_TYPE)
+		return not taken.has(card_key(c)) and int(per_type.get(str(c.type), 0)) < _cap(str(c.type)) \
+			and (row == "" or row_of(c) == row))
 	var picked: Array = []
 	for i in pool.size():
 		if keep.is_empty() and pool[i].type == "rank" and StringName(pool[i].id) == build.basic_attack() and count > 0:
@@ -92,7 +125,7 @@ static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int, 
 		var clean := card.duplicate()
 		clean.erase("weight")
 		picked.append(clean)
-		if int(per_type[t]) >= MAX_PER_TYPE:
+		if int(per_type[t]) >= _cap(t):
 			pool = pool.filter(func(c: Dictionary) -> bool: return c.type != t)
 	return picked
 

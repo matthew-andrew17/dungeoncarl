@@ -4,12 +4,16 @@ extends CanvasLayer
 ## the game pauses while it's open, or with `slow_time` (level-ups) runs at SLOW_TIME_SCALE so the
 ## fight stays visible. Co-op: the game keeps running. The picking contestant's gameplay buttons are
 ## always locked (PlayerInput.menu_lock).
-## Keyboard: 1-4 or A/D/arrows + E/Enter/Space; mouse: click a card; gamepad: D-pad + A.
+## Keyboard: 1-9 or A/D/arrows (W/S between rows) + E/Enter/Space; mouse: click a card; gamepad: D-pad + A.
+## Cards with a "group" are laid out in one titled row per group, smaller (level-ups: skills over
+## general upgrades).
 ## Esc/B closes when `closable` (level-up picks stay banked).
 ## Optional extras (level-ups): reroll the hand (R, pad Y) and banish the highlighted card (X, pad X),
 ## also as buttons under the cards, while `extras_fn` returns their labels.
 
 const CARD_SIZE := Vector2(118, 132)
+## Cards in grouped rows (two rows have to fit the 360 px screen).
+const ROW_CARD_SIZE := Vector2(116, 110)
 const GOLD := Color(1.0, 0.85, 0.3)
 const SLOW_TIME_SCALE := 0.15
 
@@ -36,7 +40,9 @@ var slow_time: bool = false
 var _index := 0
 var _paused_tree := false
 var _slowed := false
-var _row: HBoxContainer
+var _row: VBoxContainer
+## Per card: its row number and its index within the row (for up/down).
+var _grid: Array[Vector2i] = []
 var _title_label: Label
 var _sub_label: Label
 var _hint_label: Label
@@ -72,12 +78,13 @@ func _ready() -> void:
 		player.input.menu_lock = true
 
 	var shade := ColorRect.new()
-	shade.color = Color(0.0, 0.01, 0.05, 0.55)
+	# Two rows of cards cover most of the screen: a darker shade keeps the HUD behind from reading through.
+	shade.color = Color(0.0, 0.01, 0.05, 0.8 if _grouped() else 0.55)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 6)
+	root.add_theme_constant_override("separation", 3 if _grouped() else 6)
 	add_child(root)
 	# Broadcast Moments: a chyron over a row of sponsor cards.
 	var head := Broadcast.chyron(title.to_upper(), "PICK ONE", Broadcast.ORANGE, 22)
@@ -88,9 +95,10 @@ func _ready() -> void:
 	_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_label.custom_minimum_size = Vector2(4 * (CARD_SIZE.x + 6), 0)
 	root.add_child(_sub_label)
-	_sub_label.custom_minimum_size.x = maxf(_sub_label.custom_minimum_size.x, cards.size() * (CARD_SIZE.x + 6))
-	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", 6)
+	if not _grouped():
+		_sub_label.custom_minimum_size.x = maxf(_sub_label.custom_minimum_size.x, cards.size() * (CARD_SIZE.x + 6))
+	_row = VBoxContainer.new()
+	_row.add_theme_constant_override("separation", 2)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(_row)
 	_extras = HBoxContainer.new()
@@ -105,17 +113,36 @@ func _ready() -> void:
 	_build_cards()
 
 
+func _grouped() -> bool:
+	return cards.any(func(c: Dictionary) -> bool: return str(c.get("group", "")) != "")
+
+
 func _build_cards() -> void:
-	for p in _panels:
-		p.queue_free()
+	UiUtil.clear(_row)
 	_panels.clear()
+	_grid.clear()
 	_index = clampi(_index, 0, maxi(0, cards.size() - 1))
-	var hint := "1-%d / A-D: pick   E/Enter: choose   (pad: D-pad, A)" + ("   Esc / B: later" if closable else "")
-	_hint_label.text = hint % maxi(1, cards.size())
+	var grouped := _grouped()
+	var size := ROW_CARD_SIZE if grouped else CARD_SIZE
+	var hint := ("1-%d / A-D: pick" + ("  W/S: row" if grouped else "") + "   E/Enter: choose   (pad: D-pad, A)") \
+		+ ("   Esc / B: later" if closable else "")
+	_hint_label.text = hint % mini(9, maxi(1, cards.size()))
+	var line: HBoxContainer = null
+	var group := "-"
 	for i in cards.size():
 		var card: Dictionary = cards[i]
+		if line == null or str(card.get("group", "")) != group:
+			group = str(card.get("group", ""))
+			if grouped:
+				var header := Broadcast.label(group, 7, GOLD, &"bold", HORIZONTAL_ALIGNMENT_LEFT)
+				_row.add_child(header)
+			line = HBoxContainer.new()
+			line.add_theme_constant_override("separation", 6)
+			line.alignment = BoxContainer.ALIGNMENT_CENTER
+			_row.add_child(line)
+		_grid.append(Vector2i(_row.get_child_count() - 1, line.get_child_count()))
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = CARD_SIZE
+		panel.custom_minimum_size = size
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP
 		panel.gui_input.connect(_on_card_input.bind(i))
 		panel.mouse_entered.connect(func() -> void:
@@ -131,24 +158,24 @@ func _build_cards() -> void:
 		bs.corner_radius_top_left = 3
 		bs.corner_radius_top_right = 3
 		banner.add_theme_stylebox_override("panel", bs)
-		banner.custom_minimum_size.y = 34
+		banner.custom_minimum_size.y = 18 if grouped else 34
 		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		banner.add_child(Broadcast.label(str(i + 1), 30, Color.WHITE, &"head", HORIZONTAL_ALIGNMENT_CENTER))
+		banner.add_child(Broadcast.label(str(i + 1), 15 if grouped else 30, Color.WHITE, &"head", HORIZONTAL_ALIGNMENT_CENTER))
 		box.add_child(banner)
-		var tag := Broadcast.slab(str(card.get("title", "?")).to_upper(), 11, Color.WHITE, Broadcast.INK, -0.15, Vector4(6, 2, 10, 0))
+		var tag := Broadcast.slab(str(card.get("title", "?")).to_upper(), 9 if grouped else 11, Color.WHITE, Broadcast.INK, -0.15, Vector4(6, 2, 10, 0))
 		tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var tag_label := tag.get_child(0) as Label
 		tag_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tag_label.custom_minimum_size.x = CARD_SIZE.x - 30
+		tag_label.custom_minimum_size.x = size.x - 30
 		tag_label.add_theme_constant_override("line_spacing", -4)
 		box.add_child(tag)
-		var body := Broadcast.wrapped(str(card.get("text", "")), 7, Color(0.86, 0.9, 1.0), CARD_SIZE.x - 12)
+		var body := Broadcast.wrapped(str(card.get("text", "")), 6 if grouped else 7, Color(0.86, 0.9, 1.0), size.x - 12)
 		var pad := MarginContainer.new()
 		for side: String in ["left", "right", "top"]:
 			pad.add_theme_constant_override("margin_" + side, 6 if side != "top" else 4)
 		pad.add_child(body)
 		box.add_child(pad)
-		_row.add_child(panel)
+		line.add_child(panel)
 		_panels.append(panel)
 	_build_extras()
 	_refresh_highlight()
@@ -221,7 +248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var action := ""
 	if key and key.pressed and not key.echo:
 		match key.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 				var i := key.keycode - KEY_1
 				if i < cards.size():
 					get_viewport().set_input_as_handled()
@@ -229,6 +256,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			KEY_A, KEY_LEFT: action = "left"
 			KEY_D, KEY_RIGHT: action = "right"
+			KEY_W, KEY_UP: action = "up"
+			KEY_S, KEY_DOWN: action = "down"
 			KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: action = "choose"
 			KEY_ESCAPE, KEY_L, KEY_TAB: action = "close"
 			KEY_R: action = "reroll"
@@ -237,6 +266,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match pad.button_index:
 			JOY_BUTTON_DPAD_LEFT: action = "left"
 			JOY_BUTTON_DPAD_RIGHT: action = "right"
+			JOY_BUTTON_DPAD_UP: action = "up"
+			JOY_BUTTON_DPAD_DOWN: action = "down"
 			JOY_BUTTON_A: action = "choose"
 			JOY_BUTTON_B: action = "close"
 			JOY_BUTTON_Y: action = "reroll"
@@ -251,6 +282,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		"right":
 			_index = wrapi(_index + 1, 0, maxi(1, cards.size()))
 			_refresh_highlight()
+		"up", "down":
+			_move_row(-1 if action == "up" else 1)
 		"choose":
 			_choose(_index)
 		"close":
@@ -258,6 +291,26 @@ func _unhandled_input(event: InputEvent) -> void:
 				close()
 		"reroll", "banish":
 			_extra(action)
+
+
+## To the card in the same column (or the last one) of the row above / below.
+func _move_row(step: int) -> void:
+	if _grid.size() != cards.size() or cards.is_empty():
+		return
+	var here := _grid[_index]
+	var rows: Array[int] = []
+	for g in _grid:
+		if not rows.has(g.x):
+			rows.append(g.x)
+	var target_row := rows[wrapi(rows.find(here.x) + step, 0, rows.size())]
+	var best := _index
+	for i in _grid.size():
+		if _grid[i].x == target_row:
+			best = i
+			if _grid[i].y >= here.y:
+				break
+	_index = best
+	_refresh_highlight()
 
 
 func _choose(index: int) -> void:

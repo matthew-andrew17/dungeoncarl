@@ -26,5 +26,3 @@ accent = Color(1, 0.5, 0.15, 1)
 retire_facility = &"training_guild"
 guild_name = "The Burn Ward"
 guild_line = "Everything in here is fireproof except you. Tuition is in gold, refunds in ash."
-finisher = &"fireworks"
-finisher_name = "Pyrotechnic Finale"

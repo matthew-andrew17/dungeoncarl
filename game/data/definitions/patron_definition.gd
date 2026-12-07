@@ -4,7 +4,8 @@ extends Resource
 ## They watch for tagged moments they like (favour up) or hate (favour down); favour tiers grant
 ## cumulative powers (ModifierText lines) and a loot box each time a new tier is reached. Each patron
 ## also offers a finisher contract (GAME_DESIGN §12, Dec 7): reach finisher_tier in a run and full hype
-## plays your class's finisher, presented by them with their twist; until then it's the plain confetti nova.
+## plays their own finisher (finisher_kind: its moves, effects and animation are theirs). No contract, no
+## finisher: contestants don't start with one (playtest 2026-12-07, evening).
 ## Their lines are their own voice (they care about their brand, not you).
 
 ## Moments a patron can react to (PatronWatcher emits them; validate() checks likes/dislikes).
@@ -32,7 +33,12 @@ const TAGS: Array[StringName] = [&"kill_physical", &"kill_fire", &"kill_frost", 
 @export var signed_line: String = ""
 
 @export_group("Finisher contract")
-## Favour tier (1-based) that unlocks the class finisher for the rest of the run.
+## Finisher styles a sponsor can own (drawn and timed by the Finisher effect).
+const FINISHER_KINDS: Array[StringName] = [&"flambe", &"viral", &"slam", &"arrow_rain", &"fireworks", &"confetti"]
+## Their finisher (FINISHER_KINDS) and the name the show gives it.
+@export var finisher_kind: StringName = &"confetti"
+@export var finisher_name: String = ""
+## Favour tier (1-based) that unlocks their finisher for the rest of the run.
 @export var finisher_tier: int = 1
 ## The billing in the letterbox: "%s PRESENTS".
 @export var finisher_billing: String = ""
@@ -96,6 +102,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: like_lines, dislike_lines and signed_line are required (their voice)" % who)
 	if finisher_tier < 1 or finisher_tier > tier_thresholds.size():
 		errors.append("%s: finisher_tier %d must be one of the tiers 1..%d" % [who, finisher_tier, tier_thresholds.size()])
+	if not FINISHER_KINDS.has(finisher_kind) or finisher_name.strip_edges() == "":
+		errors.append("%s: finisher_kind '%s' must be one of %s, with a finisher_name" % [who, finisher_kind, FINISHER_KINDS])
 	if finisher_billing.strip_edges() == "" or finisher_text.strip_edges() == "" or finisher_line.strip_edges() == "":
 		errors.append("%s: a finisher contract needs finisher_billing, finisher_text and finisher_line" % who)
 	if finisher_damage_type != &"" and not EnemyDefinition.DAMAGE_TYPE_NAMES.has(finisher_damage_type):

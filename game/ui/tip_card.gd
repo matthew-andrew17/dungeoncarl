@@ -4,7 +4,7 @@ extends CanvasLayer
 ## above menus, so a tip about the level-up picker or the Casting Call is readable while it's open.
 ## A System AI rule is a RULES UPDATE; the show-runner's is a PRODUCTION NOTE in the show's colour.
 ## Controls are named live from the bindings and refresh when the Prompts setting (or the last device
-## used, on Auto) changes. The card waits, hidden, while the pause menu is up.
+## used, on Auto) changes. The card waits, hidden, while the pause menu or a story item's document is up.
 
 const WIDTH := 196.0
 ## Over a menu (picker, shop, Lot booth, summary) the card docks as a wide strip at the top centre,
@@ -103,6 +103,11 @@ func showing() -> Dictionary:
 	return _tip
 
 
+## The card is drawn right now (not waiting under a menu or a story document).
+func on_screen() -> bool:
+	return _panel.visible and not _tip.is_empty()
+
+
 func queued() -> int:
 	return _queue.size()
 
@@ -129,7 +134,7 @@ func _process(delta: float) -> void:
 	if _tip.is_empty():
 		return
 	# Wait, hidden, under the pause menu; over another menu only that menu's own tip shows.
-	var waiting := _pause_menu_open() or (_modal_open() and not _urgent(_tip))
+	var waiting := _pause_menu_open() or (_modal_open() and not _urgent(_tip)) or _story_document_open()
 	_panel.visible = not waiting
 	if waiting:
 		return
@@ -151,6 +156,12 @@ func _process(delta: float) -> void:
 func _pause_menu_open() -> bool:
 	var tree := get_tree()
 	return tree.paused and tree.get_first_node_in_group("modal_prompt") == null
+
+
+## A story item's document is up (StoryDocument): the card waits, hidden, until it fades, so the
+## document can be read (playtest 2026-12-07: rules updates covered it).
+func _story_document_open() -> bool:
+	return get_tree().get_first_node_in_group("story_documents") != null
 
 
 func _wants_dock() -> bool:

@@ -376,7 +376,7 @@ func _build_sponsors() -> void:
 		b.mouse_entered.connect(_show_patron.bind(def))
 		b.focus_entered.connect(_show_patron.bind(def))
 		_rows.add_child(b)
-	_set_detail_text("One sponsor per contestant. They watch, they judge, they pay: favour tiers grant perks and a loot box each, and their finisher contract is the only way your class finisher airs.")
+	_set_detail_text("One sponsor per contestant. They watch, they judge, they pay: favour tiers grant perks and a loot box each, and their finisher contract is the only way to get a finisher at all, and each sponsor has their own.")
 
 
 func _show_patron(def: PatronDefinition) -> void:

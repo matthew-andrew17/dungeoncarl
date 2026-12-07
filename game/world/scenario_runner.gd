@@ -337,10 +337,18 @@ func _show() -> void:
 	_expect(not pc.try_finisher() and pc.hype.is_full(), "a locked finisher keeps the full meter")
 	director.run.depth = HypeMeter.FINISHER_FLOOR
 	_expect(not pc.finisher_locked(), "finishers air from floor %d" % HypeMeter.FINISHER_FLOOR)
-	_expect(pc.try_finisher(), "the finisher fires at full hype")
-	_expect(not pc.hype.is_full(), "the finisher spends the hype")
+	_expect(not pc.try_finisher() and pc.hype.is_full(), "without a sponsor contract there is no finisher, and the meter stays full")
+	_expect(game.find_children("*", "Finisher", true, false).is_empty(), "nothing plays without a sponsor")
+	var first: PatronDefinition = GameContent.patron_list()[0]
+	_expect(director.sign_patron(pc, first.id) == "", "signing %s" % first.id)
+	var tries := 0
+	while first.tier_for(pc.favour) < first.finisher_tier and tries < 500:
+		ShowTracker.apply_tag(pc, first.likes.keys()[0])
+		tries += 1
+	_expect(pc.try_finisher(), "the finisher fires at full hype under a contract")
+	_expect(not pc.hype.is_full() or first.finisher_refund > 0.0, "the finisher spends the hype")
 	var moves := game.find_children("*", "Finisher", true, false)
-	_expect(moves.size() == 1 and (moves[0] as Finisher).kind == &"confetti", "without a sponsor contract the confetti nova plays")
+	_expect(moves.size() == 1 and (moves[0] as Finisher).kind == first.finisher_kind, "%s's own finisher plays" % first.id)
 	await _frames(2)
 	_expect(pc.health.shielded, "the contestant is shielded while performing")
 	for kind: StringName in Finisher.KINDS:
@@ -360,7 +368,7 @@ func _show() -> void:
 			break
 	_expect(game.find_children("*", "Finisher", true, false).is_empty() and not pc.health.shielded, "the finisher ends and the shield drops")
 	for def: PatronDefinition in GameContent.patron_list():
-		_expect(director.sign_patron(pc, def.id) == "", "signing %s" % def.id)
+		_expect(pc.patron == def.id or director.sign_patron(pc, def.id) == "", "signing %s" % def.id)
 		var liked: StringName = def.likes.keys()[0]
 		var guard := 0
 		while def.tier_for(pc.favour) < def.tier_thresholds.size() and guard < 500:
@@ -368,7 +376,7 @@ func _show() -> void:
 			guard += 1
 		_expect(def.tier_for(pc.favour) == def.tier_thresholds.size(), "%s reaches the top tier" % def.id)
 		_expect(pc.finisher_contract() == def, "%s's finisher contract is live" % def.id)
-	# With a live contract the class's own finisher plays, billed by the sponsor, in their damage type.
+	# With a live contract the last sponsor's own finisher plays, billed by them, in their damage type.
 	var wait := 0
 	while pc.finisher_window > 0.0 and wait < 60:
 		await _frames(10)
@@ -378,8 +386,8 @@ func _show() -> void:
 	var contract := pc.finisher_contract()
 	_expect(pc.try_finisher(), "the contracted finisher fires")
 	var signed_moves := game.find_children("*", "Finisher", true, false)
-	_expect(signed_moves.size() == 1 and (signed_moves[0] as Finisher).kind == pc.build.class_def().finisher
-		and (signed_moves[0] as Finisher).billing == contract.finisher_billing, "the class's own finisher plays under contract")
+	_expect(signed_moves.size() == 1 and (signed_moves[0] as Finisher).kind == contract.finisher_kind
+		and (signed_moves[0] as Finisher).billing == contract.finisher_billing, "the sponsor's own finisher plays under contract")
 	if contract.finisher_refund > 0.0:
 		_expect(pc.hype.value >= HypeMeter.MAX * contract.finisher_refund - 0.01, "the contract hands back hype")
 	await _frames(90)
@@ -429,6 +437,12 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 	_expect((director.run.checkpoint.broken as Array).has(FloorBuilder.STORY_KEY), "the checkpoint remembers the prop is taken")
 	_expect(director.run.story_found.has(depth), "the run logs the story item for the Quests tab")
 	_expect(not get_tree().get_nodes_in_group("story_documents").is_empty(), "the story item's document is held up on screen")
+	var tips := get_tree().get_first_node_in_group("tip_cards") as TipCard
+	if tips:
+		tips.show_tip({"id": "scenario_story_tip", "event": "first_kill", "voice": "system", "title": "Rule 0", "text": "Read the document."})
+		await _frames(3)
+		_expect(not tips.on_screen() and str(tips.showing().get("id", "")) == "scenario_story_tip",
+			"a rules update waits, hidden, while the story document is up")
 	await _frames(90)
 	EventBus.story_line.disconnect(on_beat)
 	_expect(beats.has(str(story.chapter(depth).found)), "the show-runner reacts on air (got %s)" % [beats])

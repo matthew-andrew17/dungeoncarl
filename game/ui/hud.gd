@@ -150,7 +150,9 @@ func open_level_up(player: PlayerCharacter) -> void:
 		var out: Array = []
 		if b.picks > 0:
 			for card: Dictionary in player.open_offer():
-				out.append(LevelUpOffers.describe(b, card))
+				var shown := LevelUpOffers.describe(b, card)
+				shown["group"] = LevelUpOffers.ROW_TITLES[LevelUpOffers.row_of(card)]
+				out.append(shown)
 				if FieldNotes.active and str(card.get("type", "")) in ["skill", "rank"]:
 					FieldNotes.active.record_skill(StringName(str(card.id)))
 		elif b.stat_points > 0:

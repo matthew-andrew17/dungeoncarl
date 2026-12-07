@@ -179,10 +179,16 @@ func test_build_stats_grow_with_level_and_class() -> void:
 func test_level_up_offers_are_varied_and_apply() -> void:
 	var build := CharacterBuild.create(&"human")
 	build.set_class(&"pyromancer")
-	assert_eq(LevelUpOffers.card_count(build), 4, "humans see an extra card")
+	assert_eq(LevelUpOffers.card_count(build), LevelUpOffers.SKILL_CARDS + 1 + LevelUpOffers.UPGRADE_CARDS,
+		"four skill cards (humans see an extra one) and four general upgrades")
 	for seed_value in 20:
-		var cards := LevelUpOffers.roll(build, _rng(seed_value), 4)
-		assert_eq(cards.size(), 4)
+		var cards := LevelUpOffers.deal(build, _rng(seed_value))
+		assert_eq(cards.size(), LevelUpOffers.card_count(build))
+		var rows := cards.map(func(c: Dictionary) -> String: return LevelUpOffers.row_of(c))
+		assert_eq(rows.count(LevelUpOffers.ROW_SKILLS), LevelUpOffers.skill_card_count(build), "a full skills row")
+		assert_eq(rows.count(LevelUpOffers.ROW_UPGRADES), LevelUpOffers.UPGRADE_CARDS, "a full upgrades row")
+		assert_eq(rows.slice(0, LevelUpOffers.skill_card_count(build)).count(LevelUpOffers.ROW_SKILLS), LevelUpOffers.skill_card_count(build),
+			"skills come first, then the upgrades")
 		var per_type := {}
 		var seen := {}
 		for c: Dictionary in cards:
@@ -192,11 +198,11 @@ func test_level_up_offers_are_varied_and_apply() -> void:
 			seen[key] = true
 			assert_false(c.has("weight"))
 		for t: String in per_type:
-			assert_true(int(per_type[t]) <= LevelUpOffers.MAX_PER_TYPE, "at most %d %s cards" % [LevelUpOffers.MAX_PER_TYPE, t])
+			assert_true(t == "perk" or int(per_type[t]) <= LevelUpOffers.MAX_PER_TYPE, "at most %d %s cards" % [LevelUpOffers.MAX_PER_TYPE, t])
 		assert_true(cards.any(func(c: Dictionary) -> bool: return c.type == "rank" and StringName(c.id) == build.basic_attack()),
 			"weapon training is always on offer after the class pick")
 	build.basic_rank = GameContent.skill(build.basic_attack()).max_rank
-	assert_false(LevelUpOffers.roll(build, _rng(3), 4).any(func(c: Dictionary) -> bool: return StringName(c.id) == build.basic_attack()),
+	assert_false(LevelUpOffers.deal(build, _rng(3)).any(func(c: Dictionary) -> bool: return StringName(c.id) == build.basic_attack()),
 		"no training card once it is maxed")
 	build.basic_rank = 1
 	assert_eq(build.on_level(3), 2, "two levels bank two picks")
@@ -209,6 +215,7 @@ func test_level_up_offers_are_varied_and_apply() -> void:
 	assert_eq(build.slots.find(&"flame_nova") >= 0, true)
 	assert_false(LevelUpOffers.apply(build, {"type": "skill", "id": "flame_nova"}), "can't learn twice")
 	assert_false(LevelUpOffers.apply(build, {"type": "attribute", "id": "luck"}))
+
 
 
 func test_full_slots_learn_into_the_skill_book_and_slots_can_be_edited() -> void:
@@ -533,12 +540,13 @@ func test_banish_and_reroll_level_up_cards() -> void:
 	assert_eq(build.banishes_left, 1)
 	assert_true(build.banished.has(gone))
 	assert_eq(build.offer.size(), hand.size(), "a banished card is replaced")
+	assert_eq(LevelUpOffers.row_of(build.offer[1]), LevelUpOffers.row_of(hand[1]), "by a card from the same row")
 	var keys := build.offer.map(func(c: Dictionary) -> String: return LevelUpOffers.card_key(c))
 	assert_false(keys.has(gone), "the banished card leaves the table")
 	assert_eq(keys.size(), keys.reduce(func(acc: Array, k: String) -> Array: return acc if acc.has(k) else acc + [k], []).size(), "no card is dealt twice")
 	# Never again, however often the hand is rerolled.
 	for i in 40:
-		for c: Dictionary in LevelUpOffers.roll(build, rng, 4):
+		for c: Dictionary in LevelUpOffers.deal(build, rng):
 			assert_true(LevelUpOffers.card_key(c) != gone, "a banished card never comes back")
 	assert_true(build.reroll_offer(rng))
 	assert_eq(build.rerolls_left, 1)

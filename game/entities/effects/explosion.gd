@@ -15,6 +15,8 @@ var _t: float = 0.0
 var _noise: float = 0.0
 ## Drawn as an expanding ring instead of a filled disc (finishers: big blasts centred on a contestant).
 var ring_only: bool = false
+## The caller draws its own flames (a sponsor finisher): no fire burst, just the heat ring.
+var own_fx: bool = false
 ## Fire and blast damage burst into flame, smoke and sparks (FxParticles) instead of a flat disc.
 const FIERY: Array[StringName] = [&"fire", &"blast"]
 var fiery := false
@@ -73,7 +75,8 @@ func _ready() -> void:
 		EventBus.noise_emitted.emit(global_position, _noise, _spec.source)
 	if _spec and FIERY.has(_spec.damage_type) and get_parent():
 		fiery = true
-		burst(get_parent(), global_position, radius, ring_only, hash(Vector2i(global_position)))
+		if not own_fx:
+			burst(get_parent(), global_position, radius, ring_only, hash(Vector2i(global_position)))
 
 
 func _physics_process(delta: float) -> void:

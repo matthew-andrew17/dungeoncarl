@@ -569,7 +569,7 @@ func patron_tier() -> int:
 
 
 ## The signed patron while their finisher contract is unlocked (best tier this run reached its
-## finisher_tier), else null: no contract, no class finisher (GAME_DESIGN §12).
+## finisher_tier), else null: no contract, no finisher at all (GAME_DESIGN §12).
 func finisher_contract() -> PatronDefinition:
 	var def := patron_def()
 	return def if def and patron_best >= def.finisher_tier else null
@@ -612,6 +612,15 @@ func try_finisher() -> bool:
 			world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28),
 				"Finishers air from floor %d. Pilots don't get one." % HypeMeter.FINISHER_FLOOR, Color(0.8, 0.8, 0.9), 7, 1.0))
 		return false
+	var contract := finisher_contract()
+	if contract == null:
+		# Finishers are a sponsor's: nobody starts with one (playtest 2026-12-07, evening).
+		if _deny_timer <= 0.0 and world:
+			_deny_timer = DENY_COOLDOWN
+			world.add_child(FloatingText.new().setup(global_position + Vector2(0, -28),
+				"No sponsor, no finisher. Sign one at the Concierge." if patron == &"" else "Your sponsor's contract tier isn't reached yet.",
+				Color(0.8, 0.8, 0.9), 7, 1.0))
+		return false
 	if not hype.is_full():
 		if _deny_timer <= 0.0 and world:
 			_deny_timer = DENY_COOLDOWN
@@ -620,9 +629,7 @@ func try_finisher() -> bool:
 		return false
 	hype.spend()
 	_check_hype_tier()
-	var klass := build.class_def()
-	var contract := finisher_contract()
-	var kind: StringName = klass.finisher if klass and contract else &"confetti"
+	var kind: StringName = contract.finisher_kind
 	finisher_kills = 0
 	finisher_window = Finisher.duration_of(kind) + FINISHER_WINDOW * 0.4
 	# The contestant stands and performs: any swing or draw in progress is dropped.
@@ -632,9 +639,8 @@ func try_finisher() -> bool:
 		_set_state(State.IDLE)
 	_finisher_lock = Finisher.lock_of(kind)
 	var spec := DamageSpec.new(finisher_damage(), 260.0)
-	spec.damage_type = contract.finisher_type() if contract else &"blast"
-	if contract:
-		spec.status = contract.finisher_status.duplicate()
+	spec.damage_type = contract.finisher_type()
+	spec.status = contract.finisher_status.duplicate()
 	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
 	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
 	spec.hitstop = 0.08
@@ -643,20 +649,19 @@ func try_finisher() -> bool:
 	if world:
 		_finisher = Finisher.new().setup(kind, global_position, FINISHER_RADIUS, spec, _finisher_targets(),
 			Rng.stream(&"finisher").randi())
-		var name_text: String = klass.finisher_name if klass and contract and klass.finisher_name != "" else "Season Finale"
+		var name_text: String = contract.finisher_name
 		var pick := Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()
 		var tag := FINISHER_TITLES[pick]
 		if tag.begins_with(name_text.to_upper()):
 			# "SEASON FINALE - SEASON FINALE!" stutters: the next tag instead.
 			tag = FINISHER_TITLES[(pick + 1) % FINISHER_TITLES.size()]
 		_finisher.title = "%s  -  %s" % [name_text.to_upper(), tag]
-		_finisher.title_color = klass.accent if klass and build.has_class() and contract else Color(1.0, 0.5, 0.9)
-		if contract:
-			_finisher.billing = contract.finisher_billing
-			_finisher.billing_color = contract.color
+		_finisher.title_color = contract.color.lightened(0.25)
+		_finisher.billing = contract.finisher_billing
+		_finisher.billing_color = contract.color
 		world.add_child(_finisher)
 	health.heal(ceili(health.max_health * 0.15))
-	if contract and contract.finisher_refund > 0.0:
+	if contract.finisher_refund > 0.0:
 		hype.add_points(HypeMeter.MAX * contract.finisher_refund)
 		_check_hype_tier()
 	GameFeel.shake(4.0, 0.2)

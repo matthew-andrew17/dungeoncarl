@@ -19,6 +19,10 @@ const SYSTEM_LINES := [
 	"Your participation is mandatory. Your enjoyment is optional and untracked.",
 ]
 const MENU_X := 36.0
+## Top of the menu column, under the logo.
+const MENU_Y := 92.0
+const ROW_HEIGHT := 18.0
+const ROW_FONT := 10
 const INFO_X := 300.0
 const INFO_WIDTH := 304.0
 ## The info panel never grows: long text scrolls inside it (right stick / wheel).
@@ -79,11 +83,11 @@ func _ready() -> void:
 
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", -4)
-	head.position = Vector2(MENU_X, 22)
+	head.position = Vector2(MENU_X, 12)
 	add_child(head)
 	head.add_child(_label("// SYSTEM AI  -  CONTESTANT INTAKE TERMINAL", 8, DIM))
 	for word: String in ["DUNGEON", "CRAWLER"]:
-		var logo := _label(word, 30, Term.CYAN)
+		var logo := _label(word, 22, Term.CYAN)
 		logo.add_theme_color_override("font_shadow_color", Color(Term.MAGENTA, 0.55))
 		logo.add_theme_constant_override("shadow_offset_x", 2)
 		logo.add_theme_constant_override("shadow_offset_y", 0)
@@ -92,8 +96,8 @@ func _ready() -> void:
 	head.add_child(_label("> working_title.exe", 9, GOLD))
 
 	var menu := VBoxContainer.new()
-	menu.add_theme_constant_override("separation", 3)
-	menu.position = Vector2(MENU_X, 150)
+	menu.add_theme_constant_override("separation", 1)
+	menu.position = Vector2(MENU_X, MENU_Y)
 	menu.custom_minimum_size.x = 220
 	add_child(menu)
 	if _saved:
@@ -150,8 +154,11 @@ func _add_button(parent: Control, text: String, color: Color, on_press: Callable
 	var b := Button.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(220, 22)
-	b.add_theme_font_size_override("font_size", Term.size(12))
+	# Rows sized so the whole menu (up to nine rows with Continue) fits above the System line at the
+	# 640x360 base resolution, at any text size (playtest 2026-12-07: rows ran off the screen).
+	var font := Term.size(ROW_FONT)
+	b.custom_minimum_size = Vector2(220, maxf(ROW_HEIGHT, font + 4))
+	b.add_theme_font_size_override("font_size", font)
 	Term.style_button(b, true, 10)
 	b.add_theme_color_override("font_color", Term.MID if color.s < 0.5 else color.darkened(0.15))
 	b.pressed.connect(on_press)

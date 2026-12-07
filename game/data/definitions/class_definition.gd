@@ -56,10 +56,6 @@ extends Resource
 @export var guild_name: String = ""
 ## The coach's greeting (their own voice: a retiree, not the System AI).
 @export var guild_line: String = ""
-## The finisher's style at full hype (FINISHERS; drawn by the Finisher effect) and the name the show gives it.
-const FINISHERS: Array[StringName] = [&"confetti", &"slam", &"arrow_rain", &"fireworks"]
-@export var finisher: StringName = &"confetti"
-@export var finisher_name: String = "Season Finale"
 
 @export_group("Look")
 @export var accent: Color = Color.WHITE
@@ -110,8 +106,6 @@ func validate(skills: Dictionary, item_bases: Dictionary = {}) -> PackedStringAr
 		errors.append("%s: id, display_name, description and role_text are required" % who)
 	if selectable and (guild_name.strip_edges() == "" or guild_line.strip_edges() == ""):
 		errors.append("%s: a selectable class needs a guild_name and guild_line" % who)
-	if not FINISHERS.has(finisher) or finisher_name.strip_edges() == "":
-		errors.append("%s: finisher '%s' is not one of %s (and needs a finisher_name)" % [who, finisher, FINISHERS])
 	for family: Variant in signature_attacks:
 		var sig := skills.get(StringName(str(signature_attacks[family]))) as SkillDefinition
 		if sig == null or not sig.basic:

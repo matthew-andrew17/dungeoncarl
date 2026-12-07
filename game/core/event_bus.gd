@@ -68,7 +68,7 @@ signal loot_box_awarded(player: Node, tier: int, reason: String)
 ## contents: LootBox.open result ({gold, potions, mana_potions, ammo, items: Array[Item]}).
 signal loot_box_opened(player: Node, tier: int, contents: Dictionary)
 signal patron_signed(player: Node, patron_id: StringName)
-## A patron's finisher contract unlocked for a contestant (their class finisher is now live this run).
+## A patron's finisher contract unlocked for a contestant (their finisher is now live this run).
 signal finisher_contract_signed(player: Node, patron_id: StringName)
 ## Favour changed by delta (positive: they liked it) for a tag; tier is the new favour tier.
 signal patron_favour_changed(player: Node, patron_id: StringName, delta: int, tier: int)

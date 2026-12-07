@@ -1,19 +1,34 @@
 class_name Finisher
 extends Node2D
-## A contestant's finisher (full hype): a short choreographed move whose style comes from the class
-## (ClassDefinition.finisher). It schedules its hits (Explosions) on a timeline and draws the
+## A contestant's finisher (full hype): a short choreographed move whose style belongs to the sponsor
+## whose finisher contract is live (PatronDefinition.finisher_kind; no sponsor, no finisher). It
+## schedules its hits (Explosions) on a timeline and draws the
 ## flourishes around them; the contestant stands still, shielded, while it plays (PlayerCharacter
 ## reads lift() for the jump). The total damage of every style is about one finisher_damage() on
 ## anything caught in the middle, so styles differ in shape and look, not in strength.
-##   slam      (Fighter) leap, crash down: a big shockwave, cracks, an aftershock.
-##   arrow_rain (Hunter) a volley shot skyward lands on the nearest enemies, then the rest of the ring.
-##   fireworks (Pyromancer) a spiral of flame, a ring of fire, then fireworks over the crowd.
-##   confetti  (unclassed) the classic nova in a burst of confetti.
+##   flambe    (Chef Grimtooth) a giant skillet swings down out of the rigging, the brandy goes up in a
+##             column of fire, flaming dishes are flung onto the nearest enemies, a grease flare rolls out.
+##   viral     (The Algorithm) a scanline sweeps the floor and reticles lock on with view counters, data
+##             spikes come down out of the sky on each mark, then a pixel share-wave rolls out.
+##   slam      leap, crash down: a big shockwave, cracks, an aftershock.
+##   arrow_rain a volley shot skyward lands on the nearest enemies, then the rest of the ring.
+##   fireworks a spiral of flame, a ring of fire, then fireworks over the crowd.
+##   confetti  the classic nova in a burst of confetti.
 
-const KINDS := ClassDefinition.FINISHERS
-const DURATION := {&"confetti": 0.7, &"slam": 1.0, &"arrow_rain": 1.15, &"fireworks": 1.2}
+const KINDS := PatronDefinition.FINISHER_KINDS
+const DURATION := {&"confetti": 0.7, &"slam": 1.0, &"arrow_rain": 1.15, &"fireworks": 1.2, &"flambe": 1.45, &"viral": 1.5}
 ## Seconds the contestant is locked and shielded.
-const LOCK := {&"confetti": 0.25, &"slam": 0.6, &"arrow_rain": 0.45, &"fireworks": 0.5}
+const LOCK := {&"confetti": 0.25, &"slam": 0.6, &"arrow_rain": 0.45, &"fireworks": 0.5, &"flambe": 0.55, &"viral": 0.6}
+## Flambe: when the brandy goes up, and when each flaming dish lands.
+const FLAMBE_IGNITE := 0.42
+const FLAMBE_DISHES := 6
+const FLAMBE_FLARE := 1.15
+## Viral: the scan, the spikes (one per mark) and the share-wave.
+const VIRAL_MARKS := 8
+const VIRAL_SPIKE := 0.55
+const VIRAL_WAVE := 1.15
+const VIRAL_CYAN := Color(0.3, 0.95, 1.0)
+const VIRAL_PINK := Color(1.0, 0.3, 0.75)
 ## Height of the letterbox bars (base pixels).
 const LETTERBOX := 22.0
 const SHOW_COLORS: Array[Color] = [Color(1.0, 0.4, 0.85), Color(1.0, 0.85, 0.3), Color(0.4, 0.9, 1.0), Color(0.6, 1.0, 0.5)]
@@ -68,6 +83,19 @@ func _plan(targets: Array[Vector2]) -> void:
 	_hits.clear()
 	_marks.clear()
 	match kind:
+		&"flambe":
+			_hit(FLAMBE_IGNITE, Vector2.ZERO, radius * 0.55, 0.3, Color(1.0, 0.55, 0.15))
+			for i in FLAMBE_DISHES:
+				var p := _target_or_scatter(targets, i, FLAMBE_DISHES, 0.4, 0.9)
+				_marks.append(p)
+				_hit(_dish_land(i), p, 34.0, 0.1, Color(1.0, 0.45, 0.1))
+			_hit(FLAMBE_FLARE, Vector2.ZERO, radius, 0.2, Color(1.0, 0.65, 0.2))
+		&"viral":
+			for i in VIRAL_MARKS:
+				var p := _target_or_scatter(targets, i, VIRAL_MARKS, 0.3, 0.95)
+				_marks.append(p)
+				_hit(_spike_at(i), p, 30.0, 0.09, VIRAL_PINK if i % 2 == 0 else VIRAL_CYAN)
+			_hit(VIRAL_WAVE, Vector2.ZERO, radius, 0.3, VIRAL_CYAN)
 		&"slam":
 			_hit(0.42, Vector2.ZERO, radius, 1.0, Color(1.0, 0.75, 0.35))
 			_hit(0.7, Vector2.ZERO, radius * 0.65, 0.3, Color(1.0, 0.6, 0.3))
@@ -101,6 +129,24 @@ func _plan(targets: Array[Vector2]) -> void:
 				_marks.append(Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(20.0, radius))
 
 
+## The i-th enemy in reach (nearest first), else a point scattered around the ring.
+func _target_or_scatter(targets: Array[Vector2], i: int, count: int, near: float, far: float) -> Vector2:
+	var p: Vector2
+	if i < targets.size():
+		p = targets[i] - position
+	else:
+		p = Vector2.from_angle(TAU * float(i) / count + _rng.randf() * 0.4) * radius * _rng.randf_range(near, far)
+	return p.limit_length(radius)
+
+
+static func _dish_land(i: int) -> float:
+	return 0.62 + 0.07 * i
+
+
+static func _spike_at(i: int) -> float:
+	return VIRAL_SPIKE + 0.06 * i
+
+
 func _hit(t: float, p: Vector2, r: float, mult: float, color: Color) -> void:
 	_hits.append({"t": t, "pos": p, "radius": r, "mult": mult, "color": color, "fired": false})
 
@@ -112,6 +158,9 @@ func hits() -> Array:
 
 ## How high the contestant is off the ground (slam), in pixels.
 func lift() -> float:
+	if kind == &"viral":
+		# Boosted: the feed lifts its star off the floor while the spikes come down.
+		return 10.0 * sin(clampf(_t / (VIRAL_WAVE + 0.1), 0.0, 1.0) * PI)
 	if kind != &"slam":
 		return 0.0
 	if _t < 0.3:
@@ -153,6 +202,10 @@ func _spawn_fx() -> void:
 		return
 	var at := global_position
 	match kind:
+		&"flambe":
+			_flambe_fx(at)
+		&"viral":
+			_viral_fx(at)
 		&"slam":
 			if _due("takeoff", 0.0):
 				for i in 8:
@@ -229,6 +282,72 @@ func _spawn_fx() -> void:
 						"shape": FxParticles.Shape.FLAKE, "spin": _rng.randf_range(-14.0, 14.0), "shadow": true})
 
 
+func _flambe_fx(at: Vector2) -> void:
+	var pan := at + _pan_offset()
+	if _t < FLAMBE_IGNITE and _t > 0.15 and _due("pan_heat%d" % int(_t * 20.0), 0.0):
+		# The pan is already smoking hot.
+		_glow.emit(pan + Vector2(_rng.randf_range(-8.0, 8.0), -2.0), Vector2(_rng.randf_range(-10.0, 10.0), 0.0), 0.4, 2.0, 0.5,
+			FxParticles.EMBER, {"z": 0.0, "vz": 40.0, "gravity": -30.0})
+	if _due("ignite", FLAMBE_IGNITE):
+		# The brandy goes up: a roaring column of fire out of the pan and down onto the contestant.
+		for i in 26:
+			var x := _rng.randf_range(-10.0, 10.0)
+			_glow.emit(at + Vector2(x, _rng.randf_range(-3.0, 3.0)), Vector2(x * 0.5, 0.0), _rng.randf_range(0.35, 0.6),
+				_rng.randf_range(4.0, 6.0), 1.5, FxParticles.FIRE,
+				{"z": _rng.randf_range(0.0, 40.0), "vz": _rng.randf_range(50.0, 110.0), "gravity": -30.0, "drag": 1.5})
+		for i in 18:
+			var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+			_glow.emit(at + out * 6.0, out * _rng.randf_range(60.0, 140.0), _rng.randf_range(0.5, 0.9), 2.0, 0.6, FxParticles.EMBER,
+				{"z": 10.0, "vz": _rng.randf_range(40.0, 120.0), "gravity": 160.0, "drag": 1.2})
+		_glow.emit(at, Vector2.ZERO, 0.25, 10.0, radius * 0.55, FxParticles.FLASH, {"shape": FxParticles.Shape.RING, "spin": 2.0})
+	for i in _marks.size():
+		if _due("dish%d" % i, _dish_land(i)):
+			var p := at + _marks[i]
+			for j in 10:
+				var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+				_glow.emit(p + out * 3.0, out * _rng.randf_range(15.0, 50.0), _rng.randf_range(0.35, 0.55), _rng.randf_range(3.5, 5.0), 1.0,
+					FxParticles.FIRE, {"z": 2.0, "vz": _rng.randf_range(30.0, 80.0), "gravity": -30.0, "drag": 2.0})
+			for j in 5:
+				var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+				var crockery: Array[Color] = [Color(0.95, 0.93, 0.88), Color(0.95, 0.93, 0.88), Color(0.9, 0.9, 0.85, 0.0)]
+				_dust.emit(p, out * _rng.randf_range(40.0, 90.0), 0.6, 2.2, 1.6, crockery,
+					{"vz": _rng.randf_range(70.0, 130.0), "gravity": 380.0, "shape": FxParticles.Shape.SQUARE, "spin": 14.0, "shadow": true})
+	if _due("flare", FLAMBE_FLARE):
+		# A grease flare: tongues of flame run out in a ring along the floor.
+		for i in 28:
+			var a := TAU * float(i) / 28.0
+			var out := Vector2.from_angle(a) * Vector2(1.0, 0.55)
+			_glow.emit(at + out * 12.0, out * radius * 1.5, 0.5, 4.5, 1.5, FxParticles.FIRE,
+				{"z": 2.0, "vz": 15.0, "gravity": -20.0, "drag": 2.8})
+
+
+func _viral_fx(at: Vector2) -> void:
+	if _due("boost", 0.0):
+		for i in 24:
+			var out := Vector2.from_angle(TAU * float(i) / 24.0) * Vector2(1.0, 0.55)
+			var c := VIRAL_CYAN if i % 2 == 0 else VIRAL_PINK
+			var px: Array[Color] = [Color(1, 1, 1), c, Color(c, 0.0)]
+			_glow.emit(at + out * 8.0, out * 50.0, 0.5, 2.0, 1.0, px, {"z": 4.0, "vz": 60.0, "gravity": 0.0, "drag": 2.0,
+				"shape": FxParticles.Shape.SQUARE})
+	for i in _marks.size():
+		if _due("spike%d" % i, _spike_at(i)):
+			var p := at + _marks[i]
+			var c := VIRAL_PINK if i % 2 == 0 else VIRAL_CYAN
+			var px: Array[Color] = [Color(1, 1, 1), c, Color(c.darkened(0.4), 0.0)]
+			for j in 16:
+				var out := Vector2.from_angle(_rng.randf() * TAU) * Vector2(1.0, 0.55)
+				_glow.emit(p, out * _rng.randf_range(30.0, 90.0), _rng.randf_range(0.35, 0.6), _rng.randf_range(1.5, 3.0), 1.0, px,
+					{"z": 2.0, "vz": _rng.randf_range(50.0, 130.0), "gravity": 260.0, "shape": FxParticles.Shape.SQUARE})
+			_glow.emit(p, Vector2.ZERO, 0.18, 4.0, 22.0, FxParticles.FLASH, {"shape": FxParticles.Shape.RING})
+	if _due("wave", VIRAL_WAVE):
+		for i in 48:
+			var a := TAU * float(i) / 48.0
+			var out := Vector2.from_angle(a) * Vector2(1.0, 0.55)
+			var c := VIRAL_CYAN if i % 3 else VIRAL_PINK
+			var px: Array[Color] = [Color(1, 1, 1), c, Color(c, 0.0)]
+			_glow.emit(at + out * 10.0, out * radius * 1.7, 0.6, 3.0, 1.5, px, {"z": 2.0, "drag": 2.4, "shape": FxParticles.Shape.SQUARE})
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	if source and is_instance_valid(source) and kind == &"slam" and _t < 0.42:
@@ -260,6 +379,7 @@ func _fire_due() -> void:
 			var blast := Explosion.new().setup(Faction.PLAYER, global_position + Vector2(h.pos), float(h.radius), spec, h.color, 0.0)
 			# The big blasts centred on the contestant are rings, so the hero of the moment stays in view.
 			blast.ring_only = float(h.radius) >= radius * 0.5
+			blast.own_fx = kind == &"flambe"
 			parent.add_child(blast)
 		if float(h.mult) >= 0.7:
 			GameFeel.hitstop(0.1)
@@ -306,6 +426,10 @@ func _letterbox() -> void:
 
 func _draw() -> void:
 	match kind:
+		&"flambe":
+			_draw_flambe()
+		&"viral":
+			_draw_viral()
 		&"slam":
 			_draw_slam()
 		&"arrow_rain":
@@ -314,6 +438,134 @@ func _draw() -> void:
 			_draw_fireworks()
 		_:
 			_draw_confetti()
+
+
+## Where the skillet hangs: it swings down out of the rigging above the contestant, tips at the
+## ignition, then swings back up and away.
+func _pan_offset() -> Vector2:
+	var drop := clampf(_t / 0.3, 0.0, 1.0)
+	var away := clampf((_t - 0.95) / 0.35, 0.0, 1.0)
+	return Vector2(10.0 + 30.0 * away, lerpf(-140.0, -70.0, 1.0 - pow(1.0 - drop, 3.0)) - 120.0 * away * away)
+
+
+func _draw_flambe() -> void:
+	var pan := _pan_offset()
+	var gone := _t >= 1.3
+	if not gone:
+		# The rigging cable and the skillet (cast iron, seen side-on), tipping as the brandy goes up.
+		var tip := clampf((_t - 0.3) / 0.15, 0.0, 1.0) * (1.0 - clampf((_t - 0.8) / 0.3, 0.0, 1.0))
+		draw_line(pan + Vector2(0, -6), pan + Vector2(0, -200), Color(0.25, 0.25, 0.28, 0.8), 1.0)
+		draw_set_transform(pan, -0.5 * tip, Vector2(1.5, 1.5))
+		var iron := Color(0.16, 0.15, 0.17)
+		draw_colored_polygon(PackedVector2Array([Vector2(-22, -4), Vector2(22, -4), Vector2(18, 4), Vector2(-18, 4)]), iron)
+		draw_line(Vector2(-22, -4), Vector2(22, -4), Color(0.45, 0.42, 0.45), 1.5)
+		draw_line(Vector2(22, -2), Vector2(44, -6), Color(0.3, 0.18, 0.1), 3.0)
+		draw_circle(Vector2(44, -6), 1.5, Color(0.55, 0.5, 0.5))
+		# Heat glow on the base, getting hotter.
+		draw_line(Vector2(-16, 4), Vector2(16, 4), Color(1.0, 0.4, 0.1, clampf(_t / FLAMBE_IGNITE, 0.0, 1.0)), 1.5)
+		if _t >= FLAMBE_IGNITE - 0.05 and _t < 1.0:
+			# Flames licking over the rim.
+			for i in 7:
+				var x := -18.0 + i * 6.0
+				var h := 8.0 + 6.0 * sin(_t * 30.0 + i * 1.7)
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 3, -4), Vector2(x + 3, -4), Vector2(x + sin(_t * 20.0 + i) * 2.0, -4 - h)]),
+					Color(1.0, 0.6 + 0.05 * i, 0.15, 0.85))
+		draw_set_transform(Vector2.ZERO)
+	if _t < FLAMBE_IGNITE:
+		# The telegraph: a hot ring closing in on the floor.
+		var k := _t / FLAMBE_IGNITE
+		_ring(Vector2.ZERO, radius * (1.0 - 0.45 * k), Color(1.0, 0.55, 0.2, 0.2 + 0.4 * k), 1.5)
+	elif _t < FLAMBE_IGNITE + 0.25:
+		# The brandy column: a pillar of fire from the pan to the floor.
+		var k := (_t - FLAMBE_IGNITE) / 0.25
+		var w := 14.0 * (1.0 - k) + 4.0
+		draw_colored_polygon(PackedVector2Array([pan + Vector2(-w, 0), pan + Vector2(w, 0), Vector2(w * 1.4, 0), Vector2(-w * 1.4, 0)]),
+			Color(1.0, 0.7, 0.25, 0.75 * (1.0 - k)))
+	# The dishes: fireballs flung from the pan in arcs onto their marks, each with a short trail.
+	for i in _marks.size():
+		var land := _dish_land(i)
+		var start := land - 0.3
+		if _t < start or _t >= land:
+			if _t < start and _t > start - 0.25:
+				draw_arc(_marks[i], 9.0, 0.0, TAU, 12, Color(1.0, 0.5, 0.15, 0.5), 1.0)
+			continue
+		for trail in 4:
+			var k := clampf((_t - start - trail * 0.02) / 0.3, 0.0, 1.0)
+			var p := pan.lerp(_marks[i], k) + Vector2(0, -sin(k * PI) * 46.0)
+			draw_circle(p, 4.0 - trail * 0.8, Color(1.0, 0.85 - trail * 0.15, 0.3, 1.0 - trail * 0.22))
+	if _t >= FLAMBE_FLARE and _t < FLAMBE_FLARE + 0.3:
+		var k := (_t - FLAMBE_FLARE) / 0.3
+		_ring(Vector2.ZERO, radius * k, Color(1.0, 0.6, 0.2, 1.0 - k), 3.0)
+
+
+func _draw_viral() -> void:
+	var font := ThemeDB.fallback_font
+	if _t < VIRAL_SPIKE:
+		# The scan: a scanline sweeps down the reach while the grid flickers in.
+		var k := _t / VIRAL_SPIKE
+		var y := lerpf(-radius * 0.55, radius * 0.55, k)
+		var half := sqrt(maxf(0.0, 1.0 - pow(y / (radius * 0.55), 2.0))) * radius
+		draw_line(Vector2(-half, y), Vector2(half, y), Color(VIRAL_CYAN, 0.9), 2.0)
+		draw_line(Vector2(-half, y - 3.0), Vector2(half, y - 3.0), Color(VIRAL_CYAN, 0.3), 1.0)
+		for gx in range(-4, 5):
+			var x := gx * radius / 4.0
+			draw_line(Vector2(x, -radius * 0.55), Vector2(x, y), Color(VIRAL_CYAN, 0.08), 1.0)
+		_ring(Vector2.ZERO, radius, Color(VIRAL_CYAN, 0.25 + 0.3 * k), 1.0)
+	# Reticles lock on (corner brackets closing in) with a view counter, until the spike lands.
+	for i in _marks.size():
+		var hit := _spike_at(i)
+		var lock := 0.12 + 0.04 * i
+		if _t < lock or _t > hit + 0.08:
+			continue
+		var k := clampf((_t - lock) / 0.18, 0.0, 1.0)
+		var r := lerpf(18.0, 8.0, k)
+		var c := VIRAL_PINK if i % 2 == 0 else VIRAL_CYAN
+		for corner in 4:
+			var sx := -1.0 if corner % 2 == 0 else 1.0
+			var sy := -1.0 if corner < 2 else 1.0
+			var at := _marks[i] + Vector2(sx * r, sy * r * 0.6)
+			draw_line(at, at - Vector2(sx * 4.0, 0), c, 1.0)
+			draw_line(at, at - Vector2(0, sy * 3.0), c, 1.0)
+		var views := int(pow(10.0, 2.0 + 4.0 * clampf((_t - lock) / (hit - lock), 0.0, 1.0)) * (1.0 + 0.3 * i))
+		draw_string(font, _marks[i] + Vector2(r + 2.0, -r * 0.6), _views(views), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, c)
+		if _t >= hit - 0.12 and _t < hit:
+			# The spike coming down out of the sky.
+			var d := (_t - (hit - 0.12)) / 0.12
+			draw_line(_marks[i] + Vector2(0, -160.0 * (1.0 - d) - 30.0), _marks[i] + Vector2(0, -160.0 * (1.0 - d)), Color(1, 1, 1), 3.0)
+	for i in _marks.size():
+		var hit := _spike_at(i)
+		if _t >= hit and _t < hit + 0.25:
+			# The column it leaves, glitching out in blocks.
+			var k := (_t - hit) / 0.25
+			var c := VIRAL_PINK if i % 2 == 0 else VIRAL_CYAN
+			draw_rect(Rect2(_marks[i] + Vector2(-3.0 * (1.0 - k) - 1.0, -150.0), Vector2(6.0 * (1.0 - k) + 2.0, 150.0)), Color(c, 0.8 * (1.0 - k)))
+			for b in 4:
+				var off := Vector2(float((i * 13 + b * 7) % 11) - 5.0, -float((i * 17 + b * 29) % 120))
+				draw_rect(Rect2(_marks[i] + off, Vector2(4, 2)), Color(1, 1, 1, 1.0 - k))
+	if _t >= VIRAL_WAVE and _t < VIRAL_WAVE + 0.35:
+		# The share-wave: a stepped, pixel ring.
+		var k := (_t - VIRAL_WAVE) / 0.35
+		for step in 3:
+			var kk := clampf(k * 1.3 - step * 0.15, 0.0, 1.0)
+			if kk > 0.0 and kk < 1.0:
+				var pts := PackedVector2Array()
+				for j in 13:
+					var a := TAU * float(j) / 12.0
+					pts.append(Vector2.from_angle(a) * radius * kk * Vector2(1.0, 0.6))
+				draw_polyline(pts, Color(VIRAL_CYAN if step != 1 else VIRAL_PINK, 1.0 - kk), 3.0 - step)
+	if _t >= VIRAL_SPIKE:
+		# The verdict over the contestant: the total, ticking up.
+		var k := clampf((_t - VIRAL_SPIKE) / (VIRAL_WAVE - VIRAL_SPIKE), 0.0, 1.0)
+		var label := "%s VIEWS" % _views(int(2.4e6 * k * k + 1000.0))
+		draw_string(font, Vector2(-30, -84), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 8, Color(1, 1, 1, 1.0 - clampf((_t - 1.35) / 0.15, 0.0, 1.0)))
+
+
+static func _views(n: int) -> String:
+	if n >= 1000000:
+		return "%.1fM" % (n / 1000000.0)
+	if n >= 1000:
+		return "%.1fK" % (n / 1000.0)
+	return str(n)
 
 
 func _draw_slam() -> void:
