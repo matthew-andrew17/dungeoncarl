@@ -18,6 +18,8 @@ const KINDS: Array[StringName] = [&"race", &"org", &"perk", &"class"]
 @export var cost: int = 50
 ## Fame needed before it's for sale.
 @export var fame: int = 0
+## The Accounts Payable tier (its staff's stars) that sells it: 0 = the unstaffed temp kiosk.
+@export_range(0, 3) var staff_tier: int = 0
 ## Accounts Payable order.
 @export var order: int = 0
 ## Earned, not bought (advanced classes): a MetaRules.CHALLENGES id. The unlock is granted the moment
@@ -34,6 +36,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: kind '%s' is not one of %s" % [who, kind, KINDS])
 	if target == &"":
 		errors.append("%s: target is required" % who)
+	if staff_tier < 0 or staff_tier > MetaRules.MAX_TIER:
+		errors.append("%s: staff_tier must be 0..%d" % [who, MetaRules.MAX_TIER])
 	if cost < 0 or fame < 0:
 		errors.append("%s: cost and fame can't be negative" % who)
 	if challenge != &"" and not MetaRules.CHALLENGES.has(challenge):

@@ -11,4 +11,5 @@ kind = &"perk"
 target = &"union_rep"
 cost = 400
 fame = 25
+staff_tier = 2
 order = 6

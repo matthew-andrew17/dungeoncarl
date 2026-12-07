@@ -11,4 +11,5 @@ kind = &"perk"
 target = &"writers_room"
 cost = 120
 fame = 4
+staff_tier = 1
 order = 7

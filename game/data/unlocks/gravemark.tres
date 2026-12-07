@@ -11,4 +11,5 @@ kind = &"org"
 target = &"gravemark"
 cost = 100
 fame = 5
+staff_tier = 1
 order = 3

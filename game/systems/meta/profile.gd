@@ -213,6 +213,9 @@ func unlock_blocker(def: UnlockDefinition) -> String:
 		return "Earned, not sold: %s" % MetaRules.challenge_text(def.challenge)
 	if fame() < def.fame:
 		return "Needs %d Fame (%s)." % [def.fame, MetaRules.fame_title(def.fame)]
+	if facility_tier(&"accounts_payable") < def.staff_tier:
+		return "The temp kiosk doesn't sell this. Hire a retiree at Accounts Payable's Help Wanted sign." \
+			if facility_tier(&"accounts_payable") == 0 else "Needs Accounts Payable at tier %d (staff stars)." % def.staff_tier
 	if residuals < def.cost:
 		return "Needs R%d." % def.cost
 	return ""
@@ -225,7 +228,8 @@ func next_step() -> String:
 
 
 ## The Lot booth the next step happens at (LotHub's guide beacon): stage_door, accounts_payable, a
-## staffed facility's id ("merch_store", "craft_services": its Help Wanted sign), or "".
+## "help_" + a staffed facility's id (its Help Wanted sign: help_accounts_payable, help_merch_store,
+## help_craft_services), or "".
 func next_step_booth() -> String:
 	return str(_next_step()[1])
 
@@ -237,11 +241,11 @@ func _next_step() -> Array:
 	if not idle.is_empty():
 		for facility in MetaRules.STAFFED:
 			if retirees_at(facility).is_empty():
-				return ["%s is looking for work: hire them at the %s's Help Wanted sign." % [retirees[idle[0]].get("name", "A retiree"),
-					MetaRules.facility_name(facility)], String(facility)]
+				return ["%s is looking for work: hire them at the Help Wanted sign by %s." % [retirees[idle[0]].get("name", "A retiree"),
+					MetaRules.facility_name(facility)], "help_" + String(facility)]
 	var saving: UnlockDefinition = null
 	for def: UnlockDefinition in GameContent.unlock_list():
-		if is_bought(def) or def.is_earned() or fame() < def.fame:
+		if is_bought(def) or def.is_earned() or fame() < def.fame or facility_tier(&"accounts_payable") < def.staff_tier:
 			continue
 		if residuals >= def.cost:
 			return ["You can afford %s at Accounts Payable (R%d)." % [def.display_name, def.cost], "accounts_payable"]
@@ -327,6 +331,7 @@ func retire(record: Dictionary, org: OrgDefinition, bailouts_used: int, stage_na
 
 
 ## A facility's tier: the stars of everyone retired there, capped (0 = not open yet).
+## (Accounts Payable stays open at tier 0 with nobody hired: see MetaRules.TEMP_DESK.)
 func facility_tier(facility: StringName) -> int:
 	var stars := 0
 	for r in retirees:

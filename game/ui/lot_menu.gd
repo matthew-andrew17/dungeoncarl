@@ -5,7 +5,8 @@ extends CanvasLayer
 ## and a status line. The rows come from a provider so the window rebuilds after every purchase,
 ## keeping focus on the same row. Pauses the game.
 ## Rows: {text, detail, color?, blocker? ("" = can press), action?: Callable -> String status,
-## step?: Callable(dir: int) -> String status (a "< value >" row: left / right cycle it)}.
+## step?: Callable(dir: int) -> String status (a "< value >" row: left / right cycle it)}, or a section
+## heading {header: text, color?} (not selectable).
 ## Mouse, keyboard (W/S, A/D, Enter, Esc) and gamepad (D-pad, A, B / START leave).
 
 signal changed
@@ -104,6 +105,12 @@ func rebuild(focus_index: int = -1) -> void:
 	var list: Array = rows_fn.call()
 	for i in list.size():
 		var row: Dictionary = list[i]
+		if row.has("header"):
+			var heading := _label(str(row.header), 8, row.get("color", accent))
+			heading.custom_minimum_size = Vector2(ROW_WIDTH, 12)
+			heading.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			_rows.add_child(heading)
+			continue
 		var blocker := str(row.get("blocker", ""))
 		var color: Color = row.get("color", Color.WHITE)
 		var b := InventoryPanel._slot_button(str(row.get("text", "")), color if blocker == "" else color.darkened(0.45),
@@ -118,11 +125,24 @@ func rebuild(focus_index: int = -1) -> void:
 		b.pressed.connect(_press.bind(i))
 		_rows.add_child(b)
 	if focus_index >= 0 and _rows.get_child_count() > 0:
-		UiUtil.focus_later(_rows.get_child(clampi(focus_index, 0, _rows.get_child_count() - 1)) as Control)
+		var target := _button_near(clampi(focus_index, 0, _rows.get_child_count() - 1))
+		if target:
+			UiUtil.focus_later(target)
+
+
+## The selectable row at index, or the next one after it (headings are skipped), or the last before it.
+func _button_near(index: int) -> Button:
+	for i in range(index, _rows.get_child_count()):
+		if _rows.get_child(i) is Button:
+			return _rows.get_child(i) as Button
+	for i in range(index - 1, -1, -1):
+		if _rows.get_child(i) is Button:
+			return _rows.get_child(i) as Button
+	return null
 
 
 func _press(index: int) -> void:
-	if index >= _rows.get_child_count():
+	if index >= _rows.get_child_count() or not _rows.get_child(index) is Button:
 		return
 	var row: Dictionary = (_rows.get_child(index) as Button).get_meta(&"row")
 	var action: Callable = row.get("action", Callable())
@@ -144,7 +164,8 @@ func _press(index: int) -> void:
 
 func press_row(text_prefix: String) -> bool:
 	for i in _rows.get_child_count():
-		if (_rows.get_child(i) as Button).text.begins_with(text_prefix):
+		var b := _rows.get_child(i) as Button
+		if b and b.text.begins_with(text_prefix):
 			_press(i)
 			return true
 	return false
@@ -157,7 +178,7 @@ func status_text() -> String:
 func row_texts() -> PackedStringArray:
 	var out := PackedStringArray()
 	for b in _rows.get_children():
-		out.append((b as Button).text)
+		out.append(b.get("text"))
 	return out
 
 
@@ -196,7 +217,7 @@ func _input(event: InputEvent) -> void:
 
 ## Cycles row `index` by `dir` (-1 / +1) when it has a `step` callable; false otherwise.
 func step_row(index: int, dir: int) -> bool:
-	if index < 0 or index >= _rows.get_child_count():
+	if index < 0 or index >= _rows.get_child_count() or not _rows.get_child(index) is Button:
 		return false
 	var row: Dictionary = (_rows.get_child(index) as Button).get_meta(&"row")
 	var step: Callable = row.get("step", Callable())

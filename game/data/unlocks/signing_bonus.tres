@@ -11,4 +11,5 @@ kind = &"perk"
 target = &"signing_bonus"
 cost = 80
 fame = 2
+staff_tier = 1
 order = 4

@@ -77,3 +77,23 @@ func test_four_signposted_districts() -> void:
 		assert_true(layout.is_walkable(district.sign), "%s's signpost stands on the floor" % district.name)
 		assert_false(LotLayout.PLAZA.has_point(district.sign), "%s's signpost stands in its corridor" % district.name)
 		assert_true(LotLayout.PLAZA.has_point((district.lanes[0] as Array)[0]), "%s's lane starts on the Plaza" % district.name)
+
+
+func test_staff_posts_stand_clear_by_their_facility() -> void:
+	var layout := _layout()
+	var reachable := layout.reachable_from(layout.spawn_cells[0])
+	var taken := {}
+	for cell: Vector2i in LotLayout.buildings().values():
+		taken[cell] = "a building"
+		taken[cell + Vector2i(1, 1)] = "a front step"
+	for d: Array in LotLayout.DECOR:
+		taken[d[1]] = String(d[0])
+	for facility in MetaRules.STAFFED:
+		var feet := LotLayout.facility_cell(facility)
+		assert_true(LotLayout.buildings().values().has(feet), "%s has a building" % facility)
+		for k in MetaRules.MAX_STAFF:
+			var cell := LotLayout.staff_cell(facility, k)
+			assert_true(reachable.has(cell), "%s staff post %d is reachable floor" % [facility, k])
+			assert_false(taken.has(cell), "%s staff post %d clashes with %s" % [facility, k, taken.get(cell, "")])
+			assert_true(absi(cell.x - feet.x) + absi(cell.y - feet.y) <= 4, "%s staff post %d is by the counter" % [facility, k])
+			taken[cell] = "another staff post"

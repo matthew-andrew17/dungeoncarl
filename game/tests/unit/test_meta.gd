@@ -166,7 +166,7 @@ func test_retirees_staff_facilities_through_help_wanted() -> void:
 	assert_eq(p.looking_for_work(), [0])
 	assert_eq(p.facility_tier(&"merch_store"), 0, "nobody hired: closed")
 	p.seasons = 1
-	assert_true(p.next_step_booth() in ["merch_store", "craft_services"], "the Lot points at a Help Wanted sign")
+	assert_eq(p.next_step_booth(), "help_accounts_payable", "the Lot points at Accounts Payable's Help Wanted sign first")
 	assert_true(p.hire_blocker(0, &"training_guild") != "", "Guild Halls aren't hiring: they open by class")
 	assert_true(p.hire(0, &"merch_store"))
 	assert_eq(p.facility_tier(&"merch_store"), 1, "the first hire opens it at their stars")
