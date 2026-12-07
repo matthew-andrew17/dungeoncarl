@@ -19,6 +19,9 @@ var art: StringName = &""
 var dark := false
 ## What the prompt says while nobody is near (buildings: "" lets the painted sign speak).
 var idle_text := ""
+## How near (pixels) a player must be to see the idle text (The Lot hides far buildings' names, which
+## would otherwise float over the walls of other districts).
+var idle_range := INF
 var _prompt: WorldPrompt
 var _prop: LotProp
 var _t := 0.0
@@ -67,13 +70,16 @@ func is_near(pc: PlayerCharacter) -> bool:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	var near := false
+	var in_range := idle_range == INF
 	for p in PlayerRegistry.get_alive_players():
 		var pc := p as PlayerCharacter
+		if pc and not in_range and pc.global_position.distance_to(global_position) <= idle_range:
+			in_range = true
 		if pc and is_near(pc):
 			near = true
 			if pc.input.interact_pressed and open.is_valid() and get_tree().get_first_node_in_group("modal_prompt") == null:
 				open.call(pc)
-	_prompt.text = "[%s] %s" % [Keybinds.short_label(&"interact"), label.to_upper()] if near else idle_text
+	_prompt.text = "[%s] %s" % [Keybinds.short_label(&"interact"), label.to_upper()] if near else (idle_text if in_range else "")
 	_prompt.color = color if near else Color(color, 0.6)
 	if art == &"":
 		queue_redraw()

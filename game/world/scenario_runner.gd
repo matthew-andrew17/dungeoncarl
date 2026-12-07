@@ -934,6 +934,9 @@ func _lot() -> void:
 	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 3, "every retiree stands in The Lot")
 	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 10, "the buildings are up (tour, stage, accounts, fame, two facilities and their Help Wanted signs, the prop plot, the Network Door)")
 	_expect(get_tree().get_nodes_in_group("lot_props").size() >= 20, "the deck is furnished")
+	_expect(get_tree().get_nodes_in_group("lot_signposts").size() == LotLayout.DISTRICTS.size(), "every district has a signpost")
+	var lot_map := get_tree().get_first_node_in_group("minimap") as Minimap
+	_expect(lot_map != null and lot_map.markers.size() >= 10, "The Lot's minimap marks every building")
 
 
 # --- helpers ---

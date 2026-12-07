@@ -14,58 +14,13 @@ static var pending := false
 ## --lot is read once, so starting a season from The Lot doesn't send you straight back.
 static var arg_consumed := false
 
-## Station Deck 7: buildings stand against the two back bulkheads (Stage Street along the top right,
-## the Front Office down the top left), a lounge round the starfield skylight in the middle, and the
-## railings of the front edges look out on space (the deck is cut away at the front corner).
-const ROWS := [
-	"##########################",
-	"#........................#",
-	"#........................#",
-	"#........................#",
-	"#........................#",
-	"#........................#",
-	"#........P...............#",
-	"#........................#",
-	"#...........~~...........#",
-	"#..........~~~~..........#",
-	"#..........~~~~..........#",
-	"#...........~~...........#",
-	"#........................#",
-	"#........................#",
-	"#..................#######",
-	"#..................#      ",
-	"#..................#      ",
-	"#..................#      ",
-	"#..................#      ",
-	"####################      ",
-]
+## The deck plan (rows, building cells, districts, furniture) is LotLayout.
+const ROWS := LotLayout.ROWS
+const DRONES := 3
+## Buildings show their names to players within this many pixels.
+const NAME_RANGE := 140.0
 const FLOOR_COLORS := [Color("2c3240"), Color("303747"), Color("343c4c")]
 const WALL_COLORS := [Color("7d8798"), Color("566072"), Color("3d4555")]
-## Building feet (cells). Stage Street runs along the top right bulkhead, the Front Office down the left.
-const TOUR := Vector2i(6, 3)
-const STAGE_DOOR := Vector2i(10, 2)
-const MERCH := Vector2i(14, 2)
-const CRAFT := Vector2i(20, 2)
-## Each staffed facility's Help Wanted sign stands three cells along from it.
-const HELP_OFFSET := Vector2i(3, 0)
-const ACCOUNTS := Vector2i(2, 6)
-const FAME_WALL := Vector2i(2, 10)
-const PROP_MASTER := Vector2i(2, 14)
-const NETWORK := Vector2i(2, 17)
-## Where retirees hang about, round the skylight; later ones mingle by the front railing.
-const LOUNGE: Array[Vector2i] = [Vector2i(10, 8), Vector2i(15, 8), Vector2i(10, 12), Vector2i(15, 11), Vector2i(13, 13), Vector2i(16, 10)]
-## Deck furniture: art id, cell.
-const DECOR := [
-	[&"crate", Vector2i(2, 2)], [&"crate", Vector2i(3, 2)], [&"crate", Vector2i(2, 3)],
-	[&"lamp_pylon", Vector2i(8, 5)], [&"lamp_pylon", Vector2i(19, 6)], [&"lamp_pylon", Vector2i(5, 8)],
-	[&"lamp_pylon", Vector2i(5, 16)], [&"lamp_pylon", Vector2i(17, 13)],
-	[&"bench", Vector2i(11, 7)], [&"bench", Vector2i(11, 13)], [&"planter", Vector2i(16, 8)], [&"planter", Vector2i(9, 10)],
-	[&"camera", Vector2i(23, 11)], [&"camera", Vector2i(16, 17)], [&"crate", Vector2i(24, 13)], [&"crate", Vector2i(23, 13)],
-	[&"planter", Vector2i(17, 16)],
-]
-## The cells drones fly over (a rectangle of the deck).
-const DRONE_AREA := Rect2i(3, 4, 18, 10)
-const DRONES := 3
 ## Seconds between the System AI's deck announcements (the first comes sooner).
 const PA_FIRST := 14.0
 const PA_EVERY := Vector2(38.0, 60.0)
@@ -100,6 +55,8 @@ var booths: Dictionary = {}
 ## Staffed facility id -> [its building, its Help Wanted sign] (they light up or close as staff change).
 var facilities: Dictionary = {}
 var beacon: Beacon
+var minimap: Minimap
+var _pointer: Pointer
 var _hud_title: Label
 var _hud_stats: Label
 var _hud_next: Label
@@ -131,42 +88,44 @@ func _ready() -> void:
 	add_to_group("lot_hub")
 	add_child(Starfield.new())
 	var profile := Profile.active
-	_building(&"studio_tour", TOUR, "Studio Tour", &"studio_tour", TOUR_COLOR, _open_tour)
-	_building(&"stage_door", STAGE_DOOR, "Stage Door", &"stage_door", STAGE_COLOR, _open_stage)
-	_building(&"accounts_payable", ACCOUNTS, "Accounts Payable", &"accounts_payable", ACCOUNTS_COLOR, _open_accounts)
-	_building(&"wall_of_fame", FAME_WALL, "Wall of Fame", &"wall_of_fame", FAME_COLOR, _open_fame)
+	var L := LotLayout
+	_building(&"studio_tour", L.TOUR, "Studio Tour", &"studio_tour", TOUR_COLOR, _open_tour)
+	_building(&"stage_door", L.STAGE_DOOR, "Stage Door", &"stage_door", STAGE_COLOR, _open_stage)
+	_building(&"accounts_payable", L.ACCOUNTS, "Accounts Payable", &"accounts_payable", ACCOUNTS_COLOR, _open_accounts)
+	_building(&"wall_of_fame", L.FAME_WALL, "Wall of Fame", &"wall_of_fame", FAME_COLOR, _open_fame)
 	for facility in MetaRules.STAFFED:
-		var cell := MERCH if facility == &"merch_store" else CRAFT
+		var cell := L.MERCH if facility == &"merch_store" else L.CRAFT
 		var color := MERCH_COLOR if facility == &"merch_store" else CRAFT_COLOR
 		# A closed facility's door is its Help Wanted menu (the menu itself checks; see _facility_menu).
 		var opener := _open_merch if facility == &"merch_store" else _open_craft
 		var help := func(_pc: PlayerCharacter) -> LotMenu: return _open_help(facility)
 		var store := _building(&"", cell, MetaRules.facility_name(facility), facility, color, opener)
-		var sign := _building(facility, cell + HELP_OFFSET, "Help Wanted: " + MetaRules.facility_name(facility), &"help_wanted", HELP_COLOR, help)
+		var sign := _building(facility, cell + L.HELP_OFFSET, "Help Wanted: " + MetaRules.facility_name(facility), &"help_wanted", HELP_COLOR, help)
 		facilities[facility] = [store, sign]
 	if profile.prop_master_open():
-		_building(&"prop_master", PROP_MASTER, "Prop Master", &"prop_master", PROP_COLOR, _open_prop_master)
+		_building(&"prop_master", L.PROP_MASTER, "Prop Master", &"prop_master", PROP_COLOR, _open_prop_master)
 	else:
-		var plot := _building(&"prop_master", PROP_MASTER, "Construction Plot", &"construction", BUILD_COLOR, _open_construction)
-		plot.idle_text = "UNDER CONSTRUCTION"
-	_building(&"network_door", NETWORK, "Network Door", &"network_door", NETWORK_COLOR, _open_network,
+		var plot := _building(&"prop_master", L.PROP_MASTER, "Construction Plot", &"construction", BUILD_COLOR, _open_construction)
+		plot.idle_text = "CONSTRUCTION PLOT: UNDER CONSTRUCTION"
+	_building(&"network_door", L.NETWORK, "Network Door", &"network_door", NETWORK_COLOR, _open_network,
 		false)
-	for d: Array in DECOR:
+	for d: Array in L.DECOR:
 		world.add_child(LotProp.new().setup(_feet(d[1]), d[0]))
 	for i in profile.retirees.size():
 		var r: Dictionary = profile.retirees[i]
-		var n := i - LOUNGE.size()
-		var cell := LOUNGE[i] if n < 0 else Vector2i(5 + (n % 7) * 2, 15 + mini(n / 7, 3))
+		var n := i - L.LOUNGE.size()
+		var cell := L.LOUNGE[i] if n < 0 else L.overflow_cell(n)
 		world.add_child(LotRetiree.new().setup(map.cell_to_world(cell), r, i).wander(22.0 if n < 0 else 10.0))
 	for i in DRONES:
-		world.add_child(Drone.new().setup(map, DRONE_AREA, i))
+		world.add_child(Drone.new().setup(map, L.DRONE_AREA, i))
+	_build_wayfinding()
 	beacon = Beacon.new()
 	world.add_child(beacon)
 	_build_hud()
 	_refresh_banner()
 	if profile.seasons == 0 and profile.retirees.is_empty():
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
-			EventBus.announcer_line.emit("Welcome aboard The Lot, Station Deck 7. The Studio Tour explains things, if you read. The Stage Door starts a season. Follow the blinking arrow; everyone else does."))
+			EventBus.announcer_line.emit("Welcome aboard The Lot, Station Deck 7. The Studio Tour explains things, if you read. The Stage Door, up the gold lane, starts a season. Follow the blinking arrow; everyone else does."))
 
 
 func _process(delta: float) -> void:
@@ -188,10 +147,36 @@ func _feet(cell: Vector2i) -> Vector2:
 ## A booth: a painted building that opens a menu. id names it for the guide beacon (&"" = none).
 func _building(id: StringName, cell: Vector2i, label: String, art: StringName, color: Color, open: Callable, dark := false) -> LotKiosk:
 	var kiosk := LotKiosk.new().setup_building(_feet(cell), art, label, color, open, dark)
+	# Buildings say their full name from across the deck (the painted signs are short: PAYABLE, PROPS).
+	kiosk.idle_text = "" if art == &"studio_tour" else label.to_upper()
+	kiosk.idle_range = NAME_RANGE
 	world.add_child(kiosk)
 	if id != &"":
 		booths[id] = kiosk
 	return kiosk
+
+
+## How you find your way about the deck: lit floor lanes from the Plaza to every building, a signpost
+## at each district's corridor mouth, and a minimap with every building on it (the map key enlarges it).
+func _build_wayfinding() -> void:
+	var lanes := Lanes.new()
+	var decals: Node = game.get("decals") if game else null
+	(decals if decals else world).add_child(lanes)
+	for district: Dictionary in LotLayout.DISTRICTS:
+		for lane: Array in district.lanes:
+			lanes.add(map.cell_to_world(lane[0]), map.cell_to_world(lane[1]), district.color)
+		world.add_child(Signpost.new().setup(_feet(district.sign), str(district.name), str(district.booths), district.color))
+	var fog: FogOfWar = game.get("fog") if game else null
+	if fog:
+		minimap = Minimap.new()
+		minimap.setup(map, fog, null)
+		for id: StringName in booths:
+			var kiosk: LotKiosk = booths[id]
+			minimap.markers.append({"pos": kiosk.position, "color": kiosk.color, "label": kiosk.label})
+		for facility: StringName in facilities:
+			var store: LotKiosk = facilities[facility][0]
+			minimap.markers.append({"pos": store.position, "color": store.color, "label": MetaRules.facility_name(facility)})
+		add_child(minimap)
 
 
 func header() -> String:
@@ -232,6 +217,12 @@ func _build_hud() -> void:
 	_hud_next.offset_left = 150.0
 	_hud_next.offset_right = -6.0
 	_hud_next.offset_top = 5.0
+	_pointer = Pointer.new()
+	layer.add_child(_pointer)
+	_pointer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var keys := _hud_label(7, Color(0.75, 0.8, 0.9))
+	keys.text = "[%s] map" % Keybinds.short_label(&"map")
+	box.add_child(keys)
 
 
 func _hud_label(font_size: int, color: Color) -> Label:
@@ -252,8 +243,11 @@ func _refresh_banner() -> void:
 		var store: LotKiosk = facilities[facility][0]
 		var sign: LotKiosk = facilities[facility][1]
 		store.label = MetaRules.facility_name(facility) + ("" if open else " (closed: hire staff)")
+		store.idle_text = MetaRules.facility_name(facility).to_upper() + ("" if open else " (CLOSED)")
 		store.set_dark(not open)
-		sign.idle_text = "HIRING" if not p.looking_for_work().is_empty() and p.retirees_at(facility).size() < MetaRules.MAX_STAFF else ""
+		var hiring := not p.looking_for_work().is_empty() and p.retirees_at(facility).size() < MetaRules.MAX_STAFF
+		# The painted sign already says HELP WANTED, and it stands beside its facility.
+		sign.idle_text = "HIRING" if hiring else ""
 	if _hud_stats:
 		var next := MetaRules.next_title_at(p.fame())
 		_hud_stats.text = "R%d residuals\nFame %d: %s%s\nSeasons %d   Retirees %d" % [p.residuals, p.fame(), p.fame_title(),
@@ -264,6 +258,8 @@ func _refresh_banner() -> void:
 		_hud_next.visible = hint != ""
 	if beacon:
 		beacon.target = booths.get(StringName(p.next_step_booth())) as Node2D
+	if _pointer:
+		_pointer.target = beacon.target if beacon else null
 
 
 func _menu(id: String, title: String, blurb: String, color: Color, rows: Callable) -> LotMenu:
@@ -299,6 +295,7 @@ func _tour_rows() -> Array:
 	var classes := p.available_classes().map(func(k: ClassDefinition) -> String: return k.display_name)
 	var casting := GameContent.org(&"velocorp").casting_call_floor
 	return [
+		{"text": "Getting around", "color": TOUR_COLOR, "detail": "You are on the Plaza. A corridor leads off each side to a district, signposted at its mouth, and a lit lane on the floor runs to every building: the Soundstages (Stage Door), the Front Office (Accounts Payable, Wall of Fame), the Commissary (Merch Store, Craft Services) and the Backlot (Prop Master, Network Door). The yellow arrow marks your next step; %s opens the map." % Keybinds.short_label(&"map")},
 		{"text": "Seasons and shows", "color": STAGE_COLOR, "detail": "A season is one run: floors down to a boss, against the strike timer. Each show has its own rules, sets and pay rate. Start or resume one at the Stage Door (the ON AIR building). You have filmed %d." % p.seasons},
 		{"text": "Residuals", "color": ACCOUNTS_COLOR, "detail": "Paid after every season, win or lose: floors, kills, achievements, levels, and a bonus for a win, times the show's pay rate. Spent at Accounts Payable. You hold R%d." % p.residuals},
 		{"text": "Fame", "color": FAME_COLOR, "detail": "Not spent, just had: best floors, wins, retirements and achievements add up to a title on the Wall of Fame. Some unlocks want Fame as well as Residuals. You are %s (%d)." % [p.fame_title(), p.fame()]},
@@ -309,7 +306,7 @@ func _tour_rows() -> Array:
 		{"text": "Merch Store", "color": MERCH_COLOR, "detail": "Pre-order a replica of a retiree's signature item for your next season (the tier caps its rarity), and, at tier 2, prop flaming arrows."},
 		{"text": "Craft Services", "color": CRAFT_COLOR, "detail": "The catering shuttle: health and mana potions for player 1's next starting kit."},
 		{"text": "Guild Halls", "color": GuildHall.ACCENT, "detail": "Each retiree also opens their class's Guild Hall: a safe side room in later seasons (from the Casting Call on) where gold buys skill ranks. More retirement stars, a higher tier and more ranks per floor."},
-		{"text": "The Network Door", "color": NETWORK_COLOR, "detail": "The blast door at the end of the Front Office. It wants a key from each of two shows. Nobody knows what's behind it, which is the most honest thing about this studio."},
+		{"text": "The Network Door", "color": NETWORK_COLOR, "detail": "The blast door at the far end of the Backlot. It wants a key from each of two shows. Nobody knows what's behind it, which is the most honest thing about this studio."},
 	]
 
 
@@ -791,3 +788,123 @@ class Drone extends Node2D:
 		var eye := Color(0.48, 0.97, 1.0) if fmod(_t, 2.4) > 0.15 else Color(0.2, 0.3, 0.35)
 		draw_rect(Rect2(c + Vector2(1 if _facing > 0 else -3, -1), Vector2(2, 2)), eye)
 		draw_line(c + Vector2(0, 3), c + Vector2(0, 6), Color("6b7588"), 1.0)
+
+
+## The floor lanes: rows of chevrons from the Plaza to each building, in the district's colour, with a
+## pulse running along them toward the buildings (on the floor decal layer, under everything).
+class Lanes extends Node2D:
+	const STEP := 9.0
+	## [from, to, colour] in world space.
+	var _lanes: Array = []
+	var _t := 0.0
+
+	func add(from: Vector2, to: Vector2, color: Color) -> void:
+		_lanes.append([from, to, color])
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		for lane: Array in _lanes:
+			var a: Vector2 = lane[0]
+			var b: Vector2 = lane[1]
+			var color: Color = lane[2]
+			var length := a.distance_to(b)
+			if length < 1.0:
+				continue
+			var dir := (b - a) / length
+			# Perpendicular on the floor plane: iso floors squash y by half.
+			var side := Vector2(-dir.y * 2.0, dir.x * 0.5).normalized()
+			var d := 0.0
+			while d <= length:
+				var p := a + dir * d
+				var pulse := maxf(0.0, sin(d * 0.06 - _t * 4.0))
+				var c := Color(color, 0.22 + 0.5 * pulse * pulse)
+				draw_polyline(PackedVector2Array([p - dir * 2.5 + side * 3.0, p + dir * 1.5, p - dir * 2.5 - side * 3.0]), c, 1.5)
+				d += STEP
+
+
+## A district's signpost at its corridor mouth: a post with a lit board saying the district and what's
+## in it. Y-sorted with actors; the board text stays readable above walls (drawn high on the post).
+class Signpost extends Node2D:
+	var title := ""
+	var detail := ""
+	var color := Color.WHITE
+
+	func setup(p_position: Vector2, p_title: String, p_detail: String, p_color: Color) -> Signpost:
+		position = p_position
+		title = p_title
+		detail = p_detail
+		color = p_color
+		return self
+
+	func _ready() -> void:
+		add_to_group("lot_signposts")
+
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		var dw := font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+		var w := maxf(tw, dw) + 10.0
+		var top := -52.0
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+		draw_circle(Vector2.ZERO, 5.0, Color(0, 0, 0, 0.3))
+		draw_set_transform(Vector2.ZERO)
+		draw_rect(Rect2(-1.5, top + 20.0, 3.0, -top - 20.0), Color("566072"))
+		draw_rect(Rect2(-0.5, top + 20.0, 1.0, -top - 20.0), Color("aab4c6"))
+		var board := Rect2(-w * 0.5, top, w, 22.0)
+		draw_rect(board, Color(0.04, 0.05, 0.1, 0.92))
+		draw_rect(board, color, false, 1.0)
+		draw_rect(Rect2(board.position, Vector2(w, 2.0)), color)
+		draw_string_outline(font, Vector2(-tw * 0.5, top + 11.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, Color.BLACK)
+		draw_string(font, Vector2(-tw * 0.5, top + 11.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, color)
+		draw_string(font, Vector2(-dw * 0.5, top + 19.0), detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.85, 0.88, 0.95))
+
+
+## When the guide beacon's building is off screen: an arrow at the screen edge pointing at it, with
+## its name, so the next step is always one glance away on the bigger deck.
+class Pointer extends Control:
+	const MARGIN := 18.0
+	const BOTTOM := 76.0
+	var target: Node2D
+	var _t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		if target == null or not is_instance_valid(target) or get_tree().paused:
+			return
+		var view := get_viewport_rect().size
+		var at := target.get_global_transform_with_canvas().origin + Vector2(0, -30)
+		# The bottom edge stays clear of the minimap in the corner.
+		var inner := Rect2(Vector2(MARGIN, MARGIN), view - Vector2(MARGIN * 2.0, MARGIN + BOTTOM))
+		if inner.has_point(at):
+			return
+		var center := inner.get_center()
+		var dir := (at - center).normalized()
+		# Where the ray from the centre leaves the inner rectangle.
+		var tx := (inner.size.x * 0.5) / maxf(absf(dir.x), 0.001)
+		var ty := (inner.size.y * 0.5) / maxf(absf(dir.y), 0.001)
+		var p := center + dir * minf(tx, ty)
+		var color := Color(1.0, 0.82, 0.3)
+		var bob := dir * sin(_t * 5.0) * 2.0
+		var side := Vector2(-dir.y, dir.x)
+		var tip := p + dir * 7.0 + bob
+		draw_colored_polygon(PackedVector2Array([tip + dir * 1.5, p - dir * 4.0 + side * 7.5 + bob, p - dir * 4.0 - side * 7.5 + bob]), Color.BLACK)
+		draw_colored_polygon(PackedVector2Array([tip, p - dir * 3.0 + side * 6.0 + bob, p - dir * 3.0 - side * 6.0 + bob]), color)
+		var kiosk := target as LotKiosk
+		var text := kiosk.label if kiosk else ""
+		if text == "":
+			return
+		var font := ThemeDB.fallback_font
+		var size := UiUtil.font_size(8)
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var at_text := (p - dir * 16.0 - Vector2(w * 0.5, -3.0)).clamp(Vector2(2, 10), view - Vector2(w + 2.0, 4.0))
+		draw_string_outline(font, at_text, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color.BLACK)
+		draw_string(font, at_text, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

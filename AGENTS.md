@@ -78,7 +78,7 @@ game/
   world/      main.gd (the game scene; builds everything in code), RunDirector (season rules on a floor: timer,
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena), LotHub (The Lot:
-              main.gd builds it instead of a floor when LotHub.pending; buildings are LotKiosk.setup_building over LotProp art from art/lot_art.py, retirees LotRetiree)
+              main.gd builds it instead of a floor when LotHub.pending; the deck plan (Plaza + four districts, lanes, signposts) is LotLayout; buildings are LotKiosk.setup_building over LotProp art from art/lot_art.py, retirees LotRetiree)
   ui/         two looks: Term (System Terminal: VT323, cyan, TermBox bracket panels, scanlines; every menu sets
               `theme = Term.theme()`, sizes fonts with Term.size and colours with Term.tint) and Broadcast (show-runner
               moments: run summary, CardPicker, TipCard; chyrons, LIVE bug, tiles, ticker);

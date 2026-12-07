@@ -51,6 +51,9 @@ var _w := 0
 var _h := 0
 var _origin_px := Vector2.ZERO
 var _origin_world := Vector2.ZERO
+## Fixed landmarks always shown (The Lot's buildings): {"pos": world position, "color", "label"};
+## labelled on the big view.
+var markers: Array = []
 ## Safe rooms found so far: plan room index -> true (checked against the fog each refresh until seen).
 var _rooms_seen := {}
 
@@ -250,6 +253,19 @@ func _draw_view() -> void:
 				var m: Vector2 = to_view.call(center)
 				if screen.has_point(m):
 					_draw_room_marker(row, m, dot)
+	for marker: Dictionary in markers:
+		var m: Vector2 = to_view.call(marker.pos)
+		if not screen.has_point(m):
+			continue
+		var col: Color = marker.color
+		var r := dot * 1.2
+		_view.draw_rect(Rect2(m - Vector2(r, r) - Vector2.ONE, Vector2(r, r) * 2.0 + Vector2(2, 2)), Color(0.03, 0.02, 0.06, 0.9))
+		_view.draw_rect(Rect2(m - Vector2(r, r), Vector2(r, r) * 2.0), col)
+		if big:
+			var font := ThemeDB.fallback_font
+			var at := m + Vector2(r + 2.0, 3.0)
+			_view.draw_string_outline(font, at, str(marker.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 2, Color.BLACK)
+			_view.draw_string(font, at, str(marker.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, col)
 	# Hunting enemies you've already seen stay as red dots in the fog; idle ones only show while
 	# visible, as small muted squares. Nothing you haven't discovered is ever shown.
 	var active: Array[Vector2] = []
