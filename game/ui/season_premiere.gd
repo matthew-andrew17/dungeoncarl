@@ -7,6 +7,8 @@ extends CanvasLayer
 
 const MIN_AGE := 0.6
 const CARD_WIDTH := 116.0
+## The cast portrait on each card (CastPortrait).
+const PORTRAIT := Vector2(36, 42)
 
 var org: OrgDefinition
 var story: StoryBook
@@ -54,12 +56,15 @@ func _ready() -> void:
 	top.add_child(spacer)
 	top.add_child(Broadcast.label(org.showrunner_name.to_upper() + " PRESENTS", 14, Color(1, 1, 1, 0.45), &"head"))
 
-	var chyron := Broadcast.chyron(org.display_name.to_upper(), "SEASON %d%s" % [story.number, "  (RERUN)" if story.is_rerun() else ""], org.accent, 30)
+	var chyron := Broadcast.chyron(org.display_name.to_upper(), "SEASON %d%s" % [story.written, "  (RERUN %d)" % story.rerun if story.is_rerun() else ""], org.accent, 30)
 	page.add_child(chyron)
 	page.add_child(Broadcast.label(story.title.to_upper(), 30, Color.WHITE, &"head"))
 	page.add_child(Broadcast.wrapped(story.blurb, 9, Color(0.86, 0.9, 1.0), 600))
+	if story.premise != "":
+		page.add_child(Broadcast.wrapped(story.premise, 7, Color(0.72, 0.77, 0.9), 600))
 	if story.is_rerun():
-		page.add_child(Broadcast.wrapped("Encore presentation. The writers are on strike; the monsters have been told to try harder.", 7, Broadcast.ORANGE, 600))
+		page.add_child(Broadcast.wrapped("Encore presentation #%d. Same story; the monsters have been told to try harder. XP and Residuals x%.2f." % [
+			story.rerun, story.reward_mult()], 7, Broadcast.ORANGE, 600))
 	page.add_child(Broadcast.label("STARRING", 12, org.accent, &"head"))
 	var cast_row := HBoxContainer.new()
 	cast_row.add_theme_constant_override("separation", 6)
@@ -95,8 +100,16 @@ func _cast_card(c: Dictionary) -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	card.add_child(col)
-	col.add_child(Broadcast.wrapped(str(c.get("name", "")).to_upper(), 15, Color.WHITE, CARD_WIDTH - 12, &"head"))
-	col.add_child(Broadcast.wrapped(str(c.get("role", "")).to_upper(), 6, org.accent, CARD_WIDTH - 12, &"bold"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	col.add_child(row)
+	row.add_child(CastPortrait.create(c, PORTRAIT, org.accent))
+	var name_col := VBoxContainer.new()
+	name_col.add_theme_constant_override("separation", 0)
+	name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_col)
+	name_col.add_child(Broadcast.wrapped(str(c.get("name", "")).to_upper(), 13, Color.WHITE, CARD_WIDTH - 16 - PORTRAIT.x, &"head"))
+	name_col.add_child(Broadcast.wrapped(str(c.get("role", "")).to_upper(), 6, org.accent, CARD_WIDTH - 16 - PORTRAIT.x, &"bold"))
 	col.add_child(Broadcast.wrapped(str(c.get("line", "")), 6, Color(0.82, 0.86, 0.96), CARD_WIDTH - 12))
 	return card
 

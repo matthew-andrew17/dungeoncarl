@@ -5,30 +5,36 @@
 			"season": 1,
 			"title": "The Hollowmere Inheritance",
 			"blurb": "A cursed house, a missing heir, and a matriarch who will not leave the stage.",
+			"premise": "Gravemark Pictures makes prestige drama, and Viktor Gravemark directs every episode himself, by candlelight. This season is shot on location in Hollowmere Manor, where Lady Hollowmere has refused to die for twenty years: she's cursed to keep performing until an heir takes the family name. The heir, Edmund, vanished twenty years ago. You're filming the search.",
 			"cast": [
 				{
 					"name": "Viktor Gravemark",
-					"role": "Auteur",
-					"line": "Shoots by candlelight. Speaks in festival quotes. Will call your death 'a choice'."
+					"role": "Gravemark's Showrunner",
+					"look": "auteur",
+					"line": "Directs your show, by candlelight only. Speaks in festival quotes. Will call your death 'a choice'."
 				},
 				{
 					"name": "Lady Hollowmere",
-					"role": "The Matriarch",
-					"line": "Cursed to give one last performance until an heir takes the name. It has been twenty years."
+					"role": "The Cursed Matriarch",
+					"sprite": "lady_hollowmere",
+					"line": "Head of the Hollowmere family, cursed to give one last performance until an heir takes the name. It has been twenty years. Your finale."
 				},
 				{
 					"name": "Edmund Hollowmere",
 					"role": "The Missing Heir",
-					"line": "Walked out of frame twenty years ago. Nobody has looked for him properly. Nobody looks at interns."
+					"look": "missing_poster",
+					"line": "Lady Hollowmere's son. Walked out of frame twenty years ago. Nobody has looked for him properly. Nobody looks at interns."
 				},
 				{
 					"name": "The Ossuary Curator",
-					"role": "Clockwork Keeper",
-					"line": "Brass and bone, wound once a season by someone who is never told why."
+					"role": "Keeper of the Family Crypt",
+					"sprite": "ossuary_curator",
+					"line": "A clockwork caretaker of brass and bone, wound once a season by someone who is never told why."
 				},
 				{
 					"name": "You",
 					"role": "The Contestant",
+					"look": "contestant",
 					"line": "The camera, as far as Viktor is concerned. Try to have a point of view."
 				}
 			],

@@ -231,7 +231,7 @@ func _grant_party_xp(amount: int) -> void:
 
 
 func floor_clear_xp() -> int:
-	return roundi((10 + 4 * plan.depth) * org.xp_mult)
+	return roundi((10 + 4 * plan.depth) * org.xp_mult * StoryBook.for_run(run).reward_mult())
 
 
 func _on_floor_cleared() -> void:
@@ -606,7 +606,7 @@ func end_run(victory: bool) -> void:
 	if Profile.active:
 		var floors := run.season_floors if victory else int(run.stats.floors)
 		payout = Profile.active.record_season(org, floors, int(run.stats.kills), ProgressTracker.run_book.unlocked.size(),
-			max_level(), victory)
+			max_level(), victory, run.story_rerun)
 		Profile.active.save()
 	EventBus.run_ended.emit(victory)
 	var summary := RunSummary.new().setup(run, org, victory, cause, max_level(), payout)

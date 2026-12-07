@@ -42,6 +42,7 @@ extends Node2D
 ##                     "lot_help_merch" / "lot_help_craft" / "lot_prop" (or its construction plot) / "lot_network"
 ##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
 ##   --story-season=N  play season N of the show's storyline (default: automated runs 1, players their career's next)
+##   --rerun=N         air that season as rerun N (harder, pays more; default: automated runs 0, players their career's)
 ##   --premiere        show the season premiere splash even in an automated run (it's skipped for bots and screenshots)
 ##   --tips            show Orientation tips even in an automated run (they're off for bots and screenshots)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
@@ -152,7 +153,7 @@ func _ready() -> void:
 		depth = run.depth
 	org = GameContent.org(run.org_id if run else &"")
 	LootDropper.gold_mult = org.loot_mult if run else 1.0
-	LootDropper.xp_mult = org.xp_mult if run else 1.0
+	LootDropper.xp_mult = org.xp_mult * StoryBook.for_run(run).reward_mult() if run else 1.0
 	LootDropper.rarity_bonus = org.rarity_bonus if run else 0.0
 	LootDropper.depth = depth
 	StealthRules.configure(org if run else null)
@@ -372,13 +373,18 @@ func _spawn_point(index: int) -> Vector2:
 
 func _new_run(p_seed: int, p_depth: int) -> void:
 	var org_def := GameContent.org(RunState.chosen_org)
-	# Automated runs play season 1 (deterministic) unless --story-season=N; players continue their career.
+	# Automated runs play season 1 (deterministic) unless --story-season=N / --rerun=N; players continue
+	# their career.
 	var season := 1
+	var rerun := 0
+	if Profile.active and not _is_automated():
+		season = Profile.active.story_season(org_def.id)
+		rerun = Profile.active.default_rerun(org_def.id)
 	if _options.has("story-season"):
 		season = maxi(1, int(_options["story-season"]))
-	elif Profile.active and not _is_automated():
-		season = Profile.active.story_season(org_def.id)
-	RunState.current = RunState.create(p_seed, org_def, season)
+	if _options.has("rerun"):
+		rerun = maxi(0, int(_options["rerun"]))
+	RunState.current = RunState.create(p_seed, org_def, season, rerun)
 	RunState.current.persist = not _is_automated()
 	if _options.has("bailouts"):
 		RunState.current.default_bailouts = maxi(0, int(_options.bailouts))
@@ -486,7 +492,7 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"inventory", "character", "show", "notebook", "notebook_rules", "notebook_story", "show_quests", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary", "dev":
+			"inventory", "character", "show", "notebook", "notebook_rules", "notebook_story", "show_quests", "show_cast", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary", "dev":
 				if str(_options.open) == "guide_tree" and FieldNotes.active:
 					FieldNotes.active.record_discovery("skill_tree")
 				var hud := get_tree().get_first_node_in_group("hud") as Hud

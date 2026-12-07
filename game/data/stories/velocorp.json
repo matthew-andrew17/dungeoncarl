@@ -4,27 +4,38 @@
 		{
 			"season": 1,
 			"title": "Hostile Takeover",
-			"blurb": "Velocorp is being bought. Chad is the last to know.",
+			"blurb": "Velocorp is buying the dungeon. The dungeon's management has not agreed to sell.",
+			"premise": "Velocorp Productions makes cheap reality TV, and it shoots every season down here, on floors it rents from Dungeon Management: the middle managers who run each floor for the System AI. The rent just went up again. So Chad, Velocorp's Executive Producer, has decided to buy the whole dungeon instead, and he's doing it the Velocorp way: on camera, one department at a time, with you as the 'hostile' part of the takeover.",
 			"cast": [
 				{
 					"name": "Chad",
-					"role": "Executive Producer",
-					"line": "Your host, your hype man, your emergency contact. He has never once read the contract."
+					"role": "Velocorp's Executive Producer",
+					"look": "corporate_bro",
+					"line": "Runs your show, hosts it, and now wants to own the building it's shot in. Calls everyone 'champ'. Has never read a contract."
 				},
 				{
-					"name": "Paragon Synergistics",
-					"role": "The Buyers",
-					"line": "Grey suits on the catwalk. They're not watching the show. They're watching the margins."
+					"name": "The Regional Manager",
+					"role": "Dungeon Management: the Sewers",
+					"sprite": "regional_manager",
+					"line": "Runs the Sewers' unpaid interns from a corner office that is also a drain. Votes no on everything, on principle."
 				},
 				{
 					"name": "The VP of Synergy",
-					"role": "Paragon's Hatchet Man",
-					"line": "Two hundred and twelve slides, no door handle on the inside, and a plan for Chad."
+					"role": "Dungeon Management: Head Office",
+					"sprite": "vp_of_synergy",
+					"line": "The most senior manager in the dungeon and the last vote against the sale. Waits in the Cubicle Farm with 212 slides. Your finale."
+				},
+				{
+					"name": "The System AI",
+					"role": "Runs the dungeon",
+					"look": "system_ai",
+					"line": "Administers every floor for whoever pays the bills. Has no opinion on who owns the building. Has several about you."
 				},
 				{
 					"name": "You",
 					"role": "The Contestant",
-					"line": "Listed in the merger paperwork as 'asset, perishable'."
+					"look": "contestant",
+					"line": "Velocorp's entire takeover strategy. Listed in the offer paperwork as 'the hostile part'."
 				}
 			],
 			"difficulty": {
@@ -33,61 +44,61 @@
 				"enemy_level": 0
 			},
 			"biomes": [],
-			"finale": "The VP of Synergy is DOWN! Paragon is selling us back for one dollar and I bought it with MY dollar! Velocorp is independent! ...The dollar was borrowed. Season two is a loan.",
+			"finale": "The VP of Synergy is DOWN and there's nobody left on the board to vote no! Velocorp owns the dungeon! I OWN THE DUNGEON! ...The System AI says the dungeon was never Management's to sell. We bought the furniture. Season two: we own the chairs.",
 			"chapters": [
 				{
-					"title": "Episode 1: Due Diligence",
-					"intro": "Welcome to Velocorp, everybody! Totally normal season. Ignore the guys in grey suits taking notes on the catwalk. They're fans. Quiet fans.",
+					"title": "Episode 1: The Offer",
+					"intro": "Welcome to Velocorp, everybody! Big season! We are done renting these sets. Velocorp has made a generous offer to buy this whole dungeon from Dungeon Management. They haven't said yes yet. That's where you come in, champ.",
 					"prop": {
-						"kind": "memo",
-						"title": "Memo: Due Diligence",
-						"text": "PARAGON SYNERGISTICS, Acquisitions. Asset reviewed: one (1) dungeon game show. Violence: high. Margins: low. Executive Producer calls everyone 'champ'. Recommendation: acquire. Do not tell Chad."
+						"kind": "letter",
+						"title": "Velocorp's Offer Letter",
+						"text": "TO: Dungeon Management, all floors. FROM: Chad, Executive Producer, Velocorp Productions. We love your dungeon! We'd like to buy it. All of it. Price: a number we'll discuss. If you decline, we'll be forced to make great television. / Stamped across it in red: DECLINED. WHO IS CHAD."
 					},
-					"found": "Where did you get that? Put it down. That's a prop. Everything here is a prop. SMILE.",
-					"cliffhanger": "the suits on the catwalk started saying 'synergy' into the open mic. Nobody knows why. I'm fine."
+					"found": "You found our offer! 'Who is Chad'? WHO IS CHAD? I am on the side of a BUS!",
+					"cliffhanger": "Dungeon Management said no, and the Regional Manager locked the drains. So Chad had an idea. Chad has a whiteboard."
 				},
 				{
-					"title": "Episode 2: Notes From the Network",
-					"intro": "Episode two! Paragon has officially 'joined the family'. Nothing changes! Except the budget. And catering. And possibly me.",
-					"prop": {
-						"kind": "script",
-						"title": "Script Page, Revised by Paragon",
-						"text": "CHAD (enthusiastic): 'Welcome back!' / NOTE: Too enthusiastic. Enthusiasm is a cost centre. Trial an AI host. / CONTESTANT (dies). / NOTE: Good. Keep."
-					},
-					"found": "They want to replace me with a HOLOGRAM? I invented enthusiasm! I have it trademarked! Pending!",
-					"cliffhanger": "Paragon sent a VP of Synergy to run the next set. He brought a slide deck. Two hundred and twelve slides."
-				},
-				{
-					"title": "Episode 3: The Integration Roadmap",
-					"intro": "Episode three! The VP of Synergy moved in upstairs. His office has no door handle on the inside. Bold. Visionary. Concerning.",
+					"title": "Episode 2: Going Over Their Heads",
+					"intro": "Episode two! When management says no, you go straight to the staff. Every intern down here gets a free Velocorp hoodie if they stop biting you. Results so far: mixed. Hoodies: gone.",
 					"prop": {
 						"kind": "memo",
-						"title": "All-Staff: Integration Roadmap",
-						"text": "Phase 1: rebrand the dungeon as an 'Experience Funnel'. Phase 2: reclassify monsters as Seasonal Temps (no benefits). Phase 3: reclassify contestants as content. Phase 4: Chad."
+						"title": "Sewers Staff Notice",
+						"text": "FROM: The Regional Manager. TO: All unpaid interns. Velocorp is offering you hoodies to switch sides. Reminder: you are unpaid and cannot afford the emotional cost of a hoodie. Keep biting the contestant. Pizza Friday is cancelled until the takeover is over."
 					},
-					"found": "Phase four is ME? I get a whole PHASE? ...Okay, I'm a little flattered. Mostly scared.",
-					"cliffhanger": "the board meets Friday and I wasn't invited. I'm fine. I'm totally fine. Keep moving, champ."
+					"found": "He cancelled PIZZA FRIDAY? That's a hostile act! We're the hostile ones! That's OUR thing!",
+					"cliffhanger": "the Regional Manager resigned and left down a drain. The Sewers are ours! Upstairs, the VP of Synergy called an emergency board meeting."
 				},
 				{
-					"title": "Episode 4: Reply All",
-					"intro": "Episode four! Small update: I've been 'realigned' to Talent Liaison. My office is the elevator. Do great. I'm counting on you. They gave me a clicker.",
+					"title": "Episode 3: The Board Meeting",
+					"intro": "Episode three! Welcome to the Cubicle Farm, Dungeon Management's head office. The board votes on our offer this week. Every manager you get past is one less vote against. That's democracy. Corporate democracy.",
 					"prop": {
-						"kind": "memo",
-						"title": "Leaked Email Thread",
-						"text": "FROM VP of Synergy TO Board: 'The contestant is the last asset Chad controls. If it reaches my floor alive, the ratings bump makes him look indispensable. Please arrange otherwise.' / Board: 'Who approved a ratings bump?' / Reply-all: 'The audience.'"
+						"kind": "report",
+						"title": "Board Minutes (Draft)",
+						"text": "Item 1: Velocorp's offer. VP of Synergy: 'No.' Board: 'No.' / Item 2: the contestant is removing voting members. Motion to stop the contestant. Seconded. Nobody volunteers. / Item 3: Pizza Friday. Tabled."
 					},
-					"found": "He's trying to kill you to get rid of ME! That's the most romantic thing anyone has ever done for my career!",
-					"cliffhanger": "the finale is next. The VP of Synergy is waiting with a slide deck and a grudge. Read the slide deck."
+					"found": "We're winning on attendance! You can't vote no from the infirmary!",
+					"cliffhanger": "the VP of Synergy announced a 'poison pill'. Nobody knows what it is. He said it in a very calm voice."
+				},
+				{
+					"title": "Episode 4: The Poison Pill",
+					"intro": "Episode four! The poison pill: the VP of Synergy hired every Seasonal Temp in the dungeon on a lifetime contract, so whoever buys the place pays them forever. Clever. Evil. I respect it. Hit them gently. They're expensive now.",
+					"prop": {
+						"kind": "ledger",
+						"title": "Temp Agency Invoice",
+						"text": "Seasonal Temps: 400. Contract: lifetime. Benefits: none. Payable by: any new owner, forever. Signed: the VP of Synergy. Countersigned: a temp, under protest."
+					},
+					"found": "Four hundred temps on lifetime contracts? That's fine, actually. A lifetime down here is about nine minutes.",
+					"cliffhanger": "there's one vote left on the board, and it belongs to the VP of Synergy. He's waiting upstairs with a slide deck and a grudge."
 				},
 				{
 					"title": "Episode 5: Slide 47",
-					"intro": "THE FINALE! Get up there and show the VP of Synergy what 'organic engagement' looks like! For Velocorp! For me! Mostly for me!",
+					"intro": "THE FINALE! One vote left, and he's upstairs. Show the VP of Synergy what 'organic engagement' looks like! For Velocorp! For me! Mostly for me!",
 					"prop": {
 						"kind": "slide",
 						"title": "Slide 47 of 212",
-						"text": "CONTESTANT RETENTION STRATEGY: None required. / Speaker notes: 'If anyone reaches this slide, I have made a mistake. Possibly several. Skip to the synergy graph.'"
+						"text": "DEFENCE AGAINST A VELOCORP TAKEOVER: 1. Say no. 2. Say no louder. 3. If the contestant reaches this slide, resign. / Speaker notes: 'Nobody will reach this slide.'"
 					},
-					"found": "Slide forty-seven! Leak it! LEAK IT! Put it on the bus ads next to your face!",
+					"found": "Slide forty-seven! He has to resign if you got this far! You got this far! LEAK IT!",
 					"cliffhanger": ""
 				}
 			]

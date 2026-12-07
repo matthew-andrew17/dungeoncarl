@@ -4,8 +4,9 @@ extends Control
 ## an info panel on the right that explains whatever is highlighted, and a drawn "on air" backdrop.
 ## Mouse: hover and click (right-click a picker to go back). Keyboard: W/S or arrows move, Enter /
 ## Space press, A/D or Q/E or left/right change the focused picker (species otherwise), C continues,
-## Esc quits. Gamepad: D-pad, A press, LB/RB picker, Y continue. The show-runner applies to the next
-## new season (RunState.chosen_org), the species to new contestants (RunState.chosen_race).
+## Esc quits. Gamepad: D-pad, A press, LB/RB picker, Y continue. The show-runner and airing (season and
+## rerun) apply to the next new season (RunState.chosen_org / chosen_season / chosen_rerun), the species
+## to new contestants (RunState.chosen_race).
 ## Final art (painted key art, logo, music sting) is planned in ROADMAP "Title screen".
 
 const GAME_SCENE := "res://world/main.tscn"
@@ -28,6 +29,7 @@ var _saved: RunState
 var _buttons: Array[Button] = []
 var _new_button: Button
 var _race_button: Button
+var _season_button: Button
 var _org_button: Button
 var _info_title: Label
 var _info_body: Label
@@ -100,6 +102,8 @@ func _ready() -> void:
 	_add_button(menu, "The Lot", Color(1.0, 0.7, 0.85), _go_to_lot, _info_lot)
 	_org_button = _add_button(menu, "", Color(1.0, 0.75, 0.6), _cycle_org.bind(1), _info_org)
 	_org_button.gui_input.connect(_on_picker_input.bind(_cycle_org))
+	_season_button = _add_button(menu, "", Color(1.0, 0.85, 0.5), _cycle_season.bind(1), _info_season)
+	_season_button.gui_input.connect(_on_picker_input.bind(_cycle_season))
 	_race_button = _add_button(menu, "", Color(0.75, 0.9, 1.0), _cycle_race.bind(1), _info_race)
 	_race_button.gui_input.connect(_on_picker_input.bind(_cycle_race))
 	_add_button(menu, "Options", Color(0.85, 0.8, 1.0), _open_options, _info_options)
@@ -178,8 +182,8 @@ func _new_season() -> void:
 static func begin_season() -> void:
 	RunState.delete_save()
 	var org := GameContent.org(RunState.chosen_org)
-	var season := Profile.active.story_season(org.id) if Profile.active else 1
-	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, org, season)
+	var pick := chosen_airing(org.id)
+	RunState.current = RunState.create(Time.get_ticks_usec() % 1000000, org, pick[0], pick[1])
 	LotHub.pending = false
 	ProgressTracker.start_run()
 
@@ -210,6 +214,70 @@ func _go_to_lot() -> void:
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 
+## [season, rerun] the next new season airs: the title screen's pick when it's still open to this
+## profile, else the career's default (the next unwon season, or the hardest rerun open).
+static func chosen_airing(org: StringName) -> Array[int]:
+	if Profile.active == null:
+		return [1, 0]
+	if _airing_index(airings(org), RunState.chosen_season, RunState.chosen_rerun) >= 0:
+		return [RunState.chosen_season, RunState.chosen_rerun]
+	return [Profile.active.story_season(org), Profile.active.default_rerun(org)]
+
+
+static func _airing_index(options: Array[Array], season: int, rerun: int) -> int:
+	for i in options.size():
+		if int(options[i][0]) == season and int(options[i][1]) == rerun:
+			return i
+	return -1
+
+
+## Every [season, rerun] this profile may air on a show: each season up to the next unwon one, and each
+## won season's reruns up to Profile.rerun_cap.
+static func airings(org: StringName) -> Array[Array]:
+	var out: Array[Array] = []
+	for season in range(1, Profile.active.story_season(org) + 1):
+		for rerun in Profile.active.rerun_cap(org, season) + 1:
+			out.append([season, rerun])
+	return out
+
+
+func _cycle_season(step: int) -> void:
+	var options := airings(RunState.chosen_org)
+	var now := chosen_airing(RunState.chosen_org)
+	var pick: Array = options[posmod(_airing_index(options, now[0], now[1]) + step, options.size())]
+	RunState.chosen_season = int(pick[0])
+	RunState.chosen_rerun = int(pick[1])
+	_refresh_season()
+	_season_button.grab_focus()
+	_info_season()
+
+
+func _refresh_season() -> void:
+	var pick := chosen_airing(RunState.chosen_org)
+	var many := airings(RunState.chosen_org).size() > 1
+	var text := "Season %d%s" % [pick[0], "  Rerun %d" % pick[1] if pick[1] > 0 else ""]
+	_season_button.text = "Airing:  < %s >" % text if many else "Airing:  %s" % text
+
+
+func _info_season() -> void:
+	var org := GameContent.org(RunState.chosen_org)
+	var pick := chosen_airing(org.id)
+	var story := StoryBook.load_for(org.id, pick[0], pick[1])
+	if story.is_empty():
+		_show_info("AIRING", "This show has no storyline yet. It airs anyway.")
+		return
+	var body := "%s\n\"%s\"" % [story.season_label(), story.blurb]
+	if story.is_rerun():
+		body += "\n\nRERUN %d: enemies have +%d%% health and +%d%% damage and are %d level(s) higher. XP and Residuals x%.2f, and winning it adds to your Fame." % [
+			story.rerun, roundi((story.health_mult() / story.enemy_health - 1.0) * 100), roundi((story.damage_mult() / story.enemy_damage - 1.0) * 100),
+			story.rerun * StoryBook.RERUN_LEVEL, story.reward_mult()]
+	else:
+		body += "\n\nA first airing. Win it and its reruns open: same story, harder, better paid."
+	var cap := Profile.active.rerun_cap(org.id, pick[0])
+	body += "\n\nReruns open for this season: %d of %d. Each win on this show opens the next one." % [cap, StoryBook.MAX_RERUN]
+	_show_info("AIRING", body + "\n\nClick or D: next.  Right-click or A: previous.")
+
+
 func _cycle_race(step: int) -> void:
 	var races := Profile.active.available_races()
 	RunState.chosen_race = races[posmod(maxi(0, races.find(RunState.chosen_race)) + step, races.size())]
@@ -229,6 +297,8 @@ func _refresh_race() -> void:
 func _cycle_org(step: int) -> void:
 	var list := Profile.active.available_orgs()
 	RunState.chosen_org = list[posmod(maxi(0, list.find(RunState.chosen_org)) + step, list.size())]
+	RunState.chosen_season = -1
+	RunState.chosen_rerun = -1
 	_refresh_org()
 	_org_button.grab_focus()
 	_info_org()
@@ -242,6 +312,7 @@ func _refresh_org() -> void:
 	_org_button.text = "Show:  < %s >" % org.display_name.get_slice(" ", 0)
 	_org_button.add_theme_color_override("font_color", org.accent)
 	_org_button.add_theme_color_override("font_hover_color", org.accent)
+	_refresh_season()
 
 
 ## Right click steps back; left / right (D-pad, stick, arrow keys) cycle. Handled here, on the button,
@@ -466,7 +537,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	match action:
 		"race-", "race+":
-			var cycle := _cycle_org if focus == _org_button else _cycle_race
+			var cycle := _cycle_org if focus == _org_button else (_cycle_season if focus == _season_button else _cycle_race)
 			cycle.call(1 if action == "race+" else -1)
 		"up", "down":
 			var i := _buttons.find(focus)
