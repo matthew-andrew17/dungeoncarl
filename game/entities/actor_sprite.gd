@@ -19,6 +19,8 @@ var frame_index: int = 0
 var _time: float = 0.0
 ## A contestant's species and gear (set_look); null draws the sheet as authored.
 var look: ContestantLook = null
+## Glove shapes are mirrored about this frame x while drawing the back hand (0: not mirrored).
+var _mirror_x := 0
 
 ## Sprite pixels that locate the head and torso in each frame (rig_landmarks): the authored hair and
 ## jacket/tee colours of art/make_slice.py.
@@ -238,74 +240,121 @@ func _draw() -> void:
 		_draw_head(hair, front)
 	if torso.size != Vector2i.ZERO:
 		_draw_body(torso, front)
-	var feet: Rect2i = marks[frame].get("feet", Rect2i())
-	if feet.size != Vector2i.ZERO and look.shoes != ContestantLook.DEFAULT_SHOES:
-		_draw_feet(feet)
+	if look.shoes != ContestantLook.DEFAULT_SHOES:
+		var boots := gear_feet()
+		if boots.is_empty():
+			# Frames without foot anchors (toppling over): one boot over the sneakers found.
+			var feet: Rect2i = marks[frame].get("feet", Rect2i())
+			if feet.size != Vector2i.ZERO:
+				_draw_foot(Rect2i(feet.position.x, feet.position.y - 3, feet.size.x, 5), look.shoes)
+		for i in boots.size():
+			# The far foot first, a shade darker, so the near boot overlaps it.
+			_draw_foot(boots[i], look.shoes.darkened(0.15) if i == 0 and boots.size() > 1 else look.shoes)
 	var hands: Array = meta.hands[VIEWS[view]].get(String(anim), [])
 	if not hands.is_empty() and (look.hands.a > 0.0 or look.ring.a > 0.0):
 		var h: Vector2i = hands[mini(frame_index, hands.size() - 1)] + SpriteMeta.ORIGIN
 		if look.hands.a > 0.0:
-			_draw_hand(h)
+			var back := back_hand_anchor()
+			if back != h:
+				_draw_hand(back, look.hands.darkened(0.15), true)
+			_draw_hand(h, look.hands)
 		elif look.ring.a > 0.0:
 			_px(Rect2i(h.x - 1, h.y, 1, 1), look.ring.lightened(0.3))
 
 
-func _draw_hand(h: Vector2i) -> void:
-	var c := look.hands
+## The back hand on the current frame in frame pixels (sheets without one: the front hand).
+func back_hand_anchor() -> Vector2i:
+	var all: Dictionary = meta.get("back_hands", meta.hands)
+	var hands: Array = all[VIEWS[view]].get(String(anim), [])
+	if hands.is_empty():
+		return Vector2i(-1000, -1000)
+	return hands[mini(frame_index, hands.size() - 1)] + SpriteMeta.ORIGIN
+
+
+## Each foot's boot area on the current frame in frame pixels (far foot first; the last two rows are
+## the shoe). Empty for sheets or frames without foot anchors.
+func gear_feet() -> Array[Rect2i]:
+	var out: Array[Rect2i] = []
+	if not meta.has("feet"):
+		return out
+	var per_frame: Array = meta.feet[VIEWS[view]].get(String(anim), [])
+	if per_frame.is_empty():
+		return out
+	for r: Rect2i in per_frame[mini(frame_index, per_frame.size() - 1)]:
+		out.append(Rect2i(r.position + SpriteMeta.ORIGIN, r.size))
+	return out
+
+
+## A glove over the hand at h (the hand's pixels are h.x - 1..h.x). The back hand is mirrored, so cuffs
+## and thumbs face the other way.
+func _draw_hand(h: Vector2i, c: Color, mirror: bool = false) -> void:
+	_mirror_x = 2 * h.x - 1 if mirror else 0
 	var dark := c.darkened(0.4)
 	match look.hands_shape:
 		&"mitts":
 			# Oven mitts: a puffy block with a quilted seam and a thumb.
-			_px(Rect2i(h.x - 3, h.y - 3, 5, 5), dark)
-			_px(Rect2i(h.x - 2, h.y - 2, 3, 3), c)
-			_px(Rect2i(h.x + 2, h.y - 2, 1, 2), c)
-			_px(Rect2i(h.x - 2, h.y, 3, 1), c.lightened(0.3))
+			_gpx(Rect2i(h.x - 3, h.y - 3, 5, 5), dark)
+			_gpx(Rect2i(h.x - 2, h.y - 2, 3, 3), c)
+			_gpx(Rect2i(h.x + 2, h.y - 2, 1, 2), c)
+			_gpx(Rect2i(h.x - 2, h.y, 3, 1), c.lightened(0.3))
 		&"long":
 			# Rubber gloves up the forearm, with a rolled cuff.
-			_px(Rect2i(h.x - 2, h.y - 1, 4, 3), c)
-			_px(Rect2i(h.x - 3, h.y - 4, 3, 3), c)
-			_px(Rect2i(h.x - 3, h.y - 4, 3, 1), c.lightened(0.35))
-			_px(Rect2i(h.x - 2, h.y + 1, 4, 1), dark)
+			_gpx(Rect2i(h.x - 2, h.y - 1, 4, 3), c)
+			_gpx(Rect2i(h.x - 3, h.y - 4, 3, 3), c)
+			_gpx(Rect2i(h.x - 3, h.y - 4, 3, 1), c.lightened(0.35))
+			_gpx(Rect2i(h.x - 2, h.y + 1, 4, 1), dark)
 		&"fingerless":
-			_px(Rect2i(h.x - 2, h.y - 1, 4, 2), c)
-			_px(Rect2i(h.x - 2, h.y + 1, 4, 1), look.skin)
-			_px(Rect2i(h.x - 3, h.y - 2, 1, 2), c.lightened(0.25))
+			_gpx(Rect2i(h.x - 2, h.y - 1, 4, 2), c)
+			_gpx(Rect2i(h.x - 2, h.y + 1, 4, 1), look.skin)
+			_gpx(Rect2i(h.x - 3, h.y - 2, 1, 2), c.lightened(0.25))
 		_:
-			_px(Rect2i(h.x - 2, h.y - 1, 4, 3), c)
-			_px(Rect2i(h.x - 2, h.y + 1, 4, 1), dark)
-			_px(Rect2i(h.x - 3, h.y - 2, 2, 1), c.lightened(0.3))
-	if look.ring.a > 0.0:
-		_px(Rect2i(h.x, h.y - 1, 1, 1), look.ring.lightened(0.3))
+			_gpx(Rect2i(h.x - 2, h.y - 1, 4, 3), c)
+			_gpx(Rect2i(h.x - 2, h.y + 1, 4, 1), dark)
+			_gpx(Rect2i(h.x - 3, h.y - 2, 2, 1), c.lightened(0.3))
+	if look.ring.a > 0.0 and not mirror:
+		_gpx(Rect2i(h.x, h.y - 1, 1, 1), look.ring.lightened(0.3))
+	_mirror_x = 0
 
 
-## Footwear over the sneaker row (the shader already recoloured the sneakers).
-func _draw_feet(feet: Rect2i) -> void:
-	var x := feet.position.x
-	var y := feet.position.y
-	var w := feet.size.x
-	var c := look.shoes
+## _px for glove shapes, mirrored about _mirror_x when it is set.
+func _gpx(r: Rect2i, color: Color) -> void:
+	if _mirror_x != 0:
+		r.position.x = _mirror_x - r.position.x - r.size.x
+	_px(r, color)
+
+
+## Footwear over one foot. r is the foot's boot area: from where the leg starts (at most three rows
+## up) down to the sole, the shoe being the last two rows; the boot shapes cover the whole sneaker
+## and the shin above it, so nothing of the foot shows through while walking.
+func _draw_foot(r: Rect2i, c: Color) -> void:
+	var x := r.position.x
+	var w := r.size.x
+	var y := r.end.y - 2  # the shoe's upper row; y + 1 is the sole
+	var top := r.position.y
 	match look.feet_shape:
 		&"boots":
-			# Steel toes: work boots up the shin, laces and a bare steel cap at the front.
-			_px(Rect2i(x, y - 3, w, 4), c)
-			_px(Rect2i(x, y - 3, w, 1), c.darkened(0.35))
-			for i in 2:
-				_px(Rect2i(x + w / 2 - 1, y - 2 + i, 2, 1), Color(0.85, 0.8, 0.6))
-			_px(Rect2i(x + w - 3, y, 3, 1), Color("b8c2c8"))
-			_px(Rect2i(x, y + 1, w, 1), c.darkened(0.55))
+			# Steel toes: work boots up the shin, a laced front and a bare steel cap at the toe.
+			_px(Rect2i(x, top, w, y + 1 - top), c)
+			_px(Rect2i(x, top, w, 1), c.darkened(0.35))
+			_px(Rect2i(x, top + 1, 1, y - top), c.darkened(0.2))
+			for ly in range(top + 1, y, 2):
+				_px(Rect2i(x + w / 2 - 1, ly, 2, 1), Color(0.85, 0.8, 0.6))
+			_px(Rect2i(x + w - 2, y, 3, 1), Color("b8c2c8"))
+			_px(Rect2i(x, y + 1, w + 1, 1), c.darkened(0.55))
 		&"clogs":
 			# Foam clogs: chunky, rounded, with the holes.
 			_px(Rect2i(x - 1, y - 1, w + 2, 3), c)
 			_px(Rect2i(x - 1, y + 1, w + 2, 1), c.darkened(0.4))
-			for i in 3:
-				_px(Rect2i(x + 1 + i * 3, y - 1, 1, 1), c.darkened(0.45))
+			for i in 2:
+				_px(Rect2i(x + 1 + i * 2, y - 1, 1, 1), c.darkened(0.45))
 		&"socks":
 			# Socks and sandals: white socks pulled high, dark straps over them.
-			_px(Rect2i(x, y - 3, w, 3), Color(0.94, 0.94, 0.9))
-			_px(Rect2i(x, y - 3, w, 1), Color(0.75, 0.3, 0.3))
-			_px(Rect2i(x, y, w, 1), Color(0.94, 0.94, 0.9))
-			_px(Rect2i(x + 1, y, 2, 1), c.darkened(0.5))
-			_px(Rect2i(x + w - 3, y, 2, 1), c.darkened(0.5))
+			var sock := Color(0.94, 0.94, 0.9)
+			_px(Rect2i(x, top, w, y + 1 - top), sock)
+			_px(Rect2i(x, top, w, 1), Color(0.75, 0.3, 0.3))
+			_px(Rect2i(x, top + 1, 1, y - top), sock.darkened(0.12))
+			_px(Rect2i(x + 1, y, 1, 1), c.darkened(0.5))
+			_px(Rect2i(x + w - 2, y, 1, 1), c.darkened(0.5))
 			_px(Rect2i(x - 1, y + 1, w + 2, 1), c.darkened(0.3))
 		_:
 			_px(Rect2i(x, y - 1, w, 2), c)

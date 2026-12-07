@@ -788,6 +788,17 @@ Questions for the playtest:
 - **Enemy types:** `EnemyDefinition.creature_type` (flesh, undead, construct, ooze) and `Damage.TYPE_CHART`: fire x1.5 on undead and ooze, x0.5 on constructs; blunt (skills tagged `blunt`: hammers, chairs, fists, rocks, shoulder check) x1.5 on constructs and undead, x0.5 on ooze; arcane x1.5 on constructs, x0.5 on undead. Burn ticks scale too. Hits show a SUPER EFFECTIVE / resisted tag, pay +1 hype, and get System AI asides; the Bestiary shows the type line and a Notebook note explains the chart.
 - **Finishers are sponsor contracts:** Sponsors are back (`Features.SPONSORS`). Each patron's `finisher_tier` unlocks your class finisher for the run, billed by them, with a twist (Grimtooth: fire damage that leaves burns; The Algorithm: arcane damage and 30% hype back). Without one, full hype plays the confetti nova.
 - **Still to build: season storylines** (Matt's pick 3A): a 3-5 beat story per show told by the show-runner at floor intros and the stairs, one story prop per floor (memo, script page) filed in the Notebook for a little hype. Velocorp: a hostile takeover. Gravemark: a cursed prestige drama about the missing heir. Suggested shape: `data/stories/<org>.json` with one chapter per floor (intro, prop, cliffhanger told at the next floor's intro since the stairs reload the scene), a `FloorPlan` story cell chosen by hash (not from `_rng`, so floors don't change), a walk-over prop under `entities/props/`, a `story` hype gain and a Notebook section per show.
+### Gear and boss sprite notes (2026-12-07)
+- **Gloves on both hands:** contestant sheets now carry `back_hands` anchors, and `ActorSprite` draws a glove (a shade
+  darker, mirrored) on the back hand too.
+- **No feet through boots:** contestant sheets carry a boot area per foot (`feet`: far foot first, leg top to sole), so
+  boots, clogs and socks are drawn on each foot where it is in that frame instead of one box over both shoes.
+- **New Shift Supervisor:** stockier, a supervisor's white hard hat with a headlamp, an open hi-vis vest over a shirt
+  and short tie, a tool belt, a clipboard in the off hand and a megaphone to hit you with.
+- **Bosses less "cut-out":** the rig's volume pass (bosses) shrinks heads to ~3.5 heads tall, lengthens legs (4 units of
+  headroom in the frame), rounds shoulders and tapers the waist, draws sleeves with seams and rounded hands held clear
+  of the body, gives faces whites and a nose, and shades each part from the upper left with contact shadows.
+
 ## Idea backlog (2026-12-02)
 
 Ideas raised after the M2 playtest. Each one is folded into a milestone's scope notes below; this table is the index.

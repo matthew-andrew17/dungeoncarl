@@ -114,6 +114,28 @@ func test_painted_sewer_tiles_match_the_tile_shapes() -> void:
 	assert_eq(ArenaTiles.wall_source(Vector2i(3, 5), ArenaTiles.create_tileset(null)), ArenaTiles.WALL)
 
 
+func test_contestant_gear_anchors_cover_both_hands_and_each_foot() -> void:
+	var meta: Dictionary = SpriteMeta.SHEETS[&"contestant"]
+	for view: String in ActorSprite.VIEWS:
+		for anim: String in meta.anims:
+			var count := int(meta.anims[anim].count)
+			assert_eq(meta.back_hands[view][anim].size(), count, "%s %s back hands" % [anim, view])
+			assert_eq(meta.feet[view][anim].size(), count, "%s %s feet" % [anim, view])
+		# Gloves go on both hands: the back hand is somewhere else while standing.
+		assert_true(meta.back_hands[view].idle[0] != meta.hands[view].idle[0], "%s: two hands" % view)
+		# A boot per foot, each covering its own shoe (two rows) and some shin, in every run frame.
+		for feet: Array in meta.feet[view].run:
+			assert_eq(feet.size(), 2, "%s: two feet while running" % view)
+			for r: Rect2i in feet:
+				assert_true(r.size.y >= 3 and r.size.x == 4, "%s: boot area %s" % [view, r])
+				assert_true(r.end.y <= 0, "%s: the sole is never below the origin" % view)
+	var s := ActorSprite.create(&"contestant")
+	s.play(&"run")
+	assert_eq(s.gear_feet().size(), 2)
+	assert_true(s.back_hand_anchor() != Vector2i(-1000, -1000))
+	s.free()
+
+
 func test_contestant_frames_locate_head_and_torso_for_gear() -> void:
 	var marks: Array = ActorSprite.rig_landmarks(&"contestant")
 	var meta: Dictionary = SpriteMeta.SHEETS[&"contestant"]
