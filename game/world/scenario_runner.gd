@@ -167,7 +167,14 @@ func _menus() -> void:
 				hud.open_pause_page("show_quests")
 				await _frames(2)
 				var quest_texts := (pause.get("_page_box") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-				_expect(quest_texts.has("THE CAST") and quest_texts.has("STORY ITEMS"), "the Show page's Quests tab lists the cast and story items")
+				_expect(quest_texts.has("STORY ITEMS"), "the Show page's Quests tab lists the story items")
+				hud.open_pause_page("show_cast")
+				await _frames(2)
+				var cast_box := pause.get("_page_box") as Node
+				var cast_texts := cast_box.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+				_expect(cast_texts.has("THE CAST") and cast_texts.has("CHAD"), "the Show page's Cast tab lists the cast")
+				_expect(cast_box.find_children("*", "CastPortrait", true, false).size() == StoryBook.for_run(RunState.current).cast.size(),
+					"every cast member on the Cast tab has a portrait")
 				_expect(pause.step_tab(1) and pause.get("_show_tab") == "overview", "RB wraps the Show page back to Overview")
 				await _frames(2)
 			if page == "guide" or page == "notebook":
@@ -587,6 +594,18 @@ func _title() -> void:
 		title._cycle_org(1)
 		title._cycle_race(1)
 		await _frames(1)
+	# Airing: a won season opens its reruns; the career defaults to the hardest, and the picker steps back.
+	var series_before: Dictionary = Profile.active.series.duplicate(true)
+	Profile.active.series["velocorp"] = {"played": 1, "victories": 1, "best_floor": 5}
+	RunState.chosen_org = &"velocorp"
+	title._refresh_org()
+	var airing := title.get("_season_button") as Button
+	_expect(airing.text.contains("Season 1  Rerun 1"), "a won season defaults to Rerun 1 (%s)" % airing.text)
+	_expect(TitleScreen.chosen_airing(&"velocorp") == [1, 1], "the next season airs Rerun 1")
+	title._cycle_season(1)
+	_expect(not airing.text.contains("Rerun") and RunState.chosen_rerun == 0, "the Airing picker steps to the first airing")
+	Profile.active.series = series_before
+	title._refresh_org()
 	var cancel_capture := func() -> void:
 		var controls := title.get("_options_panel") as ControlsPanel
 		if controls and controls.is_capturing():

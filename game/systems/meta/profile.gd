@@ -88,13 +88,13 @@ static func demo() -> Profile:
 
 # --- Fame -------------------------------------------------------------------------------------
 
-## Best floor reached per show, +3 per season won, +2 per retirement star, +1 per 4 career
-## achievements, and a bonus for opening the Network Door.
+## Best floor reached per show, +3 per season won, +1 per rerun level won on it, +2 per retirement
+## star, +1 per 4 career achievements, and a bonus for opening the Network Door.
 func fame() -> int:
 	var total := 0
 	for org: String in series:
 		var s: Dictionary = series[org]
-		total += int(s.best_floor) + 3 * int(s.victories)
+		total += int(s.best_floor) + 3 * int(s.victories) + int(s.get("best_rerun", 0))
 	for r in retirees:
 		total += 2 * int(r.get("stars", 1))
 	total += notes.career.unlocked.size() / 4
@@ -111,9 +111,22 @@ func series_stats(org: StringName) -> Dictionary:
 	return series.get(String(org), {"played": 0, "victories": 0, "best_floor": 0})
 
 
-## The season of a show's storyline the next run plays: one past every season won (StoryBook).
+## The season of a show's storyline the next run plays: one past every season won, but no further than
+## the last written one (StoryBook); once they're all won, the last one airs as a rerun.
 func story_season(org: StringName) -> int:
-	return int(series_stats(org).victories) + 1
+	return clampi(int(series_stats(org).victories) + 1, 1, maxi(1, StoryBook.season_count(org)))
+
+
+## The hardest rerun of a season this profile may pick: one rerun per win at or past that season
+## (win season 1 once and Rerun 1 opens; win again and Rerun 2 opens), up to StoryBook.MAX_RERUN.
+func rerun_cap(org: StringName, season: int) -> int:
+	return clampi(int(series_stats(org).victories) - season + 1, 0, StoryBook.MAX_RERUN)
+
+
+## The rerun the next run defaults to: a first airing of a new season, else the hardest rerun open.
+func default_rerun(org: StringName) -> int:
+	var season := story_season(org)
+	return 0 if int(series_stats(org).victories) < season else rerun_cap(org, season)
 
 
 # --- Unlocks ------------------------------------------------------------------------------------
@@ -271,9 +284,12 @@ func grant_key(key: StringName) -> bool:
 
 ## Books a finished season: pays Residuals, updates the series record and grants the show's key on a
 ## first win. Returns {residuals, fame_before, fame_after, key_name ("" if none was new)}.
-func record_season(org: OrgDefinition, floors: int, kills: int, achievements: int, level: int, victory: bool) -> Dictionary:
+## A rerun pays more (StoryBook.RERUN_REWARD per rerun) and a won rerun counts toward Fame.
+func record_season(org: OrgDefinition, floors: int, kills: int, achievements: int, level: int, victory: bool,
+		rerun: int = 0) -> Dictionary:
 	var before := fame()
-	var pay := MetaRules.residuals(floors, kills, achievements, level, victory, org.residuals_mult)
+	var pay := MetaRules.residuals(floors, kills, achievements, level, victory,
+		org.residuals_mult * (1.0 + StoryBook.RERUN_REWARD * maxi(0, rerun)))
 	residuals += pay
 	residuals_total += pay
 	seasons += 1
@@ -281,6 +297,8 @@ func record_season(org: OrgDefinition, floors: int, kills: int, achievements: in
 	s.played = int(s.played) + 1
 	s.victories = int(s.victories) + (1 if victory else 0)
 	s.best_floor = maxi(int(s.best_floor), floors)
+	if victory:
+		s.best_rerun = maxi(int(s.get("best_rerun", 0)), rerun)
 	series[String(org.id)] = s
 	var key_name := ""
 	if victory and grant_key(org.victory_key):

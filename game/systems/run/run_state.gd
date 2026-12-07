@@ -16,6 +16,10 @@ static var current: RunState = null
 static var chosen_race: StringName = &"human"
 ## Show-runner picked on the title screen for the next new season.
 static var chosen_org: StringName = &"velocorp"
+## Season and rerun picked on the title screen for the next new season (-1: the career's default,
+## Profile.story_season / default_rerun).
+static var chosen_season: int = -1
+static var chosen_rerun: int = -1
 ## Where save / has_save / load_from / delete_save default to (scenarios redirect it).
 static var save_path: String = SAVE_PATH
 
@@ -25,6 +29,8 @@ var season_floors: int = 5
 ## Which season of the show's storyline this run plays (StoryBook; 1 = the first). Set from the
 ## career (Profile.story_season) when the run starts; old saves load as season 1.
 var story_season: int = 1
+## Which rerun of that season (0 = its first airing): harder enemies, more XP and Residuals.
+var story_rerun: int = 0
 ## Depths whose story prop was picked up this run (the pause menu's Quests tab).
 var story_found: Array[int] = []
 ## The season premiere splash has been shown (once per run, even across a resume).
@@ -51,11 +57,12 @@ var outcome: String = ""
 var persist: bool = true
 
 
-static func create(p_seed: int, org: OrgDefinition, p_story_season: int = 1) -> RunState:
+static func create(p_seed: int, org: OrgDefinition, p_story_season: int = 1, p_story_rerun: int = 0) -> RunState:
 	var run := RunState.new()
 	run.run_seed = p_seed
 	run.org_id = org.id
 	run.story_season = maxi(1, p_story_season)
+	run.story_rerun = maxi(0, p_story_rerun)
 	run.season_floors = org.season_floors
 	run.default_bailouts = org.bailouts
 	for key in STAT_KEYS:
@@ -99,7 +106,7 @@ static func unpack_bytes(packed: Dictionary) -> PackedByteArray:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": VERSION, "seed": run_seed, "org": String(org_id), "season_floors": season_floors, "story_season": story_season, "story_found": story_found, "premiered": premiered,
+		"version": VERSION, "seed": run_seed, "org": String(org_id), "season_floors": season_floors, "story_season": story_season, "story_rerun": story_rerun, "story_found": story_found, "premiered": premiered,
 		"default_bailouts": default_bailouts, "depth": depth, "elapsed": elapsed, "stats": stats,
 		"players": players, "achievements": achievements, "checkpoint": checkpoint,
 		"floor_log": floor_log, "outcome": outcome,
@@ -116,6 +123,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	run.org_id = StringName(String(d.get("org", "")))
 	run.season_floors = int(d.get("season_floors", 5))
 	run.story_season = maxi(1, int(d.get("story_season", 1)))
+	run.story_rerun = maxi(0, int(d.get("story_rerun", 0)))
 	run.premiered = bool(d.get("premiered", false))
 	for depth: Variant in d.get("story_found", []):
 		run.story_found.append(int(depth))

@@ -17,7 +17,9 @@ const SKILL_LABEL_WIDTH := 250.0
 const GUIDE_TABS := [["skills", "Skills"], ["tree", "Skill Tree"], ["armory", "Armory"], ["bestiary", "Bestiary"]]
 ## Skill Tree indent per level of requirement.
 const TREE_VIEW_WIDTH := 240.0
-const SHOW_TABS := [["overview", "Overview"], ["quests", "Quests"]]
+const SHOW_TABS := [["overview", "Overview"], ["quests", "Quests"], ["cast", "Cast"]]
+## The portraits on the Show > Cast tab (CastPortrait).
+const CAST_PORTRAIT := Vector2(48, 56)
 const NOTEBOOK_TABS := [["notes", "Field Notes"], ["story", "Storylines"], ["rules", "Rulebook"], ["season", "This Season"], ["career", "Career"]]
 const BEAST_LIST_WIDTH := 130.0
 const ENEMY_DIR := "res://data/enemies/"
@@ -842,6 +844,9 @@ func _build_show_page() -> void:
 	if _show_tab == "quests":
 		_build_quests(org, run)
 		return
+	if _show_tab == "cast":
+		_build_cast(org, run)
+		return
 	_page_head.add_child(_text(org.display_name.to_upper(), 11, org.accent))
 	_page_head.add_child(_text("Show-runner: %s   |   %s   |   Floor %d of %d" % [org.showrunner_name, org.genre, run.depth, run.season_floors], 8, DIM))
 	_page_box.add_child(_wrapped(org.tagline, 8, Color(0.85, 0.85, 0.9)))
@@ -869,9 +874,8 @@ func _build_show_page() -> void:
 			_page_box.add_child(_wrapped(b.blurb, 7, Color(0.7, 0.7, 0.78)))
 
 
-## The Quests tab: this season's storyline as a quest log. A chapter per floor, then the cast: the
-## story item's document once picked up this run (dimmer if only found on an earlier run), else what's
-## known so far.
+## The Quests tab: this season's storyline as a quest log, a chapter per floor: the story item's
+## document once picked up this run (dimmer if only found on an earlier run), else what's known so far.
 func _build_quests(org: OrgDefinition, run: RunState) -> void:
 	var story := StoryBook.for_run(run)
 	if story.is_empty():
@@ -880,7 +884,8 @@ func _build_quests(org: OrgDefinition, run: RunState) -> void:
 	_page_head.add_child(_text("%s  -  %s" % [org.display_name.to_upper(), story.season_label().to_upper()], 10, org.accent))
 	_page_box.add_child(_wrapped(story.blurb, 8, Color(0.85, 0.85, 0.9)))
 	if story.is_rerun():
-		_page_box.add_child(_wrapped("The writers are on strike, so this is a rerun. The locals have been told to try harder.", 7, DIM))
+		_page_box.add_child(_wrapped("Rerun %d: same story, and the locals have been told to try harder. XP and Residuals x%.2f." % [
+			story.rerun, story.reward_mult()], 7, DIM))
 	var notes := FieldNotes.active
 	var found_now := run.story_found.size()
 	_page_box.add_child(_section_head("STORY ITEMS", "%d / %d this run" % [found_now, story.chapters.size()]))
@@ -900,10 +905,42 @@ func _build_quests(org: OrgDefinition, run: RunState) -> void:
 			_page_box.add_child(_text("   %s - missed. It's still down there, judging you." % chapter.get("title", ""), 7, DIM))
 		else:
 			_page_box.add_child(_text("   ??? - episode %d hasn't aired" % depth, 7, Color(0.5, 0.5, 0.55)))
-	_page_box.add_child(_section_head("THE CAST", ""))
+
+
+## The Cast tab: the season's premise, then everyone in it with a portrait, who they are and how they
+## fit in.
+func _build_cast(org: OrgDefinition, run: RunState) -> void:
+	var story := StoryBook.for_run(run)
+	if story.is_empty():
+		_page_box.add_child(_wrapped("This show has no storyline, so no cast. Just you. Sorry.", 8, Color.WHITE))
+		return
+	_page_head.add_child(_text("%s  -  %s" % [org.display_name.to_upper(), story.season_label().to_upper()], 10, org.accent))
+	_page_box.add_child(_wrapped(story.premise if story.premise != "" else story.blurb, 7, Color(0.85, 0.85, 0.9)))
+	_page_box.add_child(_section_head("THE CAST", "%d" % story.cast.size()))
 	for c: Dictionary in story.cast:
-		_page_box.add_child(_objective_card({"title": "%s  -  %s" % [c.get("name", ""), c.get("role", "")], "status": "", "state": &"info",
-			"text": str(c.get("line", ""))}))
+		var card := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.02, 0.09, 0.11, 0.85)
+		style.border_color = org.accent
+		style.border_width_left = 2
+		style.set_content_margin_all(3)
+		style.content_margin_left = 5
+		card.add_theme_stylebox_override("panel", style)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		row.add_child(CastPortrait.create(c, CAST_PORTRAIT, org.accent))
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 1)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(col)
+		col.add_child(_text(str(c.get("name", "")).to_upper(), 10, Color.WHITE))
+		col.add_child(_text(str(c.get("role", "")).to_upper(), 7, org.accent))
+		var line := _text(str(c.get("line", "")), 7, Color(0.8, 0.84, 0.9))
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size.x = PAGE_WIDTH - CAST_PORTRAIT.x - 30
+		col.add_child(line)
+		_page_box.add_child(card)
 
 
 func _objective_card(row: Dictionary) -> PanelContainer:

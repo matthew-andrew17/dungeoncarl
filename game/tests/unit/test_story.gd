@@ -38,18 +38,45 @@ func test_seasons_are_numbered_in_order() -> void:
 			assert_eq(StoryBook.load_for(org.id, n).written, n, "%s season %d is numbered %d" % [org.id, n, n])
 
 
-func test_reruns_past_the_last_season_get_harder() -> void:
+func test_reruns_keep_the_season_number_and_get_harder() -> void:
+	var first := StoryBook.load_for(&"velocorp", 1)
+	var rerun := StoryBook.load_for(&"velocorp", 1, 2)
+	assert_false(first.is_rerun())
+	assert_eq(first.season_label(), "Season 1: %s" % first.title)
+	assert_eq(rerun.written, 1)
+	assert_eq(rerun.rerun, 2)
+	assert_eq(rerun.title, first.title)
+	assert_eq(rerun.season_label(), "Season 1: %s (Rerun 2)" % first.title, "a rerun keeps its season number")
+	assert_eq(rerun.level_bonus(), first.level_bonus() + 2 * StoryBook.RERUN_LEVEL)
+	assert_true(rerun.health_mult() > first.health_mult() and rerun.damage_mult() > first.damage_mult())
+	assert_almost(rerun.reward_mult(), 1.0 + 2 * StoryBook.RERUN_REWARD)
+	assert_eq(rerun.entry_id(1), first.entry_id(1), "reruns file the same pages")
+	# Past the last written season (how older saves counted reruns): the last one, rerun.
 	var count := StoryBook.season_count(&"velocorp")
-	var last := StoryBook.load_for(&"velocorp", count)
-	var rerun := StoryBook.load_for(&"velocorp", count + 2)
-	assert_false(last.is_rerun())
-	assert_eq(rerun.number, count + 2)
-	assert_eq(rerun.written, count, "plays the last written season")
-	assert_eq(rerun.title, last.title)
-	assert_true(rerun.is_rerun() and rerun.season_label().ends_with("(Rerun)"))
-	assert_eq(rerun.level_bonus(), last.level_bonus() + 2 * StoryBook.RERUN_LEVEL)
-	assert_true(rerun.health_mult() > last.health_mult() and rerun.damage_mult() > last.damage_mult())
-	assert_eq(rerun.entry_id(1), last.entry_id(1), "reruns file the same pages")
+	var past := StoryBook.load_for(&"velocorp", count + 1)
+	assert_eq(past.written, count)
+	assert_eq(past.rerun, 1)
+	assert_eq(StoryBook.load_for(&"velocorp", 1, 99).rerun, StoryBook.MAX_RERUN, "reruns top out")
+
+
+func test_reruns_open_with_wins_and_pay_more() -> void:
+	var p := Profile.new()
+	var count := StoryBook.season_count(&"velocorp")
+	assert_eq(p.rerun_cap(&"velocorp", 1), 0, "nothing to rerun before a win")
+	assert_eq(p.default_rerun(&"velocorp"), 0)
+	p.series["velocorp"] = {"played": 3, "victories": count, "best_floor": 5}
+	assert_eq(p.story_season(&"velocorp"), count, "no further than the last written season")
+	assert_eq(p.rerun_cap(&"velocorp", count), 1, "a win opens Rerun 1")
+	assert_eq(p.default_rerun(&"velocorp"), 1, "once every season is won, the career airs the hardest rerun")
+	p.series["velocorp"].victories = count + 30
+	assert_eq(p.rerun_cap(&"velocorp", 1), StoryBook.MAX_RERUN)
+	var velocorp := GameContent.org(&"velocorp")
+	var plain := Profile.new().record_season(velocorp, 5, 60, 3, 9, true)
+	var q := Profile.new()
+	var encore := q.record_season(velocorp, 5, 60, 3, 9, true, 2)
+	assert_true(int(encore.residuals) > int(plain.residuals), "a rerun pays more Residuals")
+	assert_true(int(encore.fame_after) > int(plain.fame_after), "a won rerun adds Fame")
+	assert_eq(int(q.series_stats(&"velocorp").best_rerun), 2)
 
 
 func test_a_season_can_shoot_on_its_own_sets() -> void:
@@ -69,26 +96,30 @@ func test_the_next_season_follows_wins() -> void:
 	var profile := Profile.new()
 	assert_eq(profile.story_season(&"velocorp"), 1)
 	profile.series["velocorp"] = {"played": 3, "victories": 1, "best_floor": 5}
-	assert_eq(profile.story_season(&"velocorp"), 2)
+	assert_eq(profile.story_season(&"velocorp"), mini(2, StoryBook.season_count(&"velocorp")))
 	assert_eq(profile.story_season(&"gravemark"), 1, "each show keeps its own season")
-	var run := RunState.create(5, GameContent.org(&"velocorp"), 2)
+	var run := RunState.create(5, GameContent.org(&"velocorp"), 2, 3)
 	run.story_found.append(3)
 	run.premiered = true
 	var again := RunState.from_dict(run.to_dict())
 	assert_eq(again.story_season, 2)
+	assert_eq(again.story_rerun, 3)
 	assert_eq(again.story_found, [3] as Array[int])
 	assert_true(again.premiered)
 	var old := run.to_dict()
 	old.erase("story_season")
+	old.erase("story_rerun")
 	old.erase("story_found")
 	old.erase("premiered")
 	var legacy := RunState.from_dict(old)
 	assert_eq(legacy.story_season, 1, "older saves play season 1")
+	assert_eq(legacy.story_rerun, 0)
 	assert_false(legacy.premiered)
 
 
 func test_validator_catches_broken_stories() -> void:
-	var book := StoryBook.from_dict({"org": "x", "title": "T", "finale": "F", "cast": [{"name": "n", "role": "r", "line": "l"}], "chapters": [
+	var book := StoryBook.from_dict({"org": "x", "title": "T", "finale": "F", "cast": [{"name": "n", "role": "r", "line": "l"},
+		{"name": "m", "role": "r", "line": "l", "look": "mime"}, {"name": "o", "role": "r", "line": "l", "sprite": "nobody"}], "chapters": [
 		{"title": "a", "intro": "i", "found": "f", "cliffhanger": "c", "prop": {"kind": "memo", "title": "m", "text": "t"}},
 		{"title": "b", "intro": "i", "found": "f", "prop": {"kind": "napkin", "title": "m", "text": "t"}},
 		{"title": "c", "intro": "i", "found": "f", "cliffhanger": "dangling", "prop": {"kind": "memo", "title": "m", "text": "t"}}]})
@@ -97,6 +128,10 @@ func test_validator_catches_broken_stories() -> void:
 	assert_true(errors.contains("chapter 2: missing cliffhanger"), errors)
 	assert_true(errors.contains("prop kind"), errors)
 	assert_true(errors.contains("chapter 3: the last chapter ends in the finale"), errors)
+	assert_true(errors.contains("missing premise"), errors)
+	assert_true(errors.contains("n needs a portrait"), errors)
+	assert_true(errors.contains("m look must be one of"), errors)
+	assert_true(errors.contains("o has an unknown sprite nobody"), errors)
 
 
 func test_story_cell_is_reachable_free_and_deterministic() -> void:

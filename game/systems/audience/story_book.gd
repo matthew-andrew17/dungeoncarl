@@ -3,8 +3,11 @@ extends RefCounted
 ## One season of a show's storyline (data/stories/<org>.json holds every season, in order). Seasons
 ## are persistent per show: you play season N+1 once you've won season N (Profile.story_season), and
 ## each season can make the show harder (difficulty: enemy health / damage / level) and shoot on a
-## different mix of sets (biomes). Past the last written season the last one reruns, a notch harder
-## each time (RERUN_*), until the writers catch up.
+## different mix of sets (biomes). A season you've won can be aired again as a rerun ("Season 1:
+## Hostile Takeover (Rerun 2)"): same story, a notch harder per rerun (RERUN_*), and it pays more XP,
+## Residuals and Fame (reward_mult). Players pick the rerun on the title screen (Profile.rerun_cap
+## says how far they may go); past the last written season the career defaults to the hardest rerun
+## until the writers catch up.
 ##
 ## A season opens with a premiere splash (SeasonPremiere: the show, the season title, the cast), then
 ## has one chapter per floor, told by the show-runner. Each floor opens with "Previously on..." (the last
@@ -23,17 +26,26 @@ const READ_CHARS_PER_SECOND := 16.0
 const RERUN_HEALTH := 0.15
 const RERUN_DAMAGE := 0.1
 const RERUN_LEVEL := 1
+## Each rerun: XP and Residuals up by this share (Profile.record_season, LootDropper.xp_mult).
+const RERUN_REWARD := 0.25
+## The hardest rerun a show offers.
+const MAX_RERUN := 5
+## Code-drawn cast portraits (CastPortrait) a cast member can name as "look" instead of a "sprite".
+const PORTRAIT_LOOKS: Array[String] = ["corporate_bro", "system_ai", "auteur", "missing_poster", "contestant"]
 
 static var _cache := {}
 
 var org: StringName = &""
-## The season being played (1 = the first), and the written season it uses (lower on a rerun).
-var number := 1
+## The written season (1 = the first) and how many times it has been rerun (0 = its first airing).
 var written := 1
+var rerun := 0
 var title := ""
+## The logline, and the premise: two or three sentences that explain who everyone is and what's going on.
 var blurb := ""
+var premise := ""
 var finale := ""
-## [{name, role, line}] for the premiere splash and the Quests page.
+## [{name, role, line, sprite or look}] for the premiere splash and the pause menu's Cast tab. sprite is
+## an ActorSprite sheet; look is one of PORTRAIT_LOOKS, drawn in code.
 var cast: Array[Dictionary] = []
 ## Multipliers and level offset for every enemy this season (before the rerun ramp).
 var enemy_health := 1.0
@@ -45,25 +57,26 @@ var biome_ids: Array[String] = []
 var chapters: Array[Dictionary] = []
 
 
-## The given season of a show's story (1-based). Past the last written season: the last one, rerun.
-## An empty book when the show has no story file.
-static func load_for(org_id: StringName, season: int = 1, dir: String = DIR) -> StoryBook:
+## The given season of a show's story (1-based) on its given rerun. A season past the last written one
+## (older saves counted reruns that way) is the last one, rerun once more per season past it. An empty
+## book when the show has no story file.
+static func load_for(org_id: StringName, season: int = 1, p_rerun: int = 0, dir: String = DIR) -> StoryBook:
 	var seasons := _seasons(org_id, dir)
 	if seasons.is_empty():
 		return StoryBook.new()
 	var n := maxi(1, season)
 	var book := from_dict(seasons[mini(n, seasons.size()) - 1], org_id)
-	book.number = n
+	book.rerun = clampi(maxi(0, p_rerun) + maxi(0, n - seasons.size()), 0, MAX_RERUN)
 	return book
 
 
-## The story of a run (its show and season); cached per run.
+## The story of a run (its show, season and rerun); cached.
 static func for_run(run: RunState) -> StoryBook:
 	if run == null:
 		return StoryBook.new()
-	var key := "%s:%d" % [run.org_id, run.story_season]
+	var key := "%s:%d:%d" % [run.org_id, run.story_season, run.story_rerun]
 	if not _cache.has(key):
-		_cache[key] = load_for(run.org_id, run.story_season)
+		_cache[key] = load_for(run.org_id, run.story_season, run.story_rerun)
 	return _cache[key]
 
 
@@ -88,9 +101,9 @@ static func from_dict(data: Dictionary, org_id: StringName = &"") -> StoryBook:
 	var book := StoryBook.new()
 	book.org = org_id if org_id != &"" else StringName(str(data.get("org", "")))
 	book.written = int(data.get("season", 1))
-	book.number = book.written
 	book.title = str(data.get("title", ""))
 	book.blurb = str(data.get("blurb", ""))
+	book.premise = str(data.get("premise", ""))
 	book.finale = str(data.get("finale", ""))
 	for c: Variant in data.get("cast", []):
 		if c is Dictionary:
@@ -116,22 +129,31 @@ static func all(dir: String = DIR) -> Array[StoryBook]:
 		if f.ends_with(".json"):
 			var org_id := StringName(f.get_basename())
 			for i in season_count(org_id, dir):
-				out.append(load_for(org_id, i + 1, dir))
+				out.append(load_for(org_id, i + 1, 0, dir))
 	return out
 
 
-## Seasons played past the last written one.
 func reruns() -> int:
-	return maxi(0, number - written)
+	return rerun
 
 
 func is_rerun() -> bool:
-	return reruns() > 0
+	return rerun > 0
 
 
-## "Season 2: Hostile Takeover" (a rerun says so).
+## "Season 1: Hostile Takeover", or "Season 1: Hostile Takeover (Rerun 2)".
 func season_label() -> String:
-	return "Season %d: %s%s" % [number, title, " (Rerun)" if is_rerun() else ""]
+	return "Season %d: %s%s" % [written, title, rerun_tag()]
+
+
+## " (Rerun 2)", or "" on a first airing.
+func rerun_tag() -> String:
+	return " (Rerun %d)" % rerun if is_rerun() else ""
+
+
+## XP and Residuals on this airing: x1.25 per rerun.
+func reward_mult() -> float:
+	return 1.0 + RERUN_REWARD * rerun
 
 
 func health_mult() -> float:
@@ -215,11 +237,22 @@ func validate(season_floors: int = -1) -> PackedStringArray:
 		errors.append("%s: missing title" % who)
 	if finale == "":
 		errors.append("%s: missing finale" % who)
+	if premise == "":
+		errors.append("%s: missing premise (who everyone is, for the premiere)" % who)
 	if cast.is_empty():
 		errors.append("%s: needs a cast for the premiere" % who)
 	for c in cast:
-		if str(c.get("name", "")) == "" or str(c.get("role", "")) == "" or str(c.get("line", "")) == "":
+		var named := str(c.get("name", ""))
+		if named == "" or str(c.get("role", "")) == "" or str(c.get("line", "")) == "":
 			errors.append("%s: every cast member needs a name, role and line" % who)
+		var sprite := str(c.get("sprite", ""))
+		var look := str(c.get("look", ""))
+		if (sprite == "") == (look == ""):
+			errors.append("%s: %s needs a portrait: a sprite or a look (not both)" % [who, named])
+		elif sprite != "" and not SpriteMeta.SHEETS.has(StringName(sprite)):
+			errors.append("%s: %s has an unknown sprite %s" % [who, named, sprite])
+		elif look != "" and not PORTRAIT_LOOKS.has(look):
+			errors.append("%s: %s look must be one of %s" % [who, named, PORTRAIT_LOOKS])
 	if enemy_health < 0.5 or enemy_health > 5.0 or enemy_damage < 0.5 or enemy_damage > 5.0:
 		errors.append("%s: difficulty multipliers must be 0.5..5" % who)
 	if enemy_level < 0 or enemy_level > 10:
