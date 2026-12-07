@@ -52,7 +52,7 @@ func test_all_unlock_data_is_valid_and_targets_real_content() -> void:
 			&"class":
 				var klass := GameContent.get_class_def(def.target)
 				assert_true(klass != null and klass.selectable, "%s unlocks a real Casting Call class" % def.id)
-			&"perk": assert_true(def.target in [&"signing_bonus", &"green_room_discount", &"union_rep"], "%s is a perk Profile knows" % def.id)
+			&"perk": assert_true(def.target in [&"signing_bonus", &"green_room_discount", &"union_rep", &"writers_room"], "%s is a perk Profile knows" % def.id)
 	assert_true(Profile.gate_for(&"race", GameContent.DEFAULT_RACE) == null, "the default species is never locked")
 	assert_true(Profile.gate_for(&"org", &"velocorp") == null, "the first show is never locked")
 	assert_true(Profile.gate_for(&"class", &"fighter") == null, "the Fighter is never locked")

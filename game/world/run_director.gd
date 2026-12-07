@@ -569,8 +569,18 @@ func buy(player: PlayerCharacter, id: String) -> String:
 			if player.bailouts >= int(item.max):
 				return "Coverage limit reached. Even we have standards."
 			player.bailouts += 1
+		"reroll":
+			if player.build.rerolls_left >= int(item.max):
+				return "Reroll limit reached (%d). Use one; the focus group is standing by." % int(item.max)
+			player.build.rerolls_left += 1
+		"banish":
+			if player.build.banishes_left >= int(item.max):
+				return "Banish limit reached (%d). Legal can only process so much spite." % int(item.max)
+			player.build.banishes_left += 1
 	player.gold -= cost
 	run.add_stat("items_bought")
+	if id == "reroll" or id == "banish":
+		EventBus.build_changed.emit(player)
 	EventBus.item_bought.emit(player, id)
 	return ""
 

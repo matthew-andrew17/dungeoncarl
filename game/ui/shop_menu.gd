@@ -150,9 +150,10 @@ func _show_tab(id: String, focus_first := true) -> void:
 func _refresh_gold() -> void:
 	if not is_instance_valid(player):
 		return
-	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d   Bag: %d/%d   Boxes: %d" % [player.gold, player.potions,
+	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d   Rerolls: %d   Banishes: %d   Bag: %d/%d   Boxes: %d" % [player.gold, player.potions,
 		int(ShopCatalog.find("potion").max), player.mana_potions, int(ShopCatalog.find("mana_potion").max),
-		maxi(0, player.bailouts), player.build.bag.size(), CharacterBuild.BAG_SIZE, player.boxes.size()]
+		maxi(0, player.bailouts), player.build.rerolls_left, player.build.banishes_left, player.build.bag.size(),
+		CharacterBuild.BAG_SIZE, player.boxes.size()]
 
 
 ## Fixed layout for the list tabs: scrolling rows, then (Gear) a Buy row, then scrolling detail.

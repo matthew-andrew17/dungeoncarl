@@ -22,6 +22,8 @@ const MAX_STAFF := 3
 const FAME_TITLES := [[0, "Background Extra"], [5, "Recurring Guest"], [12, "Fan Favourite"], [25, "Household Name"],
 	[45, "Legend of Syndication"]]
 const SIGNING_BONUS_GOLD := 40
+## The Writers' Room unlock: each new contestant starts with this many rerolls and banishes.
+const WRITERS_ROOM_CHARGES := 1
 ## Run achievements past this many add no more Residuals (a long season unlocks dozens of tiers).
 const RESIDUAL_ACHIEVEMENTS_CAP := 12
 const GREEN_ROOM_DISCOUNT := 0.9

@@ -16,6 +16,10 @@ const ITEMS: Array[Dictionary] = [
 		"text": "+60 seconds on the strike timer. The crew is paid by the hour; I am not."},
 	{"id": "insurance", "name": "Bailout Insurance", "base": 120, "per_depth": 25, "max": 2,
 		"text": "+1 Sponsor Bailout: one more revive when you inevitably die. Premiums are non-refundable."},
+	{"id": "reroll", "name": "Focus Group Reroll", "base": 20, "per_depth": 5, "max": LevelUpOffers.MAX_REROLLS,
+		"text": "+1 reroll: at your next level-up, throw out the whole hand and get a new one. The focus group hated the first one too."},
+	{"id": "banish", "name": "Standards & Practices Ban", "base": 30, "per_depth": 5, "max": LevelUpOffers.MAX_BANISHES,
+		"text": "+1 banish: strike one level-up card from the rest of the season and draw a replacement. Legal has the paperwork."},
 ]
 const POTION_HEAL := 0.5
 ## Share of max mana a Mana Potion restores.

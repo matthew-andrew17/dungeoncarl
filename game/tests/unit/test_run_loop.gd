@@ -124,3 +124,5 @@ func test_shop_prices_scale_with_depth_and_org() -> void:
 	assert_true(ShopCatalog.price(potion, 5) > ShopCatalog.price(potion, 1), "deeper is pricier")
 	assert_eq(ShopCatalog.price(potion, 1, 2.0), ShopCatalog.price(potion, 1) * 2)
 	assert_true(ShopCatalog.find("time_machine").is_empty())
+	for id: String in ["reroll", "banish"]:
+		assert_true(int(ShopCatalog.find(id).get("max", 0)) > 0, "the Concierge sells level-up %ss, a few at a time" % id)

@@ -223,7 +223,7 @@ func test_outfit_applies_drills_perks_and_uses_up_p1_orders() -> void:
 	var coach := _retiree(p, &"fighter")
 	coach["facility"] = "training_guild"
 	_retiree(p, &"hunter")
-	p.unlocks = {"signing_bonus": true, "union_rep": true}
+	p.unlocks = {"signing_bonus": true, "union_rep": true, "writers_room": true}
 	assert_true(p.buy_drill(&"vitality"))
 	assert_true(p.buy_starting_skill(GameContent.generic_skills()[0]))
 	assert_false(p.buy_preorder(0), "the Merch Store needs staff")
@@ -240,6 +240,8 @@ func test_outfit_applies_drills_perks_and_uses_up_p1_orders() -> void:
 	assert_true(second.knows(GameContent.generic_skills()[0]))
 	assert_eq([int(extras2.gold), int(extras2.bailouts), (extras2.items as Array).size()], [MetaRules.SIGNING_BONUS_GOLD, 1, 0],
 		"perks for all; orders only for player 1")
+	assert_eq([second.rerolls_left, second.banishes_left], [MetaRules.WRITERS_ROOM_CHARGES, MetaRules.WRITERS_ROOM_CHARGES],
+		"the Writers' Room starts every contestant with a reroll and a banish")
 	var first := CharacterBuild.new()
 	var extras := p.outfit(first, true)
 	assert_eq((extras.items as Array).size(), 1)

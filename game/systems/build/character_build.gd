@@ -38,8 +38,8 @@ var offer: Array = []
 ## Level-up cards banished for the rest of the season (LevelUpOffers.card_key: "skill:fireball"); they
 ## are never offered again. Banishes and rerolls left this season (playtest 2026-12-07).
 var banished: Array[String] = []
-var banishes_left: int = LevelUpOffers.BANISHES
-var rerolls_left: int = LevelUpOffers.REROLLS
+var banishes_left: int = 0
+var rerolls_left: int = 0
 ## slot -> Item.
 var equipment: Dictionary = {}
 var bag: Array[Item] = []
@@ -530,8 +530,8 @@ static func from_dict(d: Dictionary) -> CharacterBuild:
 		build.perks[StringName(str(p))] = int(stored_perks[p])
 	for key: Variant in d.get("banished", []):
 		build.banished.append(str(key))
-	build.banishes_left = maxi(0, int(d.get("banishes_left", LevelUpOffers.BANISHES)))
-	build.rerolls_left = maxi(0, int(d.get("rerolls_left", LevelUpOffers.REROLLS)))
+	build.banishes_left = maxi(0, int(d.get("banishes_left", 0)))
+	build.rerolls_left = maxi(0, int(d.get("rerolls_left", 0)))
 	build.picks = maxi(0, int(d.get("picks", 0)))
 	build.levels_banked = maxi(1, int(d.get("levels_banked", 1)))
 	for card: Variant in d.get("offer", []):

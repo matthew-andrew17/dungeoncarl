@@ -517,6 +517,9 @@ func outfit(build: CharacterBuild, first: bool) -> Dictionary:
 		extras.gold += MetaRules.SIGNING_BONUS_GOLD
 	if has_perk(&"union_rep"):
 		extras.bailouts += 1
+	if has_perk(&"writers_room"):
+		build.rerolls_left += MetaRules.WRITERS_ROOM_CHARGES
+		build.banishes_left += MetaRules.WRITERS_ROOM_CHARGES
 	if not first:
 		return extras
 	if not preorder.is_empty():

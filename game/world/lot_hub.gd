@@ -396,6 +396,8 @@ func _outfit_note() -> String:
 		bits.append("$%d signing bonus" % MetaRules.SIGNING_BONUS_GOLD)
 	if p.has_perk(&"union_rep"):
 		bits.append("a union Bailout")
+	if p.has_perk(&"writers_room"):
+		bits.append("a level-up reroll and banish")
 	if not p.preorder.is_empty():
 		bits.append(str(p.preorder.get("name", "a pre-order")))
 	for id: String in p.loadout:

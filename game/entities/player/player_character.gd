@@ -439,12 +439,12 @@ func open_offer() -> Array:
 	return build.open_offer(_offer_rng)
 
 
-## A fresh level-up hand (LevelUpOffers.REROLLS a season).
+## A fresh level-up hand (bought at the Concierge).
 func reroll_offer() -> bool:
 	return build.reroll_offer(_offer_rng)
 
 
-## Banishes a card from the open offer for the rest of the season (LevelUpOffers.BANISHES a season).
+## Banishes a card from the open offer for the rest of the season (bought at the Concierge).
 func banish_offer(index: int) -> bool:
 	return build.banish(index, _offer_rng)
 

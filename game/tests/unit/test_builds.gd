@@ -524,8 +524,13 @@ func test_banish_and_reroll_level_up_cards() -> void:
 	var hand := build.open_offer(rng).duplicate(true)
 	assert_eq(hand.size(), LevelUpOffers.card_count(build))
 	var gone := LevelUpOffers.card_key(hand[1])
+	assert_eq([build.banishes_left, build.rerolls_left], [0, 0], "no free rerolls or banishes: they're bought")
+	assert_false(build.banish(1, rng), "nothing to banish with")
+	assert_false(build.reroll_offer(rng), "nothing to reroll with")
+	build.banishes_left = 2
+	build.rerolls_left = 2
 	assert_true(build.banish(1, rng))
-	assert_eq(build.banishes_left, LevelUpOffers.BANISHES - 1)
+	assert_eq(build.banishes_left, 1)
 	assert_true(build.banished.has(gone))
 	assert_eq(build.offer.size(), hand.size(), "a banished card is replaced")
 	var keys := build.offer.map(func(c: Dictionary) -> String: return LevelUpOffers.card_key(c))
@@ -536,8 +541,8 @@ func test_banish_and_reroll_level_up_cards() -> void:
 		for c: Dictionary in LevelUpOffers.roll(build, rng, 4):
 			assert_true(LevelUpOffers.card_key(c) != gone, "a banished card never comes back")
 	assert_true(build.reroll_offer(rng))
-	assert_eq(build.rerolls_left, LevelUpOffers.REROLLS - 1)
+	assert_eq(build.rerolls_left, 1)
 	build.rerolls_left = 0
 	assert_false(build.reroll_offer(rng), "no rerolls left")
 	var copy := CharacterBuild.from_dict(JSON.parse_string(JSON.stringify(build.to_dict())))
-	assert_eq([copy.banished, copy.banishes_left, copy.rerolls_left], [build.banished, build.banishes_left, 0], "banishes and rerolls are saved")
+	assert_eq([copy.banished, copy.banishes_left, copy.rerolls_left], [build.banished, 1, 0], "banishes and rerolls are saved")

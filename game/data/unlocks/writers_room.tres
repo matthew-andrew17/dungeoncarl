@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnlockDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/unlock_definition.gd" id="1_unlock"]
+
+[resource]
+script = ExtResource("1_unlock")
+id = &"writers_room"
+display_name = "Writers' Room"
+description = "Every new contestant starts the season with one level-up reroll and one banish. The writers are unpaid, so they take it out on the cards."
+kind = &"perk"
+target = &"writers_room"
+cost = 120
+fame = 4
+order = 7

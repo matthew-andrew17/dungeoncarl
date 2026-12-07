@@ -11,9 +11,11 @@ const BASE_CARDS := 3
 const ATTRIBUTE_POINTS := 2
 ## At most this many cards of one type per offer, so there's always a real choice.
 const MAX_PER_TYPE := 2
-## Per season: rerolls (a fresh hand) and banishes (a card never offered again, replaced).
-const REROLLS := 3
-const BANISHES := 3
+## Rerolls (a fresh hand) and banishes (a card never offered again this season, replaced) aren't free:
+## they're bought at the Concierge (ShopCatalog "reroll" / "banish") or come with the Writers' Room
+## unlock. A contestant holds at most this many of each.
+const MAX_REROLLS := 3
+const MAX_BANISHES := 3
 const WEIGHTS := {"class_skill": 4.0, "generic_skill": 2.0, "rank": 3.0, "basic_rank": 2.0,
 	"dodge_rank": 1.0, "perk": 1.5}
 

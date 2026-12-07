@@ -12,7 +12,7 @@ const KINDS: Array[StringName] = [&"race", &"org", &"perk", &"class"]
 @export_multiline var description: String = ""
 ## race: target is a race id. org: a show-runner id. class: a class id (the Casting Call only offers
 ## unlocked classes; the Fighter is never gated). perk: a perk id Profile checks (signing_bonus,
-## green_room_discount, union_rep).
+## green_room_discount, union_rep, writers_room).
 @export var kind: StringName = &"race"
 @export var target: StringName = &""
 @export var cost: int = 50
