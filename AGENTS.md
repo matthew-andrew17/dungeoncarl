@@ -164,6 +164,9 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
   `ERROR:` line as a failure.
 - Git warns about CRLF → LF on Windows; harmless.
 - Headless runs with `--fixed-fps 60` are uncapped, so wall time vs game time is a quick CPU budget check.
+- **Bot runs are frame-exact:** a smoke seed plays the same every time. Keep it so: nothing gameplay-facing
+  (bots, hit-stop, timers) may read the wall clock or the global `randf()`; a fixed `--fixed-fps` run must not
+  depend on how fast the machine is.
 - **Typed-array lambdas crash on freed objects:** `array.filter(func(e: EnemyBase) ...)` errors once an element
   has been freed, and so does assigning a filtered result to an `Array[EnemyBase]`. Keep lists of nodes that can die
   untyped and prune them with a Variant loop (`is_instance_valid`, `is_queued_for_deletion`), like `Generator.live_ghouls()`.
