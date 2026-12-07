@@ -11,4 +11,5 @@ kind = &"perk"
 target = &"green_room_discount"
 cost = 150
 fame = 8
+staff_tier = 2
 order = 5

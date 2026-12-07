@@ -175,3 +175,13 @@ func test_exits_follow_the_sets_elevation() -> void:
 					assert_eq(up, next > here, "%s floor %d heads toward the next set" % [org.id, depth])
 	assert_true(StoryBook.load_for(&"velocorp").exit_goes_up(velocorp, 1), "the sewers' exits climb toward the office")
 	assert_false(StoryBook.load_for(&"gravemark").exit_goes_up(gravemark, 1), "the manor's exits go down to the ossuary")
+
+
+func test_route_lists_the_levels_in_order() -> void:
+	var org := GameContent.org(&"velocorp")
+	var legs := StoryBook.load_for(&"velocorp").route(org)
+	assert_eq(legs.size(), 2)
+	assert_eq(legs[0].from, 1)
+	assert_eq((legs[0].biome as BiomeDefinition).id, &"sewers", "Velocorp opens in the Sewers")
+	assert_eq(legs[-1].to, org.season_floors)
+	assert_eq(int(legs[1].from), int(legs[0].to) + 1, "legs are contiguous")

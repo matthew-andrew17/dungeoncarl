@@ -4,9 +4,12 @@ extends Node2D
 ## collar and the gear they retired in, see ContestantLook.for_retiree) with their stars and a name tag.
 ## Walk up and they bark a line in their own voice; Interact for another. Facing drifts toward
 ## whoever is nearby. With wander(), they stroll about their spot while nobody is talking to them.
+## Staff stand at their facility; when hired, moved or let go, walk_to sends them there round the walls.
 
 const TALK_RADIUS := 30.0
 const WALK_SPEED := 16.0
+## Walking to a new post (just hired, moved or let go): brisk, round the walls.
+const COMMUTE_SPEED := 42.0
 
 var data: Dictionary = {}
 var look: ContestantLook
@@ -21,6 +24,14 @@ var _target := Vector2.ZERO
 var _wait := 0.0
 var _steps := 0
 var _walking := false
+## The staffed facility they work at (&"" = looking for work); LotHub keeps it in step with the Profile.
+var post: StringName = &""
+## The spot they stroll about (read-only outside; walk_to moves it).
+var home: Vector2:
+	get:
+		return _home
+## Waypoints still to walk on the way to a new home.
+var _path: PackedVector2Array = PackedVector2Array()
 
 
 func setup(p_position: Vector2, p_data: Dictionary, bark_seed: int) -> LotRetiree:
@@ -38,6 +49,20 @@ func wander(radius: float) -> LotRetiree:
 	_wander = radius
 	_wait = 1.0 + float(_bark % 5) * 0.7
 	return self
+
+
+## Walks along path (world points, e.g. ArenaMap.find_path) to a new home, then strolls within radius.
+func walk_to(path: PackedVector2Array, new_home: Vector2, radius: float) -> void:
+	_path = path.duplicate()
+	_path.append(new_home)
+	_home = new_home
+	_wander = radius
+	_wait = 0.0
+	_set_walking(true)
+
+
+func is_commuting() -> bool:
+	return not _path.is_empty()
 
 
 func _ready() -> void:
@@ -81,6 +106,9 @@ func _physics_process(delta: float) -> void:
 
 ## Pick a spot near home (deterministic: hashed from the retiree and the leg), walk there, wait.
 func _stroll(delta: float) -> void:
+	if not _path.is_empty():
+		_commute(delta)
+		return
 	if _wander <= 0.0:
 		return
 	if _near:
@@ -103,6 +131,23 @@ func _stroll(delta: float) -> void:
 		_set_walking(false)
 		return
 	position += to.normalized() * WALK_SPEED * delta
+	if _sprite:
+		_sprite.set_facing(to.normalized())
+
+
+func _commute(delta: float) -> void:
+	_set_walking(true)
+	var to := _path[0] - position
+	var step := COMMUTE_SPEED * delta
+	if to.length() <= step:
+		position = _path[0]
+		_path.remove_at(0)
+		if _path.is_empty():
+			_target = position
+			_wait = 1.5
+			_set_walking(false)
+		return
+	position += to.normalized() * step
 	if _sprite:
 		_sprite.set_facing(to.normalized())
 

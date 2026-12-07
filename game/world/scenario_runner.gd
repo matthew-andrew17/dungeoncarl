@@ -810,15 +810,23 @@ func _lot() -> void:
 	p.series["velocorp"] = {"played": 3, "victories": 0, "best_floor": 4}
 	_expect(not p.is_available(&"race", &"goblin"), "goblins start locked on a fresh career")
 	# Retirees open their class's Guild Hall (in the dungeon) and look for work in The Lot.
-	for klass: StringName in [&"fighter", &"hunter"]:
+	for klass: StringName in [&"fighter", &"hunter", &"pyromancer"]:
 		var build := CharacterBuild.new()
 		build.set_class(klass)
 		build.take(LootRoller.make_basic(GameContent.item_bases().values()[0], 3))
 		p.retire({"build": build.to_dict()}, GameContent.org(&"velocorp"), 0, "Test %s" % klass, 7)
 	_expect(p.guild_tier(&"fighter") == 2 and p.guild_tier(&"hunter") == 2 and p.facility_tier(&"merch_store") == 0 \
-		and p.looking_for_work().size() == 2, "retirees open their Guild Halls and start out looking for work")
+		and p.looking_for_work().size() == 3, "retirees open their Guild Halls and start out looking for work")
+	# Unstaffed, Accounts Payable is a temp desk: species and classes only.
+	var temp_desk := hub.open_booth("accounts")
+	await _frames(3)
+	_expect(temp_desk != null and temp_desk.press_row("Signing Bonus") and not p.has_perk(&"signing_bonus"),
+		"the temp desk won't sell perks")
+	if temp_desk:
+		temp_desk.close()
+		await _frames(2)
 	# Staffing: each Help Wanted sign hires a retiree, which opens the facility at their stars.
-	for hire: Array in [["help_merch", "Hire Test hunter"], ["help_craft", "Hire Test fighter"]]:
+	for hire: Array in [["help_accounts", "Hire Test pyromancer"], ["help_merch", "Hire Test hunter"], ["help_craft", "Hire Test fighter"]]:
 		var help := hub.open_booth(hire[0])
 		await _frames(3)
 		_expect(help != null and help.press_row(hire[1]), "the %s sign hires a retiree" % hire[0])
@@ -826,8 +834,21 @@ func _lot() -> void:
 		if help:
 			help.close()
 			await _frames(2)
-	_expect(p.facility_tier(&"merch_store") == 2 and p.facility_tier(&"craft_services") == 2 and p.looking_for_work().is_empty(),
-		"hired retirees open the Merch Store and Craft Services at their stars")
+	_expect(p.facility_tier(&"merch_store") == 2 and p.facility_tier(&"craft_services") == 2 and p.facility_tier(&"accounts_payable") == 2 \
+		and p.looking_for_work().is_empty(), "hired retirees open Accounts Payable, the Merch Store and Craft Services at their stars")
+	# The hires walk over to their posts (round the walls) and stay there.
+	var walkers: Array = []
+	for node in get_tree().get_nodes_in_group("lot_retirees"):
+		walkers.append(node)
+	_expect(walkers.size() == 3 and walkers.all(func(r: LotRetiree) -> bool: return r.is_commuting() or r.post != &""), "hired retirees set off for their posts")
+	var walk_guard := 0
+	while walk_guard < 1500 and walkers.any(func(r: LotRetiree) -> bool: return r.is_commuting()):
+		await _frames(1)
+		walk_guard += 1
+	for r: LotRetiree in walkers:
+		var k := p.retirees_at(r.post).find(r.data)
+		var post_at := hub.map.cell_to_world(LotLayout.staff_cell(r.post, k))
+		_expect(r.post != &"" and r.global_position.distance_to(post_at) < 12.0, "%s reached the %s" % [r.data.get("name", "?"), r.post])
 	_expect(hub.open_booth("training") == null, "The Lot has no Training Guild booth any more")
 	_expect(p.next_step() != "", "The Lot suggests a next step")
 	for booth: String in ["tour", "accounts", "fame", "merch", "craft", "prop", "network", "stage"]:
@@ -869,15 +890,20 @@ func _lot() -> void:
 				menu.step_row(row, -1)
 				await _frames(2)
 				_expect(RunState.chosen_race == before, "stepping back left restores it")
-				# Airing: with a win on the show, the row steps between the first airing and Rerun 1.
+				# Season and Rerun are separate rows: with a win on the show, Rerun steps on its own.
 				var series_before: Dictionary = p.series.duplicate(true)
 				p.series[String(RunState.chosen_org)] = {"played": 1, "victories": 1, "best_floor": 5}
-				var airing := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Airing"))
 				var was := TitleScreen.chosen_airing(RunState.chosen_org)
-				_expect(airing >= 0 and menu.step_row(airing, 1), "the Stage Door's Airing row steps")
+				var rerun_row := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Rerun"))
+				_expect(rerun_row >= 0 and menu.step_row(rerun_row, 1), "the Stage Door's Rerun row steps")
 				await _frames(2)
-				_expect(TitleScreen.chosen_airing(RunState.chosen_org) != was, "stepping the Airing row changes the season or rerun")
-				_expect(Array(menu.row_texts()).any(func(t: String) -> bool: return t.begins_with("Airing")), "the Airing row stays listed")
+				var now := TitleScreen.chosen_airing(RunState.chosen_org)
+				_expect(now[0] == was[0] and now[1] != was[1], "the Rerun row changes only the rerun (%s -> %s)" % [was, now])
+				var season_row := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Season"))
+				_expect(season_row >= 0, "the Stage Door has a Season row")
+				menu.step_row(season_row, 1)
+				await _frames(2)
+				_expect(TitleScreen.chosen_airing(RunState.chosen_org)[1] == now[1], "the Season row leaves the rerun alone")
 				p.series = series_before
 				RunState.chosen_season = -1
 				RunState.chosen_rerun = -1
@@ -950,7 +976,7 @@ func _lot() -> void:
 	summary.start_retire()
 	summary.reroll_name()
 	var retiree := summary.confirm_retire()
-	_expect(not retiree.is_empty() and p.retirees.size() == 3, "Retire adds an NPC")
+	_expect(not retiree.is_empty() and p.retirees.size() == 4, "Retire adds an NPC")
 	_expect(not summary.can_retire(), "a contestant retires once")
 	game.go_to_lot()
 	hub = null
@@ -961,7 +987,7 @@ func _lot() -> void:
 		hub = get_tree().get_first_node_in_group("lot_hub") as LotHub
 	_expect(hub != null, "the summary goes back to The Lot")
 	await _frames(10)
-	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 3, "every retiree stands in The Lot")
+	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 4, "every retiree stands in The Lot")
 	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 10, "the buildings are up (tour, stage, accounts, fame, two facilities and their Help Wanted signs, the prop plot, the Network Door)")
 	_expect(get_tree().get_nodes_in_group("lot_props").size() >= 20, "the deck is furnished")
 	_expect(get_tree().get_nodes_in_group("lot_signposts").size() == LotLayout.DISTRICTS.size(), "every district has a signpost")

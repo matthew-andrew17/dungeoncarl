@@ -264,6 +264,23 @@ static func step_airing(org: StringName, step: int) -> void:
 	RunState.chosen_rerun = int(pick[1])
 
 
+## Steps only the season (1 .. the next unwon one), keeping the rerun where the new season allows it.
+static func step_season(org: StringName, step: int) -> void:
+	var now := chosen_airing(org)
+	var count := Profile.active.story_season(org) if Profile.active else 1
+	var season := posmod(now[0] - 1 + step, count) + 1
+	RunState.chosen_season = season
+	RunState.chosen_rerun = mini(now[1], Profile.active.rerun_cap(org, season) if Profile.active else 0)
+
+
+## Steps only the rerun (0 = first airing .. Profile.rerun_cap for the chosen season).
+static func step_rerun(org: StringName, step: int) -> void:
+	var now := chosen_airing(org)
+	var cap := Profile.active.rerun_cap(org, now[0]) if Profile.active else 0
+	RunState.chosen_season = now[0]
+	RunState.chosen_rerun = posmod(now[1] + step, cap + 1)
+
+
 ## "Season 1" / "Season 1  Rerun 2": the airing the next new season on a show uses.
 static func airing_text(org: StringName) -> String:
 	var pick := chosen_airing(org)

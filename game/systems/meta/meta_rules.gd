@@ -10,12 +10,17 @@ const MAX_TIER := 3
 ## A facility's tier = the stars of its staff, capped.
 const FACILITIES := {
 	&"training_guild": {"name": "Guild Hall", "blurb": "Your class's Guild Hall opens in the dungeon: a safe room whose coach sells skill ranks for gold. More stars, more ranks per floor."},
+	&"accounts_payable": {"name": "Accounts Payable", "blurb": "Sells unlocks for Residuals. Unstaffed, a temp kiosk sells only species and classes; staff open the rest of the catalogue, and more stars open the pricier lines."},
 	&"merch_store": {"name": "Merch Store", "blurb": "Pre-order replicas of retired contestants' signature gear, and prop arrows for your next season."},
 	&"craft_services": {"name": "Craft Services", "blurb": "The catering shuttle: health and mana potions for your next season's starting kit."},
 }
-## Lot facilities that stay closed (a Help Wanted sign) until a retired contestant is hired to staff
-## them, in the order the Lot shows them.
-const STAFFED: Array[StringName] = [&"merch_store", &"craft_services"]
+## Lot facilities staffed by retired contestants hired at their Help Wanted signs, in the order the guide
+## suggests filling them (Accounts Payable first). The Merch Store and Craft Services stay closed until
+## staffed; Accounts Payable runs a temp kiosk (TEMP_DESK) instead. The Wall of Fame and the Studio Tour
+## need nobody; the Stage Door and the Network Door are the studio's, and the Prop Master is his own man.
+const STAFFED: Array[StringName] = [&"accounts_payable", &"merch_store", &"craft_services"]
+## Facilities that stay open (at tier 0) with nobody hired.
+const TEMP_DESK: Array[StringName] = [&"accounts_payable"]
 ## Most staff one facility takes.
 const MAX_STAFF := 3
 ## Fame needed for each title, lowest first.
@@ -82,6 +87,8 @@ const BARKS := {
 		"I survived a whole season on fundamentals. And luck. Mostly luck."],
 	&"merch_store": ["Signed replicas! Barely used! Lightly haunted!", "Everything I wore is for sale, including the attitude.",
 		"Pre-order now and get it before the dungeon gets you."],
+	&"accounts_payable": ["Sign here. And here. And in blood, but only for the premium tier.", "Refunds? I retired from a dungeon, not from reality.",
+		"Every Residual you spend here keeps a light on somewhere. Probably mine."],
 	&"craft_services": ["Potions! Freeze-dried, rehydrated, regretted.", "The coffee is synthetic. So was my contract.",
 		"Eat something. You look like a floor three death."],
 	&"": ["They gave me a parking space. It's an airlock.", "Retirement is great. The residuals are a rounding error.",

@@ -6,7 +6,7 @@ extends RefCounted
 ## off each side to a district room, signposted at the Plaza and joined to every building by a lit floor
 ## lane in the district's colour:
 ##   north  Soundstages   the Stage Door (pick a show, start or resume a season)
-##   west   Front Office  Accounts Payable, the Wall of Fame
+##   west   Front Office  Accounts Payable (with its Help Wanted sign), the Wall of Fame
 ##   east   Commissary    the Merch Store and Craft Services, each with its own Help Wanted sign beside it
 ##   south  Backlot       the Prop Master (a construction plot until it opens) and the Network Door
 ## Cells are (x, y): x runs down-right on screen, y down-left, so north is up-right.
@@ -66,6 +66,8 @@ const PLAZA := Rect2i(11, 11, 14, 14)
 ## Where retirees hang about, round the skylight (off the lanes); later ones overflow onto the Backlot.
 const LOUNGE: Array[Vector2i] = [Vector2i(15, 15), Vector2i(21, 15), Vector2i(15, 21), Vector2i(21, 21),
 	Vector2i(13, 13), Vector2i(23, 23)]
+## Where staff stand, relative to their facility's feet (one per staffer, MetaRules.MAX_STAFF).
+const STAFF_POSTS: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 3), Vector2i(-1, 2)]
 ## Retirees past the lounge stand in rows on the Backlot, right of its lane (3 a row, 3 rows).
 const OVERFLOW_START := Vector2i(19, 29)
 ## Districts: name, the booths it holds (signpost text), accent, signpost cell (in its corridor,
@@ -120,8 +122,24 @@ static func lane_cells() -> Array[Vector2i]:
 ## Every building's feet, with its id (the help signs follow their facility).
 static func buildings() -> Dictionary:
 	return {&"studio_tour": TOUR, &"stage_door": STAGE_DOOR, &"accounts_payable": ACCOUNTS, &"wall_of_fame": FAME_WALL,
+		&"help_accounts": ACCOUNTS + HELP_OFFSET,
 		&"merch_store": MERCH, &"help_merch": MERCH + HELP_OFFSET, &"craft_services": CRAFT, &"help_craft": CRAFT + HELP_OFFSET,
 		&"prop_master": PROP_MASTER, &"network_door": NETWORK}
+
+
+## A staffed facility's feet (MetaRules.STAFFED ids).
+static func facility_cell(facility: StringName) -> Vector2i:
+	match facility:
+		&"accounts_payable": return ACCOUNTS
+		&"merch_store": return MERCH
+		&"craft_services": return CRAFT
+	return PLAZA.get_center()
+
+
+## Where the kth staffer of a facility stands: in front of the counter, clear of its front step (the
+## cell you talk to it from) and of its Help Wanted sign's.
+static func staff_cell(facility: StringName, k: int) -> Vector2i:
+	return facility_cell(facility) + STAFF_POSTS[posmod(k, STAFF_POSTS.size())]
 
 
 ## The cell where the nth overflow retiree (past the lounge) stands.
