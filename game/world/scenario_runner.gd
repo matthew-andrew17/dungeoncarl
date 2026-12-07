@@ -284,7 +284,7 @@ func _show() -> void:
 	_expect(pc.try_finisher(), "the finisher fires at full hype")
 	_expect(not pc.hype.is_full(), "the finisher spends the hype")
 	var moves := game.find_children("*", "Finisher", true, false)
-	_expect(moves.size() == 1 and (moves[0] as Finisher).kind == pc.build.class_def().finisher, "the class's own finisher plays")
+	_expect(moves.size() == 1 and (moves[0] as Finisher).kind == &"confetti", "without a sponsor contract the confetti nova plays")
 	await _frames(2)
 	_expect(pc.health.shielded, "the contestant is shielded while performing")
 	for kind: StringName in Finisher.KINDS:
@@ -306,6 +306,22 @@ func _show() -> void:
 			ShowTracker.apply_tag(pc, liked)
 			guard += 1
 		_expect(def.tier_for(pc.favour) == def.tier_thresholds.size(), "%s reaches the top tier" % def.id)
+		_expect(pc.finisher_contract() == def, "%s's finisher contract is live" % def.id)
+	# With a live contract the class's own finisher plays, billed by the sponsor, in their damage type.
+	var wait := 0
+	while pc.finisher_window > 0.0 and wait < 60:
+		await _frames(10)
+		wait += 1
+	while not pc.hype.is_full():
+		pc.add_hype(&"boss_kill")
+	var contract := pc.finisher_contract()
+	_expect(pc.try_finisher(), "the contracted finisher fires")
+	var signed_moves := game.find_children("*", "Finisher", true, false)
+	_expect(signed_moves.size() == 1 and (signed_moves[0] as Finisher).kind == pc.build.class_def().finisher
+		and (signed_moves[0] as Finisher).billing == contract.finisher_billing, "the class's own finisher plays under contract")
+	if contract.finisher_refund > 0.0:
+		_expect(pc.hype.value >= HypeMeter.MAX * contract.finisher_refund - 0.01, "the contract hands back hype")
+	await _frames(90)
 	_expect(pc.boxes.size() >= boxes_before + 6, "each patron tier pays a box (have %d)" % pc.boxes.size())
 	for tier in LootBox.Tier.size():
 		pc.boxes.append(tier)

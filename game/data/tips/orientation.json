@@ -71,7 +71,7 @@
 			"text": "The meter under your health is HYPE. Streaks, ambushes, close dodges and showing off fill it; standing around drains it. The audience is fickle. So am I."},
 		{"id": "finisher", "event": "finisher", "voice": "showrunner", "chapter": "The Show",
 			"title": "You're VIRAL",
-			"text": "Full hype! Press {finisher} for a Finisher: a big shielded move that hits everything around you. Catch five or more in it for a loot box."},
+			"text": "Full hype! Press {finisher} for a Finisher: a big shielded move that hits everything around you. Catch five or more in it for a loot box. Your class's own finisher needs a sponsor: sign one at the Concierge and reach their contract tier."},
 		{"id": "loot_box", "event": "loot_box", "voice": "showrunner", "chapter": "The Show",
 			"title": "A Gift From the Network",
 			"text": "Loot boxes come from achievements, bosses and big finishers. Open them at the Green Room Concierge, on the Loot Boxes tab. On camera, ideally."},

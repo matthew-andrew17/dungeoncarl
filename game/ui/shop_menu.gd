@@ -357,7 +357,8 @@ func _build_sponsors() -> void:
 		var signed := player.patron == def.id
 		var text := "%s, %s" % [def.display_name, def.title]
 		if signed:
-			text = "SIGNED: %s   favour %d, tier %d" % [def.display_name, player.favour, def.tier_for(player.favour)]
+			text = "SIGNED: %s   favour %d, tier %d   finisher %s" % [def.display_name, player.favour, def.tier_for(player.favour),
+				"LIVE" if player.finisher_contract() else "at tier %d" % def.finisher_tier]
 		var b := _button(text, def.color if signed else def.color.darkened(0.15), Vector2(ROW_WIDTH, 13))
 		b.pressed.connect(func() -> void:
 			if player.patron != &"" and player.patron != def.id and _switch_pending != def.id:
@@ -371,7 +372,7 @@ func _build_sponsors() -> void:
 		b.mouse_entered.connect(_show_patron.bind(def))
 		b.focus_entered.connect(_show_patron.bind(def))
 		_rows.add_child(b)
-	_set_detail_text("One sponsor per contestant. They watch, they judge, they pay: favour tiers grant perks and a loot box each.")
+	_set_detail_text("One sponsor per contestant. They watch, they judge, they pay: favour tiers grant perks and a loot box each, and their finisher contract is the only way your class finisher airs.")
 
 
 func _show_patron(def: PatronDefinition) -> void:
@@ -385,6 +386,9 @@ func _show_patron(def: PatronDefinition) -> void:
 	for i in def.tier_thresholds.size():
 		_detail.add_child(InventoryPanel.detail_label("%s Tier %d (%d favour): %s" % ["*" if i < have else "-", i + 1,
 			def.tier_thresholds[i], def.tier_power_text[i]], 7, def.color if i < have else DIM, DETAIL_WIDTH))
+	var live := player.patron == def.id and player.finisher_contract() != null
+	_detail.add_child(InventoryPanel.detail_label(("LIVE. " if live else "") + def.finisher_text, 7,
+		Color(1.0, 0.85, 0.35) if live else Color(0.95, 0.8, 0.55), DETAIL_WIDTH))
 
 
 static func _tag_list(table: Dictionary) -> String:

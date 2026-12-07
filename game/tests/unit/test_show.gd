@@ -111,6 +111,8 @@ func test_shipped_patrons_are_valid_and_tier_up() -> void:
 		assert_true(def.points_for(liked) > 0, "%s likes %s" % [def.id, liked])
 		assert_true(def.points_for(hated) < 0, "%s hates %s" % [def.id, hated])
 		assert_eq(def.points_for(&"nothing_happened"), 0)
+		assert_true(def.finisher_tier >= 1 and def.finisher_tier <= def.tier_thresholds.size(), "%s contract tier" % def.id)
+		assert_true(EnemyDefinition.DAMAGE_TYPE_NAMES.has(def.finisher_type()), "%s finisher type" % def.id)
 
 
 func test_patron_validator_reports_problems() -> void:
@@ -120,7 +122,7 @@ func test_patron_validator_reports_problems() -> void:
 	def.tier_powers = PackedStringArray(["luck +9000"])
 	var text := " | ".join(def.validate())
 	for expected: String in ["description are required", "unknown tag", "one like and one dislike", "one power",
-			"must rise", "not valid ModifierText", "signed_line"]:
+			"must rise", "not valid ModifierText", "signed_line", "finisher contract needs"]:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 
 
