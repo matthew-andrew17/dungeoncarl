@@ -252,7 +252,10 @@ def outline(img: Image.Image) -> Image.Image:
 
 def contestant(view: str, pose: dict) -> tuple[Image.Image, tuple[int, int]]:
     """One frame. pose keys: bob, lean, legs (front_dx, front_lift, back_dx, back_lift),
-    hand (front hand xy), back_hand, head_dx. Returns the frame and the front hand anchor."""
+    hand (front hand xy), back_hand, head_dx. Returns the frame, the front hand anchor and the gear
+    anchors: the back hand, and each foot's boot area (back foot first) as (x, top, w, h), where top is
+    where the leg starts or three rows above the shoe, whichever is lower, and the last two rows are
+    the shoe (ActorSprite draws gloves on both hands and a boot on each foot from these)."""
     img = blank()
     pal = PLAYER_PAL
     bob = pose.get("bob", 0)
@@ -273,10 +276,13 @@ def contestant(view: str, pose: dict) -> tuple[Image.Image, tuple[int, int]]:
         put(img, hd[0], hd[1] + 2, scale(skin, 0.9))
         put(img, hd[0] + 1, hd[1] + 2, scale(skin, 0.85))
 
+    feet = []
     for (lx, dx, lift) in ((12, bdx, blift), (16, fdx, flift)):
         x = lx + dx
         top = 23 + bob
         shoe_y = 27 - lift
+        boot_top = max(top, shoe_y - 3)
+        feet.append((x, boot_top, len(P_SHOE[0]), shoe_y + 2 - boot_top))
         for y in range(top, shoe_y):
             put(img, x, y, KEYS["s"])
             put(img, x + 1, y, KEYS["S"])
@@ -295,7 +301,7 @@ def contestant(view: str, pose: dict) -> tuple[Image.Image, tuple[int, int]]:
         stamp(img, P_BOXERS_BACK, 11 + lean, 20 + bob, pal)
         stamp(img, P_TORSO_BACK, 11 + lean, 12 + bob, pal)
         stamp(img, P_HEAD_BACK, 11 + lean + pose.get("head_dx", 0), 3 + bob, pal)
-    return img, (hand[0] + 1, hand[1] + 1)
+    return img, (hand[0] + 1, hand[1] + 1), {"back_hand": (back_hand[0] + 1, back_hand[1] + 1), "feet": feet}
 
 
 # (front_dx, front_lift, back_dx, back_lift, bob) for the six run frames.
@@ -319,7 +325,7 @@ def contestant_frames(view: str) -> dict[str, list[tuple[Image.Image, tuple[int,
                      for i in range(2)]
     anims["hurt"] = [contestant(view, {"hand": (22, 15), "back_hand": (7, 15), "head_dx": -1, "lean": -1})]
     anims["roll"] = [roll_frame(i) for i in range(4)]
-    anims["death"] = death_frames(lambda pose: contestant(view, pose)[0], 3)
+    anims["death"] = death_frames(lambda pose: contestant(view, pose)[0], 3, lambda pose: contestant(view, pose))
     return anims
 
 
@@ -340,10 +346,13 @@ def roll_frame(i: int):
     return img, (cx, cy)
 
 
-def death_frames(make, fall_drop):
-    """Stagger, kneel, topple (40 degrees) and lie flat (90), falling backwards."""
-    stagger = make({"hand": (22, 15), "back_hand": (7, 14), "head_dx": -1, "lean": -1})
-    kneel = make({"bob": fall_drop, "legs": (1, 2, -1, 2), "hand": (20, 22), "back_hand": (10, 22)})
+def death_frames(make, fall_drop, gear=None):
+    """Stagger, kneel, topple (40 degrees) and lie flat (90), falling backwards. With gear (the pose ->
+    full frame tuple), the stagger and kneel frames keep their gear anchors."""
+    stagger_pose = {"hand": (22, 15), "back_hand": (7, 14), "head_dx": -1, "lean": -1}
+    kneel_pose = {"bob": fall_drop, "legs": (1, 2, -1, 2), "hand": (20, 22), "back_hand": (10, 22)}
+    stagger = make(stagger_pose)
+    kneel = make(kneel_pose)
     standing = make({"hand": (21, 12), "back_hand": (8, 12)})
     topple = blank()
     topple.alpha_composite(standing.rotate(40, resample=Image.NEAREST, center=ORIGIN), (1, 0))
@@ -351,6 +360,8 @@ def death_frames(make, fall_drop):
     lying = standing.transpose(Image.ROTATE_90)
     lying = lying.crop(lying.getbbox())
     flat.alpha_composite(lying, (16 - lying.width // 2, ORIGIN[1] - 1 - lying.height))
+    if gear:
+        return [gear(stagger_pose), gear(kneel_pose), (topple, (14, 22)), (flat, (16, 26))]
     return [(stagger, (22, 15)), (kneel, (20, 22)), (topple, (14, 22)), (flat, (16, 26))]
 
 
@@ -439,15 +450,32 @@ def build_sheet(name: str, frames_fn) -> dict:
     rows = len(views) * len(anim_names)
     sheet = blank(cols * FRAME, rows * FRAME)
     meta = {"columns": cols, "rows": rows, "view_rows": len(anim_names), "anims": {}, "hands": {}}
+    # Gear anchors (contestants): back hands (the front hand where a frame has none) and boot areas
+    # per foot (empty where a frame has none: rolls, toppled frames), relative to the feet.
+    gear = any(len(f) > 2 for fs in per_view["front"].values() for f in fs)
+    if gear:
+        meta["back_hands"] = {}
+        meta["feet"] = {}
     for vi, view in enumerate(views):
         meta["hands"][view] = {}
+        if gear:
+            meta["back_hands"][view] = {}
+            meta["feet"][view] = {}
         for ai, anim in enumerate(anim_names):
             row = vi * len(anim_names) + ai
-            hands = []
-            for fi, (img, hand) in enumerate(per_view[view][anim]):
+            hands, back_hands, feet = [], [], []
+            for fi, frame in enumerate(per_view[view][anim]):
+                img, hand = frame[0], frame[1]
+                extra = frame[2] if len(frame) > 2 else {}
                 sheet.alpha_composite(outline(img), (fi * FRAME, row * FRAME))
                 hands.append((hand[0] - ORIGIN[0], hand[1] - ORIGIN[1]))
+                bh = extra.get("back_hand", hand)
+                back_hands.append((bh[0] - ORIGIN[0], bh[1] - ORIGIN[1]))
+                feet.append([(x - ORIGIN[0], y - ORIGIN[1], w, h) for (x, y, w, h) in extra.get("feet", [])])
             meta["hands"][view][anim] = hands
+            if gear:
+                meta["back_hands"][view][anim] = back_hands
+                meta["feet"][view][anim] = feet
             if vi == 0:
                 meta["anims"][anim] = {"row": ai, "count": len(per_view[view][anim]),
                                        "fps": ANIM_FPS.get(anim, 8.0), "loop": ANIM_LOOP.get(anim, False)}

@@ -17,6 +17,9 @@ var _mana_toggle := false
 var _finisher_toggle := false
 var _release_slot := -1
 var _skill_wait := 0.0
+## The bot's own coin flips, seeded the same every run: the global randf() is randomised at start-up,
+## which made the same smoke seed play out differently (and fail at random) from run to run.
+var _rng := RandomNumberGenerator.new()
 ## When false the bot ignores telegraphs (used to probe how punishing enemies are).
 var avoids_danger := true
 ## Class the bot takes at the Casting Call (&"" = the first one offered).
@@ -27,6 +30,10 @@ const MANA_POTION_AT := 0.15
 ## Seconds between skill casts, so bots don't dump every slot in one frame.
 const SKILL_GAP := 0.5
 const ITEM_SEEK_RADIUS := 220.0
+
+
+func _init() -> void:
+	_rng.seed = 0x5EED_B07
 
 
 func think(me: Node2D, delta: float, out: Dictionary) -> void:
@@ -49,7 +56,7 @@ func think(me: Node2D, delta: float, out: Dictionary) -> void:
 	if not danger.is_empty():
 		var away: Vector2 = (player.global_position - danger.position)
 		if away.length_squared() < 0.01:
-			away = Vector2.RIGHT.rotated(randf() * TAU)
+			away = Vector2.RIGHT.rotated(_rng.randf() * TAU)
 		if danger.has("dir"):
 			# A lane attack (a charge): step out sideways instead of running down the lane.
 			var side: Vector2 = (danger.dir as Vector2).orthogonal()

@@ -24,10 +24,12 @@ const CheckedRun = preload("res://tools/checked_run.gd")
 const HEADLESS_GAME: Array[String] = ["--headless", "--fixed-fps", "60", "--disable-vsync", "--"]
 ## name: [game args, timeout seconds, expected output regex]
 const SMOKE_SUITES := {
-	# Bailouts: seasons start with none, and the unclassed folding-chair bot sometimes loses a fight on
-	# floor 1 (bot combat isn't frame-exact). This suite checks generate / play / descend, not balance.
+	# Bailouts: seasons start with none, and the unclassed folding-chair bot can lose a fight on floor 1.
+	# Bot runs are frame-exact (the bot's coin flips are seeded, hit-stop counts frames), so a seed plays
+	# the same every time, but any gameplay change can still tip one fight. These suites check
+	# generate / play / descend, not balance.
 	"floor": [["--smoke-test", "--seed=43", "--bailouts=2"], 300.0, "\\[smoke\\] result=descended"],
-	"floors3": [["--smoke-test", "--seed=7", "--floors=3"], 600.0, "\\[smoke\\] result=descended .*floors=3"],
+	"floors3": [["--smoke-test", "--seed=7", "--floors=3", "--bailouts=2"], 600.0, "\\[smoke\\] result=descended .*floors=3"],
 	"coop": [["--smoke-test", "--seed=11", "--players=2"], 300.0, "\\[smoke\\] result=descended"],
 	"arena": [["--smoke-test", "--seed=42", "--arena"], 300.0, "\\[smoke\\] result=cleared"],
 	# The whole Velocorp mini-season with the boss. Also checks the XP target: the bot ends floor 4

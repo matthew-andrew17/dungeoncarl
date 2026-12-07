@@ -175,6 +175,11 @@ parametric rig in `art/enemy_art.py`: a costume per enemy (torso, head, legs or 
 that picks the wind-up and strike poses (overhead slam, lunge, cleave, throw, the Footman's bow). Each is painted
 at its own size, k = body radius / 6 (bosses 75 px frames), so nothing is scaled up in game: the sheet meta carries
 `frame`, `origin` and `radius`, and `EnemyBase` scales by `body_radius / radius`. [Cast sheet](art/biomes/enemy_cast.png).
+Bosses (k >= 2, or `volume=True` in a spec) go through the **volume pass** (`volume_figure`): each part is painted on
+its own layer, lit from the upper left from its blurred silhouette's slope (rim light, core shadow, cool dark edge),
+casts a soft contact shadow on the parts behind it, and the head is drawn at `HEAD_SCALE` pinned at the chin; legs are
+two units longer and the frame has `headroom` above unit 0 (frames can be taller than wide). Flat round heads on
+boxes read as paper cut-outs at 75 px; this keeps the shapes but gives them weight.
 
 Still open: per-biome ambient tint and particles (memos, moths, dust), the
 per-biome chyron skins, moonbeams, and **per-face wall variants** (a variant decorates both faces of a block, so

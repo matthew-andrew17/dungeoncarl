@@ -303,7 +303,12 @@ func _show() -> void:
 			_expect(float(h.t) < Finisher.duration_of(kind) and Vector2(h.pos).length() <= 120.0, "%s hits land in time and reach" % kind)
 		_expect(total >= 0.9, "%s deals about a full finisher (%.2f)" % [kind, total])
 		plan.free()
-	await _frames(90)
+	# Hit-stop runs on the wall clock, and uncapped headless frames can outrun it: wait on the
+	# finisher itself (up to ten seconds of frames) rather than a fixed frame count.
+	for i in 600:
+		await _frames(1)
+		if i >= 90 and game.find_children("*", "Finisher", true, false).is_empty() and not pc.health.shielded:
+			break
 	_expect(game.find_children("*", "Finisher", true, false).is_empty() and not pc.health.shielded, "the finisher ends and the shield drops")
 	for def: PatronDefinition in GameContent.patron_list():
 		_expect(director.sign_patron(pc, def.id) == "", "signing %s" % def.id)

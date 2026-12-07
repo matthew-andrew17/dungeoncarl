@@ -40,17 +40,25 @@ def hi(c, t=0.3):
 class Cv:
     """A frame drawn in 32-unit coordinates and rendered at k pixels per unit."""
 
-    def __init__(self, k: float):
+    def __init__(self, k: float, top: float = 0.0):
+        """top: headroom in units above unit 0 (tall bosses), which makes the frame taller."""
         self.k = k
+        self.top = top
         self.size = math.ceil(UNIT * k - 1e-6)
-        self.img = Image.new("RGBA", (self.size, self.size), (0, 0, 0, 0))
+        self.h = math.ceil((UNIT + top) * k - 1e-6)
+        self.img = Image.new("RGBA", (self.size, self.h), (0, 0, 0, 0))
         self.draw = ImageDraw.Draw(self.img)
 
     def p(self, x: float, y: float) -> tuple[float, float]:
-        return ((x + 0.5) * self.k - 0.5, (y + 0.5) * self.k - 0.5)
+        return ((x + 0.5) * self.k - 0.5, (y + self.top + 0.5) * self.k - 0.5)
+
+    def anchor(self, x: float, y: float) -> tuple[int, int]:
+        """The pixel at the lower right of unit (x, y): hand anchors."""
+        return (round((x + 1) * self.k), round((y + self.top + 1) * self.k))
 
     def rect(self, x0, y0, x1, y1, col):
         k = self.k
+        y0, y1 = y0 + self.top, y1 + self.top
         a, b = math.floor(x0 * k + 1e-6), math.floor(y0 * k + 1e-6)
         c, d = math.ceil((x1 + 1) * k - 1e-6) - 1, math.ceil((y1 + 1) * k - 1e-6) - 1
         if c >= a and d >= b:
@@ -61,8 +69,8 @@ class Cv:
 
     def px(self, x, y, col):
         """One real pixel at a unit position: fine detail on big sprites."""
-        X, Y = math.floor(x * self.k + 1e-6), math.floor(y * self.k + 1e-6)
-        if 0 <= X < self.size and 0 <= Y < self.size:
+        X, Y = math.floor(x * self.k + 1e-6), math.floor((y + self.top) * self.k + 1e-6)
+        if 0 <= X < self.size and 0 <= Y < self.h:
             self.img.putpixel((X, Y), col + (255,))
 
     def disc(self, cx, cy, r, col, ry=None):
@@ -72,12 +80,12 @@ class Cv:
         for y in range(int(pcy - rry - 2), int(pcy + rry + 3)):
             for x in range(int(pcx - rx - 2), int(pcx + rx + 3)):
                 if ((x - pcx) / max(rx, 0.01)) ** 2 + ((y - pcy) / max(rry, 0.01)) ** 2 <= 1.0:
-                    if 0 <= x < self.size and 0 <= y < self.size:
+                    if 0 <= x < self.size and 0 <= y < self.h:
                         self.img.putpixel((x, y), col + (255,))
 
     def blk(self, x, y, w: int, h: int, col):
         """A block of w x h real pixels at a unit position (faces stay crisp at every size)."""
-        X, Y = math.floor(x * self.k + 1e-6), math.floor(y * self.k + 1e-6)
+        X, Y = math.floor(x * self.k + 1e-6), math.floor((y + self.top) * self.k + 1e-6)
         self.draw.rectangle([X, Y, X + w - 1, Y + h - 1], fill=col + (255,))
 
     def poly(self, pts, col):
@@ -104,6 +112,9 @@ class Body:
         self.bow = pose.get("bow", 0)
         tall = spec.get("tall", 0)
         wide = spec.get("wide", 0)
+        # Longer legs: everything above the hips moves up (bosses: see the volume pass).
+        leg = spec.get("leg", 2 if spec["k"] >= 2 else 0)
+        self.bob -= leg
         self.hip = 22 + self.bob
         shift = self.lean + self.bow // 2
         self.x0, self.x1 = 10 - wide + shift, 21 + wide + shift
@@ -115,8 +126,16 @@ class Body:
         self.sh_back = (self.x0 + 0.5, self.y0 + 1)
         h = pose.get("hand", (22, 19))
         b = pose.get("back_hand", (9, 19))
-        self.hand = (h[0] + self.lean, h[1] + self.bob)
-        self.back_hand = (b[0] + self.lean, b[1] + self.bob)
+        self.hand = (h[0] + self.lean, h[1] + self.bob + leg // 2)
+        self.back_hand = (b[0] + self.lean, b[1] + self.bob + leg // 2)
+        if leg and wide:
+            # Bosses hold a hand that would hang inside a wide body clear of it, so the arms read.
+            hx, hy = self.hand
+            if self.x1 - wide - 1 <= hx < self.x1 + 1 and hy > self.y0 + 3:
+                self.hand = (self.x1 + 1, hy)
+            bx, by = self.back_hand
+            if self.x0 - 1 < bx <= self.x0 + wide + 1 and by > self.y0 + 3:
+                self.back_hand = (self.x0 - 1, by)
         self.legs = pose.get("legs", (0, 0, 0, 0))
         self.aim = pose.get("aim", (1.0, 0.5))
         self.hem = pose.get("hem", 0)
@@ -124,40 +143,153 @@ class Body:
 
 
 def figure(spec: dict, view: str, pose: dict) -> tuple[Image.Image, tuple[int, int]]:
-    c = Cv(spec["k"])
+    c = Cv(spec["k"], headroom(spec))
     b = Body(spec, pose)
     front = view == "front"
     sleeve = spec["sleeve"]
     skin = spec.get("hand_col", spec["skin"])
+    arm_w = spec.get("arm_w", 2.0)
+
+    volume = spec.get("volume", spec["k"] >= 2)
 
     def arm(sh, hd, col, hand_col):
-        c.line(sh, hd, col, spec.get("arm_w", 2.0))
-        c.rect(hd[0], hd[1] + 1, hd[0] + 1, hd[1] + 2, hand_col)
+        def draw(cv):
+            if volume:
+                # A sleeve with a seam line round it, so it reads against a jacket of the same cloth,
+                # and a rounded hand with a thumb instead of a block.
+                cv.line((sh[0] - 0.3, sh[1] - 0.3), (hd[0] - 0.3, hd[1] - 0.3), lo(col, 0.55), arm_w + 0.6)
+                cv.line(sh, hd, col, arm_w)
+                cv.disc(hd[0] + 0.6, hd[1] + 1.6, 1.25, lo(hand_col, 0.8))
+                cv.disc(hd[0] + 0.4, hd[1] + 1.4, 1.0, hand_col)
+                cv.disc(hd[0] + 1.6, hd[1] + 0.9, 0.5, hand_col)
+            else:
+                cv.line(sh, hd, col, arm_w)
+                cv.rect(hd[0], hd[1] + 1, hd[0] + 1, hd[1] + 2, hand_col)
+        return draw
 
+    def part(key):
+        fn = spec.get(key)
+        return (lambda cv: fn(cv, b, front)) if fn else None
+
+    # The parts back to front: (kind, draw). Kinds matter only to the volume pass below.
     if front:
-        arm(b.sh_back, b.back_hand, lo(sleeve), lo(skin, 0.85))
-        if spec.get("back_prop"):
-            spec["back_prop"](c, b, front)
-        legs(c, spec, b)
-        spec["torso"](c, b, front)
-        spec["head"](c, b, front)
-        if spec.get("prop"):
-            spec["prop"](c, b, front)
-        arm(b.sh_front, b.hand, sleeve, skin)
-        if spec.get("grip"):
-            spec["grip"](c, b, front)
+        steps = [("arm", arm(b.sh_back, b.back_hand, lo(sleeve), lo(skin, 0.85))), ("prop", part("back_prop")),
+                 ("legs", lambda cv: legs(cv, spec, b)), ("torso", part("torso")), ("head", part("head")),
+                 ("prop", part("prop")), ("arm", arm(b.sh_front, b.hand, sleeve, skin)), ("prop", part("grip"))]
     else:
-        if spec.get("prop"):
-            spec["prop"](c, b, front)
-        arm(b.sh_front, b.hand, lo(sleeve), lo(skin, 0.85))
-        if spec.get("back_prop"):
-            spec["back_prop"](c, b, front)
-        arm(b.sh_back, b.back_hand, lo(sleeve), lo(skin, 0.85))
-        legs(c, spec, b)
-        spec["torso"](c, b, front)
-        spec["head"](c, b, front)
-    hand = (round((b.hand[0] + 1) * c.k), round((b.hand[1] + 1) * c.k))
-    return c.img, hand
+        steps = [("prop", part("prop")), ("arm", arm(b.sh_front, b.hand, lo(sleeve), lo(skin, 0.85))),
+                 ("prop", part("back_prop")), ("arm", arm(b.sh_back, b.back_hand, lo(sleeve), lo(skin, 0.85))),
+                 ("legs", lambda cv: legs(cv, spec, b)), ("torso", part("torso")), ("head", part("head"))]
+    steps = [(kind, fn) for kind, fn in steps if fn]
+    if volume:
+        volume_figure(c, b, steps, spec.get("head_scale", HEAD_SCALE), spec["legs"][0] == "trousers")
+    else:
+        for _, fn in steps:
+            fn(c)
+    return c.img, c.anchor(*b.hand)
+
+
+# --- The volume pass (bosses) ----------------------------------------------------------------------
+# Flat cut-out shapes read as paper dolls at boss size. Bosses paint each part on its own layer and
+# light it from the upper left: a rim light on the lit edges, a core shadow and a darker band on the
+# far edges (from a blurred silhouette's slope), so heads read round and sleeves read as tubes. Each
+# part casts a soft contact shadow onto the parts behind it, and the head is drawn smaller than the
+# rig's default (HEAD_SCALE), on the neck, so a boss is about 3.5 heads tall instead of 2.8.
+
+HEAD_SCALE = 0.84
+LIGHT = (-0.55, -0.83)
+
+
+def volume_figure(c: Cv, b: Body, steps, head_scale: float, taper: bool):
+    k = c.k
+    for kind, fn in steps:
+        layer = Cv(k, c.top)
+        if kind == "head":
+            # Drawn at a smaller scale and pinned at the chin, so the neck and collar stay put.
+            small = Cv(k * head_scale, c.top / head_scale + 2)
+            fn(small)
+            ax, ay = b.head[0], b.head[1] + 4
+            fx, fy = layer.p(ax, ay)
+            sx, sy = small.p(ax, ay)
+            layer.img.alpha_composite(small.img, (round(fx - sx), round(fy - sy)))
+        else:
+            fn(layer)
+        if layer.img.getbbox() is None:
+            continue
+        if kind == "torso":
+            round_shoulders(layer.img, k, taper)
+        if kind != "head" or k >= 2:
+            # (Small heads keep flat faces: at 1 px per unit the slope shading muddies the features.)
+            shade_layer(layer.img, k, soft=kind == "prop")
+        cast_shadow(c.img, layer.img, k)
+        c.img.alpha_composite(layer.img)
+
+
+def round_shoulders(img: Image.Image, k: float, taper: bool):
+    """Clips the torso layer's two top corners to a curve: shoulders, not a box. With taper, the
+    sides also narrow towards the waist."""
+    x0, y0, x1, y1 = img.getbbox()
+    r = max(2, round(1.6 * k))
+    px = img.load()
+    if taper:
+        start = y0 + (y1 - y0) * 0.45
+        for y in range(int(start), y1):
+            cut = round((y - start) / max(1.0, y1 - start) * 0.9 * k)
+            for i in range(cut):
+                px[x0 + i, y] = (0, 0, 0, 0)
+                px[x1 - 1 - i, y] = (0, 0, 0, 0)
+    for dy in range(r):
+        for dx in range(r):
+            if (r - dx - 0.5) ** 2 + (r - dy - 0.5) ** 2 > r * r:
+                for x in (x0 + dx, x1 - 1 - dx):
+                    px[x, y0 + dy] = (0, 0, 0, 0)
+
+
+def shade_layer(img: Image.Image, k: float, soft: bool = False):
+    from PIL import ImageFilter
+    w, h = img.size
+    alpha = img.getchannel("A")
+    radius = max(1.5, 1.25 * k)
+    blur = alpha.filter(ImageFilter.GaussianBlur(radius))
+    a, bl = alpha.tobytes(), blur.tobytes()
+    px = img.load()
+    norm = 255.0 / (2.2 * radius)
+    lx, ly = LIGHT
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            if a[row + x] < 128:
+                continue
+            gx = (bl[row + min(x + 1, w - 1)] - bl[row + max(x - 1, 0)]) * 0.5
+            gy = (bl[min(y + 1, h - 1) * w + x] - bl[max(y - 1, 0) * w + x]) * 0.5
+            t = -(gx * lx + gy * ly) / norm      # > 0: the surface faces the light
+            r, g, bb, al = px[x, y]
+            if soft:
+                t *= 0.6
+            if t < -0.42:
+                f = 0.72
+            elif t < -0.14:
+                f = 0.86
+            elif t > 0.34:
+                f = -0.16
+            else:
+                continue
+            if f > 0:
+                # Shadows lean cool, so dark cloth doesn't go muddy.
+                px[x, y] = (round(r * f * 0.97), round(g * f * 0.98), min(255, round(bb * f * 1.04 + 2)), al)
+            else:
+                px[x, y] = (round(r + (255 - r) * -f), round(g + (250 - g) * -f), round(bb + (235 - bb) * -f), al)
+
+
+def cast_shadow(under: Image.Image, layer: Image.Image, k: float):
+    """Darkens what is already painted just below and right of the new layer's silhouette."""
+    from PIL import ImageChops
+    d = max(1, round(0.45 * k))
+    shifted = ImageChops.offset(layer.getchannel("A"), d, d)
+    mask = ImageChops.darker(shifted, under.getchannel("A")).point(lambda v: v * 0.32)
+    shadow = Image.new("RGBA", under.size, (20, 14, 34, 0))
+    shadow.putalpha(mask)
+    under.alpha_composite(shadow)
 
 
 def legs(c: Cv, spec: dict, b: Body):
@@ -250,24 +382,30 @@ def frames(spec: dict, view: str) -> dict[str, list]:
 def death(spec: dict, view: str):
     """Stagger, kneel, topple and lie flat, as the contestant does, at the enemy's own size."""
     k = spec["k"]
-    origin = origin_of(k)
+    top = headroom(spec)
+    origin = origin_of(k, top)
     stagger = figure(spec, view, dict(hand=(22, 15), back_hand=(7, 14), head_dx=-1, lean=-1, mood="hurt"))
     kneel = figure(spec, view, dict(bob=3, legs=(1, 2, -1, 2), hand=(20, 22), back_hand=(10, 22), mood="hurt"))
     standing, _ = figure(spec, view, dict(hand=(21, 12), back_hand=(8, 12), mood="dead"))
-    size = standing.width
-    topple = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    size, height = standing.size
+    topple = Image.new("RGBA", (size, height), (0, 0, 0, 0))
     topple.alpha_composite(standing.rotate(40, resample=Image.NEAREST, center=origin), (round(k), 0))
-    flat = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    flat = Image.new("RGBA", (size, height), (0, 0, 0, 0))
     lying = standing.transpose(Image.ROTATE_90)
     lying = lying.crop(lying.getbbox())
     flat.alpha_composite(lying, (max(0, size // 2 - lying.width // 2), max(0, origin[1] - 1 - lying.height)))
-    u = lambda x, y: (round(x * k), round(y * k))
+    u = lambda x, y: (round(x * k), round((y + top) * k))
     return [stagger, kneel, (topple, u(14, 22)), (flat, u(16, 26))]
 
 
-def origin_of(k: float) -> tuple[int, int]:
+def origin_of(k: float, top: float = 0.0) -> tuple[int, int]:
     size = math.ceil(UNIT * k - 1e-6)
-    return (size // 2, math.ceil(29 * k - 1e-6))
+    return (size // 2, math.ceil((29 + top) * k - 1e-6))
+
+
+def headroom(spec: dict) -> float:
+    """Units of frame added above the rig: bosses stand taller (longer legs) and wear tall hair."""
+    return spec.get("headroom", 4 if spec["k"] >= 2 else 0)
 
 
 # --- Shared costume parts --------------------------------------------------------------------------
@@ -296,8 +434,18 @@ def face(c: Cv, b: Body, skin, r=4.5, eyes=EYE, mouth=None, front=True, cheeks=N
         for ex in (cx, cx + 2):
             c.blk(ex, cy + 0.3, e + 1, 1, eyes)
         return
+    big = k >= 1.9
     for ex in (cx, cx + 2):
-        c.blk(ex, cy, e, eh, eyes)
+        if big:
+            # Boss-size faces: whites, a pupil looking ahead, and a lid shadow over it.
+            c.blk(ex - 0.4, cy - 0.2, e + 1, eh + 1, hi(eyes, 0.88))
+            c.blk(ex + 0.2, cy, e, eh, eyes)
+            c.blk(ex - 0.4, cy - 0.4, e + 1, 1, lo(skin, 0.62))
+        else:
+            c.blk(ex, cy, e, eh, eyes)
+    if big and b.mood != "dead":
+        c.blk(cx + 1.6, cy + 1.2, 1, 2, lo(skin, 0.78))                      # the nose: a shade and a glint
+        c.px(cx + 1.2, cy + 1.0, hi(skin, 0.25))
     if b.mood == "hurt":
         c.blk(cx, cy + 2, mw + 1, mh, mouth)
         return
@@ -1098,47 +1246,116 @@ def crispy_rehire():
 
 
 def shift_supervisor():
-    """An Unpaid Intern who survived long enough to be promoted, at the same salary: bigger, a hard
-    hat, a hi-vis vest over the intern shirt, a whistle, and the clipboard it hits you with."""
-    vest, vest_lo, stripe = hexc("f28a1e"), hexc("c0661a"), hexc("e6f0f0")
-    hat, hat_lo = hexc("f2c81e"), hexc("c09a14")
+    """An Unpaid Intern who survived long enough to be promoted, at the same salary: stockier, a
+    supervisor's white hard hat with a headlamp, a hi-vis vest over a short-sleeved shirt and a tie
+    that stops at the belly, a tool belt, a clipboard, and the megaphone it hits you with."""
+    vest, vest_hi, vest_lo = hexc("f2861e"), hexc("ffb04a"), hexc("b85a14")
+    stripe, stripe_lo = hexc("e8f0f2"), hexc("a8b4ba")
+    hat, hat_lo, hat_hi = hexc("eceae2"), hexc("b4b0a4"), hexc("ffffff")
+    tie, belt, buckle = hexc("c0392b"), hexc("4a3222"), hexc("d4af37")
+    horn, horn_lo, horn_band = hexc("f4f2ec"), hexc("b8b4aa"), hexc("d83a2a")
+    skin, skin_lo, brow = GOB, hexc("78a046"), hexc("3a4a22")
 
     def torso(c, b, f):
+        cx = (b.x0 + b.x1) / 2 + 1
         coat(c, b, SHIRT)
-        c.rect(b.x0, b.y0 + 1, b.x1, b.y1, vest)                                     # the vest
-        c.rect(b.x0, b.y0 + 2, b.x0 + 1, b.y1, vest_lo)
-        c.rect(b.x0, b.y1 - 3, b.x1, b.y1 - 2.5, stripe)                             # reflective stripe
-        c.rect(b.x0 + 2, b.y0 + 1, b.x0 + 2.6, b.y1 - 3, stripe)
-        c.rect(b.x1 - 2.6, b.y0 + 1, b.x1 - 2, b.y1 - 3, stripe)
-        c.rect(b.x0, b.y1, b.x1, b.y1, hexc("33324a"))
+        c.disc(cx + 1, b.y1 - 2.5, 5.6, SHIRT, 3.6)                                   # the belly, promoted
+        # The vest: two panels open over the shirt, one silver band round the middle.
+        c.rect(b.x0, b.y0 + 0.5, cx - 1.5, b.y1, vest)
+        c.rect(cx + 2.5, b.y0 + 0.5, b.x1, b.y1, vest)
+        c.rect(b.x0, b.y0 + 0.5, b.x0 + 1, b.y1, vest_lo)
+        c.rect(cx + 2.5, b.y0 + 0.5, cx + 3, b.y1, vest_hi)
+        c.rect(b.x0, b.y1 - 3.2, cx - 1.5, b.y1 - 2.4, stripe)
+        c.rect(cx + 2.5, b.y1 - 3.2, b.x1, b.y1 - 2.4, stripe)
+        c.rect(b.x0, b.y1 - 2.4, cx - 1.5, b.y1 - 2.2, stripe_lo)
         if f:
-            cx = (b.x0 + b.x1) // 2 + 1
-            c.rect(cx - 1, b.y0, cx + 1, b.y0 + 3, SHIRT)                             # shirt and lanyard under it
-            c.rect(cx, b.y0, cx, b.y0 + 4, LANYARD)
-            c.line((cx + 1, b.y0), (cx + 2, b.y0 + 5), hexc("2a2a30"), 0.4)           # whistle cord
-            c.rect(cx + 2, b.y0 + 5, cx + 3, b.y0 + 5.6, STEEL)
-            card(c, b.x1 - 4, b.y0 + 3, 2, 2, hexc("2a2a30"), hexc("ffd34d"))         # SUPERVISOR badge
+            c.poly([(cx - 0.6, b.y0), (cx + 1.6, b.y0), (cx + 1.9, b.y0 + 5.5), (cx + 0.5, b.y0 + 6.5),
+                    (cx - 0.9, b.y0 + 5.5)], tie)                                     # a tie that gives up early
+            c.rect(cx - 0.2, b.y0 + 0.2, cx + 1.2, b.y0 + 0.9, lo(tie, 0.7))
+            c.rect(cx + 3.5, b.y0 + 2, cx + 4.6, b.y0 + 3, PAPER)                     # pens, in the vest pocket
+            c.px(cx + 3.8, b.y0 + 1.6, hexc("3a6ad0"))
+            c.px(cx + 4.3, b.y0 + 1.6, tie)
+        else:
+            c.rect(cx - 1.5, b.y0 + 0.5, cx + 2.5, b.y1, vest)                        # the back panel
+            c.rect(b.x0 + 1, b.y0 + 2.5, b.x1 - 1, b.y0 + 4.5, hexc("2a2a30"))        # SUPERVISOR, across the back
+            for i in range(int(b.x0 + 2), int(b.x1 - 1)):
+                c.px(i + 0.2, b.y0 + 3.3, hexc("ffd34d"))
+            c.rect(b.x0, b.y1 - 3.2, b.x1, b.y1 - 2.4, stripe)
+        # The tool belt: a buckle, a tape measure and keys nobody has the locks for.
+        c.rect(b.x0 - 0.3, b.y1, b.x1 + 0.3, b.y1 + 0.8, belt)
+        if f:
+            c.rect(cx, b.y1, cx + 1, b.y1 + 0.8, buckle)
+            c.rect(b.x0 + 0.5, b.y1 + 0.4, b.x0 + 2.2, b.y1 + 2, hexc("f2c81e"))
+            c.px(b.x0 + 1.2, b.y1 + 1, hexc("2a2a30"))
+            c.px(b.x1 - 1, b.y1 + 1.2, STEEL)
+            c.px(b.x1 - 0.6, b.y1 + 1.8, STEEL_HI)
 
     def head(c, b, f):
         cx, cy = b.head
-        goblin_ears(c, b, GOB, f)
-        face(c, b, GOB, front=f, mouth=hexc("5a1d1d"))
-        if f and b.mood not in ("hurt", "dead"):
-            for ex in (cx, cx + 2):                                                   # permanent scowl
-                c.blk(ex - 0.3, cy - 0.8, max(2, round(c.k)), 1, GOB_LO)
-        # Hard hat with a brim, one size too small.
-        c.disc(cx, cy - 3.2, 4.4, hat_lo, 2.6)
-        c.disc(cx + 0.4, cy - 3.6, 3.8, hat, 2.3)
-        c.rect(cx - 5, cy - 2, cx + 5, cy - 1.4, hat_lo)
-        c.rect(cx - 0.4, cy - 6, cx + 0.4, cy - 2, hi(hat, 0.3))
+        goblin_ears(c, b, skin, f)
+        face(c, b, skin, front=False)
+        if f:
+            # Drawn by hand at this size: two tired eyes under one brow, a nose that has seen things,
+            # and an underbite with two little tusks.
+            if b.mood == "dead":
+                for ex in (cx - 0.2, cx + 2.6):
+                    c.rect(ex, cy + 0.4, ex + 1.6, cy + 0.9, EYE)
+            else:
+                for ex in (cx - 0.4, cx + 2.6):
+                    c.rect(ex, cy, ex + 1.6, cy + 1.4, WHITE)
+                    c.px(ex + 1.2, cy + 0.8, EYE)
+                    c.px(ex + 1.2, cy + 1.6, skin_lo)                                    # the bags
+                    c.px(ex + 0.2, cy + 1.6, skin_lo)
+                y = cy - 0.6
+                c.line((cx - 0.8, y + (0.6 if b.mood == "angry" else 0)), (cx + 4.4, y), brow, 0.6)
+            c.rect(cx + 1.6, cy + 1.4, cx + 2.4, cy + 2.2, skin_lo)                    # the nose
+            if b.mood == "angry":
+                c.rect(cx + 0.2, cy + 2.6, cx + 3.6, cy + 4.0, hexc("3a1010"))          # shouting
+                c.rect(cx + 0.6, cy + 3.4, cx + 3.2, cy + 4.0, hexc("c04a4a"))
+            else:
+                c.rect(cx + 0.4, cy + 3.0, cx + 3.4, cy + 3.2, hexc("4a1a1a"))
+            c.px(cx + 0.6, cy + 2.6, WHITE)
+            c.px(cx + 3.0, cy + 2.6, WHITE)
+        # The supervisor's white hard hat (the crew's are yellow), a ridge, a brim and a headlamp.
+        c.disc(cx, cy - 3.6, 4.6, hat_lo, 2.6)
+        c.disc(cx + 0.3, cy - 4.0, 4.0, hat, 2.3)
+        c.rect(cx - 5.2, cy - 2.4, cx + 5.4, cy - 1.8, hat_lo)
+        c.rect(cx - 4.8, cy - 2.4, cx + 5.0, cy - 2.2, hat)
+        c.rect(cx - 2.6, cy - 5.6, cx - 1.8, cy - 3.2, hat_hi)                          # the shine
+        if f:
+            c.rect(cx + 2.2, cy - 4.4, cx + 4.0, cy - 2.8, hexc("3a3a44"))
+            c.rect(cx + 3.0, cy - 4.0, cx + 3.8, cy - 3.2, hexc("fff3a0"))
+        else:
+            c.rect(cx - 2, cy - 4.6, cx + 1, cy - 3.6, hexc("3a8a3a"))                  # a safety sticker: 0 DAYS
 
     def prop(c, b, f):
-        hx, hy = b.hand
-        card(c, hx + 1, hy - 5, 4, 6, hexc("9a7a4a"), PAPER, PAPER_LO)                # the clipboard
-        c.rect(hx + 2, hy - 5.5, hx + 4, hy - 4.8, STEEL)
+        # The megaphone: a handle in the fist and the bell pointing where it swings.
+        ax, ay = b.aim
+        n = math.hypot(ax, ay) or 1.0
+        ux, uy = ax / n, ay / n
+        qx, qy = -uy, ux
+        hx, hy = b.hand[0] + 0.5, b.hand[1] + 1
+        base = (hx + ux * 0.5, hy + uy * 0.5)
+        bell = (hx + ux * 8.0, hy + uy * 8.0)
+        c.poly([(base[0] + qx * 1.3, base[1] + qy * 1.3), (base[0] - qx * 1.3, base[1] - qy * 1.3),
+                (bell[0] - qx * 3.4, bell[1] - qy * 3.4), (bell[0] + qx * 3.4, bell[1] + qy * 3.4)], horn)
+        c.poly([(base[0] - qx * 1.3, base[1] - qy * 1.3), (base[0] - qx * 0.4, base[1] - qy * 0.4),
+                (bell[0] - qx * 1.2, bell[1] - qy * 1.2), (bell[0] - qx * 3.4, bell[1] - qy * 3.4)], horn_lo)
+        mid = (hx + ux * 4.5, hy + uy * 4.5)
+        c.line((mid[0] + qx * 2.3, mid[1] + qy * 2.3), (mid[0] - qx * 2.3, mid[1] - qy * 2.3), horn_band, 1.0)
+        c.line((bell[0] + qx * 3.4, bell[1] + qy * 3.4), (bell[0] - qx * 3.4, bell[1] - qy * 3.4), horn_band, 0.8)
+        c.dot(hx - 0.2, hy - 0.2, hexc("2a2a30"))                                     # the trigger grip
 
-    return dict(k=8 / 6, sleeve=SHIRT, skin=GOB, legs=("trousers", hexc("4a4960")), shoes=hexc("3a2a1a"),
-                wide=1, torso=torso, head=head, prop=prop, attack="overhead")
+    def back_prop(c, b, f):
+        hx, hy = b.back_hand
+        card(c, hx - 2.5, hy - 2, 3, 4.5, hexc("9a7a4a"), PAPER, PAPER_LO)            # the clipboard
+        c.rect(hx - 1.6, hy - 2.4, hx - 0.4, hy - 1.8, STEEL)
+
+    rest = dict(hand=(23, 18), back_hand=(8, 18))
+    return dict(k=8 / 6, sleeve=SHIRT, skin=skin, legs=("trousers", hexc("3e4256")), shoes=hexc("5a3a1e"),
+                shoe_glint=hexc("8a6a3e"), wide=2, arm_w=2.2, torso=torso, head=head, prop=prop,
+                back_prop=back_prop, attack="overhead", rest=rest, volume=True, head_scale=1.0, leg=1,
+                headroom=2)
 
 
 def regional_manager():
@@ -1308,22 +1525,24 @@ def build_enemy_sheet(name: str, spec: dict, out_dir: str) -> dict:
     """Like make_slice.build_sheet, at the enemy's own frame size; the meta adds frame, origin and the
     body radius the sheet is painted for (EnemyBase scales by body_radius / radius)."""
     k = spec["k"]
+    top = headroom(spec)
     size = math.ceil(UNIT * k - 1e-6)
-    origin = origin_of(k)
+    height = math.ceil((UNIT + top) * k - 1e-6)
+    origin = origin_of(k, top)
     views = ["front", "back"]
     per_view = {v: frames(spec, v) for v in views}
     names = list(per_view["front"].keys())
     cols = max(len(f) for f in per_view["front"].values())
-    sheet = Image.new("RGBA", (cols * size, len(views) * len(names) * size), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (cols * size, len(views) * len(names) * height), (0, 0, 0, 0))
     meta = {"columns": cols, "rows": len(views) * len(names), "view_rows": len(names), "anims": {}, "hands": {},
-            "frame": (size, size), "origin": origin, "radius": round(6.0 * k, 3)}
+            "frame": (size, height), "origin": origin, "radius": round(6.0 * k, 3)}
     for vi, view in enumerate(views):
         meta["hands"][view] = {}
         for ai, anim in enumerate(names):
             row = vi * len(names) + ai
             hands = []
             for fi, (img, hand) in enumerate(per_view[view][anim]):
-                sheet.alpha_composite(ms.outline(img), (fi * size, row * size))
+                sheet.alpha_composite(ms.outline(img), (fi * size, row * height))
                 hands.append((hand[0] - origin[0], hand[1] - origin[1]))
             meta["hands"][view][anim] = hands
             if vi == 0:
