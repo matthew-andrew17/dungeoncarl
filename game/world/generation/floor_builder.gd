@@ -33,11 +33,15 @@ static func pack_leader(plan: FloorPlan, pack: Dictionary, biome: BiomeDefinitio
 
 ## Returns {stairs: Stairs, boss: Boss or null, green_room: GreenRoom or null, terminal: ShopTerminal or null}.
 static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, world: Node2D, decals: Node2D,
-		org: OrgDefinition = null, checkpoint: Dictionary = {}) -> Dictionary:
+		org: OrgDefinition = null, checkpoint: Dictionary = {}, story: StoryBook = null) -> Dictionary:
 	var dead: Array = checkpoint.get("dead", [])
 	var broken: Array = checkpoint.get("broken", [])
-	var health_scale := org.enemy_health_scale(plan.depth) if org else 1.0
-	var damage_scale := org.enemy_damage_scale(plan.depth) if org else 1.0
+	# The story season makes the whole show harder (StoryBook difficulty, plus the rerun ramp).
+	var season_health := story.health_mult() if story else 1.0
+	var season_damage := story.damage_mult() if story else 1.0
+	var level_bonus := story.level_bonus() if story else 0
+	var health_scale := (org.enemy_health_scale(plan.depth + level_bonus, plan.depth) if org else 1.0) * season_health
+	var damage_scale := (org.enemy_damage_scale(plan.depth + level_bonus, plan.depth) if org else 1.0) * season_damage
 	var out := {"stairs": null, "boss": null, "green_room": null, "terminal": null, "guild": null, "story": null}
 
 	if biome.floor_decor != &"":
@@ -84,11 +88,10 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 				decals.add_child(SpikeTrap.new().setup(map.cell_to_world(prop.cell)))
 			&"crate", &"chest", &"desk", &"plant", &"cooler", &"copier":
 				world.add_child(Breakable.new().setup(prop.kind, prop.cell, map, world, prop_skin(biome, prop)))
-	if org and plan.story_cell.x >= 0 and not broken.has(STORY_KEY):
-		var story := StoryBook.load_for(org.id)
+	if story and plan.story_cell.x >= 0 and not broken.has(STORY_KEY):
 		if story.has_chapter(plan.depth):
 			var prop: Dictionary = story.chapter(plan.depth).get("prop", {})
-			out.story = StoryProp.new().setup(map.cell_to_world(plan.story_cell), org.id, plan.depth, str(prop.get("kind", "memo")),
+			out.story = StoryProp.new().setup(map.cell_to_world(plan.story_cell), story.org, plan.depth, str(prop.get("kind", "memo")),
 				str(prop.get("title", "")))
 			world.add_child(out.story)
 	for cells in plan.doors:
@@ -101,7 +104,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			wall.queue_free()
 	for pack in plan.packs:
 		var members: Array = pack.enemies
-		var level := int(pack.get("level", plan.depth))
+		var level := int(pack.get("level", plan.depth)) + level_bonus
 		var leader_index := pack_leader(plan, pack, biome, org.elite_chance if org else 0.0)
 		var spawned: Array[EnemyBase] = []
 		var leader: EnemyBase = null
@@ -120,7 +123,8 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			world.add_child(enemy)
 			enemy.set_level(level, level - plan.depth)
 			if org:
-				enemy.scale_for_depth(org.enemy_health_scale(level, plan.depth), org.enemy_damage_scale(level, plan.depth))
+				enemy.scale_for_depth(org.enemy_health_scale(level, plan.depth) * season_health,
+					org.enemy_damage_scale(level, plan.depth) * season_damage)
 			enemy.pack_size = members.size()
 			spawned.append(enemy)
 			if i == leader_index:
@@ -134,7 +138,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 		boss.minion_def = biome.enemies.get(&"grunt") as EnemyDefinition
 		boss.minion_scale = Vector2(health_scale, damage_scale)
 		world.add_child(boss)
-		boss.set_level(plan.depth, 0)
+		boss.set_level(plan.depth + level_bonus, level_bonus)
 		boss.scale_for_depth(health_scale, damage_scale)
 		stairs.locked_by = boss
 		out.boss = boss

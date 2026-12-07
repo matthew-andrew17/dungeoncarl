@@ -162,6 +162,12 @@ func _menus() -> void:
 			if page == "show":
 				var texts := (pause.get("_page_box") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 				_expect(texts.has("Express Delivery") and texts.has("THE SETS"), "the Show page lists Velocorp's quest and its sets")
+				hud.open_pause_page("show_quests")
+				await _frames(2)
+				var quest_texts := (pause.get("_page_box") as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+				_expect(quest_texts.has("THE CAST") and quest_texts.has("STORY ITEMS"), "the Show page's Quests tab lists the cast and story items")
+				_expect(pause.step_tab(1) and pause.get("_show_tab") == "overview", "RB wraps the Show page back to Overview")
+				await _frames(2)
 			if page == "guide" or page == "notebook":
 				var tabs: Array = PauseMenu.GUIDE_TABS if page == "guide" else PauseMenu.NOTEBOOK_TABS
 				for tab: Array in tabs:
@@ -340,13 +346,21 @@ func _show() -> void:
 ## The season storyline: the floor has its story prop; picking it up pays hype, files the chapter in the
 ## Notebook, remembers it in the checkpoint and puts the show-runner's beat on air.
 func _story(pc: PlayerCharacter, director: RunDirector) -> void:
+	var story_book := StoryBook.for_run(director.run)
+	var premiere := SeasonPremiere.new().setup(director.org, story_book)
+	game.add_child(premiere)
+	await _frames(45)
+	_expect(get_tree().paused, "the season premiere pauses the show")
+	premiere.close()
+	await _frames(2)
+	_expect(not get_tree().paused and not is_instance_valid(premiere), "rolling camera closes the premiere and unpauses")
 	var props := get_tree().get_nodes_in_group("story_props")
 	_expect(props.size() == 1, "the floor has one story prop (got %d)" % props.size())
 	if props.is_empty():
 		return
 	var prop := props[0] as StoryProp
 	var depth := prop.depth
-	var story := StoryBook.load_for(director.run.org_id)
+	var story := StoryBook.for_run(director.run)
 	var beats: Array[String] = []
 	var on_beat := func(text: String, _title: String, _s: float) -> void: beats.append(text)
 	EventBus.story_line.connect(on_beat)
@@ -359,6 +373,8 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 	_expect(pc.hype.value > hype_before, "the story prop pays hype")
 	_expect(FieldNotes.active == null or FieldNotes.active.discoveries.has(story.entry_id(depth)), "the chapter is filed in the Notebook")
 	_expect((director.run.checkpoint.broken as Array).has(FloorBuilder.STORY_KEY), "the checkpoint remembers the prop is taken")
+	_expect(director.run.story_found.has(depth), "the run logs the story item for the Quests tab")
+	_expect(not get_tree().get_nodes_in_group("story_documents").is_empty(), "the story item's document is held up on screen")
 	await _frames(90)
 	EventBus.story_line.disconnect(on_beat)
 	_expect(beats.has(str(story.chapter(depth).found)), "the show-runner reacts on air (got %s)" % [beats])

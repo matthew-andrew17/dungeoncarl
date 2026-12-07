@@ -27,7 +27,7 @@ var _last_aside := -INF
 func _ready() -> void:
 	var org_id := RunState.current.org_id if RunState.current else &""
 	book = BarkBook.load_for(GameContent.org(org_id).id)
-	story = StoryBook.load_for(GameContent.org(org_id).id)
+	story = StoryBook.for_run(RunState.current)
 	EventBus.player_died.connect(func(_p: Node) -> void:
 		_system("death")
 		_showrunner("death"))
@@ -137,5 +137,6 @@ func _tell(lines: Array, delay: float) -> void:
 		if text == "":
 			continue
 		var hold := StoryBook.read_time(text)
-		get_tree().create_timer(at).timeout.connect(func() -> void: EventBus.story_line.emit(text, title, hold))
+		# Not process_always: the lines wait out the premiere splash and any other pause.
+		get_tree().create_timer(at, false).timeout.connect(func() -> void: EventBus.story_line.emit(text, title, hold))
 		at += hold + 0.3

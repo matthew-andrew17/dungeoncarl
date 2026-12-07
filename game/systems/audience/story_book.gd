@@ -1,60 +1,166 @@
 class_name StoryBook
 extends RefCounted
-## A show's season storyline (data/stories/<org>.json): one chapter per floor, told by the
-## show-runner. Each floor opens with "Previously on..." (the last floor's cliffhanger: the stairs
-## reload the scene, so the cliffhanger waits for the next intro) and the chapter's intro, and hides
-## one story prop (a memo, a script page) that files the chapter in the Notebook and pays a little
-## hype. Beating the boss plays the finale. Pure apart from reading the file; unit tested.
+## One season of a show's storyline (data/stories/<org>.json holds every season, in order). Seasons
+## are persistent per show: you play season N+1 once you've won season N (Profile.story_season), and
+## each season can make the show harder (difficulty: enemy health / damage / level) and shoot on a
+## different mix of sets (biomes). Past the last written season the last one reruns, a notch harder
+## each time (RERUN_*), until the writers catch up.
+##
+## A season opens with a premiere splash (SeasonPremiere: the show, the season title, the cast), then
+## has one chapter per floor, told by the show-runner. Each floor opens with "Previously on..." (the last
+## floor's cliffhanger: the stairs reload the scene, so the cliffhanger waits for the next intro) and the
+## chapter's intro, and hides one story prop (a memo, a script page) that is shown as a document, filed
+## in the pause menu's Quests page and the Notebook, and pays a little hype. Beating the boss plays the
+## finale. Pure apart from reading the file; unit tested.
 
 const DIR := "res://data/stories"
+const BIOME_DIR := "res://data/biomes"
 const PROP_KINDS: Array[String] = ["memo", "script", "letter", "report", "ledger", "slide", "timesheet", "deed"]
 ## Seconds a story line stays on air: long enough to read, at least the HUD's usual banner time.
 const READ_BASE := 3.5
 const READ_CHARS_PER_SECOND := 16.0
+## Each rerun past the last written season: enemy health / damage up by these shares, levels up by one.
+const RERUN_HEALTH := 0.15
+const RERUN_DAMAGE := 0.1
+const RERUN_LEVEL := 1
+
+static var _cache := {}
 
 var org: StringName = &""
+## The season being played (1 = the first), and the written season it uses (lower on a rerun).
+var number := 1
+var written := 1
 var title := ""
 var blurb := ""
 var finale := ""
+## [{name, role, line}] for the premiere splash and the Quests page.
+var cast: Array[Dictionary] = []
+## Multipliers and level offset for every enemy this season (before the rerun ramp).
+var enemy_health := 1.0
+var enemy_damage := 1.0
+var enemy_level := 0
+## Biome ids this season is shot on, in order (empty: the org's own sets).
+var biome_ids: Array[String] = []
 ## [{title, intro, prop: {kind, title, text}, found, cliffhanger}]
 var chapters: Array[Dictionary] = []
 
 
-static func load_for(org_id: StringName, dir: String = DIR) -> StoryBook:
+## The given season of a show's story (1-based). Past the last written season: the last one, rerun.
+## An empty book when the show has no story file.
+static func load_for(org_id: StringName, season: int = 1, dir: String = DIR) -> StoryBook:
+	var seasons := _seasons(org_id, dir)
+	if seasons.is_empty():
+		return StoryBook.new()
+	var n := maxi(1, season)
+	var book := from_dict(seasons[mini(n, seasons.size()) - 1], org_id)
+	book.number = n
+	return book
+
+
+## The story of a run (its show and season); cached per run.
+static func for_run(run: RunState) -> StoryBook:
+	if run == null:
+		return StoryBook.new()
+	var key := "%s:%d" % [run.org_id, run.story_season]
+	if not _cache.has(key):
+		_cache[key] = load_for(run.org_id, run.story_season)
+	return _cache[key]
+
+
+## How many seasons are written for a show.
+static func season_count(org_id: StringName, dir: String = DIR) -> int:
+	return _seasons(org_id, dir).size()
+
+
+static func _seasons(org_id: StringName, dir: String) -> Array:
 	var path := "%s/%s.json" % [dir, org_id]
 	if org_id == &"" or not FileAccess.file_exists(path):
-		return StoryBook.new()
-	return from_file(path)
-
-
-static func from_file(path: String) -> StoryBook:
+		return []
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or not (json.data is Dictionary):
 		push_warning("StoryBook: %s is unreadable" % path)
-		return StoryBook.new()
-	return from_dict(json.data)
+		return []
+	return (json.data as Dictionary).get("seasons", [])
 
 
-static func from_dict(data: Dictionary) -> StoryBook:
+## One written season (the "seasons" entry of a story file).
+static func from_dict(data: Dictionary, org_id: StringName = &"") -> StoryBook:
 	var book := StoryBook.new()
-	book.org = StringName(str(data.get("org", "")))
+	book.org = org_id if org_id != &"" else StringName(str(data.get("org", "")))
+	book.written = int(data.get("season", 1))
+	book.number = book.written
 	book.title = str(data.get("title", ""))
 	book.blurb = str(data.get("blurb", ""))
 	book.finale = str(data.get("finale", ""))
+	for c: Variant in data.get("cast", []):
+		if c is Dictionary:
+			book.cast.append(c)
+	var diff: Dictionary = data.get("difficulty", {}) if data.get("difficulty", {}) is Dictionary else {}
+	book.enemy_health = float(diff.get("enemy_health", 1.0))
+	book.enemy_damage = float(diff.get("enemy_damage", 1.0))
+	book.enemy_level = int(diff.get("enemy_level", 0))
+	for b: Variant in data.get("biomes", []):
+		book.biome_ids.append(str(b))
 	for c: Variant in data.get("chapters", []):
 		if c is Dictionary:
 			book.chapters.append(c)
 	return book
 
 
-## Every story in the folder, sorted by org id (the Notebook lists them in this order).
+## Every written season of every show, by org id then season (the Notebook lists them in this order).
 static func all(dir: String = DIR) -> Array[StoryBook]:
 	var out: Array[StoryBook] = []
 	var files := Array(DirAccess.get_files_at(dir))
 	files.sort()
 	for f: String in files:
 		if f.ends_with(".json"):
-			out.append(from_file("%s/%s" % [dir, f]))
+			var org_id := StringName(f.get_basename())
+			for i in season_count(org_id, dir):
+				out.append(load_for(org_id, i + 1, dir))
+	return out
+
+
+## Seasons played past the last written one.
+func reruns() -> int:
+	return maxi(0, number - written)
+
+
+func is_rerun() -> bool:
+	return reruns() > 0
+
+
+## "Season 2: Hostile Takeover" (a rerun says so).
+func season_label() -> String:
+	return "Season %d: %s%s" % [number, title, " (Rerun)" if is_rerun() else ""]
+
+
+func health_mult() -> float:
+	return enemy_health * (1.0 + RERUN_HEALTH * reruns())
+
+
+func damage_mult() -> float:
+	return enemy_damage * (1.0 + RERUN_DAMAGE * reruns())
+
+
+func level_bonus() -> int:
+	return enemy_level + RERUN_LEVEL * reruns()
+
+
+## The set a floor is shot on this season: its own biome mix, else the org's.
+func biome_for(p_org: OrgDefinition, depth: int) -> BiomeDefinition:
+	if biome_ids.is_empty():
+		return p_org.biome_for(depth)
+	var i := clampi((maxi(1, depth) - 1) * biome_ids.size() / maxi(1, p_org.season_floors), 0, biome_ids.size() - 1)
+	return load("%s/%s.tres" % [BIOME_DIR, biome_ids[i]]) as BiomeDefinition
+
+
+## Every set this season is shot on, in order.
+func biomes(p_org: OrgDefinition) -> Array[BiomeDefinition]:
+	var out: Array[BiomeDefinition] = []
+	for d in range(1, p_org.season_floors + 1):
+		var b := biome_for(p_org, d)
+		if not out.has(b):
+			out.append(b)
 	return out
 
 
@@ -83,12 +189,17 @@ func intro_lines(depth: int) -> Array[String]:
 
 
 ## The Notebook id of a chapter's prop ("story_<org>_<depth>"); the finale is "story_<org>_finale".
+## Season 1 keeps the original ids; later seasons add "s<n>_" (by written season, so reruns share them).
 func entry_id(depth: int) -> String:
-	return "story_%s_%d" % [org, depth]
+	return "story_%s_%s%d" % [org, _season_tag(), depth]
 
 
 func finale_id() -> String:
-	return "story_%s_finale" % org
+	return "story_%s_%sfinale" % [org, _season_tag()]
+
+
+func _season_tag() -> String:
+	return "" if written <= 1 else "s%d_" % written
 
 
 static func read_time(text: String) -> float:
@@ -97,13 +208,25 @@ static func read_time(text: String) -> float:
 
 func validate(season_floors: int = -1) -> PackedStringArray:
 	var errors := PackedStringArray()
-	var who := "story %s" % org
+	var who := "story %s season %d" % [org, written]
 	if org == &"":
 		errors.append("story: missing org")
 	if title == "":
 		errors.append("%s: missing title" % who)
 	if finale == "":
 		errors.append("%s: missing finale" % who)
+	if cast.is_empty():
+		errors.append("%s: needs a cast for the premiere" % who)
+	for c in cast:
+		if str(c.get("name", "")) == "" or str(c.get("role", "")) == "" or str(c.get("line", "")) == "":
+			errors.append("%s: every cast member needs a name, role and line" % who)
+	if enemy_health < 0.5 or enemy_health > 5.0 or enemy_damage < 0.5 or enemy_damage > 5.0:
+		errors.append("%s: difficulty multipliers must be 0.5..5" % who)
+	if enemy_level < 0 or enemy_level > 10:
+		errors.append("%s: enemy_level must be 0..10" % who)
+	for b in biome_ids:
+		if not ResourceLoader.exists("%s/%s.tres" % [BIOME_DIR, b]):
+			errors.append("%s: unknown biome %s" % [who, b])
 	if chapters.size() < 3:
 		errors.append("%s: needs at least 3 chapters, has %d" % [who, chapters.size()])
 	if season_floors > 0 and chapters.size() != season_floors:

@@ -273,14 +273,21 @@ func show_story_beat(text: String, story_title: String, seconds: float) -> void:
 	show_on_air(text, seconds, story_title)
 
 
-## The story prop's document, as a toast (the whole chapter is filed in the Notebook).
+## The story item's document, held up beside the action (StoryDocument); it's filed under The Show > Quests.
 func _on_story_found(_p: Node, org_id: StringName, depth: int) -> void:
 	if _story == null or _story.org != org_id:
-		_story = StoryBook.load_for(org_id)
+		_story = StoryBook.for_run(RunState.current) if RunState.current else StoryBook.load_for(org_id)
 	if not _story.has_chapter(depth):
 		return
-	var prop: Dictionary = _story.chapter(depth).get("prop", {})
-	show_toast("FOUND: %s" % str(prop.get("title", "")).to_upper(), str(prop.get("text", "")), StoryProp.GLOW)
+	var chapter := _story.chapter(depth)
+	var prop: Dictionary = chapter.get("prop", {})
+	for old in get_tree().get_nodes_in_group("story_documents"):
+		old.queue_free()
+	var doc := StoryDocument.new().setup(str(prop.get("kind", "memo")), str(prop.get("title", "")), str(prop.get("text", "")),
+		str(chapter.get("title", "")))
+	# Right of centre, clear of the player panel and the ON AIR banner.
+	doc.position = Vector2(640.0 - StoryDocument.WIDTH - 16.0, 70.0)
+	_root.add_child(doc)
 
 
 ## A small boxed notice in the bottom-left stack: a coloured title strip and the body text, or just a

@@ -41,6 +41,8 @@ extends Node2D
 ##                     or, in The Lot, "lot_stage" / "lot_tour" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_craft" /
 ##                     "lot_help_merch" / "lot_help_craft" / "lot_prop" (or its construction plot) / "lot_network"
 ##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
+##   --story-season=N  play season N of the show's storyline (default: automated runs 1, players their career's next)
+##   --premiere        show the season premiere splash even in an automated run (it's skipped for bots and screenshots)
 ##   --tips            show Orientation tips even in an automated run (they're off for bots and screenshots)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
@@ -172,7 +174,7 @@ func _ready() -> void:
 	elif _is_arena():
 		map.build(world)
 	else:
-		biome = org.biome_for(depth)
+		biome = StoryBook.for_run(run).biome_for(org, depth)
 		var gen := FloorGenerator.new(biome, org)
 		gen.boss_floor = run.is_final_floor()
 		# Guild Halls from the Casting Call floor on (not on the finale). Depends only on the show and
@@ -231,7 +233,7 @@ func _ready() -> void:
 	var built := {}
 	if plan:
 		fog.seal_hidden_rooms(plan)
-		built = FloorBuilder.populate(plan, biome, map, world, decals, org, run.checkpoint)
+		built = FloorBuilder.populate(plan, biome, map, world, decals, org, run.checkpoint, StoryBook.for_run(run))
 		if run.checkpoint.spawn == "green_room":
 			fog.restore_explored(RunState.unpack_bytes(run.checkpoint.fog))
 	camera = GameCamera.new()
@@ -268,7 +270,11 @@ func _ready() -> void:
 	EventBus.arena_cleared.connect(_on_arena_cleared)
 	if plan:
 		EventBus.floor_started.emit(depth, biome.display_name, run_seed)
-		if biome.blurb != "" and (depth == 1 or org.biome_for(depth - 1) != biome) and str(run.checkpoint.get("spawn", "")) != "green_room":
+		var story := StoryBook.for_run(run)
+		if not run.premiered and not story.is_empty() and (not _is_automated() or _options.has("premiere")):
+			run.premiered = true
+			add_child(SeasonPremiere.new().setup(org, story))
+		if biome.blurb != "" and (depth == 1 or StoryBook.for_run(run).biome_for(org, depth - 1) != biome) and str(run.checkpoint.get("spawn", "")) != "green_room":
 			get_tree().create_timer(2.0).timeout.connect(func() -> void: EventBus.announcer_line.emit(biome.blurb))
 		print("[floor] seed=%d depth=%d/%d size=%dx%d rooms=%d enemies=%d budget=%d boss=%s attempts=%d players=%d level=%d" % [
 			run_seed, depth, run.season_floors, plan.width, plan.height, plan.rooms.size(), plan.enemy_count(), plan.budget,
@@ -365,7 +371,14 @@ func _spawn_point(index: int) -> Vector2:
 
 
 func _new_run(p_seed: int, p_depth: int) -> void:
-	RunState.current = RunState.create(p_seed, GameContent.org(RunState.chosen_org))
+	var org_def := GameContent.org(RunState.chosen_org)
+	# Automated runs play season 1 (deterministic) unless --story-season=N; players continue their career.
+	var season := 1
+	if _options.has("story-season"):
+		season = maxi(1, int(_options["story-season"]))
+	elif Profile.active and not _is_automated():
+		season = Profile.active.story_season(org_def.id)
+	RunState.current = RunState.create(p_seed, org_def, season)
 	RunState.current.persist = not _is_automated()
 	if _options.has("bailouts"):
 		RunState.current.default_bailouts = maxi(0, int(_options.bailouts))
@@ -473,7 +486,7 @@ func _on_frame() -> void:
 	if _shot_frames == at - 30 and _options.has("open"):
 		var pc := PlayerRegistry.get_players()[0] as PlayerCharacter if PlayerRegistry.count() > 0 else null
 		match str(_options.open):
-			"inventory", "character", "show", "notebook", "notebook_rules", "notebook_story", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary", "dev":
+			"inventory", "character", "show", "notebook", "notebook_rules", "notebook_story", "show_quests", "controls", "guide", "guide_skills", "guide_tree", "guide_armory", "guide_bestiary", "dev":
 				if str(_options.open) == "guide_tree" and FieldNotes.active:
 					FieldNotes.active.record_discovery("skill_tree")
 				var hud := get_tree().get_first_node_in_group("hud") as Hud
