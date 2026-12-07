@@ -2,7 +2,7 @@ class_name LotHub
 extends Node
 ## The Lot (M5, GAME_DESIGN §8): the studio's space deck between seasons. main.gd builds the deck from
 ## ROWS (no fog, no monsters, no run; the tiles are art/lot_art.py's space_lot set) and this node puts
-## up the buildings: the Stage Door (pick a show, species and airing, start or resume a season), the Studio
+## up the buildings: the Stage Door (pick a show, species, season and rerun, start or resume a season), the Studio
 ## Tour, Accounts Payable (unlocks), the Wall of Fame, the staffed facilities (the Merch Store and
 ## Craft Services: closed until a retiree is hired at their Help Wanted sign, Profile.hire), the
 ## Gravemark Prop Master (a construction plot until it opens) and the Network Door (central thread).
@@ -313,7 +313,7 @@ func _tour_rows() -> Array:
 # --- Stage Door -------------------------------------------------------------------------------------
 
 func _open_stage(_pc: PlayerCharacter) -> LotMenu:
-	return _menu("stage_door", "STAGE DOOR", "The System AI: \"Pick a show. Pick a body. Pick an airing. Sign here, here and, regrettably, here.\"", STAGE_COLOR, _stage_rows)
+	return _menu("stage_door", "STAGE DOOR", "The System AI: \"Pick a show. Pick a body. Pick a season. Sign here, here and, regrettably, here.\"", STAGE_COLOR, _stage_rows)
 
 
 func _stage_rows() -> Array:
@@ -346,10 +346,16 @@ func _stage_rows() -> Array:
 		"action": func() -> String: return _step_race(races, 1),
 		"step": func(dir: int) -> String: return _step_race(races, dir)})
 	var org_id := org.id
-	rows.append({"text": "Airing:  < %s >" % TitleScreen.airing_text(org_id), "color": Color(1.0, 0.85, 0.5),
+	var pick := TitleScreen.chosen_airing(org_id)
+	var book := StoryBook.load_for(org_id, pick[0], pick[1])
+	rows.append({"text": "Season:  < %d%s >" % [pick[0], ": " + book.title if not book.is_empty() else ""], "color": Color(1.0, 0.85, 0.5),
 		"detail": TitleScreen.airing_detail(org_id),
-		"action": func() -> String: return _step_airing(org_id, 1),
-		"step": func(dir: int) -> String: return _step_airing(org_id, dir)})
+		"action": func() -> String: return _step_season(org_id, 1),
+		"step": func(dir: int) -> String: return _step_season(org_id, dir)})
+	rows.append({"text": "Rerun:  < %s >" % ("Rerun %d" % pick[1] if pick[1] > 0 else "First airing"), "color": Color(1.0, 0.7, 0.4),
+		"detail": TitleScreen.airing_detail(org_id),
+		"action": func() -> String: return _step_rerun(org_id, 1),
+		"step": func(dir: int) -> String: return _step_rerun(org_id, dir)})
 	var replacing := RunState.has_save()
 	rows.append({"text": "Start the season" if _confirm != "start" else "Start the season: sure? (replaces your save)",
 		"color": STAGE_COLOR, "detail": "%d floors of %s. %s\nClasses on the books for the Casting Call: %s. Accounts Payable sells more." % [
@@ -371,10 +377,17 @@ func _step_org(orgs: Array, dir: int) -> String:
 	return "" if orgs.size() > 1 else "Only one show is taking your calls. Accounts Payable sells introductions."
 
 
-func _step_airing(org_id: StringName, dir: int) -> String:
-	if TitleScreen.airings(org_id).size() < 2:
-		return "Nothing to rerun yet. Win a season on this show and its reruns open."
-	TitleScreen.step_airing(org_id, dir)
+func _step_season(org_id: StringName, dir: int) -> String:
+	if Profile.active.story_season(org_id) < 2:
+		return "One season on the books. Win it and the next one opens, once the writers deliver it."
+	TitleScreen.step_season(org_id, dir)
+	return ""
+
+
+func _step_rerun(org_id: StringName, dir: int) -> String:
+	if Profile.active.rerun_cap(org_id, TitleScreen.chosen_airing(org_id)[0]) < 1:
+		return "Nothing to rerun yet. Win this season and its reruns open, one per win."
+	TitleScreen.step_rerun(org_id, dir)
 	return ""
 
 

@@ -855,15 +855,20 @@ func _lot() -> void:
 				menu.step_row(row, -1)
 				await _frames(2)
 				_expect(RunState.chosen_race == before, "stepping back left restores it")
-				# Airing: with a win on the show, the row steps between the first airing and Rerun 1.
+				# Season and Rerun are separate rows: with a win on the show, Rerun steps on its own.
 				var series_before: Dictionary = p.series.duplicate(true)
 				p.series[String(RunState.chosen_org)] = {"played": 1, "victories": 1, "best_floor": 5}
-				var airing := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Airing"))
 				var was := TitleScreen.chosen_airing(RunState.chosen_org)
-				_expect(airing >= 0 and menu.step_row(airing, 1), "the Stage Door's Airing row steps")
+				var rerun_row := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Rerun"))
+				_expect(rerun_row >= 0 and menu.step_row(rerun_row, 1), "the Stage Door's Rerun row steps")
 				await _frames(2)
-				_expect(TitleScreen.chosen_airing(RunState.chosen_org) != was, "stepping the Airing row changes the season or rerun")
-				_expect(Array(menu.row_texts()).any(func(t: String) -> bool: return t.begins_with("Airing")), "the Airing row stays listed")
+				var now := TitleScreen.chosen_airing(RunState.chosen_org)
+				_expect(now[0] == was[0] and now[1] != was[1], "the Rerun row changes only the rerun (%s -> %s)" % [was, now])
+				var season_row := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Season"))
+				_expect(season_row >= 0, "the Stage Door has a Season row")
+				menu.step_row(season_row, 1)
+				await _frames(2)
+				_expect(TitleScreen.chosen_airing(RunState.chosen_org)[1] == now[1], "the Season row leaves the rerun alone")
 				p.series = series_before
 				RunState.chosen_season = -1
 				RunState.chosen_rerun = -1

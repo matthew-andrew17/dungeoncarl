@@ -75,6 +75,7 @@ func _ready() -> void:
 			pc.add_hype(&"story"))
 	EventBus.potion_used.connect(func(p: Node) -> void: _tag(p as PlayerCharacter, &"potion"))
 	EventBus.green_room_entered.connect(func(p: Node) -> void: _tag(p as PlayerCharacter, &"green_room"))
+	EventBus.guild_rank_bought.connect(func(p: Node, _skill: StringName) -> void: _tag(p as PlayerCharacter, &"guild_training"))
 	EventBus.bailout_used.connect(func(p: Node) -> void: _tag(p as PlayerCharacter, &"bailout"))
 	EventBus.item_bought.connect(func(p: Node, _id: String) -> void: _tag(p as PlayerCharacter, &"item_bought"))
 	EventBus.player_dodged.connect(_on_dodged)

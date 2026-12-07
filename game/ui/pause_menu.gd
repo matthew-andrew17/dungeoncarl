@@ -915,6 +915,11 @@ func _build_quests(org: OrgDefinition, run: RunState) -> void:
 	if story.is_rerun():
 		_page_box.add_child(_wrapped("Rerun %d: same story, and the locals have been told to try harder. XP and Residuals x%.2f." % [
 			story.rerun, story.reward_mult()], 7, DIM))
+	var legs := PackedStringArray()
+	for leg: Dictionary in story.route(org):
+		legs.append("%s %s" % ["Floor %d" % leg.from if leg.from == leg.to else "Floors %d-%d" % [leg.from, leg.to],
+			(leg.biome as BiomeDefinition).display_name])
+	_page_box.add_child(_wrapped("The route: " + "  >  ".join(legs) + " (finale)", 7, org.accent))
 	var notes := FieldNotes.active
 	var found_now := run.story_found.size()
 	_page_box.add_child(_section_head("STORY ITEMS", "%d / %d this run" % [found_now, story.chapters.size()]))
@@ -933,7 +938,7 @@ func _build_quests(org: OrgDefinition, run: RunState) -> void:
 		elif depth < run.depth:
 			_page_box.add_child(_text("   %s - missed. It's still down there, judging you." % chapter.get("title", ""), 7, DIM))
 		else:
-			_page_box.add_child(_text("   ??? - episode %d hasn't aired" % depth, 7, Color(0.5, 0.5, 0.55)))
+			_page_box.add_child(_text("   ??? - episode %d, %s, hasn't aired" % [depth, story.biome_for(org, depth).display_name], 7, Color(0.5, 0.5, 0.55)))
 
 
 ## The Cast tab: the season's premise, then everyone in it with a portrait, who they are and how they

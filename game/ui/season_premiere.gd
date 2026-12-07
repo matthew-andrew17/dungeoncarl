@@ -62,6 +62,7 @@ func _ready() -> void:
 	page.add_child(Broadcast.wrapped(story.blurb, 9, Color(0.86, 0.9, 1.0), 600))
 	if story.premise != "":
 		page.add_child(Broadcast.wrapped(story.premise, 7, Color(0.72, 0.77, 0.9), 600))
+	page.add_child(_route_row())
 	if story.is_rerun():
 		page.add_child(Broadcast.wrapped("Encore presentation #%d. Same story; the monsters have been told to try harder. XP and Residuals x%.2f." % [
 			story.rerun, story.reward_mult()], 7, Broadcast.ORANGE, 600))
@@ -112,6 +113,24 @@ func _cast_card(c: Dictionary) -> PanelContainer:
 	name_col.add_child(Broadcast.wrapped(str(c.get("role", "")).to_upper(), 6, org.accent, CARD_WIDTH - 16 - PORTRAIT.x, &"bold"))
 	col.add_child(Broadcast.wrapped(str(c.get("line", "")), 6, Color(0.82, 0.86, 0.96), CARD_WIDTH - 12))
 	return card
+
+
+## THE ROUTE: the season's levels in order ("FLOORS 1-3 THE SEWERS > FLOORS 4-5 THE CUBICLE FARM").
+func _route_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(Broadcast.label("THE ROUTE", 9, org.accent, &"head"))
+	var legs := story.route(org)
+	for i in legs.size():
+		var leg := legs[i]
+		var floors := "FLOOR %d" % leg.from if leg.from == leg.to else "FLOORS %d-%d" % [leg.from, leg.to]
+		row.add_child(Broadcast.label(floors, 7, Color(0.72, 0.77, 0.9), &"bold"))
+		var name := (leg.biome as BiomeDefinition).display_name.to_upper() + ("  (FINALE)" if i == legs.size() - 1 else "")
+		row.add_child(Broadcast.label(name, 9, Color.WHITE, &"head"))
+		if i < legs.size() - 1:
+			row.add_child(Broadcast.label(">", 9, org.accent, &"head"))
+	return row
 
 
 static func _accept_label() -> String:
