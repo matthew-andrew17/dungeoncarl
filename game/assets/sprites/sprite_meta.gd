@@ -71,7 +71,7 @@ const PROPS := {
 	&"gh_playbook": {"rect": Rect2i(1056, 0, 48, 64), "anchor": Vector2i(24, 56), "flames": []},
 }
 
-## Loot boxes (art/biome_art.py): one column per LootBox tier, row 0 closed, row 1 open.
+## Loot boxes (art/biome_art.py): one column per LootBox tier, row 0 closed, row 1 open (no lid), row 2 the lid.
 const LOOT_BOXES_PATH := "res://assets/sprites/loot_boxes.png"
 const LOOT_BOX_SIZE := Vector2i(48, 48)
 const LOOT_BOX_TIERS := 5

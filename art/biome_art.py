@@ -1274,35 +1274,46 @@ def _outline(img, col):
 
 
 def loot_box(tier, opened):
+    """opened: False (row 0, closed), True (row 1, the open body with nothing over it) or "lid" (row 2,
+    the lid alone, centred). The opening ceremony (ui/loot_box_reveal.gd) flings the lid and draws the
+    light and confetti in code."""
     img = blank(LOOT_SIZE, LOOT_SIZE)
     px = img.load()
     top, side = _lb_faces(tier)
     cx, cy, w, h = 24, 26, 15, 13 + tier
     lid = 4
     body = h - lid
-    if not opened:
+    if opened == "lid":
+        _cuboid(px, cx, cy - 4, w, w, lid, 0, top, side, side)
+        if tier == 1:
+            for dx, dy in ((-3, -1), (3, -1), (-2, 0), (2, 0), (0, 0)):
+                x, y = _iso(cx, cy - 4, w / 2, w / 2, lid)
+                px[int(x + dx), int(y + dy - 1)] = A(LB["ribbon_hi"] if dx else LB["ribbon"])
+    elif not opened:
         _cuboid(px, cx, cy, w, w, h, 0, top, side, side)
         if tier == 1:  # the bow
             for dx, dy in ((-3, -1), (3, -1), (-2, 0), (2, 0), (0, 0)):
                 x, y = _iso(cx, cy, w / 2, w / 2, h)
                 px[int(x + dx), int(y + dy - 1)] = A(LB["ribbon_hi"] if dx else LB["ribbon"])
     else:
-        inside = lambda u, v: LB["inside"]
+        # The open body: the dark inside, lit a little from whatever is in there.
+        def inside(u, v):
+            # The far inner walls (in shadow), then the floor of the box with a glow coming off the prize.
+            if u < 0.22:
+                return scale(side(v, 0.5), 0.45)
+            if v < 0.22:
+                return scale(side(u, 0.5), 0.35)
+            r = ((u - 0.6) ** 2 + (v - 0.6) ** 2) ** 0.5
+            return LB["glow"] if r < 0.12 else (LB["gold"] if r < 0.2 else LB["inside"])
         _cuboid(px, cx, cy, w, w, body, 0, inside, side, side)
-        glow = ImageDraw.Draw(img)
-        x0, y0 = _iso(cx, cy, w / 2, w / 2, body)
-        for r, a in ((9, 70), (6, 120), (3, 200)):
-            glow.polygon([(x0 - r, y0), (x0 + r, y0), (x0 + r * 0.4, 0), (x0 - r * 0.4, 0)], fill=A(LB["glow"], a))
-        # the lid, flung up and back
-        _cuboid(px, cx - 7, cy - 16, w, w, lid, 0, top, side, side)
     _outline(img, LB["out"])
     return img
 
 
 def build_loot_boxes(path):
-    sheet = blank(LOOT_SIZE * 5, LOOT_SIZE * 2)
+    sheet = blank(LOOT_SIZE * 5, LOOT_SIZE * 3)
     for tier in range(5):
-        for row, opened in enumerate((False, True)):
+        for row, opened in enumerate((False, True, "lid")):
             sheet.alpha_composite(loot_box(tier, opened), (tier * LOOT_SIZE, row * LOOT_SIZE))
     sheet.save(path)
     return {"size": (LOOT_SIZE, LOOT_SIZE), "tiers": 5}

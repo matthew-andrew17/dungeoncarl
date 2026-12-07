@@ -170,6 +170,15 @@ func open_level_up(player: PlayerCharacter) -> void:
 	var picker := CardPicker.new().setup(player, "LEVEL UP", subtitle.call(), cards.call(), choose, true, cards)
 	picker.subtitle_fn = subtitle
 	picker.slow_time = true
+	# Card picks (not attribute points) can be rerolled or have a card banished, a few times a season.
+	picker.on_reroll = player.reroll_offer
+	picker.on_banish = player.banish_offer
+	picker.extras_fn = func() -> Dictionary:
+		if b.picks <= 0:
+			return {}
+		var pad := player.input.source == PlayerInput.Source.GAMEPAD
+		return {"reroll": "[%s] Reroll all (%d left)" % ["Y" if pad else "R", b.rerolls_left] if b.rerolls_left > 0 else "",
+			"banish": "[X] Banish this card (%d left)" % b.banishes_left if b.banishes_left > 0 else ""}
 	add_child(picker)
 
 

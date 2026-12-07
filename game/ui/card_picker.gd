@@ -6,6 +6,8 @@ extends CanvasLayer
 ## always locked (PlayerInput.menu_lock).
 ## Keyboard: 1-4 or A/D/arrows + E/Enter/Space; mouse: click a card; gamepad: D-pad + A.
 ## Esc/B closes when `closable` (level-up picks stay banked).
+## Optional extras (level-ups): reroll the hand (R, pad Y) and banish the highlighted card (X, pad X),
+## also as buttons under the cards, while `extras_fn` returns their labels.
 
 const CARD_SIZE := Vector2(118, 132)
 const GOLD := Color(1.0, 0.85, 0.3)
@@ -23,6 +25,12 @@ var next_cards: Callable
 ## Optional: returns the subtitle again after each pick (e.g. points left).
 var subtitle_fn: Callable
 var closable: bool = true
+## Optional: reroll the whole hand / banish card i; each returns true if it happened, then the cards
+## are re-read from next_cards.
+var on_reroll: Callable
+var on_banish: Callable
+## Optional: {"reroll": label or "", "banish": label or ""}; an empty label hides that action.
+var extras_fn: Callable
 ## Single player: slow the game down instead of pausing it.
 var slow_time: bool = false
 var _index := 0
@@ -33,6 +41,7 @@ var _title_label: Label
 var _sub_label: Label
 var _hint_label: Label
 var _panels: Array[PanelContainer] = []
+var _extras: HBoxContainer
 
 
 func setup(p_player: PlayerCharacter, p_title: String, p_subtitle: String, p_cards: Array, p_on_choose: Callable,
@@ -84,6 +93,10 @@ func _ready() -> void:
 	_row.add_theme_constant_override("separation", 6)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(_row)
+	_extras = HBoxContainer.new()
+	_extras.alignment = BoxContainer.ALIGNMENT_CENTER
+	_extras.add_theme_constant_override("separation", 8)
+	root.add_child(_extras)
 	_hint_label = Broadcast.label("", 7, Broadcast.PALE, &"body", HORIZONTAL_ALIGNMENT_CENTER)
 	root.add_child(_hint_label)
 	root.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
@@ -137,7 +150,41 @@ func _build_cards() -> void:
 		box.add_child(pad)
 		_row.add_child(panel)
 		_panels.append(panel)
+	_build_extras()
 	_refresh_highlight()
+
+
+func _extra_labels() -> Dictionary:
+	return extras_fn.call() if extras_fn.is_valid() else {}
+
+
+## The reroll / banish buttons (mouse) under the cards; keys and pad buttons do the same.
+func _build_extras() -> void:
+	UiUtil.clear(_extras)
+	var labels := _extra_labels()
+	for action: String in ["reroll", "banish"]:
+		var text := str(labels.get(action, ""))
+		if text == "":
+			continue
+		var b := Button.new()
+		b.text = text
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", UiUtil.font_size(7))
+		b.pressed.connect(_extra.bind(action))
+		_extras.add_child(b)
+
+
+func _extra(action: String) -> void:
+	var labels := _extra_labels()
+	if str(labels.get(action, "")) == "":
+		return
+	var done: bool = on_reroll.call() if action == "reroll" else on_banish.call(_index)
+	if not done:
+		return
+	cards = next_cards.call() if next_cards.is_valid() else cards
+	if subtitle_fn.is_valid():
+		_sub_label.text = subtitle_fn.call()
+	_build_cards()
 
 
 func _refresh_highlight() -> void:
@@ -184,12 +231,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_D, KEY_RIGHT: action = "right"
 			KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: action = "choose"
 			KEY_ESCAPE, KEY_L, KEY_TAB: action = "close"
+			KEY_R: action = "reroll"
+			KEY_X: action = "banish"
 	elif pad and pad.pressed:
 		match pad.button_index:
 			JOY_BUTTON_DPAD_LEFT: action = "left"
 			JOY_BUTTON_DPAD_RIGHT: action = "right"
 			JOY_BUTTON_A: action = "choose"
 			JOY_BUTTON_B: action = "close"
+			JOY_BUTTON_Y: action = "reroll"
+			JOY_BUTTON_X: action = "banish"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
@@ -205,6 +256,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		"close":
 			if closable:
 				close()
+		"reroll", "banish":
+			_extra(action)
 
 
 func _choose(index: int) -> void:

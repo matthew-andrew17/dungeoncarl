@@ -513,3 +513,31 @@ func test_only_self_heals_work_in_safe_rooms() -> void:
 	for def: SkillDefinition in GameContent.skills().values():
 		if def.safe_room_ok():
 			assert_true(def.damage <= 0.0, "%s is allowed in safe rooms but deals damage" % def.id)
+
+
+func test_banish_and_reroll_level_up_cards() -> void:
+	var build := CharacterBuild.create()
+	build.set_class(&"pyromancer")
+	build.on_level(4)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var hand := build.open_offer(rng).duplicate(true)
+	assert_eq(hand.size(), LevelUpOffers.card_count(build))
+	var gone := LevelUpOffers.card_key(hand[1])
+	assert_true(build.banish(1, rng))
+	assert_eq(build.banishes_left, LevelUpOffers.BANISHES - 1)
+	assert_true(build.banished.has(gone))
+	assert_eq(build.offer.size(), hand.size(), "a banished card is replaced")
+	var keys := build.offer.map(func(c: Dictionary) -> String: return LevelUpOffers.card_key(c))
+	assert_false(keys.has(gone), "the banished card leaves the table")
+	assert_eq(keys.size(), keys.reduce(func(acc: Array, k: String) -> Array: return acc if acc.has(k) else acc + [k], []).size(), "no card is dealt twice")
+	# Never again, however often the hand is rerolled.
+	for i in 40:
+		for c: Dictionary in LevelUpOffers.roll(build, rng, 4):
+			assert_true(LevelUpOffers.card_key(c) != gone, "a banished card never comes back")
+	assert_true(build.reroll_offer(rng))
+	assert_eq(build.rerolls_left, LevelUpOffers.REROLLS - 1)
+	build.rerolls_left = 0
+	assert_false(build.reroll_offer(rng), "no rerolls left")
+	var copy := CharacterBuild.from_dict(JSON.parse_string(JSON.stringify(build.to_dict())))
+	assert_eq([copy.banished, copy.banishes_left, copy.rerolls_left], [build.banished, build.banishes_left, 0], "banishes and rerolls are saved")

@@ -439,6 +439,16 @@ func open_offer() -> Array:
 	return build.open_offer(_offer_rng)
 
 
+## A fresh level-up hand (LevelUpOffers.REROLLS a season).
+func reroll_offer() -> bool:
+	return build.reroll_offer(_offer_rng)
+
+
+## Banishes a card from the open offer for the rest of the season (LevelUpOffers.BANISHES a season).
+func banish_offer(index: int) -> bool:
+	return build.banish(index, _offer_rng)
+
+
 func choose_offer(index: int) -> bool:
 	if not build.choose(index):
 		return false
@@ -1655,16 +1665,32 @@ func _draw_bow(angle: float, look_id: String = "bow", raised: bool = false) -> v
 	var top := Vector2(6, 0) + Vector2.from_angle(-span) * bend
 	var bottom := Vector2(6, 0) + Vector2.from_angle(span) * bend
 	if look_id == "compound_bow":
-		# Straight limbs off a thick riser, a cam on each tip and the cable between them.
-		var flex := 1.0 - 0.5 * c
-		var t2 := Vector2(8.0 + flex, -7.5)
-		var b2 := Vector2(8.0 + flex, 7.5)
-		_weapon_layer.draw_line(Vector2(10, -2), Vector2(10, 2), wood, 2.5)
-		_weapon_layer.draw_line(Vector2(10, -2), t2, wood, 1.5)
-		_weapon_layer.draw_line(Vector2(10, 2), b2, wood, 1.5)
-		_weapon_layer.draw_circle(t2, 1.3, Color("cfd8dc"))
-		_weapon_layer.draw_circle(b2, 1.3, Color("cfd8dc"))
-		_weapon_layer.draw_line(t2, b2 + Vector2(1, 0), Color(0.7, 0.75, 0.8, 0.6), 1.0)
+		# A machined riser (deflexed, with a dark grip), short limbs swept back to elliptical cams, the
+		# cables running cam to cam in front of the string, a cable guard and a stabiliser with a
+		# weight out front, so it reads as a compound bow at rest, not a stick. The limbs flex in
+		# (the cams roll) as it draws.
+		var flex := 1.5 * c
+		var t2 := Vector2(5.5 + flex, -9.0 + flex * 0.4)
+		var b2 := Vector2(5.5 + flex, 9.0 - flex * 0.4)
+		var metal := wood.lightened(0.15)
+		_weapon_layer.draw_polyline(PackedVector2Array([Vector2(8.5, -6), Vector2(11, -2.5), Vector2(11, 2.5), Vector2(8.5, 6)]), metal, 2.0)
+		_weapon_layer.draw_line(Vector2(11.5, -1.5), Vector2(11.5, 1.5), Color("1c1c1c"), 2.0)
+		_weapon_layer.draw_line(Vector2(8.5, -6), t2, wood, 1.5)
+		_weapon_layer.draw_line(Vector2(8.5, 6), b2, wood, 1.5)
+		# Stabiliser and its weight; a sight pin.
+		_weapon_layer.draw_line(Vector2(12, 0.5), Vector2(17, 0.5), Color("263238"), 1.0)
+		_weapon_layer.draw_rect(Rect2(16.5, -0.5, 2, 2), Color("90a4ae"))
+		_weapon_layer.draw_rect(Rect2(11.5, -4.5, 1.5, 1), Color("ffca28"))
+		# Cables (forward of the string, crossing) and the cable guard holding them aside.
+		var cable := Color(0.6, 0.65, 0.7, 0.75)
+		_weapon_layer.draw_line(t2 + Vector2(1.2, 0.8), b2 + Vector2(2.4, -0.6), cable, 1.0)
+		_weapon_layer.draw_line(t2 + Vector2(2.4, 0.6), b2 + Vector2(1.2, -0.8), cable, 1.0)
+		_weapon_layer.draw_line(Vector2(9.5, 1.5), Vector2(6.5, 1.5), Color("37474f"), 1.0)
+		for tip: Vector2 in [t2, b2]:
+			_weapon_layer.draw_set_transform(at + tip.rotated(angle), angle + 0.6 * (1.0 if tip.y < 0.0 else -1.0) + c * 2.0, Vector2(1.0, 0.7))
+			_weapon_layer.draw_circle(Vector2.ZERO, 1.9, Color("cfd8dc"))
+			_weapon_layer.draw_circle(Vector2(0.5, -0.3), 0.7, Color("455a64"))
+			_weapon_layer.draw_set_transform(at, angle)
 		top = t2
 		bottom = b2
 	else:
@@ -1673,6 +1699,9 @@ func _draw_bow(angle: float, look_id: String = "bow", raised: bool = false) -> v
 	var pull := 2.0 + 6.0 * c if drawing else sin(r * 26.0) * 2.5 * r
 	var nock := Vector2(top.x - pull, 0)
 	var string := Color(1, 1, 1, 0.85)
+	if look_id == "compound_bow" and not drawing:
+		# Slack, the string is a thin line behind the cables, not the bow's outline.
+		string = Color(0.85, 0.85, 0.8, 0.45)
 	_weapon_layer.draw_line(top, nock, string, 1.0)
 	_weapon_layer.draw_line(nock, bottom, string, 1.0)
 	if drawing:
