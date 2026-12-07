@@ -12,7 +12,7 @@ extends VBoxContainer
 const SLOT_WIDTH := 150.0
 const CELL := Vector2(62, 30)
 ## Item pictures in bag cells.
-const ICON := 14.0
+const ICON := 16.0
 const BAG_COLUMNS := 4
 const DETAIL_HEIGHT := 64.0
 const ACTION_HEIGHT := 14.0
@@ -74,7 +74,7 @@ func rebuild() -> void:
 	gear.custom_minimum_size.x = SLOT_WIDTH
 	row.add_child(gear)
 	gear.add_child(_text("EQUIPPED", 9, GOLD))
-	var doll := PaperDoll.new().setup(player.look())
+	var doll := PaperDoll.new().setup(player.look(), player.weapon_look())
 	gear.add_child(doll)
 	for slot: StringName in Item.SLOTS:
 		var item := b.equipped(slot)

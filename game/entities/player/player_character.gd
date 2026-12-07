@@ -1567,77 +1567,10 @@ func _draw_weapon() -> void:
 	var angle := _weapon_angle
 	_weapon_layer.draw_set_transform(_weapon_pivot(angle), angle)
 	var kick := _cast_kick / CAST_KICK_TIME
-	match weapon:
-		"sword":
-			_weapon_layer.draw_rect(Rect2(4, -1, 3, 3), Color("8d6e63"))
-			_weapon_layer.draw_rect(Rect2(7, -3, 1, 7), Color("bdbdbd"))
-			_weapon_layer.draw_rect(Rect2(8, -1, 11, 2), Color("e0e0e0"))
-			_weapon_layer.draw_line(Vector2(8, -1), Vector2(18, -1), Color("fafafa"), 1.0)
-		"katana":
-			# Longer and thinner than the longsword: a wrapped grip, a small square guard, a curved edge.
-			_weapon_layer.draw_rect(Rect2(3, -1, 5, 2), Color("3b2a2a"))
-			_weapon_layer.draw_line(Vector2(4, -1), Vector2(4, 1), Color("b71c1c"), 1.0)
-			_weapon_layer.draw_line(Vector2(6, -1), Vector2(6, 1), Color("b71c1c"), 1.0)
-			_weapon_layer.draw_rect(Rect2(8, -2, 1, 4), Color("d4af37"))
-			_weapon_layer.draw_polyline(PackedVector2Array([Vector2(9, 0), Vector2(15, 0), Vector2(20, -1), Vector2(23, -2.5)]),
-				Color("eceff1"), 1.5)
-			_weapon_layer.draw_line(Vector2(10, 0.8), Vector2(19, 0), Color("90a4ae"), 1.0)
-		"staff", "selfie_stick":
-			_draw_staff(weapon, kick)
-		"hammer":
-			_weapon_layer.draw_line(Vector2(2, 0), Vector2(13, 0), Color("8d6e63"), 2.0)
-			_weapon_layer.draw_rect(Rect2(12, -4, 4, 8), Color("9e9e9e"))
-			_weapon_layer.draw_rect(Rect2(12, -4, 4, 8), Color("616161"), false, 1.0)
-			_weapon_layer.draw_line(Vector2(12, 4), Vector2(10, 6), Color("616161"), 1.0)
-		"sledgehammer":
-			# A long handle and a head twice the claw hammer's: it swings wider (SWING_ARCS).
-			_weapon_layer.draw_line(Vector2(1, 0), Vector2(18, 0), Color("a1887f"), 2.0)
-			_weapon_layer.draw_line(Vector2(2, 0), Vector2(5, 0), Color("4e342e"), 2.0)
-			_weapon_layer.draw_rect(Rect2(16, -5, 6, 10), Color("8a8f94"))
-			_weapon_layer.draw_rect(Rect2(16, -5, 6, 10), Color("4f5357"), false, 1.0)
-			_weapon_layer.draw_line(Vector2(17, -4), Vector2(17, 4), Color("c5cacf"), 1.0)
-		"tire_iron":
-			# An L-shaped lug wrench: a dark bar, the bend, and the socket on the end.
-			var steel := Color("5f6368")
-			_weapon_layer.draw_line(Vector2(2, 0), Vector2(14, 0), steel, 2.0)
-			_weapon_layer.draw_line(Vector2(3, -0.5), Vector2(13, -0.5), Color("9aa0a6"), 1.0)
-			_weapon_layer.draw_line(Vector2(14, 0), Vector2(16, -4), steel, 2.0)
-			_weapon_layer.draw_rect(Rect2(14.5, -7, 3, 3), Color("3c4043"))
-			_weapon_layer.draw_rect(Rect2(2, -1, 2, 2), Color("3c4043"))
-		"fists":
-			# Bare knuckles: a fist that jabs out on the active frames.
-			var jab := 6.0 if state == State.ATTACK and _phase == Phase.ACTIVE else 0.0
-			_weapon_layer.draw_circle(Vector2(5 + jab, 0), 2.5, Color("e0b48c"))
-			_weapon_layer.draw_arc(Vector2(5 + jab, 0), 2.5, 0.0, TAU, 8, Color("8d6e63"), 1.0)
-		_:
-			# The folding chair: the unclassed contestant's gimmick weapon (seat, back and legs).
-			_weapon_layer.draw_line(Vector2(3, 0), Vector2(6, 0), Color("5f6368"), 1.0)
-			_weapon_layer.draw_rect(Rect2(5, -3, 9, 6), Color("9aa0a6"))
-			_weapon_layer.draw_rect(Rect2(5, -3, 9, 6), Color("5f6368"), false, 1.0)
-			_weapon_layer.draw_line(Vector2(6, -1), Vector2(13, -1), Color("c4c8cc"), 1.0)
-			_weapon_layer.draw_line(Vector2(7, 3), Vector2(12, 5), Color("5f6368"), 1.0)
+	var jab := 6.0 if state == State.ATTACK and _phase == Phase.ACTIVE else 0.0
+	# The shapes live in WeaponArt, so inventory icons and the paper doll draw exactly the same weapon.
+	WeaponArt.draw_held(_weapon_layer, weapon, kick, basic_def().color, jab)
 	_weapon_layer.draw_set_transform(Vector2.ZERO)
-
-
-## A staff (or the selfie stick) with its tip: a cast thrusts it toward the aim (the pivot moves,
-## see _weapon_pivot) and flares the orb; the selfie stick's phone flashes instead.
-func _draw_staff(weapon: String, kick: float) -> void:
-	var glow := basic_def().color
-	if weapon == "selfie_stick":
-		_weapon_layer.draw_line(Vector2(2, 0), Vector2(16, 0), Color("b0b6bb"), 1.0)
-		_weapon_layer.draw_line(Vector2(2, 0), Vector2(6, 0), Color("37474f"), 2.0)
-		_weapon_layer.draw_rect(Rect2(16, -3, 2, 6), Color("263238"))
-		_weapon_layer.draw_rect(Rect2(16.5, -2.5, 1, 5), Color("4fc3f7"))
-		if kick > 0.0:
-			_weapon_layer.draw_circle(Vector2(18, 0), 2.0 + 5.0 * kick, Color(1, 1, 1, 0.8 * kick))
-			_weapon_layer.draw_circle(Vector2(18, 0), 1.5 + 2.0 * kick, Color(glow, 0.9 * kick))
-		return
-	_weapon_layer.draw_line(Vector2(2, 0), Vector2(16, 0), Color("8d6e63"), 2.0)
-	_weapon_layer.draw_line(Vector2(15, -2), Vector2(15, 2), Color("bcaaa4"), 1.0)
-	if kick > 0.0:
-		_weapon_layer.draw_circle(Vector2(17, 0), 2.5 + 4.0 * kick, Color(glow, 0.35 * kick))
-	_weapon_layer.draw_circle(Vector2(17, 0), 2.5 + 1.0 * kick, glow)
-	_weapon_layer.draw_circle(Vector2(17, 0), 1.2 + 0.6 * kick, glow.lightened(0.6))
 
 
 ## The bow's three beats: carried low at rest; raised and drawn (limbs bend, the string and the
@@ -1659,56 +1592,13 @@ func _draw_bow(angle: float, look_id: String = "bow", raised: bool = false) -> v
 	if drawing and c >= 1.0:
 		at += Vector2(0, sin(_state_time * 55.0) * 0.6)
 	at -= Vector2.from_angle(angle) * 2.5 * r
-	_weapon_layer.draw_set_transform(at, angle)
 	if look_id == "crossbow":
-		_draw_crossbow(c, drawing, r)
+		_draw_crossbow(at, angle, c, drawing, r)
 		_weapon_layer.draw_set_transform(Vector2.ZERO)
 		return
-	var wood := Color("a1887f") if look_id == "bow" else Color("455a64")
-	var span := lerpf(1.25, 1.0, c)
-	var bend := lerpf(7.0, 6.0, c)
-	var top := Vector2(6, 0) + Vector2.from_angle(-span) * bend
-	var bottom := Vector2(6, 0) + Vector2.from_angle(span) * bend
-	if look_id == "compound_bow":
-		# A machined riser (deflexed, with a dark grip), short limbs swept back to elliptical cams, the
-		# cables running cam to cam in front of the string, a cable guard and a stabiliser with a
-		# weight out front, so it reads as a compound bow at rest, not a stick. The limbs flex in
-		# (the cams roll) as it draws.
-		var flex := 1.5 * c
-		var t2 := Vector2(5.5 + flex, -9.0 + flex * 0.4)
-		var b2 := Vector2(5.5 + flex, 9.0 - flex * 0.4)
-		var metal := wood.lightened(0.15)
-		_weapon_layer.draw_polyline(PackedVector2Array([Vector2(8.5, -6), Vector2(11, -2.5), Vector2(11, 2.5), Vector2(8.5, 6)]), metal, 2.0)
-		_weapon_layer.draw_line(Vector2(11.5, -1.5), Vector2(11.5, 1.5), Color("1c1c1c"), 2.0)
-		_weapon_layer.draw_line(Vector2(8.5, -6), t2, wood, 1.5)
-		_weapon_layer.draw_line(Vector2(8.5, 6), b2, wood, 1.5)
-		# Stabiliser and its weight; a sight pin.
-		_weapon_layer.draw_line(Vector2(12, 0.5), Vector2(17, 0.5), Color("263238"), 1.0)
-		_weapon_layer.draw_rect(Rect2(16.5, -0.5, 2, 2), Color("90a4ae"))
-		_weapon_layer.draw_rect(Rect2(11.5, -4.5, 1.5, 1), Color("ffca28"))
-		# Cables (forward of the string, crossing) and the cable guard holding them aside.
-		var cable := Color(0.6, 0.65, 0.7, 0.75)
-		_weapon_layer.draw_line(t2 + Vector2(1.2, 0.8), b2 + Vector2(2.4, -0.6), cable, 1.0)
-		_weapon_layer.draw_line(t2 + Vector2(2.4, 0.6), b2 + Vector2(1.2, -0.8), cable, 1.0)
-		_weapon_layer.draw_line(Vector2(9.5, 1.5), Vector2(6.5, 1.5), Color("37474f"), 1.0)
-		for tip: Vector2 in [t2, b2]:
-			_weapon_layer.draw_set_transform(at + tip.rotated(angle), angle + 0.6 * (1.0 if tip.y < 0.0 else -1.0) + c * 2.0, Vector2(1.0, 0.7))
-			_weapon_layer.draw_circle(Vector2.ZERO, 1.9, Color("cfd8dc"))
-			_weapon_layer.draw_circle(Vector2(0.5, -0.3), 0.7, Color("455a64"))
-			_weapon_layer.draw_set_transform(at, angle)
-		top = t2
-		bottom = b2
-	else:
-		_weapon_layer.draw_arc(Vector2(6, 0), bend, -span, span, 10, wood, 1.5)
-		_weapon_layer.draw_rect(Rect2(11, -1, 2, 2), wood.darkened(0.4))
 	var pull := 2.0 + 6.0 * c if drawing else sin(r * 26.0) * 2.5 * r
-	var nock := Vector2(top.x - pull, 0)
-	var string := Color(1, 1, 1, 0.85)
-	if look_id == "compound_bow" and not drawing:
-		# Slack, the string is a thin line behind the cables, not the bow's outline.
-		string = Color(0.85, 0.85, 0.8, 0.45)
-	_weapon_layer.draw_line(top, nock, string, 1.0)
-	_weapon_layer.draw_line(nock, bottom, string, 1.0)
+	# Limbs, riser, cams and string are WeaponArt's (shared with the inventory icon).
+	var nock := WeaponArt.draw_bow(_weapon_layer, look_id, Transform2D(angle, at), c, drawing, pull)
 	if drawing:
 		_draw_nocked_arrow(nock, 15.0, c)
 		_weapon_layer.draw_circle(nock + Vector2(-1, 0), 1.6, look().skin)
@@ -1717,18 +1607,10 @@ func _draw_bow(angle: float, look_id: String = "bow", raised: bool = false) -> v
 	_weapon_layer.draw_set_transform(Vector2.ZERO)
 
 
-func _draw_crossbow(c: float, drawing: bool, r: float) -> void:
-	var wood := Color("6d4c41")
-	_weapon_layer.draw_line(Vector2(1, 1), Vector2(15, 0), wood, 2.5)
-	_weapon_layer.draw_rect(Rect2(1, 0, 3, 3), wood.darkened(0.3))
-	_weapon_layer.draw_arc(Vector2(10, 0), 6.0, -1.15, 1.15, 8, Color("90a4ae"), 1.5)
-	var top := Vector2(10, 0) + Vector2.from_angle(-1.15) * 6.0
-	var bottom := Vector2(10, 0) + Vector2.from_angle(1.15) * 6.0
+func _draw_crossbow(at: Vector2, angle: float, c: float, drawing: bool, r: float) -> void:
 	# The string sits forward when slack and is cranked back to the latch as the draw charges.
 	var back := lerpf(0.0, 7.0, c) if drawing else (7.0 * (1.0 - r * 3.0) if r > 0.66 else sin(r * 30.0) * r)
-	var nock := Vector2(top.x - back, 0)
-	_weapon_layer.draw_line(top, nock, Color(1, 1, 1, 0.85), 1.0)
-	_weapon_layer.draw_line(nock, bottom, Color(1, 1, 1, 0.85), 1.0)
+	var nock := WeaponArt.draw_crossbow(_weapon_layer, Transform2D(angle, at), back)
 	if drawing and c > 0.25:
 		_draw_nocked_arrow(nock, 11.0, c)
 	elif r > 0.0:

@@ -18,7 +18,7 @@ extends Node2D
 ##   --ranks=N         each new contestant learns its class's whole skill pool, every skill at rank N
 ##                     (skills past the four slots go to the skill book)
 ##   --bailouts=N      every contestant starts the season with N Sponsor Bailouts (default: the org's, 0)
-##   --weapon=ID       each new contestant wields a plain copy of that weapon base (art checks)
+##   --weapon=A,B,..   each new contestant wields a plain copy of weapon base A; the rest go in the bag (art checks)
 ##   --ammo=N          each new contestant gets N rounds of every special ammo, the first one loaded
 ##   --prompts=STYLE   on-screen prompts for this run only: auto, keyboard or controller
 ##   --dev-tools       Dev tools on for this session (title Options > Game launcher, pause-menu Dev Tools page)
@@ -347,7 +347,9 @@ func spawn_player(source: PlayerInput.Source, device: int = 0) -> PlayerCharacte
 	if _options.has("ammo"):
 		DevTools.grant_ammo(player, int(_options.ammo))
 	if _options.has("weapon"):
-		DevTools.wield(player, StringName(str(_options.weapon)))
+		var bases := str(_options.weapon).split(",", false)
+		for i in range(bases.size() - 1, -1, -1):
+			DevTools.wield(player, StringName(bases[i]))
 	return player
 
 

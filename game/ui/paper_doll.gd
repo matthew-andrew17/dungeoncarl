@@ -3,7 +3,8 @@ extends Control
 ## The inventory's figure: the contestant as they look right now (species, colours and worn gear, see
 ## ContestantLook), standing in a spotlight, with a box for each equipment slot placed by the body
 ## part it covers (head and body on the left, hands and feet below them; amulet, ring and weapon on
-## the right) and a thin line from each box to that part. The boxes are buttons the InventoryPanel
+## the right) and a thin line from each box to that part. The figure holds its weapon, drawn by
+## WeaponArt at its rest pose, like in play. The boxes are buttons the InventoryPanel
 ## makes and wires; this control only places them and draws the figure.
 
 const DOLL_SIZE := Vector2(150, 134)
@@ -23,12 +24,16 @@ const PARTS := {
 }
 
 var look: ContestantLook
+## The held weapon's look (PlayerCharacter.weapon_look); "" holds nothing.
+var weapon := ""
 var _sprite: ActorSprite
+var _weapon: Node2D
 var _boxes := {}
 
 
-func setup(p_look: ContestantLook) -> PaperDoll:
+func setup(p_look: ContestantLook, p_weapon: String = "") -> PaperDoll:
 	look = p_look
+	weapon = p_weapon
 	custom_minimum_size = DOLL_SIZE
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	return self
@@ -46,11 +51,40 @@ func _ready() -> void:
 		else:
 			_sprite.scale = Vector2.ONE * SCALE
 		add_child(_sprite)
+		_weapon = Node2D.new()
+		_weapon.position = FEET
+		_weapon.draw.connect(_draw_weapon)
+		add_child(_weapon)
 
 
 func _process(delta: float) -> void:
 	if _sprite and is_visible_in_tree():
 		_sprite.advance(delta)
+		if _weapon:
+			_weapon.queue_redraw()
+
+
+## The weapon at the rest pose PlayerCharacter uses facing right: blades and hammers hang down
+## forward, staffs stand up like a walking stick; bows are held upright at the side.
+func _draw_weapon() -> void:
+	if weapon == "" or _sprite == null:
+		return
+	var s := _sprite.scale.x
+	var hand := _sprite.hand_anchor()
+	if WeaponArt.BOW_LOOKS.has(weapon):
+		# Held at the side, limbs upright, so its whole shape shows (in play it tips toward the floor).
+		var a := 0.15
+		var xf := Transform2D(a, Vector2(s, s), 0.0, hand - Vector2.from_angle(a) * 4.0 * s)
+		if weapon == "crossbow":
+			WeaponArt.draw_crossbow(_weapon, xf, 0.0)
+		else:
+			WeaponArt.draw_bow(_weapon, weapon, xf, 0.0, false, 0.0)
+		_weapon.draw_set_transform(Vector2.ZERO)
+		return
+	var angle := -PI * 0.5 + 0.25 if PlayerCharacter.STAFF_LOOKS.has(weapon) else PI * 0.5 - 0.9
+	_weapon.draw_set_transform(hand - Vector2.from_angle(angle) * 4.0 * s, angle, Vector2(s, s))
+	WeaponArt.draw_held(_weapon, weapon)
+	_weapon.draw_set_transform(Vector2.ZERO)
 
 
 func add_box(slot: StringName, box: Control) -> void:
