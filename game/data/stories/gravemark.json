@@ -5,7 +5,7 @@
 			"season": 1,
 			"title": "The Hollowmere Inheritance",
 			"blurb": "A cursed house, a missing heir, and a matriarch who will not leave the stage.",
-			"premise": "Gravemark Pictures makes prestige drama, and Viktor Gravemark directs every episode himself, by candlelight. This season is shot on location in Hollowmere Manor, where Lady Hollowmere has refused to die for twenty years: she's cursed to keep performing until an heir takes the family name. The heir, Edmund, vanished twenty years ago. You're filming the search.",
+			"premise": "Gravemark Pictures makes prestige drama, and Viktor Gravemark directs every episode himself, by candlelight. This season is shot on location in Hollowmere Manor, where Lady Hollowmere has refused to die for twenty years: she's cursed to keep performing until an heir takes the family name. The heir, Edmund, vanished twenty years ago. Somebody has to go into the house and find him. That's you.",
 			"cast": [
 				{
 					"name": "Viktor Gravemark",
@@ -48,6 +48,8 @@
 			"chapters": [
 				{
 					"title": "Episode 1: The Letter",
+					"set": "hollowmere_manor",
+					"objective": "Enter Hollowmere Manor through the front door and find the letter that started the search.",
 					"intro": "Episode one. A house. A family. An heir who walked out of frame twenty years ago and never walked back in. You are the camera now. Try to have a point of view.",
 					"prop": {
 						"kind": "letter",
@@ -59,6 +61,8 @@
 				},
 				{
 					"title": "Episode 2: Portrait No. 14",
+					"set": "hollowmere_manor",
+					"objective": "Search the manor's gallery for the one family portrait whose eyes don't follow you.",
 					"intro": "Episode two. The gallery. Every painted eye follows you except one. Hold on it. Longer. Longer than that.",
 					"prop": {
 						"kind": "report",
@@ -70,6 +74,8 @@
 				},
 				{
 					"title": "Episode 3: The Staff Ledger",
+					"set": "hollowmere_manor",
+					"objective": "Go below stairs to the servants' quarters and find the staff ledger.",
 					"intro": "Episode three. The servants' quarters. The rich don't keep diaries; their staff do. Read between the lines. That's where I put the plot.",
 					"prop": {
 						"kind": "ledger",
@@ -81,6 +87,8 @@
 				},
 				{
 					"title": "Episode 4: Act Three",
+					"set": "ossuary_set",
+					"objective": "Descend into the family ossuary, where Lady Hollowmere had herself interred, and find her script.",
 					"intro": "Episode four. The ossuary. Lady Hollowmere had herself interred here so she could make an entrance. She has been making it for twenty years.",
 					"prop": {
 						"kind": "script",
@@ -92,6 +100,8 @@
 				},
 				{
 					"title": "Episode 5: Final Timesheet",
+					"set": "ossuary_set",
+					"objective": "Search the crypt the Curator keeps and find out who has been winding him.",
 					"intro": "Episode five. The Curator has wound down. The intern is gone. And every candle in the crypt is, inexplicably, pointed at you.",
 					"prop": {
 						"kind": "timesheet",
@@ -103,6 +113,8 @@
 				},
 				{
 					"title": "Episode 6: The Deed",
+					"set": "ossuary_set",
+					"objective": "Reach Lady Hollowmere in the deepest crypt, find the deed, and end her performance.",
 					"intro": "The finale. One take. Lady Hollowmere waits with the name and a monologue. You have neither. Perfect.",
 					"prop": {
 						"kind": "deed",

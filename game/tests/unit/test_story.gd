@@ -8,7 +8,7 @@ func test_every_story_file_is_valid() -> void:
 	for book in books:
 		var org := GameContent.org(book.org)
 		assert_eq(org.id, book.org, "story %s names a real org" % book.org)
-		var errors := book.validate(org.season_floors)
+		var errors := book.validate(org.season_floors, org)
 		assert_true(errors.is_empty(), "%s" % errors)
 
 
@@ -19,9 +19,10 @@ func test_every_org_has_a_story() -> void:
 
 func test_intro_lines_recap_the_last_cliffhanger() -> void:
 	var book := StoryBook.load_for(&"velocorp")
-	assert_eq(book.intro_lines(1).size(), 1, "the first episode has nothing to recap")
+	assert_eq(book.intro_lines(1).size(), 2, "the first episode has nothing to recap: intro and objective")
+	assert_eq(book.intro_lines(1)[1], "THIS EPISODE: " + book.objective(1))
 	var second := book.intro_lines(2)
-	assert_eq(second.size(), 2)
+	assert_eq(second.size(), 3)
 	assert_true(second[0].begins_with("Previously on %s:" % book.title))
 	assert_true(second[0].ends_with(str(book.chapter(1).cliffhanger)))
 	assert_eq(second[1], str(book.chapter(2).intro))
@@ -132,6 +133,13 @@ func test_validator_catches_broken_stories() -> void:
 	assert_true(errors.contains("n needs a portrait"), errors)
 	assert_true(errors.contains("m look must be one of"), errors)
 	assert_true(errors.contains("o has an unknown sprite nobody"), errors)
+	assert_true(errors.contains("chapter 1: missing objective"), errors)
+	var wrong_set := StoryBook.load_for(&"velocorp")
+	var floor_one := wrong_set.chapters[0].duplicate()
+	floor_one["set"] = "cubicle_farm"
+	wrong_set.chapters[0] = floor_one
+	assert_true(" ".join(wrong_set.validate(5, GameContent.org(&"velocorp"))).contains("the story must follow the floors"),
+		"a chapter set on the wrong floor is caught")
 
 
 func test_story_cell_is_reachable_free_and_deterministic() -> void:
