@@ -134,6 +134,13 @@ func next_breakpoint(rank: int) -> String:
 	return ""
 
 
+## The damage type a hit with params p deals: params.damage_type, else blunt for "blunt"-tagged
+## skills (hammers, chairs, fists, rocks), else physical. Damage.TYPE_CHART reads it.
+func damage_type_in(p: Dictionary) -> StringName:
+	if p.has("damage_type"):
+		return StringName(str(p.damage_type))
+	return &"blunt" if tags.has("blunt") else &"physical"
+
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
 	var who := String(id) if id != &"" else resource_path

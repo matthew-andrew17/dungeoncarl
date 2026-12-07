@@ -1340,6 +1340,7 @@ func _bestiary_detail(box: VBoxContainer, def: EnemyDefinition, sets: Array) -> 
 	box.add_child(InventoryPanel.detail_label(tag, 7, BOSS_COLOR if boss else Color(0.7, 0.7, 0.78), width))
 	box.add_child(InventoryPanel.detail_label(def.description, 7, Color(0.88, 0.88, 0.92), width))
 	box.add_child(InventoryPanel.detail_label(def.attack_text(), 7, Color(1.0, 0.72, 0.55), width))
+	box.add_child(InventoryPanel.detail_label("Type: " + def.type_text(), 7, Color(0.62, 0.95, 0.7), width))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)

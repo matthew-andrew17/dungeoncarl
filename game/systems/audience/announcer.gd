@@ -11,7 +11,7 @@ extends Node
 
 const LOW_HP := 0.3
 ## System AI events that are colour, not information: rate-limited and dropped by a busy HUD.
-const ASIDES: Array[String] = ["alert", "trap", "secret", "ambush", "wave", "level", "panic", "ghoul",
+const ASIDES: Array[String] = ["super_effective", "resisted", "alert", "trap", "secret", "ambush", "wave", "level", "panic", "ghoul",
 	"ally", "leader_kill", "dark_floor", "patron_signed", "box_awarded"]
 const ASIDE_GAP := 20.0
 
@@ -73,6 +73,11 @@ func _process(delta: float) -> void:
 func _on_damage(target: Node, result: DamageResult, source: Node) -> void:
 	if result.is_ambush and source is PlayerCharacter:
 		_system("ambush")
+	elif source != null and target is EnemyBase:
+		if result.effectiveness > 1.0:
+			_system("super_effective", {"type": String(result.damage_type), "target": (target as EnemyBase).definition.display_name})
+		elif result.effectiveness < 1.0:
+			_system("resisted", {"type": String(result.damage_type), "target": (target as EnemyBase).definition.display_name})
 	var pc := target as PlayerCharacter
 	if pc and pc.is_alive() and float(pc.health.current) / float(pc.health.max_health) < LOW_HP:
 		_showrunner("low_hp")

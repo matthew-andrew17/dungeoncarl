@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"grieving_governess"
 display_name = "Grieving Governess"
-description = "In mourning for a character arc she never had. Hurls teacups from across the room with unnerving accuracy. Weeps up close; this is your opening."
+description = "In mourning for a character arc she never had. Hurls teacups from across the room with unnerving accuracy. Weeps up close; this is your opening. Died in Season One. Was not informed."
 color = Color(0.42, 0.3, 0.58, 1)
 sprite = &"grieving_governess"
 body_radius = 6.0
@@ -28,4 +28,5 @@ xp_value = 6
 budget_cost = 2
 behavior = &"spitter"
 family = &"household"
+creature_type = &"undead"
 attack_style = &"bolt"

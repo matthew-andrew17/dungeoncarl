@@ -2,7 +2,9 @@ class_name PatronDefinition
 extends Resource
 ## A patron (GAME_DESIGN §4): a sponsor in the audience a contestant signs with at the Green Room.
 ## They watch for tagged moments they like (favour up) or hate (favour down); favour tiers grant
-## cumulative powers (ModifierText lines) and a loot box each time a new tier is reached.
+## cumulative powers (ModifierText lines) and a loot box each time a new tier is reached. Each patron
+## also offers a finisher contract (GAME_DESIGN §12, Dec 7): reach finisher_tier in a run and full hype
+## plays your class's finisher, presented by them with their twist; until then it's the plain confetti nova.
 ## Their lines are their own voice (they care about their brand, not you).
 
 ## Moments a patron can react to (PatronWatcher emits them; validate() checks likes/dislikes).
@@ -28,6 +30,27 @@ const TAGS: Array[StringName] = [&"kill_physical", &"kill_fire", &"kill_frost", 
 @export var like_lines: PackedStringArray = PackedStringArray()
 @export var dislike_lines: PackedStringArray = PackedStringArray()
 @export var signed_line: String = ""
+
+@export_group("Finisher contract")
+## Favour tier (1-based) that unlocks the class finisher for the rest of the run.
+@export var finisher_tier: int = 1
+## The billing in the letterbox: "%s PRESENTS".
+@export var finisher_billing: String = ""
+## The finisher's damage type under this contract (Damage.TYPE_CHART; empty = blast).
+@export var finisher_damage_type: StringName = &""
+## Status the finisher's hits apply (Actor.apply_status keys, e.g. burn_dps / burn_time).
+@export var finisher_status: Dictionary = {}
+## Share of a full hype meter handed back after the finisher (0..0.5).
+@export var finisher_refund: float = 0.0
+## The contract in plain English (Sponsors tab).
+@export var finisher_text: String = ""
+## Their line when the contract unlocks.
+@export var finisher_line: String = ""
+
+
+## The damage type the finisher deals under this contract.
+func finisher_type() -> StringName:
+	return finisher_damage_type if finisher_damage_type != &"" else &"blast"
 
 
 ## Favour change for a moment (0 if they don't care).
@@ -71,4 +94,15 @@ func validate() -> PackedStringArray:
 			errors.append("%s: power '%s' is not valid ModifierText" % [who, p])
 	if like_lines.is_empty() or dislike_lines.is_empty() or signed_line.strip_edges() == "":
 		errors.append("%s: like_lines, dislike_lines and signed_line are required (their voice)" % who)
+	if finisher_tier < 1 or finisher_tier > tier_thresholds.size():
+		errors.append("%s: finisher_tier %d must be one of the tiers 1..%d" % [who, finisher_tier, tier_thresholds.size()])
+	if finisher_billing.strip_edges() == "" or finisher_text.strip_edges() == "" or finisher_line.strip_edges() == "":
+		errors.append("%s: a finisher contract needs finisher_billing, finisher_text and finisher_line" % who)
+	if finisher_damage_type != &"" and not EnemyDefinition.DAMAGE_TYPE_NAMES.has(finisher_damage_type):
+		errors.append("%s: unknown finisher_damage_type '%s'" % [who, finisher_damage_type])
+	if finisher_refund < 0.0 or finisher_refund > 0.5:
+		errors.append("%s: finisher_refund must be within 0..0.5" % who)
+	for key: Variant in finisher_status:
+		if not ["burn_dps", "burn_time", "slow", "slow_time", "root_time"].has(str(key)):
+			errors.append("%s: unknown finisher_status key '%s'" % [who, key])
 	return errors

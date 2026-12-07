@@ -10,7 +10,8 @@ const DIR := "res://data/barks"
 const SPEAKERS: Array[String] = ["system", "showrunner"]
 const EVENTS: Array[String] = ["death", "respawn", "bailout", "level", "boss_phase", "wave", "floor", "alert",
 	"trap", "ambush", "secret", "panic", "ghoul", "leader_kill", "box_awarded", "box_opened", "patron_signed",
-	"ally", "dark_floor", "hype_viral", "finisher", "boss_kill", "green_room", "low_hp"]
+	"ally", "dark_floor", "hype_viral", "finisher", "boss_kill", "green_room", "low_hp",
+	"super_effective", "resisted"]
 
 ## "speaker:event" -> Array of {lines: Array[String], cooldown: float, spice: int, ordered: bool}
 var entries := {}

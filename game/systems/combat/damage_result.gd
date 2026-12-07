@@ -9,6 +9,8 @@ var is_ambush: bool = false
 ## The target hadn't noticed anyone when this landed (ambush multiplier or not).
 var unaware: bool = false
 var damage_type: StringName = &"physical"
+## Damage.TYPE_CHART multiplier that applied (1.5 super effective, 0.5 resisted).
+var effectiveness: float = 1.0
 var knockback: Vector2 = Vector2.ZERO
 var killed: bool = false
 var position: Vector2 = Vector2.ZERO

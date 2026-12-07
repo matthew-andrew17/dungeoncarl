@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"period_footman"
 display_name = "Period-Accurate Footman"
-description = "Powdered wig, powdered soul. Glides out of the dark to serve you a lunge, which he announces with a polite, clearly visible bow."
+description = "Powdered wig, powdered soul. Glides out of the dark to serve you a lunge, which he announces with a polite, clearly visible bow. There is a winding key between his shoulder blades; Hollowmere stopped paying living staff in 1791."
 color = Color(0.86, 0.86, 0.92, 1)
 sprite = &"period_footman"
 body_radius = 6.0
@@ -28,4 +28,5 @@ xp_value = 4
 budget_cost = 1
 behavior = &"grunt"
 family = &"household"
+creature_type = &"construct"
 attack_style = &"double"

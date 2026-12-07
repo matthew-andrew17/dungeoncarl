@@ -10,7 +10,7 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 	var armor := hurtbox.stats.get_value(StatBlock.ARMOR) if hurtbox.stats else 0.0
 	var target := hurtbox.get_parent()
 	var ambush: bool = target.has_method("is_aware") and not target.is_aware()
-	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf(), ambush)
+	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf(), ambush, creature_type_of(target))
 	result.unaware = ambush
 	var direction := hurtbox.global_position - hitbox.knockback_origin()
 	if direction.length_squared() < 0.01:
@@ -33,14 +33,21 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 	return result
 
 
+## The creature type a hit target counts as (Damage.TYPE_CHART); empty for players and props.
+static func creature_type_of(target: Node) -> StringName:
+	var enemy := target as EnemyBase
+	return enemy.definition.creature_type if enemy and enemy.definition else &""
+
+
 ## Damage over time (burning): ignores armor, crits, grace and knockback. Returns null if ignored.
 static func apply_dot(target: Actor, amount: float, damage_type: StringName, source: Node) -> DamageResult:
 	var health := target.health
 	if health == null or not health.is_alive() or health.invulnerable or health.shielded or amount <= 0.0:
 		return null
 	var result := DamageResult.new()
-	result.amount = maxi(1, roundi(amount))
 	result.damage_type = damage_type
+	# Burning undead burn faster, but DoT ticks don't count as super-effective hits (no bark or hype spam).
+	result.amount = maxi(1, roundi(amount * Damage.effectiveness(damage_type, creature_type_of(target))))
 	result.position = target.global_position + Vector2(0, -10)
 	# DoT ticks neither wait for nor restart the target's post-hit grace.
 	var grace := health.grace_period

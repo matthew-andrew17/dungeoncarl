@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"ossuary_curator"
 display_name = "The Ossuary Curator"
-description = "Arranges Hollowmere Manor's heirlooms, and occasionally its staff, by emotional resonance. Slams, charges, and at half health summons the background cast for a long, unbroken take. Each move is announced with the gravity of a festival screening."
+description = "Arranges Hollowmere Manor's heirlooms, and occasionally its staff, by emotional resonance. Slams, charges, and at half health summons the background cast for a long, unbroken take. Each move is announced with the gravity of a festival screening. Brass, bone and clockwork, wound once a season by an intern who is not told why."
 color = Color(0.72, 0.68, 0.55, 1)
 sprite = &"ossuary_curator"
 body_radius = 14.0
@@ -28,4 +28,5 @@ xp_value = 80
 budget_cost = 20
 behavior = &"boss"
 family = &"crew"
+creature_type = &"construct"
 boss_moves = Array[StringName]([&"line", &"slam", &"charge"])

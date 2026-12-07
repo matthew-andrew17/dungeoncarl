@@ -556,6 +556,13 @@ func patron_tier() -> int:
 	return def.tier_for(favour) if def else 0
 
 
+## The signed patron while their finisher contract is unlocked (best tier this run reached its
+## finisher_tier), else null: no contract, no class finisher (GAME_DESIGN §12).
+func finisher_contract() -> PatronDefinition:
+	var def := patron_def()
+	return def if def and patron_best >= def.finisher_tier else null
+
+
 ## Adds hype for a show moment (HypeMeter.GAINS) and announces tier changes.
 func add_hype(event: StringName, mult: float = 1.0) -> void:
 	hype.add(event, mult)
@@ -591,7 +598,8 @@ func try_finisher() -> bool:
 	hype.spend()
 	_check_hype_tier()
 	var klass := build.class_def()
-	var kind: StringName = klass.finisher if klass else &"confetti"
+	var contract := finisher_contract()
+	var kind: StringName = klass.finisher if klass and contract else &"confetti"
 	finisher_kills = 0
 	finisher_window = Finisher.duration_of(kind) + FINISHER_WINDOW * 0.4
 	# The contestant stands and performs: any swing or draw in progress is dropped.
@@ -601,7 +609,9 @@ func try_finisher() -> bool:
 		_set_state(State.IDLE)
 	_finisher_lock = Finisher.lock_of(kind)
 	var spec := DamageSpec.new(finisher_damage(), 260.0)
-	spec.damage_type = &"blast"
+	spec.damage_type = contract.finisher_type() if contract else &"blast"
+	if contract:
+		spec.status = contract.finisher_status.duplicate()
 	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
 	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
 	spec.hitstop = 0.08
@@ -610,16 +620,22 @@ func try_finisher() -> bool:
 	if world:
 		_finisher = Finisher.new().setup(kind, global_position, FINISHER_RADIUS, spec, _finisher_targets(),
 			Rng.stream(&"finisher").randi())
-		var name_text: String = klass.finisher_name if klass and klass.finisher_name != "" else "Season Finale"
+		var name_text: String = klass.finisher_name if klass and contract and klass.finisher_name != "" else "Season Finale"
 		var pick := Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()
 		var tag := FINISHER_TITLES[pick]
 		if tag.begins_with(name_text.to_upper()):
 			# "SEASON FINALE - SEASON FINALE!" stutters: the next tag instead.
 			tag = FINISHER_TITLES[(pick + 1) % FINISHER_TITLES.size()]
 		_finisher.title = "%s  -  %s" % [name_text.to_upper(), tag]
-		_finisher.title_color = klass.accent if klass and build.has_class() else Color(1.0, 0.5, 0.9)
+		_finisher.title_color = klass.accent if klass and build.has_class() and contract else Color(1.0, 0.5, 0.9)
+		if contract:
+			_finisher.billing = contract.finisher_billing
+			_finisher.billing_color = contract.color
 		world.add_child(_finisher)
 	health.heal(ceili(health.max_health * 0.15))
+	if contract and contract.finisher_refund > 0.0:
+		hype.add_points(HypeMeter.MAX * contract.finisher_refund)
+		_check_hype_tier()
 	GameFeel.shake(4.0, 0.2)
 	return true
 
@@ -884,7 +900,7 @@ func basic_attack_report() -> Dictionary:
 	cycle = maxf(0.05, cycle)
 	var crit := stats.get_value(StatBlock.CRIT_CHANCE) * maxf(0.0, stats.get_value(StatBlock.CRIT_MULTIPLIER) - 1.0)
 	return {"name": def.display_name, "hits": hits, "per_second": hits.size() / cycle, "dps": total / cycle * (1.0 + crit),
-		"type": str(p.get("damage_type", "physical")), "mana": def.mana_cost, "combo": def.delivery == &"melee_combo"}
+		"type": String(def.damage_type_in(p)), "mana": def.mana_cost, "combo": def.delivery == &"melee_combo"}
 
 
 func _process_draw() -> Vector2:

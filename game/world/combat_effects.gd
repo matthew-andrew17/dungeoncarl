@@ -13,4 +13,4 @@ func _on_damage_dealt(target: Node, result: DamageResult, _source: Node) -> void
 	if effects_root == null:
 		return
 	var hurts_player := target is PlayerCharacter
-	effects_root.add_child(DamageNumber.new().setup(result.position + Vector2(0, -16), result.amount, result.is_crit, hurts_player))
+	effects_root.add_child(DamageNumber.new().setup(result.position + Vector2(0, -16), result.amount, result.is_crit, hurts_player, result.effectiveness))

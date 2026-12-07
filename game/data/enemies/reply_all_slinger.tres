@@ -6,7 +6,7 @@
 script = ExtResource("1_def")
 id = &"reply_all_slinger"
 display_name = "Reply-All Slinger"
-description = "Fires off urgent memos to everyone within range, from behind a partition, with read receipts. Fragile at close range, like all strongly worded emails."
+description = "Fires off urgent memos to everyone within range, from behind a partition, with read receipts. Fragile at close range, like all strongly worded emails. Technically an out-of-office autoresponder that achieved sentience. Nobody in the department noticed the difference."
 color = Color(0.35, 0.65, 0.95, 1)
 sprite = &"reply_all_slinger"
 body_radius = 6.0
@@ -28,4 +28,5 @@ xp_value = 5
 budget_cost = 2
 behavior = &"spitter"
 family = &"workforce"
+creature_type = &"construct"
 attack_style = &"fan"

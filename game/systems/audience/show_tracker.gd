@@ -52,8 +52,12 @@ static func apply_tag(player: PlayerCharacter, tag: StringName) -> int:
 		player.refresh_build()
 	EventBus.patron_favour_changed.emit(player, def.id, points, tier)
 	if tier > player.patron_best:
+		var best_before := player.patron_best
 		player.patron_best = tier
 		EventBus.patron_line.emit(def.display_name, "Sponsorship tier %d: %s" % [tier, def.tier_power_text[tier - 1]], def.color)
+		if tier >= def.finisher_tier and best_before < def.finisher_tier:
+			EventBus.patron_line.emit(def.display_name, def.finisher_line, def.color)
+			EventBus.finisher_contract_signed.emit(player, def.id)
 		award_box(player, mini(LootBox.Tier.PLATINUM, tier), "%s tier %d" % [def.display_name, tier])
 	return points
 
@@ -103,6 +107,8 @@ func _on_damage(target: Node, result: DamageResult, source: Node) -> void:
 	if player == null or not player.is_alive():
 		return
 	var boss := enemy.definition.behavior == &"boss"
+	if result.effectiveness > 1.0 and player.finisher_window <= 0.0:
+		player.add_hype(&"super_effective")
 	if not result.killed:
 		if player.finisher_window <= 0.0:
 			player.add_hype(&"boss_hit" if boss else &"hit")

@@ -28,4 +28,5 @@ item_drop_chance = 0.0
 xp_value = 1
 budget_cost = 1
 family = &"rehired"
+creature_type = &"undead"
 attack_style = &"lunge"

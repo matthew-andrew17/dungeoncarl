@@ -67,3 +67,40 @@ func test_health_component_death_and_revive() -> void:
 	health.revive()
 	assert_eq(health.current, 10)
 	health.free()
+
+
+func test_type_chart_super_effective_and_resisted() -> void:
+	var spec := DamageSpec.new(20.0)
+	spec.damage_type = &"fire"
+	var undead := Damage.resolve(spec, 0.0, 1.0, false, &"undead")
+	assert_eq(undead.amount, 30, "fire is super effective on undead")
+	assert_almost(undead.effectiveness, 1.5)
+	var construct := Damage.resolve(spec, 0.0, 1.0, false, &"construct")
+	assert_eq(construct.amount, 10, "constructs resist fire")
+	var player := Damage.resolve(spec, 0.0, 1.0, false)
+	assert_eq(player.amount, 20, "no creature type = normal damage")
+	assert_almost(player.effectiveness, 1.0)
+	spec.damage_type = &"physical"
+	assert_almost(Damage.resolve(spec, 0.0, 1.0, false, &"undead").effectiveness, 1.0, 0.0001, "physical is neutral")
+
+
+func test_every_creature_type_has_a_weakness_and_chart_keys_are_valid() -> void:
+	for ct: StringName in EnemyDefinition.CREATURE_TYPES:
+		if ct == &"flesh":
+			continue
+		assert_false(Damage.types_against(ct, true).is_empty(), "%s needs a weakness" % ct)
+	for dt: StringName in Damage.TYPE_CHART:
+		assert_true(EnemyDefinition.DAMAGE_TYPE_NAMES.has(dt), "chart damage type %s needs a name" % dt)
+		for ct: StringName in Damage.TYPE_CHART[dt]:
+			assert_true(EnemyDefinition.CREATURE_TYPES.has(ct), "chart creature type %s is unknown" % ct)
+
+
+func test_blunt_tagged_skills_deal_blunt_damage() -> void:
+	var hammer: SkillDefinition = load("res://data/skills/bludgeon.tres")
+	assert_eq(hammer.damage_type_in({}), &"blunt")
+	var sword: SkillDefinition = load("res://data/skills/sword_slash.tres")
+	assert_eq(sword.damage_type_in({}), &"physical")
+	assert_eq(sword.damage_type_in({"damage_type": "fire"}), &"fire")
+	var undead: EnemyDefinition = load("res://data/enemies/rehired_intern.tres")
+	assert_true(undead.type_text().begins_with("Undead."), undead.type_text())
+	assert_true(undead.type_text().contains("blunt"), undead.type_text())

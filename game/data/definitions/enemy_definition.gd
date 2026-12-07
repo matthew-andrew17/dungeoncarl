@@ -31,6 +31,9 @@ const RANGED_STYLES: Array[StringName] = [&"lob", &"fan", &"bolt", &"puddle"]
 ## Boss moves: slam (ring), charge (lane), cleave (arc), barrage (a scatter of lobs), line (a marching
 ## row of blasts towards you).
 const BOSS_MOVES: Array[StringName] = [&"slam", &"charge", &"cleave", &"barrage", &"line"]
+## Creature types (Damage.TYPE_CHART keys) and their bestiary names.
+const CREATURE_TYPES := {&"flesh": "Flesh", &"undead": "Undead", &"construct": "Construct", &"ooze": "Ooze"}
+const DAMAGE_TYPE_NAMES := {&"physical": "physical", &"fire": "fire", &"blast": "blast", &"arcane": "arcane", &"blunt": "blunt"}
 const STYLE_TEXT := {
 	&"lunge": "Lunges after a wind-up.", &"double": "Lunges twice in a row; the second one is the one that gets you.",
 	&"cleave": "Swings a wide arc in front of itself. Get behind it.", &"slam": "Slams the ground; the ring around it hurts.",
@@ -41,6 +44,8 @@ const STYLE_TEXT := {
 
 ## Bestiary family (see FAMILIES).
 @export var family: StringName = &"workforce"
+## What it's made of, for super effective hits (Damage.TYPE_CHART; see CREATURE_TYPES).
+@export var creature_type: StringName = &"flesh"
 ## Attack pattern (see MELEE_STYLES / RANGED_STYLES); bosses use boss_moves instead.
 @export var attack_style: StringName = &""
 ## The moves a boss picks from (see BOSS_MOVES).
@@ -84,6 +89,26 @@ func style() -> StringName:
 	if attack_style != &"":
 		return attack_style
 	return &"lunge" if behavior == &"grunt" else &"lob"
+
+
+## The bestiary's type line, e.g. "Undead. Weak to fire, blunt. Resists arcane."
+func type_text() -> String:
+	var ct := creature_type
+	var text: String = "%s." % CREATURE_TYPES.get(ct, ct)
+	var weak := Damage.types_against(ct, true)
+	var strong := Damage.types_against(ct, false)
+	if not weak.is_empty():
+		text += " Weak to %s." % ", ".join(_names(weak))
+	if not strong.is_empty():
+		text += " Resists %s." % ", ".join(_names(strong))
+	return text
+
+
+static func _names(types: Array[StringName]) -> PackedStringArray:
+	var out := PackedStringArray()
+	for t in types:
+		out.append(String(DAMAGE_TYPE_NAMES.get(t, t)))
+	return out
 
 
 ## One line for the bestiary on how this thing fights.
@@ -133,6 +158,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: gold range %d..%d is invalid" % [who, gold_min, gold_max])
 	if not FAMILIES.has(family):
 		errors.append("%s: unknown family '%s'" % [who, family])
+	if not CREATURE_TYPES.has(creature_type):
+		errors.append("%s: unknown creature_type '%s'" % [who, creature_type])
 	if behavior == &"boss":
 		if boss_moves.is_empty():
 			errors.append("%s: a boss needs boss_moves" % who)

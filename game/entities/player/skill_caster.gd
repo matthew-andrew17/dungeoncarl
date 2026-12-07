@@ -14,7 +14,7 @@ static func make_spec(player: PlayerCharacter, def: SkillDefinition, p: Dictiona
 	var stats := player.stats
 	var amount := base_damage * stats.get_value(StatBlock.DAMAGE) * Attributes.scaling(stats, def.scaling)
 	var spec := DamageSpec.new(amount, float(p.get("knockback", 0.0)))
-	spec.damage_type = StringName(str(p.get("damage_type", "physical")))
+	spec.damage_type = def.damage_type_in(p)
 	spec.crit_chance = stats.get_value(StatBlock.CRIT_CHANCE)
 	spec.crit_multiplier = stats.get_value(StatBlock.CRIT_MULTIPLIER)
 	spec.hitstop = float(p.get("hitstop", 0.0))

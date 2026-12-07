@@ -28,4 +28,5 @@ xp_value = 3
 budget_cost = 1
 behavior = &"grunt"
 family = &"cast"
+creature_type = &"undead"
 attack_style = &"lunge"

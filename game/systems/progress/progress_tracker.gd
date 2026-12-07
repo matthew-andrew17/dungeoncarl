@@ -123,6 +123,8 @@ func _on_damage_dealt(target: Node, result: DamageResult, source: Node) -> void:
 	if result.is_ambush:
 		_count(&"ambushes")
 		_discover("ambush")
+	if result.effectiveness != 1.0:
+		_discover("creature_types")
 	if result.killed and result.is_crit:
 		_one_off("overkill")
 	if result.killed and result.damage_type == &"blast":

@@ -26,3 +26,12 @@ tier_power_text = PackedStringArray("Seasoned: +6% damage.", "Hearty: +15 max he
 like_lines = PackedStringArray("Grimtooth: \"Now THAT is a sear.\"", "Grimtooth: \"Crispy on the outside. Screaming on the inside. Perfection.\"", "Grimtooth: \"Plate it. PLATE IT.\"", "Grimtooth: \"That's going on the menu.\"")
 dislike_lines = PackedStringArray("Grimtooth: \"A potion? Did you also bring a microwave?\"", "Grimtooth: \"Frozen. Like a supermarket dinner. Disgraceful.\"", "Grimtooth: \"My nan drinks potions. My nan is dead.\"")
 signed_line = "Grimtooth: \"Welcome to my kitchen. Cook something or BE something cooked.\""
+finisher_tier = 1
+finisher_billing = "CHEF GRIMTOOTH PRESENTS"
+finisher_damage_type = &"fire"
+finisher_status = {
+"burn_dps": 8.0,
+"burn_time": 3.0
+}
+finisher_text = "Finisher contract (tier 1): full hype plays your class finisher, flambéed. It deals fire damage and leaves everything it touches burning."
+finisher_line = "Grimtooth: \"You've earned a signature dish. Full hype, and we FLAMBÉ.\""

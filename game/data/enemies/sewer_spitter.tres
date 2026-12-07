@@ -28,4 +28,5 @@ xp_value = 5
 budget_cost = 2
 behavior = &"spitter"
 family = &"wildlife"
+creature_type = &"ooze"
 attack_style = &"puddle"

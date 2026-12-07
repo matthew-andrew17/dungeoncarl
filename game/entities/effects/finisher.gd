@@ -22,6 +22,9 @@ var kind: StringName = &"confetti"
 ## The move's name, shown in the letterbox ("MAIN EVENT SLAM").
 var title := ""
 var title_color := Color(1.0, 0.5, 0.9)
+## The sponsor's billing above the title ("CHEF GRIMTOOTH PRESENTS"); empty without a contract.
+var billing := ""
+var billing_color := Color.WHITE
 var radius := 120.0
 var damage := 30.0
 var source: Node2D
@@ -249,7 +252,8 @@ func _fire_due() -> void:
 		spec.hitstop = _spec_base.hitstop if float(h.mult) >= 0.7 else 0.0
 		spec.shake = _spec_base.shake * float(h.mult)
 		spec.source = _spec_base.source
-		if kind == &"fireworks":
+		spec.status = _spec_base.status
+		if kind == &"fireworks" and spec.damage_type == &"blast":
 			spec.damage_type = &"fire"
 		var parent := get_parent()
 		if parent:
@@ -282,6 +286,8 @@ func _letterbox() -> void:
 		bars.append(bar)
 	if title != "" and get_parent():
 		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -44), title, title_color, 11, 1.6))
+	if billing != "" and get_parent():
+		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -58), billing, billing_color, 7, 1.6))
 	var total := duration_of(kind)
 	var tween := create_tween()
 	tween.set_parallel(true)
