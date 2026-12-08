@@ -102,9 +102,6 @@ layout_style = "manor"
 square_walls = true
 tile_art = &"hollowmere_manor"
 floor_decor = &"rug"
-prop_skins = {
-&"crate": &"dust_sheet"
-}
 lamp_style = &"candelabra"
 blurb = "You have entered Hollowmere Manor, a gothic estate with excellent production values and no working light switches. The staff are alert and the corridors are short. Discretion is advised and, for once, compensated."
 prefabs = Array[ExtResource("2_room")]([SubResource("start_foyer"), SubResource("start_servants_entrance"), SubResource("stairs_spiral_stair"), SubResource("stairs_dumbwaiter"), SubResource("vault_locked_study"), SubResource("vault_silver_vault"), SubResource("combat_ballroom"), SubResource("combat_portrait_gallery"), SubResource("combat_conservatory"), SubResource("combat_dining_hall"), SubResource("combat_library"), SubResource("combat_nursery")])

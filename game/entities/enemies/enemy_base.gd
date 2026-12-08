@@ -41,6 +41,8 @@ const MORALE_MIN_PACK := 3
 const MORALE_LOSS := 0.75
 const LEADERLESS_LOSS := 0.5
 const FEAR_TIME := 2.5
+## Bosses shrug off stuns in half the time.
+const BOSS_STUN_SCALE := 0.5
 const FEAR_SPEED := 1.15
 
 var definition: EnemyDefinition
@@ -314,6 +316,16 @@ func _physics_process(delta: float) -> void:
 		_seen_reported = true
 		EventBus.enemy_seen.emit(self)
 	_tick_flash(delta)
+	if is_stunned():
+		# Stunned (a finisher): frozen in place, knockback still carries it.
+		velocity = _tick_knockback(delta)
+		move_and_slide()
+		if sprite:
+			sprite.set_facing(facing)
+			sprite.show_progress(&"hurt", 0.0)
+			sprite.set_flash(1.0 if _flash > 0.0 else 0.0)
+		queue_redraw()
+		return
 	_acquire_target()
 	_aura_timer -= delta
 	if _aura_timer <= 0.0:
@@ -464,6 +476,16 @@ func _pick_wander_goal() -> Vector2:
 				and map.has_line_of_sight(global_position, p, body_radius, Layers.WORLD | Layers.PITS | Layers.PROPS):
 			return p
 	return Vector2.INF
+
+
+## A stun drops any wind-up or swing in progress (it recovers once the stun wears off). Bosses take
+## half the time.
+func _on_stunned() -> void:
+	if definition and definition.behavior == &"boss":
+		_stun_time *= BOSS_STUN_SCALE
+	if ai in [AI.TELEGRAPH, AI.ATTACK]:
+		attack_hitbox.deactivate()
+		_set_ai(AI.RECOVER)
 
 
 func _set_ai(new_state: AI) -> void:

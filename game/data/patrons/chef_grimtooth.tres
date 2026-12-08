@@ -35,5 +35,5 @@ finisher_status = {
 "burn_dps": 8.0,
 "burn_time": 3.0
 }
-finisher_text = "Finisher contract (on signing): full hype plays Flambe Service. A skillet the size of a car door swings down out of the rigging, you hurl the brandy, and every plate within reach gets a fireball. Fire damage; everything it touches keeps burning. Each sponsorship tier adds dishes; tier 2 adds a second flare, tier 3 the copper pan."
+finisher_text = "Finisher contract (on signing): full hype plays Flambe Service. A skillet the size of a car door swings down out of the rigging, you hurl the brandy, and every plate within reach gets a fireball. Fire damage; everything it touches keeps burning, and everything within reach is stunned for a second. Each sponsorship tier adds dishes; tier 2 adds a second flare, tier 3 the copper pan."
 finisher_line = "Grimtooth: \"You've earned a signature dish. Full hype, and we FLAMBÉ.\""

@@ -345,12 +345,30 @@ func _show() -> void:
 	while first.tier_for(pc.favour) < first.finisher_tier and tries < 500:
 		ShowTracker.apply_tag(pc, first.likes.keys()[0])
 		tries += 1
+	# Playtest 2026-12-08: the finisher stuns what's near and the contestant can't be hurt during it.
+	var bystander: EnemyBase = null
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var e := node as EnemyBase
+		if e and e.is_alive() and e.definition.behavior != &"boss":
+			bystander = e
+			break
+	if bystander:
+		bystander.global_position = pc.global_position + Vector2(40, 0)
 	_expect(pc.try_finisher(), "the finisher fires at full hype under a contract")
+	if bystander:
+		_expect(bystander.is_stunned() and bystander.status_time(&"stun") >= first.finisher_stun - 0.01,
+			"the finisher stuns an enemy within reach")
 	_expect(not pc.hype.is_full() or first.finisher_refund > 0.0, "the finisher spends the hype")
 	var moves := game.find_children("*", "Finisher", true, false)
 	_expect(moves.size() == 1 and (moves[0] as Finisher).kind == first.finisher_kind, "%s's own finisher plays" % first.id)
 	await _frames(2)
 	_expect(pc.health.shielded, "the contestant is shielded while performing")
+	for i in 600:
+		if pc._finisher_lock <= 0.0:
+			break
+		await _frames(1)
+	_expect(pc.health.shielded and not game.find_children("*", "Finisher", true, false).is_empty(),
+		"still shielded after the lock, while the move plays")
 	for kind: StringName in Finisher.KINDS:
 		var spec := DamageSpec.new(30.0, 100.0)
 		var counts: Array[int] = []

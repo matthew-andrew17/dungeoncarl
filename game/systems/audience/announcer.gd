@@ -14,8 +14,11 @@ const LOW_HP := 0.3
 const ASIDES: Array[String] = ["super_effective", "resisted", "alert", "trap", "secret", "ambush", "wave", "level", "panic", "ghoul",
 	"ally", "leader_kill", "dark_floor", "patron_signed", "box_awarded"]
 const ASIDE_GAP := 20.0
-## Seconds into a floor before the storyline's beat is told.
+## Seconds into a floor before the storyline's beat is told on the ON AIR banner (automated runs).
 const STORY_DELAY := 1.0
+## Seconds into a floor before the beat's dialogue box opens (a person playing): at once, so the floor
+## doesn't start, run for a moment and then stop (Dec 8 playtest).
+const STORY_DIALOGUE_DELAY := 0.0
 
 var book: BarkBook
 ## The season's storyline (StoryBook): told at each floor's intro, when its prop is found and at the boss.
@@ -46,7 +49,7 @@ func _ready() -> void:
 		var resumed := RunState.current != null and str(RunState.current.checkpoint.get("spawn", "")) == "green_room"
 		if story.has_chapter(depth) and not resumed:
 			_story(story.floor_dialogue(depth), story.floor_beat(depth), STORY_DELAY,
-				str(story.chapter(depth).get("title", "")), story.objective(depth))
+				str(story.chapter(depth).get("title", "")), story.objective(depth), STORY_DIALOGUE_DELAY)
 		else:
 			_showrunner("floor", vars)
 		if LightMap.current:
@@ -132,14 +135,18 @@ func _showrunner(event: String, vars: Dictionary = {}) -> void:
 
 ## A storyline beat: with a person playing (StoryDialogue.enabled) it stops the action as a dialogue
 ## (EventBus.story_dialogue); otherwise it goes on the ON AIR banner as one line (`banner`).
-func _story(lines: Array[Dictionary], banner: String, delay: float, heading: String = "", goal: String = "") -> void:
+## `dialogue_delay` (if >= 0) replaces `delay` for the dialogue box.
+func _story(lines: Array[Dictionary], banner: String, delay: float, heading: String = "", goal: String = "",
+		dialogue_delay: float = -1.0) -> void:
 	if not StoryDialogue.enabled:
 		_tell([banner], delay)
 		return
 	if lines.is_empty():
 		return
-	# Not process_always: the dialogue waits out the premiere splash and any other pause.
-	get_tree().create_timer(delay, false).timeout.connect(func() -> void: EventBus.story_dialogue.emit(lines, heading, goal))
+	var wait := dialogue_delay if dialogue_delay >= 0.0 else delay
+	# Not process_always: the dialogue waits out the premiere splash and any other pause. Deferred by
+	# a frame at least, so the floor (and a premiere splash) is built first.
+	get_tree().create_timer(maxf(wait, 0.01), false).timeout.connect(func() -> void: EventBus.story_dialogue.emit(lines, heading, goal))
 
 
 ## Tells storyline beats on the ON AIR banner one after another, each held long enough to read.

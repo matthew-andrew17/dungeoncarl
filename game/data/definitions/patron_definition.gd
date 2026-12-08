@@ -47,6 +47,9 @@ const FINISHER_KINDS: Array[StringName] = [&"flambe", &"viral", &"slam", &"arrow
 @export var finisher_damage_type: StringName = &""
 ## Status the finisher's hits apply (Actor.apply_status keys, e.g. burn_dps / burn_time).
 @export var finisher_status: Dictionary = {}
+## Seconds the finisher stuns every enemy within its reach when it airs (playtest 2026-12-08; bosses
+## take half). Each sponsorship tier adds Finisher.TIER_STUN. 0..3.
+@export var finisher_stun: float = 1.0
 ## Share of a full hype meter handed back after the finisher (0..0.5).
 @export var finisher_refund: float = 0.0
 ## The contract in plain English (Sponsors tab).
@@ -109,9 +112,11 @@ func validate() -> PackedStringArray:
 		errors.append("%s: a finisher contract needs finisher_billing, finisher_text and finisher_line" % who)
 	if finisher_damage_type != &"" and not EnemyDefinition.DAMAGE_TYPE_NAMES.has(finisher_damage_type):
 		errors.append("%s: unknown finisher_damage_type '%s'" % [who, finisher_damage_type])
+	if finisher_stun < 0.0 or finisher_stun > 3.0:
+		errors.append("%s: finisher_stun must be within 0..3 seconds" % who)
 	if finisher_refund < 0.0 or finisher_refund > 0.5:
 		errors.append("%s: finisher_refund must be within 0..0.5" % who)
 	for key: Variant in finisher_status:
-		if not ["burn_dps", "burn_time", "slow", "slow_time", "root_time"].has(str(key)):
+		if not ["burn_dps", "burn_time", "slow", "slow_time", "root_time", "stun_time"].has(str(key)):
 			errors.append("%s: unknown finisher_status key '%s'" % [who, key])
 	return errors

@@ -77,7 +77,7 @@ func apply_knockback(impulse: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	if ai == AI.DEAD or target == null:
+	if ai == AI.DEAD or target == null or is_stunned():
 		return
 	if phase == 1 and health.current <= health.max_health * PHASE_TWO_AT:
 		_enter_phase_two()

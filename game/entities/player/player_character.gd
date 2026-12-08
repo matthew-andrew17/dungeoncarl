@@ -184,6 +184,8 @@ var finisher_window: float = 0.0
 ## The finisher being performed (its effect node) and how long the contestant is still locked in it.
 var _finisher: Finisher = null
 var _finisher_lock: float = 0.0
+## Seconds left of the finisher's invulnerability (the whole move, Finisher.guard_of).
+var _finisher_guard: float = 0.0
 var finisher_kills: int = 0
 var _hype_tier: int = 0
 var _buffs: Dictionary = {}
@@ -638,6 +640,8 @@ func try_finisher() -> bool:
 		_combo_window = 0.0
 		_set_state(State.IDLE)
 	_finisher_lock = Finisher.lock_of(kind)
+	_finisher_guard = Finisher.guard_of(kind)
+	_stun_nearby(Finisher.stun_of(contract.finisher_stun, patron_tier()))
 	var spec := DamageSpec.new(finisher_damage(), 260.0)
 	spec.damage_type = contract.finisher_type()
 	spec.status = contract.finisher_status.duplicate()
@@ -666,6 +670,18 @@ func try_finisher() -> bool:
 		_check_hype_tier()
 	GameFeel.shake(4.0, 0.2)
 	return true
+
+
+## Stuns every living enemy inside the finisher's reach (they stop to watch; bosses half as long).
+func _stun_nearby(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var e := node as Actor
+		if e == null or not is_instance_valid(e) or e.is_queued_for_deletion() or not e.is_alive():
+			continue
+		if e.global_position.distance_to(global_position) <= FINISHER_RADIUS:
+			e.apply_status({"stun_time": seconds}, self)
 
 
 ## Living enemies inside the finisher's reach, nearest first (arrows and fireworks aim at them).
@@ -700,7 +716,7 @@ func _physics_process(delta: float) -> void:
 	input.poll(self, delta)
 	_tick_timers(delta)
 	safe = state != State.DEAD and GreenRoom.is_safe(get_tree(), global_position)
-	health.shielded = safe or _finisher_lock > 0.0
+	health.shielded = safe or _finisher_guard > 0.0
 	if not input.attack_held:
 		_attack_spent = false
 	if input.attack_pressed and not safe and state != State.AIM:
@@ -783,6 +799,7 @@ func _tick_timers(delta: float) -> void:
 	_smear_left = maxf(0.0, _smear_left - delta)
 	_deny_timer = maxf(0.0, _deny_timer - delta)
 	_finisher_lock = maxf(0.0, _finisher_lock - delta)
+	_finisher_guard = maxf(0.0, _finisher_guard - delta)
 	for id: StringName in cooldowns.keys():
 		cooldowns[id] = maxf(0.0, float(cooldowns[id]) - delta)
 	if is_alive():

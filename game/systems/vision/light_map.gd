@@ -11,6 +11,11 @@ const DARK_VISION := 150.0
 const DARK_NOTICE := 0.55
 ## Share of ordinary rooms that get a lamp.
 const ROOM_LAMP_CHANCE := 0.5
+## Loot reads in the dark (Dec 8 playtest: "I didn't notice chests"): a candle by every vault chest
+## (hidden vaults too; the fog keeps them sealed until the wall opens) and one on the near side of
+## every cracked wall, so the secret is findable without a torch.
+const CHEST_LAMP_RADIUS := 3.0
+const SECRET_LAMP_RADIUS := 2.5
 ## Unlit cells get a DARK_COLOR wash (drawn by the fog shader) of opacity (1 - light) * DARK_TINT:
 ## deliberately cool and blue so "dark" never reads as the black fog of war.
 const DARK_TINT := 1.0
@@ -45,8 +50,32 @@ static func from_plan(plan: FloorPlan, p_darkness: float) -> LightMap:
 		if not lit and absf(float(hash("lamp:%d:%d" % [plan.floor_seed, i]) % 1000)) / 1000.0 >= ROOM_LAMP_CHANCE:
 			continue
 		lm.add_lamp(room.get("center", rect.get_center()), maxf(rect.size.x, rect.size.y) * 0.5 + 2.0)
+	for c: Vector2i in plan.props_of(&"chest"):
+		lm.add_lamp(c, CHEST_LAMP_RADIUS)
+	var layout := plan.layout() if not plan.secrets.is_empty() else null
+	for run: Array in plan.secrets:
+		var outside := secret_approach(plan, layout, run)
+		if outside.x >= 0:
+			lm.add_lamp(outside, SECRET_LAMP_RADIUS)
 	lm.bake()
 	return lm
+
+
+## The walkable cell in front of a cracked wall run, on the side away from the hidden room
+## (Vector2i(-1, -1) if there is none).
+static func secret_approach(plan: FloorPlan, layout: ArenaLayout, run: Array) -> Vector2i:
+	if run.is_empty() or layout == null:
+		return Vector2i(-1, -1)
+	var mid: Vector2i = run[run.size() / 2]
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n := mid + d
+		if not layout.is_walkable(n):
+			continue
+		var room := plan.room_at(n)
+		if room >= 0 and plan.rooms[room].get("hidden", false):
+			continue
+		return n
+	return Vector2i(-1, -1)
 
 
 func add_lamp(cell: Vector2i, radius: float) -> void:

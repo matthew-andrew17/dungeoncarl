@@ -60,7 +60,7 @@ func _tick_flash(delta: float) -> void:
 	_tick_status(delta)
 
 
-# --- Status effects (burn, slow, root) -----------------------------------------------------------
+# --- Status effects (burn, slow, root, stun) -----------------------------------------------------------
 
 const BURN_TICK := 0.5
 const STATUS_SOURCE := &"status"
@@ -72,6 +72,8 @@ var _burn_source: Node = null
 var _slow: float = 0.0
 var _slow_time: float = 0.0
 var _root_time: float = 0.0
+## Stunned: can't move or act (enemies drop a wind-up or swing in progress; EnemyBase._on_stunned).
+var _stun_time: float = 0.0
 
 
 ## Applies on-hit statuses; stronger or longer effects win, nothing stacks.
@@ -87,6 +89,11 @@ func apply_status(status: Dictionary, source: Node = null) -> void:
 		_slow_time = maxf(_slow_time, float(status.slow_time))
 	if float(status.get("root_time", 0.0)) > 0.0:
 		_root_time = maxf(_root_time, float(status.root_time))
+	if float(status.get("stun_time", 0.0)) > 0.0:
+		var fresh := _stun_time <= 0.0
+		_stun_time = maxf(_stun_time, float(status.stun_time))
+		if fresh:
+			_on_stunned()
 	_refresh_status_modifiers()
 
 
@@ -102,6 +109,15 @@ func is_slowed() -> bool:
 	return _slow_time > 0.0
 
 
+func is_stunned() -> bool:
+	return _stun_time > 0.0
+
+
+## Called when a stun starts (not when one is topped up).
+func _on_stunned() -> void:
+	pass
+
+
 ## Seconds left on a status (&"burn", &"slow" or &"root"); 0 when it isn't active.
 func status_time(status: StringName) -> float:
 	match status:
@@ -111,14 +127,16 @@ func status_time(status: StringName) -> float:
 			return _slow_time
 		&"root":
 			return _root_time
+		&"stun":
+			return _stun_time
 	return 0.0
 
 
 func _tick_status(delta: float) -> void:
-	if _burn_time <= 0.0 and _slow_time <= 0.0 and _root_time <= 0.0:
+	if _burn_time <= 0.0 and _slow_time <= 0.0 and _root_time <= 0.0 and _stun_time <= 0.0:
 		return
 	var slowed := _slow_time > 0.0
-	var rooted := _root_time > 0.0
+	var rooted := _root_time > 0.0 or _stun_time > 0.0
 	if _burn_time > 0.0:
 		_burn_time -= delta
 		_burn_tick += delta
@@ -129,13 +147,14 @@ func _tick_status(delta: float) -> void:
 			_burn_tick = 0.0
 	_slow_time = maxf(0.0, _slow_time - delta)
 	_root_time = maxf(0.0, _root_time - delta)
-	if (slowed and _slow_time <= 0.0) or (rooted and _root_time <= 0.0):
+	_stun_time = maxf(0.0, _stun_time - delta)
+	if (slowed and _slow_time <= 0.0) or (rooted and _root_time <= 0.0 and _stun_time <= 0.0):
 		_refresh_status_modifiers()
 
 
 func _refresh_status_modifiers() -> void:
 	var mods: Array[Modifier] = []
-	if _root_time > 0.0:
+	if _root_time > 0.0 or _stun_time > 0.0:
 		mods.append(Modifier.new(StatBlock.MOVE_SPEED, Modifier.Kind.MORE, -1.0))
 	elif _slow_time > 0.0:
 		mods.append(Modifier.new(StatBlock.MOVE_SPEED, Modifier.Kind.MORE, -_slow))

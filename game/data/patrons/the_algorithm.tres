@@ -33,5 +33,6 @@ finisher_tier = 0
 finisher_billing = "THE ALGORITHM RECOMMENDS"
 finisher_damage_type = &"arcane"
 finisher_refund = 0.3
-finisher_text = "Finisher contract (on signing): full hype plays Going Viral. The feed locks a reticle on everything near you, then the views come down from the sky as data spikes, and a share-wave rolls out. Arcane damage, and 30% of the hype comes back, because clips drive clips. Each sponsorship tier locks more marks; tier 2 adds a second share-wave."
+finisher_stun = 1.3
+finisher_text = "Finisher contract (on signing): full hype plays Going Viral. The feed locks a reticle on everything near you, then the views come down from the sky as data spikes, and a share-wave rolls out. Arcane damage; everything within reach freezes to check its phone (a longer stun than most), and 30% of the hype comes back, because clips drive clips. Each sponsorship tier locks more marks; tier 2 adds a second share-wave."
 finisher_line = "THE ALGORITHM: Finisher monetised. Your best moments now autoplay."

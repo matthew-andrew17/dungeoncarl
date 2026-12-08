@@ -22,6 +22,10 @@ var map: ArenaMap
 var world: Node2D
 var health: HealthComponent
 var _flash := 0.0
+## Chests twinkle now and then (a glint on the lock) so they read across a dim room.
+const GLINT_PERIOD := 2.2
+const GLINT_TIME := 0.35
+var _glint := 0.0
 
 
 func setup(p_kind: StringName, p_cell: Vector2i, p_map: ArenaMap, p_world: Node2D, p_skin: StringName = &"") -> Breakable:
@@ -62,6 +66,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if kind == CHEST:
+		var was := _glint < GLINT_TIME
+		_glint = fmod(_glint + delta, GLINT_PERIOD)
+		if was or _glint < GLINT_TIME:
+			queue_redraw()
 	if _flash > 0.0:
 		_flash -= delta
 		if _flash <= 0.0:
@@ -114,6 +123,13 @@ func _draw() -> void:
 	elif kind == CHEST:
 		_draw_box(Vector2(9, 4.5), 9.0, Color("c9a227"), Color("8a6d12"), Color("6b540c"), white)
 		draw_rect(Rect2(-1.5, -9, 3, 4), Color.WHITE if white else Color("f4e4a1"))
+		if _glint < GLINT_TIME:
+			var k := sin(_glint / GLINT_TIME * PI)
+			var c := Vector2(3.0, -13.0)
+			var glow := Color(1.0, 0.97, 0.75, k)
+			draw_line(c - Vector2(0, 5.0 * k), c + Vector2(0, 5.0 * k), glow, 1.0)
+			draw_line(c - Vector2(4.0 * k, 0), c + Vector2(4.0 * k, 0), glow, 1.0)
+			draw_circle(c, 1.2 * k, glow)
 	else:
 		_draw_box(Vector2(7, 3.5), 9.0, Color("a07850"), Color("74543a"), Color("5c4230"), white)
 		draw_line(Vector2(-7, -9), Vector2(0, -2), Color("4a3424"), 1.0)

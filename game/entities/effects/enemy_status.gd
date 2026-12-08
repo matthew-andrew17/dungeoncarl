@@ -2,7 +2,7 @@ class_name EnemyStatus
 extends Node2D
 ## Floating health bar over an enemy once it's hurt, plus its name while it's the focused target
 ## (hovered with the mouse or last hit; chosen by the HUD's TargetFrame). Fades with the enemy in fog.
-## Statuses show on the body (shackles at the feet when rooted, frost chevrons when slowed, flecks of
+## Statuses show on the body (stars circling the head when stunned, shackles at the feet when rooted, frost chevrons when slowed, flecks of
 ## flame when burning) and as pips over the bar whose fill drains with the time left.
 
 const BAR_SIZE := Vector2(16, 2)
@@ -10,6 +10,7 @@ const STATUS_LOOKS := {
 	&"root": Color(0.75, 0.75, 0.8),
 	&"slow": Color(0.45, 0.7, 1.0),
 	&"burn": Color(1.0, 0.5, 0.15),
+	&"stun": Color(1.0, 0.9, 0.35),
 }
 ## Full-size reference for the pip drain (longer statuses just start full).
 const PIP_FULL_TIME := 3.0
@@ -64,7 +65,16 @@ func _draw_statuses() -> Array[StringName]:
 	var active: Array[StringName] = []
 	var t := Time.get_ticks_msec() / 1000.0
 	var r := _enemy.body_radius
-	if _enemy.status_time(&"root") > 0.0:
+	if _enemy.status_time(&"stun") > 0.0:
+		active.append(&"stun")
+		var col: Color = STATUS_LOOKS[&"stun"]
+		var head := Vector2(0, -r * 2.0 - 4.0)
+		for k in 3:
+			var a := t * 6.0 + k * TAU / 3.0
+			var p := head + Vector2(cos(a) * (r + 1.0), sin(a) * 2.5)
+			draw_line(p - Vector2(1.5, 0), p + Vector2(1.5, 0), col, 1.0)
+			draw_line(p - Vector2(0, 1.5), p + Vector2(0, 1.5), col, 1.0)
+	if _enemy.status_time(&"root") > 0.0 and _enemy.status_time(&"stun") <= 0.0:
 		active.append(&"root")
 		var col: Color = STATUS_LOOKS[&"root"]
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))

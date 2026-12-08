@@ -120,9 +120,10 @@ func test_patron_validator_reports_problems() -> void:
 	def.likes = {&"tax_evasion": 3}
 	def.tier_thresholds = PackedInt32Array([10, 5])
 	def.tier_powers = PackedStringArray(["luck +9000"])
+	def.finisher_stun = 9.0
 	var text := " | ".join(def.validate())
 	for expected: String in ["description are required", "unknown tag", "one like and one dislike", "one power",
-			"must rise", "not valid ModifierText", "signed_line", "finisher contract needs"]:
+			"must rise", "not valid ModifierText", "signed_line", "finisher contract needs", "finisher_stun"]:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 
 
@@ -162,6 +163,26 @@ func test_dark_floors_light_their_key_rooms() -> void:
 	assert_almost(lm.light_at(plan.stairs_cell), 1.0)
 	var again := LightMap.from_plan(plan, 0.75)
 	assert_eq(again.lamps, lm.lamps, "deterministic lamps")
+
+
+func test_dark_floors_light_chests_and_cracked_walls() -> void:
+	# Dec 8 playtest: Gravemark chests went unnoticed in the dark.
+	var gen := FloorGenerator.new(load("res://data/biomes/hollowmere_manor.tres"))
+	var secrets_seen := 0
+	for s in 12:
+		var plan := gen.generate(1, s)
+		var lm := LightMap.from_plan(plan, 0.6)
+		for c: Vector2i in plan.props_of(&"chest"):
+			assert_almost(lm.light_at(c), 1.0, 0.001, "seed %d: the chest at %s is lit" % [s, c])
+		var layout := plan.layout()
+		for run: Array in plan.secrets:
+			var front := LightMap.secret_approach(plan, layout, run)
+			assert_true(front.x >= 0, "seed %d: a cracked wall has a near side" % s)
+			assert_true(plan.room_at(front) < 0 or not plan.rooms[plan.room_at(front)].get("hidden", false),
+				"seed %d: the candle stands outside the hidden room" % s)
+			assert_almost(lm.light_at(front), 1.0, 0.001)
+			secrets_seen += 1
+	assert_true(secrets_seen > 0, "some manor floors hide their vault")
 
 
 func test_pack_morale() -> void:
