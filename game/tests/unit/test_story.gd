@@ -17,16 +17,16 @@ func test_every_org_has_a_story() -> void:
 		assert_false(StoryBook.load_for(org.id).is_empty(), "%s has a storyline" % org.id)
 
 
-func test_intro_lines_recap_the_last_cliffhanger() -> void:
+func test_one_story_beat_per_floor() -> void:
 	var book := StoryBook.load_for(&"velocorp")
-	assert_eq(book.intro_lines(1).size(), 2, "the first episode has nothing to recap: intro and objective")
-	assert_eq(book.intro_lines(1)[1], "THIS EPISODE: " + book.objective(1))
-	var second := book.intro_lines(2)
-	assert_eq(second.size(), 3)
-	assert_true(second[0].begins_with("Previously on %s:" % book.title))
-	assert_true(second[0].ends_with(str(book.chapter(1).cliffhanger)))
-	assert_eq(second[1], str(book.chapter(2).intro))
-	assert_true(book.intro_lines(99).is_empty(), "no chapter past the season")
+	var beat := book.floor_beat(2)
+	assert_true(beat.begins_with(str(book.chapter(2).intro)), "the floor's beat is its intro")
+	assert_true(beat.ends_with("GOAL: " + book.objective(2)), "and its goal")
+	assert_false(beat.contains("Previously on"), "no recap: the plot moves once per floor")
+	assert_true(book.found_beat(1).begins_with(str(book.chapter(1).found)))
+	assert_true(book.found_beat(1).contains("NEXT: "), "finding the prop teases the next floor")
+	assert_false(book.found_beat(book.chapters.size()).contains("NEXT: "), "the last floor has no tease")
+	assert_eq(book.floor_beat(99), "", "no chapter past the season")
 	assert_eq(book.entry_id(3), "story_velocorp_3")
 	assert_true(StoryBook.load_for(&"no_such_show").is_empty())
 

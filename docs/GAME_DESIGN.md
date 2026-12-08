@@ -150,7 +150,7 @@ The System AI stays the same administrator throughout.
 - **Hungering Deep**: the **nature / survival documentary**. A narrator whispers about you as if you were wildlife.
 - **Apex**: **sports broadcasting**. Pundits, replays, stats overlays, betting odds on your death.
 
-**Storylines are mostly played straight (Matt, 2026-12-07):** each show's seasons should be a normal, satirical
+**Storylines are mostly played straight (Matt, 2026-12-07; full rules in [STORY_GUIDE.md](STORY_GUIDE.md)):** each show's seasons should be a normal, satirical
 take on its TV format (a reality competition, a gothic mystery, a game show, a nature doc), not a story about
 the show itself. Velocorp season 1 (*Hostile Takeover*, the production company buying the dungeon) is the one
 allowed meta season; keep later seasons and other shows in-world. Each episode is tied to the floor's set
@@ -392,7 +392,8 @@ Rules of thumb:
 - The two can play off each other. A show-runner demands drama; the System AI files the request under
   "noted" and ignores it.
 - **Season storylines** belong to the show-runner. Each show tells a story of one chapter per floor
-  (`data/stories/<org>.json`, `StoryBook`): a "Previously on..." recap of the last cliffhanger and the
+  (`data/stories/<org>.json`, `StoryBook`; writing rules in [STORY_GUIDE.md](STORY_GUIDE.md)): one beat per
+  floor (the chapter's intro and its goal; the found prop teases the next floor) and the
   chapter's intro on the ON AIR banner at each floor start, a reaction when the floor's **story prop** (a
   memo, script page, letter) is picked up, and a finale when the boss falls. The prop's text is an in-world
   document written by the characters; the System AI files it in the Notebook's Storylines tab, under protest.

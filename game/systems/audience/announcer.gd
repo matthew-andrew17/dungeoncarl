@@ -14,7 +14,7 @@ const LOW_HP := 0.3
 const ASIDES: Array[String] = ["super_effective", "resisted", "alert", "trap", "secret", "ambush", "wave", "level", "panic", "ghoul",
 	"ally", "leader_kill", "dark_floor", "patron_signed", "box_awarded"]
 const ASIDE_GAP := 20.0
-## Seconds into a floor before the storyline's "Previously on..." starts.
+## Seconds into a floor before the storyline's beat is told.
 const STORY_DELAY := 1.0
 
 var book: BarkBook
@@ -45,7 +45,7 @@ func _ready() -> void:
 		_system("floor", vars)
 		var resumed := RunState.current != null and str(RunState.current.checkpoint.get("spawn", "")) == "green_room"
 		if story.has_chapter(depth) and not resumed:
-			_tell(story.intro_lines(depth), STORY_DELAY)
+			_tell([story.floor_beat(depth)], STORY_DELAY)
 		else:
 			_showrunner("floor", vars)
 		if LightMap.current:
@@ -75,7 +75,7 @@ func _ready() -> void:
 	EventBus.green_room_entered.connect(func(_p: Node) -> void: _showrunner("green_room"))
 	EventBus.story_found.connect(func(_p: Node, _org: StringName, depth: int) -> void:
 		if story.has_chapter(depth):
-			_tell([str(story.chapter(depth).get("found", ""))], 0.6))
+			_tell([story.found_beat(depth)], 0.6))
 
 
 func _process(delta: float) -> void:

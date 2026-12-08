@@ -3,37 +3,37 @@
 	"org": "velocorp",
 	"barks": [
 		{"event": "floor", "cooldown": 0, "spice": 0, "lines": [
-			"Episode {depth}! Previously on Velocorp: you, barely surviving. Let's top it!",
-			"We're LIVE, people! Episode {depth}! Somebody get the contestant a reaction face!",
-			"Episode {depth}, baby! Fast cuts, fat loot, no filler. Do NOT stand still, it kills the edit."]},
+			"Floor {depth}! Same plan as always: go fast, hit hard, grab everything.",
+			"Floor {depth}, champ! Keep moving. Standing still is how people get eaten.",
+			"Floor {depth}! You look great. You look terrible. Go!"]},
 		{"event": "hype_viral", "cooldown": 20, "spice": 0, "lines": [
-			"WE'RE TRENDING! Do the thing! DO THE FINISHER!",
-			"Ratings are through the roof! Somebody give this contestant a spinoff!",
-			"Viral! VIRAL! I'm getting calls from people who hate me!"]},
+			"You're on FIRE! Do the thing! DO THE FINISHER!",
+			"Unstoppable! I'm getting goosebumps! Finish them!",
+			"That's the energy I pay for! Well. Don't pay for. Finisher time!"]},
 		{"event": "finisher", "cooldown": 4, "spice": 0, "lines": [
-			"THAT'S THE TRAILER SHOT!",
-			"Replay that in slow-mo. Then again. Then sell it as an NFT.",
-			"Season highlight! We're putting that on the bus ads!"]},
+			"BOOM! Did everyone see that? I saw that!",
+			"That's going on my vision board.",
+			"Absolutely flattened. Love it. Love you. Keep going."]},
 		{"event": "finisher", "cooldown": 4, "spice": 2, "lines": [
-			"Holy sh- we can't air that. We're airing that."]},
+			"Holy sh- okay. Okay! Wow."]},
 		{"event": "death", "cooldown": 0, "spice": 0, "lines": [
-			"Cut! ... No, keep rolling, the grief angle tests well.",
-			"Ooh. Ooh, that's gonna cost us the 18-34s."]},
+			"Oof. Somebody get a mop.",
+			"Down! You're down! ...Is there a version of this where you're fine?"]},
 		{"event": "boss_kill", "cooldown": 0, "spice": 0, "lines": [
-			"SEASON FINALE ENERGY! I'm crying! It's contractual but I'm crying!"]},
+			"YOU DID IT! I'm crying! It's contractual but I'm crying!"]},
 		{"event": "leader_kill", "cooldown": 15, "spice": 0, "lines": [
-			"You took out the Team Lead! The audience LOVES a workplace drama!"]},
+			"You took out the Team Lead! Somebody's getting promoted, and it's nobody!"]},
 		{"event": "panic", "cooldown": 20, "spice": 0, "lines": [
-			"They're RUNNING! Chase them! Chases test great!"]},
+			"They're RUNNING! Chase them!"]},
 		{"event": "box_opened", "cooldown": 6, "spice": 0, "lines": [
-			"Unboxing content! Hold it up to the camera! Higher! Look SURPRISED!",
-			"Nobody watches the dungeon. They watch the unboxing."]},
+			"Ooh, what'd you get? Hold it up! Look SURPRISED!",
+			"Free stuff! The best kind of stuff!"]},
 		{"event": "green_room", "cooldown": 60, "spice": 0, "lines": [
-			"Quick break! Hydrate, shop, and remember: our sponsors are watching. Buy something."]},
+			"Quick break! Hydrate, shop, and buy something. Please. Buy something."]},
 		{"event": "low_hp", "cooldown": 25, "spice": 0, "lines": [
-			"Oh, this is TENSE! Don't die yet, we're before the ad break!",
-			"Stay alive through the commercial! Our sponsor hates dead air!"]},
+			"Oh, this is TENSE! Don't die, champ, we have plans!",
+			"You're bleeding on the carpet. Drink something red. Not that. A potion."]},
 		{"event": "ghoul", "cooldown": 30, "spice": 0, "lines": [
-			"Zombie coworkers! Very topical! Our writers didn't plan this but we'll take the credit."]}
+			"Zombie coworkers! Honestly, not the worst coworkers I've had."]}
 	]
 }

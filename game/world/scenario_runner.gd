@@ -445,7 +445,7 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 			"a rules update waits, hidden, while the story document is up")
 	await _frames(90)
 	EventBus.story_line.disconnect(on_beat)
-	_expect(beats.has(str(story.chapter(depth).found)), "the show-runner reacts on air (got %s)" % [beats])
+	_expect(beats.has(story.found_beat(depth)), "the show-runner reacts on air (got %s)" % [beats])
 
 
 ## Gravemark: the floor is on its own set, an enemy that spots you raises the alarm, alarmed enemies
