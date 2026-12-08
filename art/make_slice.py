@@ -871,6 +871,8 @@ def main() -> None:
     import lot_art
     tilesets.update(lot_art.build(TILES, SPRITES))
     write_meta(sheets, tilesets, props, loot)
+    import title_art  # last: it reads the sheets and tiles written above
+    title_art.build()
     if "--preview" in sys.argv:
         preview(sys.argv[sys.argv.index("--preview") + 1], list(sheets))
     print("ok:", ", ".join(sheets), "+ tiles:", ", ".join(tilesets), "+ props:", ", ".join(props))
