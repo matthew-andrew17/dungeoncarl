@@ -21,7 +21,7 @@ dislikes = {
 &"bailout": 6,
 &"guild_training": 4
 }
-tier_thresholds = PackedInt32Array(15, 40, 80)
+tier_thresholds = PackedInt32Array(20, 50, 100)
 tier_powers = PackedStringArray("crit_chance +0.03", "attack_speed +0.06", "cooldown_rate +0.1")
 tier_power_text = PackedStringArray("Boosted Post: +3% crit chance.", "Autoplay: +6% attack speed.", "Trending: +10% cooldown recovery.")
 like_lines = PackedStringArray("THE ALGORITHM: Engagement detected. Clipping.", "THE ALGORITHM: This content performs well with the 18-34 bloodthirsty demographic.", "THE ALGORITHM: Recommending you to 4.2 million strangers.", "THE ALGORITHM: Watch time increased. You may continue to exist.")
@@ -29,9 +29,9 @@ dislike_lines = PackedStringArray("THE ALGORITHM: Tutorial content detected. Dep
 signed_line = "THE ALGORITHM: Terms of Service accepted. You were never going to read them."
 finisher_kind = &"viral"
 finisher_name = "Going Viral"
-finisher_tier = 1
+finisher_tier = 0
 finisher_billing = "THE ALGORITHM RECOMMENDS"
 finisher_damage_type = &"arcane"
 finisher_refund = 0.3
-finisher_text = "Finisher contract (tier 1): full hype plays Going Viral. The feed locks a reticle on everything near you, then the views come down from the sky as data spikes, and a share-wave rolls out. Arcane damage, and 30% of the hype comes back, because clips drive clips."
+finisher_text = "Finisher contract (on signing): full hype plays Going Viral. The feed locks a reticle on everything near you, then the views come down from the sky as data spikes, and a share-wave rolls out. Arcane damage, and 30% of the hype comes back, because clips drive clips. Each sponsorship tier locks more marks; tier 2 adds a second share-wave."
 finisher_line = "THE ALGORITHM: Finisher monetised. Your best moments now autoplay."

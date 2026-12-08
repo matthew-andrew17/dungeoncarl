@@ -178,6 +178,25 @@ func biome_for(p_org: OrgDefinition, depth: int) -> BiomeDefinition:
 	return load("%s/%s.tres" % [BIOME_DIR, biome_ids[i]]) as BiomeDefinition
 
 
+## Whether a floor ends with a boss guarding the exit: the last floor of every set (its biome's
+## boss; playtest 2026-12-07: the first set's boss never appeared) and the season's final floor.
+func is_boss_floor(p_org: OrgDefinition, depth: int) -> bool:
+	return depth >= p_org.season_floors or biome_for(p_org, depth + 1) != biome_for(p_org, depth)
+
+
+## Whether a floor has a Guild Hall: one per set, on its first floor from the Casting Call on that
+## isn't a boss floor (playtest 2026-12-07: one on every floor was too many). Depends only on the
+## show and the season, so a seed still gives the same floor whatever the career has unlocked.
+func has_guild(p_org: OrgDefinition, depth: int) -> bool:
+	if depth < p_org.casting_call_floor or is_boss_floor(p_org, depth):
+		return false
+	var here := biome_for(p_org, depth)
+	for d in range(p_org.casting_call_floor, depth):
+		if biome_for(p_org, d) == here and not is_boss_floor(p_org, d):
+			return false
+	return true
+
+
 ## Whether the way out of a floor leads up (BiomeDefinition.elevation): toward the next floor's set
 ## when it sits higher or lower; within one set, the way the season is heading overall (the sewers'
 ## floors climb toward the office); down when the whole season is on one level.

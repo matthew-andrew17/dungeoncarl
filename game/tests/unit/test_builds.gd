@@ -176,6 +176,18 @@ func test_build_stats_grow_with_level_and_class() -> void:
 	assert_almost(low.get_value(StatBlock.MIGHT), 15.0)
 
 
+func test_the_next_class_tree_skill_is_always_dealt() -> void:
+	# Playtest 2026-12-07: runs ended before the top of a class tree ever showed up.
+	var build := CharacterBuild.create(&"human")
+	build.set_class(&"pyromancer")
+	for seed_value in 20:
+		var ids := LevelUpOffers.deal(build, _rng(seed_value)).map(func(c: Dictionary) -> String: return "%s:%s" % [c.type, c.id])
+		assert_true(ids.has("skill:flame_nova"), "flame_nova is on the table (seed %d): %s" % [seed_value, ids])
+	build.learn(&"flame_nova")
+	var later := LevelUpOffers.deal(build, _rng(1)).map(func(c: Dictionary) -> String: return "%s:%s" % [c.type, c.id])
+	assert_true(later.has("skill:fire_wall"), "then fire_wall: %s" % [later])
+
+
 func test_level_up_offers_are_varied_and_apply() -> void:
 	var build := CharacterBuild.create(&"human")
 	build.set_class(&"pyromancer")
@@ -513,6 +525,15 @@ func test_retirees_look_like_they_finished() -> void:
 	assert_eq(old.jacket, bases[&"hi_vis_vest"].color, "older retirees wear their signature item")
 	assert_true(old.beard)
 	assert_eq(ContestantLook.for_retiree({}, bases).skin, GameContent.race(&"human").skin_color, "an empty record still draws")
+
+func test_hydration_break_cooldown_shrinks_with_rank() -> void:
+	# Playtest 2026-12-07: it was too strong on 18 s; now a long cooldown that ranks bring down.
+	var def := GameContent.skill(&"hydration_break")
+	assert_true(def.cooldown_at(1) >= 45.0, "a long cooldown at rank 1")
+	for r in range(2, def.max_rank + 1):
+		assert_true(def.cooldown_at(r) < def.cooldown_at(r - 1), "rank %d is quicker than rank %d" % [r, r - 1])
+	assert_true(def.summary(def.max_rank).contains("%.1fs" % def.cooldown_at(def.max_rank)), "the summary shows the ranked cooldown")
+
 
 func test_only_self_heals_work_in_safe_rooms() -> void:
 	assert_true(GameContent.skill(&"hydration_break").safe_room_ok(), "Hydration Break works in the Green Room")

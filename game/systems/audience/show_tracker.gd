@@ -34,6 +34,9 @@ static func sign_patron(player: PlayerCharacter, id: StringName) -> bool:
 	var def := GameContent.patron(id)
 	EventBus.patron_signed.emit(player, id)
 	EventBus.patron_line.emit(def.display_name, def.signed_line, def.color)
+	if def.finisher_tier <= 0:
+		EventBus.patron_line.emit(def.display_name, def.finisher_line, def.color)
+		EventBus.finisher_contract_signed.emit(player, def.id)
 	return true
 
 

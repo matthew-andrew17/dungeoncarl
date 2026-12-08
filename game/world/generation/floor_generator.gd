@@ -59,6 +59,9 @@ var biome: BiomeDefinition
 var org: OrgDefinition = null
 ## The season's final floor: the biome boss guards the stairs room (and the budget shrinks).
 var boss_floor := false
+## Whether the boss floor is the season's final one (its exit wins the run) rather than the last
+## floor of an earlier set (its exit leads on to the next set).
+var finale := true
 ## Most floors get a Green Room (safe room with the shop and a save point).
 var with_green_room := true
 ## A class Guild Hall (safe room with a coach who sells skill ranks for gold; it opens for a class
@@ -1056,7 +1059,7 @@ func _place_boss() -> void:
 				best = c
 	if best != NO_CELL:
 		_occupied[best] = true
-		_plan.boss = {"kind": biome.boss.id, "cell": best}
+		_plan.boss = {"kind": biome.boss.id, "cell": best, "finale": finale}
 
 
 func _populate(depth: int) -> void:

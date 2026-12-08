@@ -185,3 +185,24 @@ func test_route_lists_the_levels_in_order() -> void:
 	assert_eq((legs[0].biome as BiomeDefinition).id, &"sewers", "Velocorp opens in the Sewers")
 	assert_eq(legs[-1].to, org.season_floors)
 	assert_eq(int(legs[1].from), int(legs[0].to) + 1, "legs are contiguous")
+
+
+func test_every_set_ends_with_its_boss_and_has_one_guild_hall() -> void:
+	# Playtest 2026-12-07: the first set's boss never appeared, and a Guild Hall on every floor was too many.
+	for org: OrgDefinition in GameContent.org_list():
+		var book := StoryBook.load_for(org.id)
+		var bosses: Array[StringName] = []
+		var guilds := {}
+		for d in range(1, org.season_floors + 1):
+			var here := book.biome_for(org, d)
+			if book.is_boss_floor(org, d):
+				bosses.append(here.boss.id)
+				assert_false(book.has_guild(org, d), "%s floor %d: no Guild Hall on a boss floor" % [org.id, d])
+			if book.has_guild(org, d):
+				assert_true(d >= org.casting_call_floor, "%s floor %d: Guild Halls start at the Casting Call" % [org.id, d])
+				assert_false(guilds.has(here.id), "%s: one Guild Hall per set (%s)" % [org.id, here.id])
+				guilds[here.id] = d
+		assert_true(book.is_boss_floor(org, org.season_floors), "%s: the finale has a boss" % org.id)
+		for b: BiomeDefinition in org.biomes:
+			assert_true(bosses.has(b.boss.id), "%s: %s's boss (%s) appears" % [org.id, b.id, b.boss.id])
+		assert_eq(guilds.size(), org.biomes.size(), "%s: a Guild Hall in every set %s" % [org.id, guilds])

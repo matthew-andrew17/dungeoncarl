@@ -304,7 +304,7 @@ func cooldown_left(skill_id: StringName) -> float:
 
 ## Seconds the skill's full cooldown takes with the current cooldown rate.
 func cooldown_total(def: SkillDefinition) -> float:
-	return def.cooldown / maxf(0.1, stats.get_value(StatBlock.COOLDOWN_RATE))
+	return def.cooldown_at(build.rank(def.id)) / maxf(0.1, stats.get_value(StatBlock.COOLDOWN_RATE))
 
 
 func has_charge_out(skill_id: StringName) -> bool:
@@ -648,7 +648,7 @@ func try_finisher() -> bool:
 	spec.source = self
 	if world:
 		_finisher = Finisher.new().setup(kind, global_position, FINISHER_RADIUS, spec, _finisher_targets(),
-			Rng.stream(&"finisher").randi())
+			Rng.stream(&"finisher").randi(), patron_tier())
 		var name_text: String = contract.finisher_name
 		var pick := Rng.stream(&"announcer").randi() % FINISHER_TITLES.size()
 		var tag := FINISHER_TITLES[pick]

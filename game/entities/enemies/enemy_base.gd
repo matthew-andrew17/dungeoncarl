@@ -33,11 +33,14 @@ const AURA_RADIUS := 110.0
 const AURA_DAMAGE := 1.2
 const AURA_SPEED := 0.15
 const AURA_INTERVAL := 0.4
-## Morale: a pack of at least MORALE_MIN_PACK breaks when its leader dies or it has lost MORALE_LOSS
-## of its members; the survivors (never leaders, bosses or summons) run for FEAR_TIME, once.
+## Morale: a pack of at least MORALE_MIN_PACK breaks when it has lost MORALE_LOSS of its members, or
+## LEADERLESS_LOSS once its leader is among the dead; the survivors (never leaders, bosses or
+## summons) run for FEAR_TIME, once. Playtest 2026-12-07: they panicked too easily (a leader's death
+## alone broke a pack, and 60% losses did), so it takes heavier losses now.
 const MORALE_MIN_PACK := 3
-const MORALE_LOSS := 0.6
-const FEAR_TIME := 3.0
+const MORALE_LOSS := 0.75
+const LEADERLESS_LOSS := 0.5
+const FEAR_TIME := 2.5
 const FEAR_SPEED := 1.15
 
 var definition: EnemyDefinition
@@ -169,7 +172,8 @@ func is_fleeing() -> bool:
 static func morale_breaks(p_pack_size: int, alive: int, leader_lost: bool) -> bool:
 	if p_pack_size < MORALE_MIN_PACK or alive <= 0:
 		return false
-	return leader_lost or float(p_pack_size - alive) / float(p_pack_size) >= MORALE_LOSS - 0.001
+	var lost := float(p_pack_size - alive) / float(p_pack_size)
+	return lost >= (LEADERLESS_LOSS if leader_lost else MORALE_LOSS) - 0.001
 
 
 ## Runs from the nearest contestant for FEAR_TIME (interrupts any attack). Once per enemy.

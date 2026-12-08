@@ -116,13 +116,21 @@ func params_at(rank: int) -> Dictionary:
 	return out
 
 
+## Base cooldown at a rank: params "cooldown_scale" (a rank breakpoint can shorten it; Hydration
+## Break). Dodges read their own cooldown_scale in PlayerCharacter.dodge_cooldown_total.
+func cooldown_at(rank: int) -> float:
+	if delivery == &"dodge":
+		return cooldown
+	return cooldown * float(params_at(rank).get("cooldown_scale", 1.0))
+
+
 ## Player-facing summary for offers and the character sheet.
 func summary(rank: int) -> String:
 	var bits := PackedStringArray()
 	if mana_cost > 0.0:
 		bits.append("%d mana" % roundi(mana_cost))
 	if cooldown > 0.0:
-		bits.append("%.1fs cooldown" % cooldown)
+		bits.append("%.1fs cooldown" % cooldown_at(rank))
 	if damage > 0.0:
 		bits.append("%d dmg" % roundi(damage * damage_factor(rank)))
 	if scaling != &"":
@@ -187,6 +195,10 @@ func validate() -> PackedStringArray:
 			errors.append("%s: breakpoint %d has no breakpoint_text" % [who, int(r)])
 		elif typeof(breakpoints[r]) != TYPE_DICTIONARY:
 			errors.append("%s: breakpoint %d must be a dictionary" % [who, int(r)])
+	for r in range(1, max_rank + 1):
+		var scale := float(params_at(r).get("cooldown_scale", 1.0))
+		if scale <= 0.0 or scale > 1.0:
+			errors.append("%s: cooldown_scale at rank %d must be within (0, 1]" % [who, r])
 	if delivery == &"melee_combo" and params.has("combo"):
 		var combo: Array = params.combo
 		if combo.is_empty():

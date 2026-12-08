@@ -111,7 +111,7 @@ func test_shipped_patrons_are_valid_and_tier_up() -> void:
 		assert_true(def.points_for(liked) > 0, "%s likes %s" % [def.id, liked])
 		assert_true(def.points_for(hated) < 0, "%s hates %s" % [def.id, hated])
 		assert_eq(def.points_for(&"nothing_happened"), 0)
-		assert_true(def.finisher_tier >= 1 and def.finisher_tier <= def.tier_thresholds.size(), "%s contract tier" % def.id)
+		assert_true(def.finisher_tier >= 0 and def.finisher_tier <= def.tier_thresholds.size(), "%s contract tier" % def.id)
 		assert_true(EnemyDefinition.DAMAGE_TYPE_NAMES.has(def.finisher_type()), "%s finisher type" % def.id)
 
 
@@ -166,9 +166,11 @@ func test_dark_floors_light_their_key_rooms() -> void:
 
 func test_pack_morale() -> void:
 	assert_false(EnemyBase.morale_breaks(2, 1, true), "pairs never panic")
-	assert_true(EnemyBase.morale_breaks(4, 3, true), "losing the leader breaks a pack")
-	assert_false(EnemyBase.morale_breaks(4, 3, false))
-	assert_true(EnemyBase.morale_breaks(5, 2, false), "losing 60% breaks it")
+	assert_false(EnemyBase.morale_breaks(4, 3, true), "the leader alone going down doesn't break a pack")
+	assert_true(EnemyBase.morale_breaks(4, 2, true), "half the pack gone with its leader breaks it")
+	assert_false(EnemyBase.morale_breaks(4, 2, false), "half the pack gone holds while the leader stands")
+	assert_false(EnemyBase.morale_breaks(5, 2, false), "60% losses hold")
+	assert_true(EnemyBase.morale_breaks(4, 1, false), "losing 75% breaks it")
 	assert_false(EnemyBase.morale_breaks(5, 3, false), "40% losses hold")
 	assert_false(EnemyBase.morale_breaks(4, 0, true), "nobody left to run")
 
@@ -302,7 +304,7 @@ func test_show_objectives_list_each_shows_floor_quest() -> void:
 	run.persist = false
 	StealthRules.configure(velo)
 	ShowObjectives.configure(velo)
-	assert_true(ShowObjectives.earns_express(160.0, 300.0) and not ShowObjectives.earns_express(140.0, 300.0), "half the timer left")
+	assert_true(ShowObjectives.earns_express(130.0, 300.0) and not ShowObjectives.earns_express(110.0, 300.0), "40% of the timer left")
 	var by_title := func(rows: Array[Dictionary]) -> Dictionary:
 		var out := {}
 		for r in rows:

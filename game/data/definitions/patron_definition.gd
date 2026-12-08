@@ -23,7 +23,7 @@ const TAGS: Array[StringName] = [&"kill_physical", &"kill_fire", &"kill_frost", 
 @export var likes: Dictionary = {}
 @export var dislikes: Dictionary = {}
 ## Favour needed for tier 1, 2, 3...
-@export var tier_thresholds: PackedInt32Array = PackedInt32Array([15, 40, 80])
+@export var tier_thresholds: PackedInt32Array = PackedInt32Array([20, 50, 100])
 ## One ModifierText line per tier (cumulative: tier 2 has powers 1 and 2).
 @export var tier_powers: PackedStringArray = PackedStringArray()
 ## Short plain-English text of each power (sponsor tab).
@@ -38,8 +38,9 @@ const FINISHER_KINDS: Array[StringName] = [&"flambe", &"viral", &"slam", &"arrow
 ## Their finisher (FINISHER_KINDS) and the name the show gives it.
 @export var finisher_kind: StringName = &"confetti"
 @export var finisher_name: String = ""
-## Favour tier (1-based) that unlocks their finisher for the rest of the run.
-@export var finisher_tier: int = 1
+## Favour tier that unlocks their finisher for the rest of the run (0: on signing, playtest 2026-12-07:
+## a signed contestant with full hype expects to perform). The move itself grows with the tier reached.
+@export var finisher_tier: int = 0
 ## The billing in the letterbox: "%s PRESENTS".
 @export var finisher_billing: String = ""
 ## The finisher's damage type under this contract (Damage.TYPE_CHART; empty = blast).
@@ -100,8 +101,8 @@ func validate() -> PackedStringArray:
 			errors.append("%s: power '%s' is not valid ModifierText" % [who, p])
 	if like_lines.is_empty() or dislike_lines.is_empty() or signed_line.strip_edges() == "":
 		errors.append("%s: like_lines, dislike_lines and signed_line are required (their voice)" % who)
-	if finisher_tier < 1 or finisher_tier > tier_thresholds.size():
-		errors.append("%s: finisher_tier %d must be one of the tiers 1..%d" % [who, finisher_tier, tier_thresholds.size()])
+	if finisher_tier < 0 or finisher_tier > tier_thresholds.size():
+		errors.append("%s: finisher_tier %d must be 0 (on signing) or one of the tiers 1..%d" % [who, finisher_tier, tier_thresholds.size()])
 	if not FINISHER_KINDS.has(finisher_kind) or finisher_name.strip_edges() == "":
 		errors.append("%s: finisher_kind '%s' must be one of %s, with a finisher_name" % [who, finisher_kind, FINISHER_KINDS])
 	if finisher_billing.strip_edges() == "" or finisher_text.strip_edges() == "" or finisher_line.strip_edges() == "":

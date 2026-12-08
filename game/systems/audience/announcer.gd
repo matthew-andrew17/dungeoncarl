@@ -100,7 +100,7 @@ func _on_died(entity: Node, _killer: Node) -> void:
 	if enemy == null:
 		return
 	if enemy.definition.behavior == &"boss":
-		if story.finale != "":
+		if story.finale != "" and RunState.current != null and RunState.current.is_final_floor():
 			_tell([story.finale], 1.0)
 		else:
 			_showrunner("boss_kill")

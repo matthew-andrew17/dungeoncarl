@@ -644,13 +644,15 @@ func _help_rows(facility: StringName) -> Array:
 		var who := "%s (%s, %d star%s)" % [r.get("name", "?"), _class_name(r), int(r.get("stars", 1)), "" if int(r.get("stars", 1)) == 1 else "s"]
 		var post := p.post_of(i)
 		if post == facility:
-			rows.append({"text": "Let go: %s" % who, "color": Color(1.0, 0.65, 0.5),
+			rows.append({"text": "Let go: %s - works here" % who, "color": Color(1.0, 0.65, 0.5),
 				"detail": "Works here. Letting them go puts them back on the deck, looking for work%s." % (", and closes the %s" % fname if staff.size() == 1 else ""),
 				"action": func() -> String:
 					return "%s has been let go. They took a stapler." % r.get("name", "?") if p.dismiss(i) else "No."})
 		else:
 			var where := "Looking for work." if post == &"" else "Works at the %s; hiring them here moves them." % MetaRules.facility_name(post)
-			rows.append({"text": "Hire %s" % who, "color": Color(0.6, 1.0, 0.7) if post == &"" else Color.WHITE,
+			# Where they work now is on the row itself (playtest 2026-12-07), not only in the detail.
+			var job := "unemployed" if post == &"" else "now at %s" % MetaRules.facility_name(post)
+			rows.append({"text": "Hire %s - %s" % [who, job], "color": Color(0.6, 1.0, 0.7) if post == &"" else Color.WHITE,
 				"detail": "%s Retired from %s at level %d." % [where, GameContent.org(StringName(str(r.get("org", "")))).display_name, int(r.get("level", 1))],
 				"blocker": p.hire_blocker(i, facility),
 				"action": func() -> String:

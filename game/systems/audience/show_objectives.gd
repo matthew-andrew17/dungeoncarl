@@ -30,7 +30,7 @@ static func rows(org: OrgDefinition, run: RunState, ambushes: int, clock_left: f
 	var final := run.is_final_floor()
 	var boss: EnemyDefinition = (org.biomes.back() as BiomeDefinition).boss if not org.biomes.is_empty() else null
 	out.append(_row("The Season", "Survive %d floors%s." % [run.season_floors,
-		(" and get past %s on the last one" % boss.display_name) if boss else ""],
+		(". Each set ends with its boss at the exit; %s guards the last one" % boss.display_name) if boss else ""],
 		"Floor %d / %d" % [run.depth, run.season_floors], DONE if run.outcome == "victory" else INFO))
 	var overtime := clock_left <= 0.0
 	out.append(_row("Strike Timer", "Leave each floor before the crew strikes the set. After that, lighting rigs fall where you stand.",

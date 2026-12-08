@@ -353,13 +353,18 @@ func _show() -> void:
 	_expect(pc.health.shielded, "the contestant is shielded while performing")
 	for kind: StringName in Finisher.KINDS:
 		var spec := DamageSpec.new(30.0, 100.0)
-		var plan := Finisher.new().setup(kind, Vector2.ZERO, 120.0, spec, [Vector2(30, 0)] as Array[Vector2], 1)
-		var total := 0.0
-		for h: Dictionary in plan.hits():
-			total += float(h.mult)
-			_expect(float(h.t) < Finisher.duration_of(kind) and Vector2(h.pos).length() <= 120.0, "%s hits land in time and reach" % kind)
-		_expect(total >= 0.9, "%s deals about a full finisher (%.2f)" % [kind, total])
-		plan.free()
+		var counts: Array[int] = []
+		for tier in Finisher.MAX_TIER + 1:
+			var plan := Finisher.new().setup(kind, Vector2.ZERO, 120.0, spec, [Vector2(30, 0)] as Array[Vector2], 1, tier)
+			var total := 0.0
+			for h: Dictionary in plan.hits():
+				total += float(h.mult)
+				_expect(float(h.t) < Finisher.duration_of(kind) and Vector2(h.pos).length() <= 120.0, "%s tier %d hits land in time and reach" % [kind, tier])
+			_expect(total >= 0.9, "%s tier %d deals about a full finisher (%.2f)" % [kind, tier, total])
+			counts.append(plan.hits().size())
+			plan.free()
+		if kind in [&"flambe", &"viral"]:
+			_expect(counts[Finisher.MAX_TIER] > counts[0], "%s grows with the sponsorship tier %s" % [kind, counts])
 	# Hit-stop runs on the wall clock, and uncapped headless frames can outrun it: wait on the
 	# finisher itself (up to ten seconds of frames) rather than a fixed frame count.
 	for i in 600:

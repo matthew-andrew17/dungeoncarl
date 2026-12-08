@@ -50,7 +50,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 		decals.move_child(decor, 0)  # under lamp pools, traps and everything else on the floor
 
 	var stairs := Stairs.new().setup(map.cell_to_world(plan.stairs_cell), plan.depth)
-	stairs.final = not plan.boss.is_empty()
+	stairs.final = not plan.boss.is_empty() and bool(plan.boss.get("finale", true))
 	if plan.exit_style != "":
 		stairs.style = plan.exit_style
 		if plan.exit_style == "door" and plan.door_wall.x >= 0:

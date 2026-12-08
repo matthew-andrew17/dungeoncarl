@@ -30,7 +30,7 @@ const SMOKE_SUITES := {
 	# generate / play / descend, not balance.
 	"floor": [["--smoke-test", "--seed=43", "--bailouts=2"], 300.0, "\\[smoke\\] result=descended"],
 	"floors3": [["--smoke-test", "--seed=7", "--floors=3", "--bailouts=2"], 600.0, "\\[smoke\\] result=descended .*floors=3"],
-	"coop": [["--smoke-test", "--seed=11", "--players=2"], 300.0, "\\[smoke\\] result=descended"],
+	"coop": [["--smoke-test", "--seed=11", "--players=2", "--bailouts=2"], 300.0, "\\[smoke\\] result=descended"],
 	"arena": [["--smoke-test", "--seed=42", "--arena"], 300.0, "\\[smoke\\] result=cleared"],
 	# The whole Velocorp mini-season with the boss. Also checks the XP target: the bot ends floor 4
 	# (i.e. reaches floor 5) at level 4-6 (M3 feedback rebalance; was 6-8). Three bailouts: since the

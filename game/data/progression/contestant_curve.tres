@@ -6,7 +6,7 @@
 script = ExtResource("1_curve")
 id = &"contestant"
 first_level_xp = 36
-growth = 1.55
+growth = 1.4
 max_level = 30
 health_per_level = 6.0
 damage_per_level = 0.03

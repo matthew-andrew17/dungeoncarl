@@ -251,7 +251,7 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 		(run.checkpoint.dead as Array).append(enemy.spawn_key)
 	if enemy is Boss:
 		run.add_stat("bosses")
-		EventBus.announcer_line.emit("The Regional Manager has been let go. Effective immediately. The exit is unsealed.")
+		EventBus.announcer_line.emit("%s has been let go. Effective immediately. The exit is unsealed." % enemy.definition.display_name)
 
 
 func _on_damage_dealt(target: Node, result: DamageResult, source: Node) -> void:

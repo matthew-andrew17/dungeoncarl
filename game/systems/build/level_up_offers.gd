@@ -4,7 +4,7 @@ extends RefCounted
 ## card (playtest 2026-12-07: four of each, not two and two):
 ## - Skills (SKILL_CARDS, plus the species' extra card): a new skill (class tree or generic), a rank on
 ##   one you know (including weapon training and your dodge). Weapon training (the basic attack's
-##   shared rank) is always dealt until it maxes out.
+##   shared rank) is always dealt until it maxes out, and so is the next open skill of your class tree.
 ## - General upgrades (UPGRADE_CARDS): perks.
 ## Attribute points come separately every level (CharacterBuild.STAT_POINTS_PER_LEVEL), Diablo 2
 ## style. Cards are plain dictionaries ({type, id, amount}) so the open offer can be saved;
@@ -107,6 +107,18 @@ static func roll(build: CharacterBuild, rng: RandomNumberGenerator, count: int, 
 			per_type["rank"] = 1
 			pool.remove_at(i)
 			break
+	if keep.is_empty() and picked.size() < count:
+		# The next skill of your class tree is always dealt when one is open (playtest 2026-12-07: runs
+		# ended before anyone saw the top of a tree).
+		var tree := build.class_def().skill_pool
+		for i in pool.size():
+			if pool[i].type == "skill" and tree.has(StringName(pool[i].id)):
+				var next: Dictionary = pool[i].duplicate()
+				next.erase("weight")
+				picked.append(next)
+				per_type["skill"] = int(per_type.get("skill", 0)) + 1
+				pool.remove_at(i)
+				break
 	while picked.size() < count and not pool.is_empty():
 		var total := 0.0
 		for c in pool:

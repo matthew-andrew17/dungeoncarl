@@ -14,6 +14,11 @@ extends Node2D
 ##   arrow_rain a volley shot skyward lands on the nearest enemies, then the rest of the ring.
 ##   fireworks a spiral of flame, a ring of fire, then fireworks over the crowd.
 ##   confetti  the classic nova in a burst of confetti.
+## The move grows with the sponsorship tier the contestant has reached (tier, 0..MAX_TIER; playtest
+## 2026-12-07): flambe throws more dishes from a bigger pan, a second grease flare from tier 2 and the
+## copper pan with fire pillars at tier 3; viral locks more marks, counts ten times the views per tier,
+## sends a second share-wave from tier 2 and lifts its star higher at tier 3. Every style's letterbox
+## and title grow with it.
 
 const KINDS := PatronDefinition.FINISHER_KINDS
 const DURATION := {&"confetti": 0.7, &"slam": 1.0, &"arrow_rain": 1.15, &"fireworks": 1.2, &"flambe": 1.45, &"viral": 1.5}
@@ -21,12 +26,16 @@ const DURATION := {&"confetti": 0.7, &"slam": 1.0, &"arrow_rain": 1.15, &"firewo
 const LOCK := {&"confetti": 0.25, &"slam": 0.6, &"arrow_rain": 0.45, &"fireworks": 0.5, &"flambe": 0.55, &"viral": 0.6}
 ## Flambe: when the brandy goes up, and when each flaming dish lands.
 const FLAMBE_IGNITE := 0.42
-const FLAMBE_DISHES := 6
+const FLAMBE_DISHES: Array[int] = [5, 6, 8, 10]
 const FLAMBE_FLARE := 1.15
+## Tier 2+: a second flare this long after the first.
+const FLARE_ECHO := 0.18
 ## Viral: the scan, the spikes (one per mark) and the share-wave.
-const VIRAL_MARKS := 8
+const VIRAL_MARKS: Array[int] = [6, 8, 10, 12]
 const VIRAL_SPIKE := 0.55
 const VIRAL_WAVE := 1.15
+## Spikes land between VIRAL_SPIKE and this, however many marks there are.
+const VIRAL_LAST_SPIKE := 1.05
 const VIRAL_CYAN := Color(0.3, 0.95, 1.0)
 const VIRAL_PINK := Color(1.0, 0.3, 0.75)
 ## Height of the letterbox bars (base pixels).
@@ -34,6 +43,9 @@ const LETTERBOX := 22.0
 const SHOW_COLORS: Array[Color] = [Color(1.0, 0.4, 0.85), Color(1.0, 0.85, 0.3), Color(0.4, 0.9, 1.0), Color(0.6, 1.0, 0.5)]
 
 var kind: StringName = &"confetti"
+## Sponsorship tier the move is performed at (0 = just signed .. MAX_TIER).
+var tier := 0
+const MAX_TIER := 3
 ## The move's name, shown in the letterbox ("MAIN EVENT SLAM").
 var title := ""
 var title_color := Color(1.0, 0.5, 0.9)
@@ -58,8 +70,10 @@ var _fx_done := {}
 
 ## spec carries the crit stats and source; its amount is scaled per hit. targets are enemy positions
 ## (world) inside the radius, nearest first; seed keeps the scatter deterministic.
-func setup(p_kind: StringName, at: Vector2, p_radius: float, spec: DamageSpec, targets: Array[Vector2], seed_value: int) -> Finisher:
+func setup(p_kind: StringName, at: Vector2, p_radius: float, spec: DamageSpec, targets: Array[Vector2], seed_value: int,
+		p_tier: int = 0) -> Finisher:
 	kind = p_kind if KINDS.has(p_kind) else &"confetti"
+	tier = clampi(p_tier, 0, MAX_TIER)
 	position = at
 	radius = p_radius
 	_spec_base = spec
@@ -85,17 +99,23 @@ func _plan(targets: Array[Vector2]) -> void:
 	match kind:
 		&"flambe":
 			_hit(FLAMBE_IGNITE, Vector2.ZERO, radius * 0.55, 0.3, Color(1.0, 0.55, 0.15))
-			for i in FLAMBE_DISHES:
-				var p := _target_or_scatter(targets, i, FLAMBE_DISHES, 0.4, 0.9)
+			var dishes := FLAMBE_DISHES[tier]
+			for i in dishes:
+				var p := _target_or_scatter(targets, i, dishes, 0.4, 0.9)
 				_marks.append(p)
-				_hit(_dish_land(i), p, 34.0, 0.1, Color(1.0, 0.45, 0.1))
+				_hit(_dish_land(i), p, 34.0 + 3.0 * tier, 0.1, Color(1.0, 0.45, 0.1))
 			_hit(FLAMBE_FLARE, Vector2.ZERO, radius, 0.2, Color(1.0, 0.65, 0.2))
+			if tier >= 2:
+				_hit(FLAMBE_FLARE + FLARE_ECHO, Vector2.ZERO, radius, 0.1, Color(1.0, 0.8, 0.3))
 		&"viral":
-			for i in VIRAL_MARKS:
-				var p := _target_or_scatter(targets, i, VIRAL_MARKS, 0.3, 0.95)
+			var marks := VIRAL_MARKS[tier]
+			for i in marks:
+				var p := _target_or_scatter(targets, i, marks, 0.3, 0.95)
 				_marks.append(p)
 				_hit(_spike_at(i), p, 30.0, 0.09, VIRAL_PINK if i % 2 == 0 else VIRAL_CYAN)
-			_hit(VIRAL_WAVE, Vector2.ZERO, radius, 0.3, VIRAL_CYAN)
+			_hit(VIRAL_WAVE, Vector2.ZERO, radius, 0.4, VIRAL_CYAN)
+			if tier >= 2:
+				_hit(VIRAL_WAVE + FLARE_ECHO, Vector2.ZERO, radius, 0.1, VIRAL_PINK)
 		&"slam":
 			_hit(0.42, Vector2.ZERO, radius, 1.0, Color(1.0, 0.75, 0.35))
 			_hit(0.7, Vector2.ZERO, radius * 0.65, 0.3, Color(1.0, 0.6, 0.3))
@@ -143,8 +163,8 @@ static func _dish_land(i: int) -> float:
 	return 0.62 + 0.07 * i
 
 
-static func _spike_at(i: int) -> float:
-	return VIRAL_SPIKE + 0.06 * i
+func _spike_at(i: int) -> float:
+	return VIRAL_SPIKE + (VIRAL_LAST_SPIKE - VIRAL_SPIKE) * float(i) / float(maxi(1, VIRAL_MARKS[tier] - 1))
 
 
 func _hit(t: float, p: Vector2, r: float, mult: float, color: Color) -> void:
@@ -160,7 +180,7 @@ func hits() -> Array:
 func lift() -> float:
 	if kind == &"viral":
 		# Boosted: the feed lifts its star off the floor while the spikes come down.
-		return 10.0 * sin(clampf(_t / (VIRAL_WAVE + 0.1), 0.0, 1.0) * PI)
+		return (10.0 + 4.0 * tier) * sin(clampf(_t / (VIRAL_WAVE + 0.1), 0.0, 1.0) * PI)
 	if kind != &"slam":
 		return 0.0
 	if _t < 0.3:
@@ -312,13 +332,22 @@ func _flambe_fx(at: Vector2) -> void:
 				var crockery: Array[Color] = [Color(0.95, 0.93, 0.88), Color(0.95, 0.93, 0.88), Color(0.9, 0.9, 0.85, 0.0)]
 				_dust.emit(p, out * _rng.randf_range(40.0, 90.0), 0.6, 2.2, 1.6, crockery,
 					{"vz": _rng.randf_range(70.0, 130.0), "gravity": 380.0, "shape": FxParticles.Shape.SQUARE, "spin": 14.0, "shadow": true})
-	if _due("flare", FLAMBE_FLARE):
-		# A grease flare: tongues of flame run out in a ring along the floor.
-		for i in 28:
-			var a := TAU * float(i) / 28.0
-			var out := Vector2.from_angle(a) * Vector2(1.0, 0.55)
-			_glow.emit(at + out * 12.0, out * radius * 1.5, 0.5, 4.5, 1.5, FxParticles.FIRE,
-				{"z": 2.0, "vz": 15.0, "gravity": -20.0, "drag": 2.8})
+	for flare in (2 if tier >= 2 else 1):
+		if _due("flare%d" % flare, FLAMBE_FLARE + FLARE_ECHO * flare):
+			# A grease flare: tongues of flame run out in a ring along the floor (a second at tier 2+).
+			for i in 28:
+				var a := TAU * float(i) / 28.0 + 0.11 * flare
+				var out := Vector2.from_angle(a) * Vector2(1.0, 0.55)
+				_glow.emit(at + out * 12.0, out * radius * (1.5 - 0.3 * flare), 0.5, 4.5, 1.5, FxParticles.FIRE,
+					{"z": 2.0, "vz": 15.0, "gravity": -20.0, "drag": 2.8})
+	if tier >= 3:
+		for i in _marks.size():
+			if _due("pillar%d" % i, _dish_land(i) + 0.02):
+				# The house special: every dish goes up in its own pillar of fire.
+				for j in 12:
+					_glow.emit(at + _marks[i] + Vector2(_rng.randf_range(-4.0, 4.0), 0.0), Vector2.ZERO, _rng.randf_range(0.4, 0.6),
+						_rng.randf_range(3.5, 5.0), 1.2, FxParticles.FIRE, {"z": _rng.randf_range(0.0, 30.0), "vz": _rng.randf_range(80.0, 140.0),
+						"gravity": -20.0, "drag": 1.0})
 
 
 func _viral_fx(at: Vector2) -> void:
@@ -339,13 +368,14 @@ func _viral_fx(at: Vector2) -> void:
 				_glow.emit(p, out * _rng.randf_range(30.0, 90.0), _rng.randf_range(0.35, 0.6), _rng.randf_range(1.5, 3.0), 1.0, px,
 					{"z": 2.0, "vz": _rng.randf_range(50.0, 130.0), "gravity": 260.0, "shape": FxParticles.Shape.SQUARE})
 			_glow.emit(p, Vector2.ZERO, 0.18, 4.0, 22.0, FxParticles.FLASH, {"shape": FxParticles.Shape.RING})
-	if _due("wave", VIRAL_WAVE):
-		for i in 48:
-			var a := TAU * float(i) / 48.0
-			var out := Vector2.from_angle(a) * Vector2(1.0, 0.55)
-			var c := VIRAL_CYAN if i % 3 else VIRAL_PINK
-			var px: Array[Color] = [Color(1, 1, 1), c, Color(c, 0.0)]
-			_glow.emit(at + out * 10.0, out * radius * 1.7, 0.6, 3.0, 1.5, px, {"z": 2.0, "drag": 2.4, "shape": FxParticles.Shape.SQUARE})
+	for wave in (2 if tier >= 2 else 1):
+		if _due("wave%d" % wave, VIRAL_WAVE + FLARE_ECHO * wave):
+			for i in 48:
+				var a := TAU * float(i) / 48.0
+				var out := Vector2.from_angle(a) * Vector2(1.0, 0.55)
+				var c := (VIRAL_CYAN if i % 3 else VIRAL_PINK) if wave == 0 else (VIRAL_PINK if i % 3 else VIRAL_CYAN)
+				var px: Array[Color] = [Color(1, 1, 1), c, Color(c, 0.0)]
+				_glow.emit(at + out * 10.0, out * radius * (1.7 - 0.4 * wave), 0.6, 3.0, 1.5, px, {"z": 2.0, "drag": 2.4, "shape": FxParticles.Shape.SQUARE})
 
 
 func _physics_process(delta: float) -> void:
@@ -399,27 +429,32 @@ func _letterbox() -> void:
 		bar.color = Color(0, 0, 0, 0.85)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
-		bar.custom_minimum_size.y = LETTERBOX
-		bar.offset_top = -LETTERBOX if top else 0.0
-		bar.offset_bottom = 0.0 if top else LETTERBOX
+		bar.custom_minimum_size.y = _bar()
+		bar.offset_top = -_bar() if top else 0.0
+		bar.offset_bottom = 0.0 if top else _bar()
 		layer.add_child(bar)
 		bars.append(bar)
 	if title != "" and get_parent():
-		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -44), title, title_color, 11, 1.6))
+		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -44), title, title_color, 10 + tier, 1.6))
 	if billing != "" and get_parent():
-		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -58), billing, billing_color, 7, 1.6))
+		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -58 - tier), billing, billing_color, 7, 1.6))
 	var total := duration_of(kind)
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(bars[0], "offset_top", 0.0, 0.12)
-	tween.tween_property(bars[0], "offset_bottom", LETTERBOX, 0.12)
-	tween.tween_property(bars[1], "offset_top", -LETTERBOX, 0.12)
+	tween.tween_property(bars[0], "offset_bottom", _bar(), 0.12)
+	tween.tween_property(bars[1], "offset_top", -_bar(), 0.12)
 	tween.tween_property(bars[1], "offset_bottom", 0.0, 0.12)
 	tween.chain().tween_interval(maxf(0.1, total - 0.3))
-	tween.chain().tween_property(bars[0], "offset_top", -LETTERBOX, 0.15)
+	tween.chain().tween_property(bars[0], "offset_top", -_bar(), 0.15)
 	tween.parallel().tween_property(bars[0], "offset_bottom", 0.0, 0.15)
 	tween.parallel().tween_property(bars[1], "offset_top", 0.0, 0.15)
-	tween.parallel().tween_property(bars[1], "offset_bottom", LETTERBOX, 0.15)
+	tween.parallel().tween_property(bars[1], "offset_bottom", _bar(), 0.15)
+
+
+## Letterbox bar height: the bigger the sponsorship, the more widescreen the moment.
+func _bar() -> float:
+	return LETTERBOX + 4.0 * tier
 
 
 # --- Drawing -----------------------------------------------------------------------------------
@@ -455,8 +490,10 @@ func _draw_flambe() -> void:
 		# The rigging cable and the skillet (cast iron, seen side-on), tipping as the brandy goes up.
 		var tip := clampf((_t - 0.3) / 0.15, 0.0, 1.0) * (1.0 - clampf((_t - 0.8) / 0.3, 0.0, 1.0))
 		draw_line(pan + Vector2(0, -6), pan + Vector2(0, -200), Color(0.25, 0.25, 0.28, 0.8), 1.0)
-		draw_set_transform(pan, -0.5 * tip, Vector2(1.5, 1.5))
-		var iron := Color(0.16, 0.15, 0.17)
+		var size := 1.2 + 0.2 * tier
+		draw_set_transform(pan, -0.5 * tip, Vector2(size, size))
+		# Tier 3 brings out the good pan: copper.
+		var iron := Color(0.62, 0.32, 0.16) if tier >= 3 else Color(0.16, 0.15, 0.17)
 		draw_colored_polygon(PackedVector2Array([Vector2(-22, -4), Vector2(22, -4), Vector2(18, 4), Vector2(-18, 4)]), iron)
 		draw_line(Vector2(-22, -4), Vector2(22, -4), Color(0.45, 0.42, 0.45), 1.5)
 		draw_line(Vector2(22, -2), Vector2(44, -6), Color(0.3, 0.18, 0.1), 3.0)
@@ -493,9 +530,19 @@ func _draw_flambe() -> void:
 			var k := clampf((_t - start - trail * 0.02) / 0.3, 0.0, 1.0)
 			var p := pan.lerp(_marks[i], k) + Vector2(0, -sin(k * PI) * 46.0)
 			draw_circle(p, 4.0 - trail * 0.8, Color(1.0, 0.85 - trail * 0.15, 0.3, 1.0 - trail * 0.22))
-	if _t >= FLAMBE_FLARE and _t < FLAMBE_FLARE + 0.3:
-		var k := (_t - FLAMBE_FLARE) / 0.3
-		_ring(Vector2.ZERO, radius * k, Color(1.0, 0.6, 0.2, 1.0 - k), 3.0)
+	for flare in (2 if tier >= 2 else 1):
+		var at := FLAMBE_FLARE + FLARE_ECHO * flare
+		if _t >= at and _t < at + 0.3:
+			var k := (_t - at) / 0.3
+			_ring(Vector2.ZERO, radius * k, Color(1.0, 0.6 + 0.2 * flare, 0.2, 1.0 - k), 3.0 - flare)
+	if tier >= 3:
+		for i in _marks.size():
+			var land := _dish_land(i)
+			if _t >= land and _t < land + 0.35:
+				var k := (_t - land) / 0.35
+				var w := 5.0 * (1.0 - k) + 1.0
+				draw_colored_polygon(PackedVector2Array([_marks[i] + Vector2(-w, 0), _marks[i] + Vector2(w, 0),
+					_marks[i] + Vector2(w * 0.4, -70.0), _marks[i] + Vector2(-w * 0.4, -70.0)]), Color(1.0, 0.7, 0.2, 0.7 * (1.0 - k)))
 
 
 func _draw_viral() -> void:
@@ -542,21 +589,24 @@ func _draw_viral() -> void:
 			for b in 4:
 				var off := Vector2(float((i * 13 + b * 7) % 11) - 5.0, -float((i * 17 + b * 29) % 120))
 				draw_rect(Rect2(_marks[i] + off, Vector2(4, 2)), Color(1, 1, 1, 1.0 - k))
-	if _t >= VIRAL_WAVE and _t < VIRAL_WAVE + 0.35:
-		# The share-wave: a stepped, pixel ring.
-		var k := (_t - VIRAL_WAVE) / 0.35
-		for step in 3:
-			var kk := clampf(k * 1.3 - step * 0.15, 0.0, 1.0)
-			if kk > 0.0 and kk < 1.0:
-				var pts := PackedVector2Array()
-				for j in 13:
-					var a := TAU * float(j) / 12.0
-					pts.append(Vector2.from_angle(a) * radius * kk * Vector2(1.0, 0.6))
-				draw_polyline(pts, Color(VIRAL_CYAN if step != 1 else VIRAL_PINK, 1.0 - kk), 3.0 - step)
+	for wave in (2 if tier >= 2 else 1):
+		var start := VIRAL_WAVE + FLARE_ECHO * wave
+		if _t >= start and _t < start + 0.35:
+			# The share-wave: a stepped, pixel ring (a second, pink-first, at tier 2+).
+			var k := (_t - start) / 0.35
+			for step in 3:
+				var kk := clampf(k * 1.3 - step * 0.15, 0.0, 1.0)
+				if kk > 0.0 and kk < 1.0:
+					var pts := PackedVector2Array()
+					for j in 13:
+						var a := TAU * float(j) / 12.0 + 0.26 * wave
+						pts.append(Vector2.from_angle(a) * radius * kk * Vector2(1.0, 0.6))
+					var pink := (step == 1) != (wave == 1)
+					draw_polyline(pts, Color(VIRAL_PINK if pink else VIRAL_CYAN, 1.0 - kk), 3.0 - step)
 	if _t >= VIRAL_SPIKE:
 		# The verdict over the contestant: the total, ticking up.
 		var k := clampf((_t - VIRAL_SPIKE) / (VIRAL_WAVE - VIRAL_SPIKE), 0.0, 1.0)
-		var label := "%s VIEWS" % _views(int(2.4e6 * k * k + 1000.0))
+		var label := "%s VIEWS" % _views(int(2.4e4 * pow(10.0, tier) * k * k + 1000.0))
 		draw_string(font, Vector2(-30, -84), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 8, Color(1, 1, 1, 1.0 - clampf((_t - 1.35) / 0.15, 0.0, 1.0)))
 
 

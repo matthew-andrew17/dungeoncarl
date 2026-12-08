@@ -176,12 +176,13 @@ func _ready() -> void:
 	elif _is_arena():
 		map.build(world)
 	else:
-		biome = StoryBook.for_run(run).biome_for(org, depth)
+		var story := StoryBook.for_run(run)
+		biome = story.biome_for(org, depth)
 		var gen := FloorGenerator.new(biome, org)
-		gen.boss_floor = run.is_final_floor()
-		# Guild Halls from the Casting Call floor on (not on the finale). Depends only on the show and
-		# depth, so a seed still gives the same floor whatever the career has unlocked.
-		gen.with_guild = depth >= org.casting_call_floor and not gen.boss_floor
+		# Every set's last floor has its boss at the exit; the season's final floor is the finale.
+		gen.boss_floor = run.is_final_floor() or story.is_boss_floor(org, depth)
+		gen.finale = run.is_final_floor()
+		gen.with_guild = story.has_guild(org, depth)
 		plan = gen.generate(depth, run_seed)
 		map.build(world, Array(plan.rows), biome)
 	effects_root = Node2D.new()

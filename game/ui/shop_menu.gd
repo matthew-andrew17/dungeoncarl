@@ -362,7 +362,7 @@ func _build_sponsors() -> void:
 		var text := "%s, %s" % [def.display_name, def.title]
 		if signed:
 			text = "SIGNED: %s   favour %d, tier %d   finisher %s" % [def.display_name, player.favour, def.tier_for(player.favour),
-				"LIVE" if player.finisher_contract() else "at tier %d" % def.finisher_tier]
+				("LIVE, tier %d look" % player.patron_tier()) if player.finisher_contract() else "at tier %d" % def.finisher_tier]
 		var b := _button(text, def.color if signed else def.color.darkened(0.15), Vector2(ROW_WIDTH, 13))
 		b.pressed.connect(func() -> void:
 			if player.patron != &"" and player.patron != def.id and _switch_pending != def.id:
