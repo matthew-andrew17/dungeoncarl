@@ -3,38 +3,38 @@
 	"org": "gravemark",
 	"barks": [
 		{"event": "floor", "cooldown": 0, "spice": 0, "lines": [
-			"Episode {depth}. No music. No lighting. Only truth, and possibly a rat.",
-			"Episode {depth}. We are shooting by available light. If you can see, the scene is wrong.",
-			"Episode {depth}. A meditation on futility, in one unbroken take. Please do not break it by dying early."]},
+			"Floor {depth}. Cold. Dark. Something is breathing that should not be.",
+			"Floor {depth}. Mind the stairs. The stairs have killed more Hollowmeres than the curse.",
+			"Floor {depth}. Walk softly. The house is listening."]},
 		{"event": "hype_viral", "cooldown": 20, "spice": 0, "lines": [
-			"The audience is... responding. Vulgar. Magnificent. Give them the catharsis.",
-			"This is the third act. Every lens is on you. Do not waste it."]},
+			"Yes. YES. This is the moment. Take it.",
+			"Everything has led to this. Do not waste it."]},
 		{"event": "finisher", "cooldown": 4, "spice": 0, "lines": [
-			"Catharsis. Cut. Print. Submit it to the festival.",
-			"That was the shot. That was the whole film. Everything else is B-roll.",
-			"Breathtaking. Truly. I will claim I directed it."]},
+			"Catharsis.",
+			"Magnificent. Terrible. Magnificent.",
+			"Breathtaking. Truly. I will claim I planned it."]},
 		{"event": "finisher", "cooldown": 4, "spice": 2, "lines": [
-			"Fucking cinema. Pardon my French. I am not French. I am an artist."]},
+			"Fucking magnificent. Pardon my French. I am not French. I am an artist."]},
 		{"event": "death", "cooldown": 0, "spice": 0, "lines": [
-			"A tragic ending. As written. Well. Not as written. Better.",
-			"Death is the only honest performance. Yours was competent."]},
+			"A tragic ending. Not the one I wrote. Better.",
+			"And so another soul joins the house."]},
 		{"event": "boss_kill", "cooldown": 0, "spice": 0, "lines": [
-			"The tyrant falls. The critics will call it derivative. The critics are dead inside."]},
+			"The tyrant falls. The house exhales. So, for once, do I."]},
 		{"event": "leader_kill", "cooldown": 15, "spice": 0, "lines": [
-			"Regicide. Very Shakespearean. Very cheap to shoot."]},
+			"Regicide. Very Shakespearean. Very tidy."]},
 		{"event": "panic", "cooldown": 20, "spice": 0, "lines": [
-			"Look at them flee. Fear is the purest motivation. Besides craft services."]},
+			"Look at them flee. Fear is the purest motivation. Besides dinner."]},
 		{"event": "box_opened", "cooldown": 6, "spice": 0, "lines": [
-			"An unboxing. How... commercial. The studio insisted. I wept.",
-			"Open it slowly. Let the audience feel the weight of consumerism."]},
+			"A box. How... commercial. Open it slowly.",
+			"Treasure, they call it. I call it clutter with ambition."]},
 		{"event": "green_room", "cooldown": 60, "spice": 0, "lines": [
-			"Intermission. Reflect on your choices. Then purchase merchandise. The studio insisted."]},
+			"Rest. Reflect on your choices. Then purchase something. The studio insisted."]},
 		{"event": "low_hp", "cooldown": 25, "spice": 0, "lines": [
 			"Yes. Bleed. Bleed with intention.",
-			"Your mortality is showing. It is your best angle."]},
+			"Your mortality is showing. It suits you."]},
 		{"event": "ghoul", "cooldown": 30, "spice": 0, "lines": [
-			"The dead return. A metaphor for prestige television itself."]},
+			"The dead return. In this house they always do."]},
 		{"event": "dark_floor", "cooldown": 0, "spice": 0, "lines": [
-			"No light. Only lamps the studio forced on me. Stay in their glow if you must. Coward."]}
+			"No light. Only lamps. Stay in their glow if you must. Coward."]}
 	]
 }

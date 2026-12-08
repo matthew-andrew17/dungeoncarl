@@ -4,38 +4,38 @@
 		{
 			"season": 1,
 			"title": "The Hollowmere Inheritance",
-			"blurb": "A cursed house, a missing heir, and a matriarch who will not leave the stage.",
-			"premise": "Gravemark Pictures makes prestige drama, and Viktor Gravemark directs every episode himself, by candlelight. This season is shot on location in Hollowmere Manor, where Lady Hollowmere has refused to die for twenty years: she's cursed to keep performing until an heir takes the family name. The heir, Edmund, vanished twenty years ago. Somebody has to go into the house and find him. That's you.",
+			"blurb": "A cursed house, a missing heir, and a matriarch who flatly refuses to die.",
+			"premise": "The Hollowmere curse is simple: the head of the family cannot die until an heir signs for the house, and the house comes with its debts, its ghosts and a gravy boat nobody has washed since 1806. Lady Hollowmere has been refusing to die for twenty years, because her only son, Edmund, ran away rather than sign. Somebody has to go into the manor and find him. That's you.",
 			"cast": [
 				{
 					"name": "Viktor Gravemark",
 					"role": "Gravemark's Showrunner",
 					"look": "auteur",
-					"line": "Directs your show, by candlelight only. Speaks in festival quotes. Will call your death 'a choice'."
+					"line": "Narrates in a hushed voice, by candlelight only. Finds everything profound, including the gravy boat."
 				},
 				{
 					"name": "Lady Hollowmere",
-					"role": "The Cursed Matriarch",
+					"role": "The Matriarch Who Won't Die",
 					"sprite": "lady_hollowmere",
-					"line": "Head of the Hollowmere family, cursed to give one last performance until an heir takes the name. It has been twenty years. Your finale."
+					"line": "Head of the family. Cursed to stay alive, and in charge, until an heir signs for the house. It has been twenty years. She is very cross about it."
 				},
 				{
 					"name": "Edmund Hollowmere",
 					"role": "The Missing Heir",
 					"look": "missing_poster",
-					"line": "Lady Hollowmere's son. Walked out of frame twenty years ago. Nobody has looked for him properly. Nobody looks at interns."
+					"line": "Lady Hollowmere's son. Ran away twenty years ago rather than inherit the gravy boat. Nobody has looked for him properly. Nobody looks at interns."
 				},
 				{
 					"name": "The Ossuary Curator",
 					"role": "Keeper of the Family Crypt",
 					"sprite": "ossuary_curator",
-					"line": "A clockwork caretaker of brass and bone, wound once a season by someone who is never told why."
+					"line": "A clockwork caretaker of brass and bone that keeps the family crypt tidy, wound once a season by someone who is never told why."
 				},
 				{
 					"name": "You",
 					"role": "The Contestant",
 					"look": "contestant",
-					"line": "The camera, as far as Viktor is concerned. Try to have a point of view."
+					"line": "Sent into the manor to find Edmund. Bring a candle. Do not sign anything."
 				}
 			],
 			"difficulty": {
@@ -44,84 +44,84 @@
 				"enemy_level": 0
 			},
 			"biomes": [],
-			"finale": "She's gone. The curtain fell on its own. Somewhere upstairs an intern named Edmund is finally off the clock. Cut. Print. Nobody touch anything. It's perfect.",
+			"finale": "She's gone. Twenty years of refusing, and she finally let go. Somewhere upstairs an intern named Edmund is off the clock for good. The gravy boat, I'm told, remains unwashed.",
 			"chapters": [
 				{
 					"title": "Episode 1: The Letter",
 					"set": "hollowmere_manor",
 					"objective": "Enter Hollowmere Manor through the front door and find the letter that started the search.",
-					"intro": "Episode one. A house. A family. An heir who walked out of frame twenty years ago and never walked back in. You are the camera now. Try to have a point of view.",
+					"intro": "Floor one. A house. A family. An heir who ran away twenty years ago and never came back. Find out why. Walk softly; the floorboards gossip.",
 					"prop": {
 						"kind": "letter",
 						"title": "An Unsent Letter",
-						"text": "'Mother. I won't take the name, the house or the curse. Every Hollowmere must give one last performance, forever, until an heir takes the role. I am going somewhere nobody performs. E.'"
+						"text": "'Mother. I won't take the name, the house, the debts or the gravy boat. Nobody in this family is allowed to die until someone signs for all of it, and I refuse to be the someone. I'm going where nobody will ever look for me. E.'"
 					},
-					"found": "'E.' The heir signs with an initial. Restraint. I'm moved. Don't look at me.",
-					"cliffhanger": "the family portrait in the gallery has one face painted over. We will look closer. Slowly."
+					"found": "'E.' He signs with an initial. Restraint. I'm moved. Don't look at me.",
+					"cliffhanger": "the family portrait in the gallery has one face painted over."
 				},
 				{
 					"title": "Episode 2: Portrait No. 14",
 					"set": "hollowmere_manor",
 					"objective": "Search the manor's gallery for the one family portrait whose eyes don't follow you.",
-					"intro": "Episode two. The gallery. Every painted eye follows you except one. Hold on it. Longer. Longer than that.",
+					"intro": "The gallery. Every painted eye in it follows you, except one. Find the portrait that won't look at you.",
 					"prop": {
 						"kind": "report",
 						"title": "Restoration Report",
-						"text": "Portrait no. 14, 'The Young Master Edmund Hollowmere'. Face overpainted by Lady Hollowmere herself, in a single take. Beneath the paint the boy is holding a brass wind-up key."
+						"text": "Portrait no. 14, 'The Young Master Edmund Hollowmere'. Face overpainted by Lady Hollowmere herself, in a fit of pique. Beneath the paint the boy is holding a brass wind-up key."
 					},
-					"found": "A key. A wind-up key. I have had chills for nine minutes. That's the runtime of the shot.",
+					"found": "A key. A wind-up key. Something in this house needs winding.",
 					"cliffhanger": "something in this house is ticking. It has been ticking for twenty years."
 				},
 				{
 					"title": "Episode 3: The Staff Ledger",
 					"set": "hollowmere_manor",
 					"objective": "Go below stairs to the servants' quarters and find the staff ledger.",
-					"intro": "Episode three. The servants' quarters. The rich don't keep diaries; their staff do. Read between the lines. That's where I put the plot.",
+					"intro": "Below stairs. The rich don't keep diaries; their staff do, and the staff see everything. Find the butler's ledger.",
 					"prop": {
 						"kind": "ledger",
 						"title": "The Butler's Ledger",
 						"text": "Wages paid: cook, maid, gardener. Unpaid: one intern, engaged the night the young master left, who winds the Curator in the crypt each season and is not told why. Intern's name left blank, at his request."
 					},
 					"found": "The intern. Of course. The heir hid in the one job nobody ever looks at.",
-					"cliffhanger": "we go below. The family crypt. Lady Hollowmere is down there. Rehearsing."
+					"cliffhanger": "we go down to the family crypt. Lady Hollowmere is waiting there. She has been waiting a long time."
 				},
 				{
-					"title": "Episode 4: Act Three",
+					"title": "Episode 4: The Family Crypt",
 					"set": "ossuary_set",
-					"objective": "Descend into the family ossuary, where Lady Hollowmere had herself interred, and find her script.",
-					"intro": "Episode four. The ossuary. Lady Hollowmere had herself interred here so she could make an entrance. She has been making it for twenty years.",
+					"objective": "Descend into the family ossuary, where Lady Hollowmere had her own tomb built early, and find her instructions.",
+					"intro": "The ossuary. Lady Hollowmere had her own tomb built twenty years early, to be ready. She has been ready ever since, and she is losing patience.",
 					"prop": {
-						"kind": "script",
-						"title": "Lady Hollowmere's Script",
-						"text": "ACT III: THE HEIR RETURNS. He kneels. He accepts the name. The curse passes to him and I may finally take my bow. / In the margin, her hand: 'He will come. They always come back for the finale.'"
+						"kind": "letter",
+						"title": "Lady Hollowmere's Instructions",
+						"text": "TO THE STAFF. When Edmund returns, he is to be brought to the crypt, sat down, and handed a pen. He will sign for the house. I will then die, at last, with dignity, and not before luncheon. / P.S. Somebody wash the gravy boat."
 					},
-					"found": "She needs him to take the name so she can stop performing. That's the curse. Tragedy is contract law with candles.",
+					"found": "She doesn't want her son back. She wants a signature. Tragedy is contract law with candles.",
 					"cliffhanger": "the Curator stopped ticking last night. Somebody didn't come to wind it."
 				},
 				{
 					"title": "Episode 5: Final Timesheet",
 					"set": "ossuary_set",
 					"objective": "Search the crypt the Curator keeps and find out who has been winding him.",
-					"intro": "Episode five. The Curator has wound down. The intern is gone. And every candle in the crypt is, inexplicably, pointed at you.",
+					"intro": "The Curator has wound down. The intern is gone. And every candle in the crypt has, somehow, turned to face you.",
 					"prop": {
 						"kind": "timesheet",
 						"title": "The Intern's Last Timesheet",
-						"text": "Wound the Curator. Left the key on Mother's sarcophagus. Signed my own name for once: Edmund. When the contestant reaches her she'll mistake them for me. She always needed an audience more than an heir."
+						"text": "Wound the Curator. Left the key on Mother's sarcophagus. Signed my own name for once: Edmund. When someone comes looking for me, she'll try to make them sign instead. Mother will take anyone with a pulse and a pen."
 					},
-					"found": "The heir isn't coming back. You are the heir now. Narratively. Not legally. Please don't sue.",
-					"cliffhanger": "the finale. She'll offer you the name. Whatever you do, don't say yes."
+					"found": "He isn't coming back. And she'll settle for whoever walks in next. That's you.",
+					"cliffhanger": "she'll offer you the name, the house and the gravy boat. Whatever you do, don't sign."
 				},
 				{
 					"title": "Episode 6: The Deed",
 					"set": "ossuary_set",
-					"objective": "Reach Lady Hollowmere in the deepest crypt, find the deed, and end her performance.",
-					"intro": "The finale. One take. Lady Hollowmere waits with the name and a monologue. You have neither. Perfect.",
+					"objective": "Reach Lady Hollowmere in the deepest crypt, find the deed, and lay her to rest without signing it.",
+					"intro": "The deepest crypt. Lady Hollowmere waits with the deed and a fountain pen. Do not sign. Do not even touch the pen.",
 					"prop": {
 						"kind": "deed",
 						"title": "Deed of Inheritance (Unsigned)",
-						"text": "'I, the undersigned, accept the name Hollowmere, the house, its debts and its final performance, in perpetuity.' The signature line has been signed and rubbed out forty-one times."
+						"text": "'I, the undersigned, accept the name Hollowmere, the house, its debts, its ghosts and the gravy boat, in perpetuity.' The signature line has been signed and rubbed out forty-one times."
 					},
-					"found": "Forty-one heirs said no. Be the forty-second. Silence is the bravest line.",
+					"found": "Forty-one people nearly signed. Be the one who doesn't.",
 					"cliffhanger": ""
 				}
 			]

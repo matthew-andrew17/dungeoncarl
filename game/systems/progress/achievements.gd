@@ -106,7 +106,7 @@ const ONE_OFFS := {
 	"let_go": ["Restructured", "Defeated The Regional Manager. Middle management will regenerate by Tuesday."],
 	"renewed": ["Renewed", "Finished a whole season. The paperwork for this outcome had to be invented."],
 	"viral": ["Gone Viral", "Hype hit VIRAL. You are trending. So is a cat. The cat is winning."],
-	"ratings_bonanza": ["Ratings Bonanza", "Five or more kills in one finisher. The editors have no notes. Disturbing."],
+	"ratings_bonanza": ["Bonanza", "Five or more kills in one finisher. Messy. Efficient. Disturbing."],
 	"legendary_unboxing": ["Legendary Pull", "Opened a Legendary box. The odds were printed. In very small type."],
 	"brand_deal": ["Brand Deal", "Signed a sponsor. You are now legally a billboard."],
 	"brand_ambassador": ["Brand Ambassador", "Reached a sponsor's third tier. They'd like you to smile more. On camera."],

@@ -10,11 +10,10 @@ extends RefCounted
 ## until the writers catch up.
 ##
 ## A season opens with a premiere splash (SeasonPremiere: the show, the season title, the cast), then
-## has one chapter per floor, told by the show-runner. Each floor opens with "Previously on..." (the last
-## floor's cliffhanger: the stairs reload the scene, so the cliffhanger waits for the next intro) and the
-## chapter's intro, and hides one story prop (a memo, a script page) that is shown as a document, filed
-## in the pause menu's Quests page and the Notebook, and pays a little hype. Beating the boss plays the
-## finale. Pure apart from reading the file; unit tested.
+## has one chapter per floor, told by the show-runner. Each floor opens with one story beat (floor_beat:
+## the chapter's intro and its goal), and hides one story prop (a memo, a script page) that is shown as a document, filed
+## in the pause menu's Quests page and the Notebook, and pays a little hype; finding it plays the reaction and teases the next
+## floor (found_beat, from the cliffhanger). Beating the boss plays the finale. Pure apart from reading the file; unit tested.
 
 const DIR := "res://data/stories"
 const BIOME_DIR := "res://data/biomes"
@@ -246,19 +245,26 @@ func chapter(depth: int) -> Dictionary:
 	return chapters[depth - 1] if has_chapter(depth) else {}
 
 
-## The floor's opening lines: "Previously on..." (from the second floor on), the intro and the
-## episode's objective.
-func intro_lines(depth: int) -> Array[String]:
-	var out: Array[String] = []
+## The show-runner's one story beat when a floor starts: the chapter's intro and its goal
+## ("GOAL: Infiltrate the Sewers and find..."). One beat per floor, so the plot moves once.
+func floor_beat(depth: int) -> String:
 	if not has_chapter(depth):
-		return out
-	var before := str(chapter(depth - 1).get("cliffhanger", "")) if depth > 1 else ""
-	if before != "":
-		out.append("Previously on %s: %s" % [title, before])
-	out.append(str(chapter(depth).get("intro", "")))
+		return ""
+	var text := str(chapter(depth).get("intro", ""))
 	if objective(depth) != "":
-		out.append("THIS EPISODE: " + objective(depth))
-	return out
+		text += "\nGOAL: " + objective(depth)
+	return text
+
+
+## The reaction when a floor's story prop is picked up, with a tease of what's next (the cliffhanger).
+func found_beat(depth: int) -> String:
+	if not has_chapter(depth):
+		return ""
+	var text := str(chapter(depth).get("found", ""))
+	var next := str(chapter(depth).get("cliffhanger", ""))
+	if next != "":
+		text += "\nNEXT: " + next.substr(0, 1).to_upper() + next.substr(1)
+	return text
 
 
 ## What a floor's episode asks of you ("Infiltrate the Sewers and find...").
