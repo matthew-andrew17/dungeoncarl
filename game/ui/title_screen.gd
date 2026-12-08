@@ -1,13 +1,13 @@
 class_name TitleScreen
 extends Control
 ## Title and season select, built in code. A menu on the left (Continue, New Season, Show, Species, Quit),
-## an info panel on the right that explains whatever is highlighted, and a drawn "on air" backdrop.
+## an info panel at the bottom right that explains whatever is highlighted, over the key art (TitleBackdrop).
 ## Mouse: hover and click (right-click a picker to go back). Keyboard: W/S or arrows move, Enter /
 ## Space press, A/D or Q/E or left/right change the focused picker (species otherwise), C continues,
 ## Esc quits. Gamepad: D-pad, A press, LB/RB picker, Y continue. The show-runner and airing (season and
 ## rerun) apply to the next new season (RunState.chosen_org / chosen_season / chosen_rerun), the species
 ## to new contestants (RunState.chosen_race).
-## Final art (painted key art, logo, music sting) is planned in ROADMAP "Title screen".
+## The key art and logo come from art/title_art.py; a music sting waits for the audio pass.
 
 const GAME_SCENE := "res://world/main.tscn"
 const GOLD := Term.AMBER
@@ -20,13 +20,15 @@ const SYSTEM_LINES := [
 ]
 const MENU_X := 36.0
 ## Top of the menu column, under the logo.
-const MENU_Y := 92.0
+const MENU_Y := 122.0
 const ROW_HEIGHT := 18.0
 const ROW_FONT := 10
-const INFO_X := 300.0
-const INFO_WIDTH := 304.0
+## The info panel sits along the bottom right, under the key art's hero.
+const INFO_X := 262.0
+const INFO_Y := TitleArtMeta.PANEL_TOP
+const INFO_WIDTH := 362.0
 ## The info panel never grows: long text scrolls inside it (right stick / wheel).
-const INFO_HEIGHT := 222.0
+const INFO_HEIGHT := 100.0
 const INFO_SCROLL_SPEED := 240.0
 
 var _saved: RunState
@@ -40,7 +42,6 @@ var _info_body: Label
 var _info_scroll: ScrollContainer
 var _status: Label
 var _confirm_new := false
-var _time := 0.0
 var _shot_path := ""
 var _shot_frames := 0
 var _options: PanelContainer
@@ -58,12 +59,13 @@ func _ready() -> void:
 	Keybinds.install_ui_actions()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = Term.theme()
+	add_child(TitleBackdrop.new())
 	_saved = RunState.load_from() if RunState.has_save() else null
 	Profile.ensure(false)
 	DevTools.launch = {}
 	add_child(TipTracker.new())
 	var tips := TipCard.new()
-	tips.spot = Rect2(300, 30, 304, 0)  # between the ON AIR sign and the info panel
+	tips.spot = Rect2(INFO_X, 12, INFO_WIDTH, 0)  # top right, over the set's back wall
 	add_child(tips)
 	get_tree().create_timer(0.3).timeout.connect(_title_tip)
 	if _reopen_tab != "":
@@ -81,19 +83,15 @@ func _ready() -> void:
 				_options_tab = tab
 			_open_options.call_deferred()
 
-	var head := VBoxContainer.new()
-	head.add_theme_constant_override("separation", -4)
-	head.position = Vector2(MENU_X, 12)
-	add_child(head)
-	head.add_child(_label("// SYSTEM AI  -  CONTESTANT INTAKE TERMINAL", 8, DIM))
-	for word: String in ["DUNGEON", "CRAWLER"]:
-		var logo := _label(word, 22, Term.CYAN)
-		logo.add_theme_color_override("font_shadow_color", Color(Term.MAGENTA, 0.55))
-		logo.add_theme_constant_override("shadow_offset_x", 2)
-		logo.add_theme_constant_override("shadow_offset_y", 0)
-		logo.add_theme_constant_override("shadow_outline_size", 0)
-		head.add_child(logo)
-	head.add_child(_label("> working_title.exe", 9, GOLD))
+	var logo := TextureRect.new()
+	logo.texture = load(TitleArtMeta.LOGO)
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	logo.position = Vector2(MENU_X - 14, 10)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(logo)
+	var tagline := _label("~ a contestant's guide to not dying ~", 9, GOLD)
+	tagline.position = Vector2(MENU_X - 12, 12 + TitleArtMeta.LOGO_SIZE.y)
+	add_child(tagline)
 
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 1)
@@ -118,24 +116,24 @@ func _ready() -> void:
 	menu.add_child(_status)
 
 	var info := PanelContainer.new()
-	info.add_theme_stylebox_override("panel", Term.panel(10, 0.9))
-	info.position = Vector2(INFO_X, 96)
+	info.add_theme_stylebox_override("panel", Term.panel(8, 0.86))
+	info.position = Vector2(INFO_X, INFO_Y)
 	info.custom_minimum_size = Vector2(INFO_WIDTH, INFO_HEIGHT)
 	info.size = info.custom_minimum_size
 	info.clip_contents = true
 	add_child(info)
 	var info_box := VBoxContainer.new()
-	info_box.add_theme_constant_override("separation", 6)
+	info_box.add_theme_constant_override("separation", 2)
 	info.add_child(info_box)
 	_info_title = _label("", 12, GOLD)
 	info_box.add_child(_info_title)
 	_info_scroll = ScrollContainer.new()
 	_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_info_scroll.custom_minimum_size = Vector2(INFO_WIDTH - 20, INFO_HEIGHT - 48)
+	_info_scroll.custom_minimum_size = Vector2(INFO_WIDTH - 16, INFO_HEIGHT - 34)
 	info_box.add_child(_info_scroll)
 	_info_body = _label("", 8, Color(0.85, 0.87, 0.95))
 	_info_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info_body.custom_minimum_size.x = INFO_WIDTH - 32
+	_info_body.custom_minimum_size.x = INFO_WIDTH - 28
 	_info_scroll.add_child(_info_body)
 
 	var line := _label("> SYSTEM: " + SYSTEM_LINES[Time.get_ticks_usec() % SYSTEM_LINES.size()], 8, GOLD)
@@ -583,11 +581,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_tree().quit()
 
 
-# --- Backdrop ---
+# --- Per frame ---
 
 func _process(delta: float) -> void:
-	_time += delta
-	queue_redraw()
 	if _options == null or not _options.visible:
 		for device in Input.get_connected_joypads():
 			var v := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
@@ -599,40 +595,6 @@ func _process(delta: float) -> void:
 			get_viewport().get_texture().get_image().save_png(_shot_path)
 			print("[title] screenshot saved: %s" % _shot_path)
 			get_tree().quit(0)
-
-
-## Dark studio gradient, a scrolling isometric floor, flickering torches, scanlines and an ON AIR badge.
-func _draw() -> void:
-	var size_px := get_viewport_rect().size
-	var bands := 24
-	for i in bands:
-		var t := float(i) / bands
-		draw_rect(Rect2(0, size_px.y * t, size_px.x, size_px.y / bands + 1),
-			Term.BG.lerp(Color(0.02, 0.07, 0.09), t * t))
-	var horizon := 170.0
-	var tile := Vector2(48, 24)
-	var scroll := fmod(_time * 6.0, tile.y)
-	for row in 10:
-		var y := horizon + row * tile.y * 0.5 + scroll * 0.5
-		var alpha := clampf((y - horizon) / 190.0, 0.0, 1.0) * 0.35
-		var offset := tile.x * 0.5 if row % 2 else 0.0
-		var x := -tile.x + offset
-		while x < size_px.x + tile.x:
-			var c := Vector2(x, y)
-			var diamond := PackedVector2Array([c + Vector2(0, -tile.y * 0.5), c + Vector2(tile.x * 0.5, 0),
-				c + Vector2(0, tile.y * 0.5), c + Vector2(-tile.x * 0.5, 0), c + Vector2(0, -tile.y * 0.5)])
-			draw_polyline(diamond, Color(Term.CYAN, alpha * 0.5), 1.0)
-			x += tile.x
-	draw_circle(size_px * Vector2(0.3, 0.35), 260.0, Color(Term.CYAN, 0.025))
-	for y in range(0, int(size_px.y), 3):
-		draw_line(Vector2(0, y), Vector2(size_px.x, y), Color(0, 0, 0, 0.18), 1.0)
-	var on := fmod(_time, 1.4) < 1.0
-	var badge := Rect2(size_px.x - 84, 12, 72, 16)
-	draw_rect(badge, Color(0.35, 0.02, 0.04, 0.9))
-	draw_rect(badge, Color(1.0, 0.25, 0.25, 0.9), false, 1.0)
-	draw_circle(badge.position + Vector2(10, 8), 3.5, Color(1.0, 0.2, 0.2) if on else Color(0.4, 0.1, 0.1))
-	var font := get_theme_default_font()
-	draw_string(font, badge.position + Vector2(19, 12), "ON AIR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 0.9, 0.9))
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:

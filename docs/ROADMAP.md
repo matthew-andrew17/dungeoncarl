@@ -830,7 +830,7 @@ Ideas raised after the M2 playtest. Each one is folded into a milestone's scope 
 | **Multi-series structure**: some show-runners run roguelike seasons (permadeath, fast builds), others run classical-RPG campaigns; the central storyline is gated by items/unlocks earned in other series (e.g. an item only sold by an Owl-people show-runner's vendor) | Design spike before M5; ✅ first gate in M5 (the Network Door); more series in M8 | See design §3 "Series and the central thread". The biggest structural change: it reshapes the hub, saves and org data |
 | **Manual doors** (interact to open/close; lock, bar, peek) alongside the Green Room auto-doors | M8 (with stealth) | From the M3 playtest. Doors as sight and noise blockers you control; campaign series can lock them with keys |
 | **Weapon looks and attack patterns** per family (chair slams, sword arcs, staff jabs, bow draws) | M6 (art), M8 (breadth) | From the M3 playtest. M3 has a drawn placeholder per weapon and per-weapon swing arcs |
-| **Beautiful title screen**: key art, animated logo, a show "cold open", music sting | M6 | From the M3 playtest. The M3 title is a clear menu with a drawn backdrop |
+| **Beautiful title screen**: key art, animated logo, a show "cold open", music sting | M6 (✅ key art + logo 2026-12-08), cold open + sting later | From the M3 playtest. Key art "Prime Time": `art/title_art.py` + `TitleBackdrop` |
 | **Paper-doll equipment** (inventory mapped to a body shape) | M6 | From the second M3 playtest; replaces the equipment column with a figure |
 | **Beautiful pause screen** | M6 | From the second M3 playtest; the M3 pause menu is functional and reorganised |
 | **Necromancy / corpse magic** using the corpses enemies now leave | M4 (ghoul generator), M8 (player necromancy) | From the second M3 playtest. Corpses already record enemy id and killing damage type |
@@ -926,6 +926,10 @@ Done. See the detailed plan above. Original scope:
   pass (no in-game audio yet; trial music and voice samples exist, see the audio plan), title key art / animated
   logo / cold open, an Act 1 special floor, and the 5+ person external playtest. Audio and title art can land in
   any later milestone without rework; the external playtest is Matt's call (before M8 content breadth at the latest).
+- **Title key art and logo landed after closing (2026-12-08):** Matt picked "Prime Time" from four mockups: a
+  contestant at bay in the Sewers under one work lamp, interns closing in, and a gold pixel logo
+  (`art/title_art.py`, `ui/title_backdrop.gd`; ART_DIRECTION "Title key art"). The lamp flickers and the interns
+  play their wind-ups. Still open: the cold open and the music sting (with the audio pass).
 - **Started:** four art-direction options with concept mockups in [ART_DIRECTION.md](ART_DIRECTION.md).
   **Style locked**: A Prime-Time 16-bit base + B broadcast UI/lighting + D impact FX, with per-biome dials
   (accent ramps, ambient light, overlay strength, chyron, impact flavour, props).

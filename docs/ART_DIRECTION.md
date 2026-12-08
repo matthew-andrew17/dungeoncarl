@@ -276,3 +276,22 @@ extra (up/down) views and a master palette `.gpl` are open.
 | Chyron | ✅ broadcast lower third: red LIVE tab with a blinking dot, show-runner in the org accent, accent rule |
 | Screenshots | [Sewers](art/slice/slice1_sewers.png), [co-op fight](art/slice/slice1_coop_fight.png) |
 | Known compromises | Species height squashes the sprite vertically (uneven pixel rows on goblins and dwarves); mirroring flips asymmetric details (the intern's mug); weapons are still code-drawn |
+
+## Title key art (2026-12-08)
+
+Four mockups were made from the shipped sprites and tiles at the native 640×360 (Prime Time, System Boot, The Long
+Way Up, Management; files in the project's `title-key-art` folder). Matt picked **Prime Time**:
+
+![Title screen](art/title_key_art.png)
+
+| Piece | Where |
+|---|---|
+| The set: Sewers floor and walls from the shipped tiles, lit by one work lamp with Bayer-dithered light bands; the left third is dark for the logo and menu | `art/title_art.py` → `game/assets/title/backdrop.png` |
+| The hero: the contestant's attack frame 0 with a plain sword, 1 px coloured outline, baked at 3× | `hero.png` |
+| The logo: Bebas Neue drawn without anti-aliasing, a five-step gold-to-rust ramp, a two-step coloured outline and a hard drop shadow | `logo.png` |
+| Placement: hero feet, lamp, and each intern's sheet, feet, facing, animation and baked light level | `title_art_meta.gd` (`TitleArtMeta`) |
+| In game: interns play their own sheets (wind-ups, idles) at 2× with their light level as a modulate; the lamp cone flickers every few seconds; dust drifts through the beam | `ui/title_backdrop.gd` (`TitleBackdrop`), added first by `TitleScreen` |
+
+Run `py art\title_art.py` after changing the contestant, intern sheets or Sewers tiles (make_slice.py also runs it
+last), then `dev.gd -- setup`. Keep the hero and interns clear of the info panel (bottom right, y ≥ 222) and the
+menu column (x < 260). The show itself stays out of the picture (no ON AIR sign, no cameras), per the story guide.

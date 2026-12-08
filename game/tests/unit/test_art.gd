@@ -215,3 +215,25 @@ func test_wall_base_decor_hugs_back_walls() -> void:
 			assert_true(id >= ArenaTiles.DECOR + 2 and id < ArenaTiles.DECOR + 4, "a wall up-right gets ne clutter")
 	assert_true(placed > 5 and placed < 40, "some of the wall, not all (%d of 60)" % placed)
 	assert_eq(ArenaTiles.decor_source(Vector2i(3, 5), is_wall, ArenaTiles.create_tileset(null)), -1)
+
+
+func test_title_key_art_fits_the_screen_and_its_interns_have_sheets() -> void:
+	var backdrop := load(TitleArtMeta.BACKDROP) as Texture2D
+	assert_true(backdrop != null, "the title backdrop exists")
+	if backdrop:
+		assert_eq(Vector2i(backdrop.get_size()), Vector2i(640, 360), "the backdrop is the native screen size")
+	var hero := load(TitleArtMeta.HERO) as Texture2D
+	assert_true(hero != null and Vector2i(hero.get_size()) == TitleArtMeta.HERO_SIZE, "the hero still matches its meta")
+	var logo := load(TitleArtMeta.LOGO) as Texture2D
+	assert_true(logo != null and Vector2i(logo.get_size()) == TitleArtMeta.LOGO_SIZE, "the logo matches its meta")
+	var screen := Rect2(0, 0, 640, 360)
+	assert_true(screen.has_point(TitleArtMeta.HERO_FEET), "the hero stands on screen")
+	assert_true(TitleArtMeta.INTERNS.size() >= 3, "a crowd of interns")
+	for row: Dictionary in TitleArtMeta.INTERNS:
+		var sheet: StringName = row["sheet"]
+		assert_true(SpriteMeta.SHEETS.has(sheet), "%s has a sheet" % sheet)
+		if SpriteMeta.SHEETS.has(sheet):
+			assert_true(SpriteMeta.SHEETS[sheet].anims.has(row["anim"]), "%s plays %s" % [sheet, row["anim"]])
+		assert_true(screen.has_point(row["feet"]), "%s stands on screen" % sheet)
+		# clear of the info panel along the bottom right
+		assert_true(row["feet"].y <= TitleArtMeta.PANEL_TOP, "%s stands above the info panel" % sheet)
