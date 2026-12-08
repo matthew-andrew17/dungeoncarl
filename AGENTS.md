@@ -18,7 +18,7 @@ with ranks, level-up cards, items with affixes, inventory) and M4 (the show: Gra
 hype meter and finisher, data-driven barks with an ON AIR show-runner banner, loot boxes, two patrons, pack leaders,
 morale/fear, the ghoul-raising Generator, the Trash Panda ally, M4 achievements) and M5 (meta: Profile save with
 Residuals/Fame/unlocks in `systems/meta`, The Lot space-deck hub, retirement, Help Wanted staffing of the Merch Store and Craft Services, the Network Door; retirees also open in-run class Guild Halls) are
-done, with seven M3 and five M4 playtest passes (see the ROADMAP). Next: the M5 playtest, then M6 (vertical slice).
+done, with seven M3 and five M4 playtest passes (see the ROADMAP). M6 (vertical slice) was closed on 2026-12-08 with audio, title art, an Act 1 special floor and the external playtest deferred. Next: M7 (local co-op).
 
 ## 2. Commands
 Godot 4.7.2 standard build (not .NET). On this dev machine it lives at

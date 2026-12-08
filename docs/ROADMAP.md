@@ -35,7 +35,7 @@ What changed after reviewing the first draft, and why:
 | M3 | Builds ✅ | Build variety | Casting Call, 3 races, 3 classes, level-up offers (banked picks), items with affixes, inventory/equipment, data validators |
 | M4 | The Show ✅ | Game identity | Hype meter, ~30 achievements, announcer, loot boxes, 2 orgs, 2 patrons |
 | M5 | Meta ✅ | Long-term goal | Profile save, Residuals, The Lot hub, retirement creates an NPC + 2 facilities, unlock pool |
-| M6 | Vertical Slice | Quality bar | Act 1 (3 floors + boss) with final art for one biome, audio, juice; external playtest |
+| M6 | Vertical Slice ✅ | Quality bar | Act 1 (3 floors + boss) with final art for one biome, audio, juice; external playtest |
 | M7 | Local Co-op | Couch play | 2–4 players, shared camera, per-player HUD, revives, enemy scaling by player count |
 | M8 | Content | Breadth | Acts 1–4, 8 races, 10 classes, all 6 orgs, special floors, ~8 patrons, balance sim tuned |
 | M9 | Online Co-op | Remote play | Host-authoritative online co-op for 2–4 players, lobby/invites, reconnect on stairs transitions |
@@ -921,7 +921,11 @@ Done. See the detailed plan above. Original scope:
   - Start with two series formats: the existing **roguelike season** and a stub **campaign** format
     (persistent character, no permadeath) to prove the gating works.
 
-### M6 — Vertical Slice (🚧 started 2026-12-17)
+### M6 — Vertical Slice (✅ closed 2026-12-08)
+- **Closed by Matt on 2026-12-08** after the Dec 8 playtest, with these gaps **deferred** (not dropped): the audio
+  pass (no in-game audio yet; trial music and voice samples exist, see the audio plan), title key art / animated
+  logo / cold open, an Act 1 special floor, and the 5+ person external playtest. Audio and title art can land in
+  any later milestone without rework; the external playtest is Matt's call (before M8 content breadth at the latest).
 - **Started:** four art-direction options with concept mockups in [ART_DIRECTION.md](ART_DIRECTION.md).
   **Style locked**: A Prime-Time 16-bit base + B broadcast UI/lighting + D impact FX, with per-biome dials
   (accent ramps, ambient light, overlay strength, chyron, impact flavour, props).
@@ -949,11 +953,14 @@ Done. See the detailed plan above. Original scope:
 - Audio pass (SFX, 2 music tracks, announcer VO placeholder or TTS).
 - External playtest with 5+ people. **Go/no-go gate before content breadth.**
 
-### M7 — Local Co-op
+### M7 — Local Co-op (next)
+- **Already in (groundwork):** `PlayerRegistry` (no global player), START on a free pad joins, the camera zooms out
+  to keep everyone on screen, a HUD panel per player, Sponsor Bailouts as the only respawn, the `coop` and
+  `classes` smoke suites (2 and 3 bot players), and the pad binding for cycling ammo (D-pad left).
 - 2–4 local players (drop in/out), shared camera with leash, per-player HUD panels.
 - Downed/revive mechanic, enemy HP/count scaling per player, per-player instanced loot.
 - Co-op-specific hype bonuses (synergy kills, "friendly fire incidents" as jokes).
-- A gamepad binding for cycling special ammo (keyboard X only in M3; the pad has no free button yet).
+- Co-op shopping without a pause (M2 decision) and co-op retirement (M5 deferral).
 
 ### M8 — Content
 - Acts 2–4 biomes, special floors (Cooking Show, Dating Show, Game Show), side branches.
