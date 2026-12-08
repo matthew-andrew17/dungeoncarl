@@ -45,7 +45,8 @@ func _ready() -> void:
 		_system("floor", vars)
 		var resumed := RunState.current != null and str(RunState.current.checkpoint.get("spawn", "")) == "green_room"
 		if story.has_chapter(depth) and not resumed:
-			_tell([story.floor_beat(depth)], STORY_DELAY)
+			_story(story.floor_dialogue(depth), story.floor_beat(depth), STORY_DELAY,
+				str(story.chapter(depth).get("title", "")), story.objective(depth))
 		else:
 			_showrunner("floor", vars)
 		if LightMap.current:
@@ -75,7 +76,7 @@ func _ready() -> void:
 	EventBus.green_room_entered.connect(func(_p: Node) -> void: _showrunner("green_room"))
 	EventBus.story_found.connect(func(_p: Node, _org: StringName, depth: int) -> void:
 		if story.has_chapter(depth):
-			_tell([story.found_beat(depth)], 0.6))
+			_story(story.found_dialogue(depth), story.found_beat(depth), 0.6))
 
 
 func _process(delta: float) -> void:
@@ -101,7 +102,7 @@ func _on_died(entity: Node, _killer: Node) -> void:
 		return
 	if enemy.definition.behavior == &"boss":
 		if story.finale != "" and RunState.current != null and RunState.current.is_final_floor():
-			_tell([story.finale], 1.0)
+			_story(story.finale_lines(), story.finale, 1.0, "Finale")
 		else:
 			_showrunner("boss_kill")
 	elif enemy.is_leader:
@@ -127,6 +128,18 @@ func _showrunner(event: String, vars: Dictionary = {}) -> void:
 	var text := book.line("showrunner", event, _time, Rng.stream(&"announcer"), Settings.max_spice(), -1, vars)
 	if text != "":
 		EventBus.showrunner_line.emit(text)
+
+
+## A storyline beat: with a person playing (StoryDialogue.enabled) it stops the action as a dialogue
+## (EventBus.story_dialogue); otherwise it goes on the ON AIR banner as one line (`banner`).
+func _story(lines: Array[Dictionary], banner: String, delay: float, heading: String = "", goal: String = "") -> void:
+	if not StoryDialogue.enabled:
+		_tell([banner], delay)
+		return
+	if lines.is_empty():
+		return
+	# Not process_always: the dialogue waits out the premiere splash and any other pause.
+	get_tree().create_timer(delay, false).timeout.connect(func() -> void: EventBus.story_dialogue.emit(lines, heading, goal))
 
 
 ## Tells storyline beats on the ON AIR banner one after another, each held long enough to read.

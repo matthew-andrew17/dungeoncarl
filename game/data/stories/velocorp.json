@@ -6,6 +6,7 @@
 			"title": "Hostile Takeover",
 			"blurb": "Velocorp is buying the dungeon. The dungeon's management has not agreed to sell.",
 			"premise": "Velocorp Productions makes cheap reality TV, and it shoots every season down here, on floors it rents from Dungeon Management: the middle managers who run each floor for the System AI. The rent just went up again, so Chad, Velocorp's Executive Producer, has decided to buy the whole dungeon instead. Management won't sell and keeps its head office, the Cubicle Farm, locked to Velocorp. So you're going in the back way: up through the Sewers, then floor by floor to the boardroom, as the 'hostile' part of the takeover.",
+			"host": "Chad",
 			"cast": [
 				{
 					"name": "Chad",
@@ -45,18 +46,64 @@
 			},
 			"biomes": [],
 			"finale": "The VP of Synergy is DOWN and there's nobody left on the board to vote no! Velocorp owns the dungeon! I OWN THE DUNGEON! ...The System AI says the dungeon was never Management's to sell. We bought the furniture. Season two: we own the chairs.",
+			"finale_dialogue": [
+				{
+					"speaker": "Chad",
+					"text": "The VP of Synergy is DOWN and there's nobody left on the board to vote no! Velocorp owns the dungeon! I OWN THE DUNGEON!"
+				},
+				{
+					"speaker": "The System AI",
+					"text": "Point of order. The dungeon was never Management's to sell. It's mine. You have purchased the furniture."
+				},
+				{
+					"speaker": "Chad",
+					"text": "...Season two: we own the chairs."
+				}
+			],
 			"chapters": [
 				{
 					"title": "Episode 1: The Offer",
 					"set": "sewers",
 					"objective": "Infiltrate the Sewers, the only way in that Management didn't lock, and find Velocorp's offer letter. They've already answered it.",
 					"intro": "Welcome to Velocorp, everybody! Big season! We're done renting these sets: Velocorp has made a generous offer to buy this whole dungeon. Dungeon Management locked the front door on us, so you're going in the back way, through the Sewers, and up to head office. Go get 'em, champ.",
+					"dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "Champ! Big news. We're done renting these sets. Velocorp is buying the whole dungeon. I made an offer. It had a bow on it."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Correction: it had a sticker on it. The sticker said 'BOW'."
+						},
+						{
+							"speaker": "Chad",
+							"text": "Management locked the front door, so you're going in the back. Through the Sewers, up to head office. Very hostile. Very takeover."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Objective logged. Odour warning logged. Your dignity has been archived for safekeeping."
+						}
+					],
 					"prop": {
 						"kind": "letter",
 						"title": "Velocorp's Offer Letter",
 						"text": "TO: Dungeon Management, all floors. FROM: Chad, Executive Producer, Velocorp Productions. We love your dungeon! We'd like to buy it. All of it. Price: a number we'll discuss. If you decline, we'll be forced to make great television. / Stamped across it in red: DECLINED. WHO IS CHAD."
 					},
 					"found": "You found our offer! 'Who is Chad'? WHO IS CHAD? I am on the side of a BUS!",
+					"found_dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "Our offer! They wrote 'WHO IS CHAD' on it. WHO IS CHAD? I am on the side of a BUS!"
+						},
+						{
+							"speaker": "The System AI",
+							"text": "The bus has been repainted. It now advertises haemorrhoid cream. Same font."
+						},
+						{
+							"speaker": "Chad",
+							"text": "And the Regional Manager just locked the drains. Fine. FINE. I have a whiteboard."
+						}
+					],
 					"cliffhanger": "Dungeon Management said no, and the Regional Manager locked the drains. So Chad had an idea. Chad has a whiteboard."
 				},
 				{
@@ -64,12 +111,44 @@
 					"set": "sewers",
 					"objective": "Win over the Sewers' staff, or get through them, and find out what the Regional Manager told his interns.",
 					"intro": "Episode two! When management says no, you go straight to the staff. Every intern down here gets a free Velocorp hoodie if they stop biting you. Results so far: mixed. Hoodies: gone.",
+					"dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "Episode two! When management says no, you go over their heads. Straight to the staff."
+						},
+						{
+							"speaker": "The Regional Manager",
+							"text": "My interns are unpaid, overworked and loyal. Mostly because nobody has told them there's an alternative."
+						},
+						{
+							"speaker": "Chad",
+							"text": "Every intern who stops biting you gets a free Velocorp hoodie!"
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Hoodies handed out: forty. Interns who stopped biting: none. Interns now biting in branded apparel: forty."
+						}
+					],
 					"prop": {
 						"kind": "memo",
 						"title": "Sewers Staff Notice",
 						"text": "FROM: The Regional Manager. TO: All unpaid interns. Velocorp is offering you hoodies to switch sides. Reminder: you are unpaid and cannot afford the emotional cost of a hoodie. Keep biting the contestant. Pizza Friday is cancelled until the takeover is over."
 					},
 					"found": "He cancelled PIZZA FRIDAY? That's a hostile act! We're the hostile ones! That's OUR thing!",
+					"found_dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "He cancelled PIZZA FRIDAY? That's a hostile act! WE'RE the hostile ones! That's OUR thing!"
+						},
+						{
+							"speaker": "The Regional Manager",
+							"text": "I'm in my office. My office is a drain. Nobody is to come into the drain."
+						},
+						{
+							"speaker": "Chad",
+							"text": "We're going into the drain."
+						}
+					],
 					"cliffhanger": "the Regional Manager barricaded himself in his corner office. Which is a drain. We're going in."
 				},
 				{
@@ -77,12 +156,40 @@
 					"set": "sewers",
 					"objective": "Reach the Regional Manager's office at the bottom of the Sewers and find his letter to the board.",
 					"intro": "Episode three! The Regional Manager is somewhere down here, in an office that is also a drain. He's one vote on the board. Make him reconsider. Nicely. On camera.",
+					"dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "The Regional Manager is one vote on the board, and he's hiding at the bottom of the Sewers. Make him reconsider. Nicely."
+						},
+						{
+							"speaker": "The Regional Manager",
+							"text": "I've barricaded the grate. I have a stapler. I'm not afraid to staple."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "For the record, 'nicely' is not a damage type. Proceed however you like."
+						}
+					],
 					"prop": {
 						"kind": "letter",
 						"title": "The Regional Manager's Resignation",
 						"text": "TO: The Board, Dungeon Management. I resign. The contestant got past forty interns, three hoodie drops and my door, which is a grate. I will not be voting. I will be in the drain. / P.S. The VP of Synergy has a poison pill. Ask him. Or don't. Please don't."
 					},
 					"found": "He RESIGNED! That's one vote down! The Sewers are OURS! ...Somebody tell the interns. Nobody tell the interns.",
+					"found_dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "He RESIGNED! One vote down! The Sewers are OURS!"
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Congratulations on acquiring a drain."
+						},
+						{
+							"speaker": "Chad",
+							"text": "Upstairs, the VP of Synergy just called an emergency board meeting. He said 'poison pill'. I assume it's a supplement."
+						}
+					],
 					"cliffhanger": "the Regional Manager resigned and the Sewers are ours. Upstairs, in the Cubicle Farm, the VP of Synergy called an emergency board meeting. He mentioned a 'poison pill'."
 				},
 				{
@@ -90,12 +197,40 @@
 					"set": "cubicle_farm",
 					"objective": "Get into the Cubicle Farm, Dungeon Management's head office, and find out what the VP of Synergy's poison pill is.",
 					"intro": "Episode four! Welcome to the Cubicle Farm, Dungeon Management's head office. The board is in session and the VP of Synergy has a 'poison pill'. Find out what it is before it finds out what you are.",
+					"dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "Welcome to the Cubicle Farm, champ! Head office! Smell that? Carpet tiles and quiet despair."
+						},
+						{
+							"speaker": "The VP of Synergy",
+							"text": "Velocorp. How quaint. The board has prepared a poison pill. You'll find it very hard to swallow."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Head office rules: no running, no shouting, no surviving past the second quarter."
+						}
+					],
 					"prop": {
 						"kind": "ledger",
 						"title": "Temp Agency Invoice",
 						"text": "Seasonal Temps: 400. Contract: lifetime. Benefits: none. Payable by: any new owner, forever. Signed: the VP of Synergy. Countersigned: a temp, under protest."
 					},
 					"found": "He hired four hundred temps on lifetime contracts so whoever buys the place pays them forever! That's fine, actually. A lifetime down here is about nine minutes.",
+					"found_dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "He hired four hundred temps on lifetime contracts so the buyer pays them forever? Champ. A lifetime down here is about nine minutes."
+						},
+						{
+							"speaker": "The VP of Synergy",
+							"text": "...I did not model for that."
+						},
+						{
+							"speaker": "Chad",
+							"text": "One vote left, and it's his. He's in the glass office with a slide deck and a grudge."
+						}
+					],
 					"cliffhanger": "there's one vote left on the board, and it belongs to the VP of Synergy. He's waiting in his glass office with a slide deck and a grudge."
 				},
 				{
@@ -103,12 +238,36 @@
 					"set": "cubicle_farm",
 					"objective": "Take the Cubicle Farm floor by floor to the VP of Synergy's glass office, find slide 47, and win the last vote.",
 					"intro": "THE FINALE! One vote left, and he's upstairs. Show the VP of Synergy what 'organic engagement' looks like! For Velocorp! For me! Mostly for me!",
+					"dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "THE FINALE! One vote left and he's upstairs. Show the VP of Synergy some organic engagement! For Velocorp! For me! Mostly for me!"
+						},
+						{
+							"speaker": "The VP of Synergy",
+							"text": "I have two hundred and twelve slides. You will not survive the appendix."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Final floor. Your injuries carry over. So does my contempt."
+						}
+					],
 					"prop": {
 						"kind": "slide",
 						"title": "Slide 47 of 212",
 						"text": "DEFENCE AGAINST A VELOCORP TAKEOVER: 1. Say no. 2. Say no louder. 3. If the contestant reaches this slide, resign. / Speaker notes: 'Nobody will reach this slide.'"
 					},
 					"found": "Slide forty-seven! He has to resign if you got this far! You got this far! LEAK IT!",
+					"found_dialogue": [
+						{
+							"speaker": "Chad",
+							"text": "Slide forty-seven! He has to resign if you got this far! You got this far! LEAK IT!"
+						},
+						{
+							"speaker": "The VP of Synergy",
+							"text": "Nobody was supposed to reach that slide. I have never reached that slide."
+						}
+					],
 					"cliffhanger": ""
 				}
 			]

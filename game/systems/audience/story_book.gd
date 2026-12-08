@@ -31,6 +31,12 @@ const RERUN_REWARD := 0.25
 const MAX_RERUN := 5
 ## Code-drawn cast portraits (CastPortrait) a cast member can name as "look" instead of a "sprite".
 const PORTRAIT_LOOKS: Array[String] = ["corporate_bro", "system_ai", "auteur", "missing_poster", "contestant"]
+## The System AI can butt into any season's dialogue, cast list or not (it runs every floor).
+const SYSTEM_AI := {"name": "The System AI", "role": "Runs the dungeon", "look": "system_ai",
+	"line": "Administers every floor for whoever pays the bills. Has opinions about you."}
+## Story dialogue (StoryDialogue): lines per exchange and characters per speech bubble.
+const DIALOGUE_MAX_LINES := 5
+const DIALOGUE_MAX_CHARS := 200
 
 static var _cache := {}
 
@@ -43,6 +49,10 @@ var title := ""
 var blurb := ""
 var premise := ""
 var finale := ""
+## The finale as a dialogue ([{speaker, text}]); empty: the host says `finale`.
+var finale_dialogue: Array[Dictionary] = []
+## The cast member who hosts (the show-runner: Chad, Viktor). Speaks every line nobody else was given.
+var host := ""
 ## [{name, role, line, sprite or look}] for the premiere splash and the pause menu's Cast tab. sprite is
 ## an ActorSprite sheet; look is one of PORTRAIT_LOOKS, drawn in code.
 var cast: Array[Dictionary] = []
@@ -52,9 +62,12 @@ var enemy_damage := 1.0
 var enemy_level := 0
 ## Biome ids this season is shot on, in order (empty: the org's own sets).
 var biome_ids: Array[String] = []
-## [{title, set, objective, intro, prop: {kind, title, text}, found, cliffhanger}]. set is the biome the
-## floor is shot on (the validator checks it against biome_for, so the story follows the floors), and
-## objective says what the episode asks of you ("Infiltrate the Sewers and find...").
+## [{title, set, objective, intro, dialogue, prop: {kind, title, text}, found, found_dialogue, cliffhanger}].
+## set is the biome the floor is shot on (the validator checks it against biome_for, so the story follows
+## the floors), and objective says what the episode asks of you ("Infiltrate the Sewers and find...").
+## dialogue / found_dialogue ([{speaker, text}], speaker a cast name or SYSTEM_AI) are the floor's plot
+## beat and the prop reaction as played in the pop-up dialogue box (StoryDialogue); intro / found +
+## cliffhanger are the same beats as one ON AIR banner line (automated runs) and the Quests tab.
 var chapters: Array[Dictionary] = []
 
 
@@ -106,6 +119,8 @@ static func from_dict(data: Dictionary, org_id: StringName = &"") -> StoryBook:
 	book.blurb = str(data.get("blurb", ""))
 	book.premise = str(data.get("premise", ""))
 	book.finale = str(data.get("finale", ""))
+	book.finale_dialogue = _lines(data.get("finale_dialogue", []))
+	book.host = str(data.get("host", ""))
 	for c: Variant in data.get("cast", []):
 		if c is Dictionary:
 			book.cast.append(c)
@@ -118,7 +133,18 @@ static func from_dict(data: Dictionary, org_id: StringName = &"") -> StoryBook:
 	for c: Variant in data.get("chapters", []):
 		if c is Dictionary:
 			book.chapters.append(c)
+	if book.host == "" and not book.cast.is_empty():
+		book.host = str(book.cast[0].get("name", ""))
 	return book
+
+
+static func _lines(raw: Variant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if raw is Array:
+		for l: Variant in raw:
+			if l is Dictionary:
+				out.append(l)
+	return out
 
 
 ## Every written season of every show, by org id then season (the Notebook lists them in this order).
@@ -267,6 +293,45 @@ func found_beat(depth: int) -> String:
 	return text
 
 
+## The floor's plot beat as a dialogue ([{speaker, text}]): the chapter's `dialogue`, or the host
+## reading the intro.
+func floor_dialogue(depth: int) -> Array[Dictionary]:
+	if not has_chapter(depth):
+		return []
+	var lines := _lines(chapter(depth).get("dialogue", []))
+	if lines.is_empty():
+		lines.append({"speaker": host, "text": str(chapter(depth).get("intro", ""))})
+	return lines
+
+
+## The reaction to the floor's story prop as a dialogue: `found_dialogue`, or the host saying found_beat.
+func found_dialogue(depth: int) -> Array[Dictionary]:
+	if not has_chapter(depth):
+		return []
+	var lines := _lines(chapter(depth).get("found_dialogue", []))
+	if lines.is_empty():
+		lines.append({"speaker": host, "text": found_beat(depth)})
+	return lines
+
+
+## The boss's fall on the last floor as a dialogue.
+func finale_lines() -> Array[Dictionary]:
+	if not finale_dialogue.is_empty():
+		return finale_dialogue.duplicate()
+	var lines: Array[Dictionary] = []
+	if finale != "":
+		lines.append({"speaker": host, "text": finale})
+	return lines
+
+
+## The cast entry for a speaker's name (SYSTEM_AI for the System AI); {} when nobody by that name.
+func speaker(named: String) -> Dictionary:
+	for c in cast:
+		if str(c.get("name", "")) == named:
+			return c
+	return SYSTEM_AI if named == str(SYSTEM_AI.name) else {}
+
+
 ## What a floor's episode asks of you ("Infiltrate the Sewers and find...").
 func objective(depth: int) -> String:
 	return str(chapter(depth).get("objective", ""))
@@ -327,9 +392,17 @@ func validate(season_floors: int = -1, p_org: OrgDefinition = null) -> PackedStr
 		errors.append("%s: needs at least 3 chapters, has %d" % [who, chapters.size()])
 	if season_floors > 0 and chapters.size() != season_floors:
 		errors.append("%s: %d chapters for a %d-floor season (one per floor)" % [who, chapters.size(), season_floors])
+	if speaker(host).is_empty():
+		errors.append("%s: host %s must be a cast member" % [who, host])
+	errors.append_array(_validate_lines(finale_dialogue, "%s finale_dialogue" % who))
 	for i in chapters.size():
 		var c := chapters[i]
 		var at := "%s chapter %d" % [who, i + 1]
+		var said := _lines(c.get("dialogue", []))
+		if said.is_empty():
+			errors.append("%s: missing dialogue (the floor's beat, played in the dialogue box)" % at)
+		errors.append_array(_validate_lines(said, "%s dialogue" % at))
+		errors.append_array(_validate_lines(_lines(c.get("found_dialogue", [])), "%s found_dialogue" % at))
 		for key: String in ["title", "set", "objective", "intro", "found"]:
 			if str(c.get(key, "")) == "":
 				errors.append("%s: missing %s" % [at, key])
@@ -350,4 +423,21 @@ func validate(season_floors: int = -1, p_org: OrgDefinition = null) -> PackedStr
 			errors.append("%s: prop kind must be one of %s" % [at, PROP_KINDS])
 		if str(prop.get("title", "")) == "" or str(prop.get("text", "")) == "":
 			errors.append("%s: prop needs a title and text" % at)
+	return errors
+
+
+## Every line has a known speaker and fits a speech bubble; an exchange is short.
+func _validate_lines(lines: Array[Dictionary], at: String) -> PackedStringArray:
+	var errors := PackedStringArray()
+	if lines.size() > DIALOGUE_MAX_LINES:
+		errors.append("%s: %d lines; keep an exchange to %d" % [at, lines.size(), DIALOGUE_MAX_LINES])
+	for l in lines:
+		var who := str(l.get("speaker", ""))
+		var text := str(l.get("text", ""))
+		if speaker(who).is_empty():
+			errors.append("%s: speaker '%s' isn't in the cast" % [at, who])
+		if text == "":
+			errors.append("%s: a line from %s has no text" % [at, who])
+		elif text.length() > DIALOGUE_MAX_CHARS:
+			errors.append("%s: a line from %s is %d characters (max %d per bubble)" % [at, who, text.length(), DIALOGUE_MAX_CHARS])
 	return errors

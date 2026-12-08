@@ -56,6 +56,9 @@ signal item_found(player: Node, item: Item, result: String)
 signal showrunner_line(text: String)
 ## A season storyline beat (StoryBook): held on the ON AIR banner for `seconds`, over ordinary barks.
 signal story_line(text: String, story_title: String, seconds: float)
+## A season storyline beat played as dialogue (StoryDialogue): lines [{speaker, text}], a heading (the
+## episode) and the floor's goal (both may be empty). main.gd opens the dialogue box.
+signal story_dialogue(lines: Array, heading: String, goal: String)
 ## The season premiere splash was dismissed (the floor starts playing).
 signal premiere_closed()
 ## A contestant picked up the floor's story prop (StoryProp).

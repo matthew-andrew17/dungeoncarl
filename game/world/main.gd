@@ -195,7 +195,9 @@ func _ready() -> void:
 	var loot := LootDropper.new()
 	loot.world = world
 	add_child(loot)
+	StoryDialogue.enabled = not _is_automated() or _options.has("premiere") or _options.has("dialogue")
 	add_child(Announcer.new())
+	EventBus.story_dialogue.connect(_on_story_dialogue)
 	add_child(ProgressTracker.new())
 	add_child(ShowTracker.new())
 	add_child(TipTracker.new())
@@ -648,6 +650,16 @@ func _is_arena() -> bool:
 
 func _is_lot() -> bool:
 	return LotHub.pending and not _is_arena()
+
+
+## A storyline beat as dialogue: opens the dialogue box, or queues the lines on the one already up.
+func _on_story_dialogue(lines: Array, heading: String, goal: String) -> void:
+	var open := get_tree().get_first_node_in_group("story_dialogue") as StoryDialogue
+	if open:
+		open.add_lines(lines)
+		return
+	var accent := org.accent if org else Broadcast.ORANGE
+	add_child(StoryDialogue.new().setup(StoryBook.for_run(RunState.current), lines, heading, goal, accent))
 
 
 func _is_automated() -> bool:

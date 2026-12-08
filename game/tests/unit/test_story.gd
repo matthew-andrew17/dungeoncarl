@@ -31,6 +31,33 @@ func test_one_story_beat_per_floor() -> void:
 	assert_true(StoryBook.load_for(&"no_such_show").is_empty())
 
 
+## The plot beats play as dialogue (StoryDialogue): the host and the cast trade lines, the System AI butts in.
+func test_story_beats_play_as_dialogue() -> void:
+	for org: OrgDefinition in GameContent.org_list():
+		var book := StoryBook.load_for(org.id)
+		assert_false(book.speaker(book.host).is_empty(), "%s: the host %s is in the cast" % [org.id, book.host])
+		assert_true(org.showrunner_name.contains(book.host.split(" ")[0]), "%s: the host is the show-runner" % org.id)
+		var speakers := {}
+		for depth in range(1, book.chapters.size() + 1):
+			var lines := book.floor_dialogue(depth)
+			assert_true(lines.size() >= 2, "%s floor %d: an exchange, not a monologue" % [org.id, depth])
+			assert_false(book.found_dialogue(depth).is_empty())
+			for l in lines + book.found_dialogue(depth):
+				speakers[str(l.speaker)] = true
+				assert_false(book.speaker(str(l.speaker)).is_empty(), "%s: %s has a portrait" % [org.id, l.speaker])
+		assert_true(speakers.size() >= 3, "%s: more than the host talks (%s)" % [org.id, speakers.keys()])
+		assert_true(speakers.has("The System AI"), "%s: the System AI butts in" % org.id)
+		assert_false(book.finale_lines().is_empty())
+	var plain := StoryBook.from_dict({"org": "x", "cast": [{"name": "Host", "role": "r", "line": "l", "look": "auteur"}],
+		"finale": "The end.", "chapters": [{"intro": "Go.", "found": "Got it.", "cliffhanger": "more"}]})
+	assert_eq(plain.host, "Host", "the host defaults to the first cast member")
+	assert_eq(plain.floor_dialogue(1).size(), 1)
+	assert_eq(str(plain.floor_dialogue(1)[0].speaker) + ": " + str(plain.floor_dialogue(1)[0].text), "Host: Go.", "no dialogue: the host reads the intro")
+	assert_eq(str(plain.found_dialogue(1)[0].text), plain.found_beat(1))
+	assert_eq(str(plain.finale_lines()[0].text), "The end.")
+	assert_eq(str(plain.speaker("The System AI").look), "system_ai", "the System AI can speak in any season")
+
+
 func test_seasons_are_numbered_in_order() -> void:
 	for org: OrgDefinition in GameContent.org_list():
 		var count := StoryBook.season_count(org.id)
@@ -134,6 +161,14 @@ func test_validator_catches_broken_stories() -> void:
 	assert_true(errors.contains("m look must be one of"), errors)
 	assert_true(errors.contains("o has an unknown sprite nobody"), errors)
 	assert_true(errors.contains("chapter 1: missing objective"), errors)
+	assert_true(errors.contains("chapter 1: missing dialogue"), errors)
+	var chatty := StoryBook.load_for(&"velocorp")
+	var floor_two := chatty.chapters[1].duplicate()
+	floor_two["dialogue"] = [{"speaker": "Chad", "text": "fine"}, {"speaker": "Kevin", "text": "who?"}, {"speaker": "Chad", "text": "x".repeat(StoryBook.DIALOGUE_MAX_CHARS + 1)}]
+	chatty.chapters[1] = floor_two
+	var chat_errors := " ".join(chatty.validate())
+	assert_true(chat_errors.contains("speaker 'Kevin' isn't in the cast"), chat_errors)
+	assert_true(chat_errors.contains("max %d per bubble" % StoryBook.DIALOGUE_MAX_CHARS), chat_errors)
 	var wrong_set := StoryBook.load_for(&"velocorp")
 	var floor_one := wrong_set.chapters[0].duplicate()
 	floor_one["set"] = "cubicle_farm"

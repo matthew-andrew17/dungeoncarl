@@ -451,6 +451,29 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 	await _frames(90)
 	EventBus.story_line.disconnect(on_beat)
 	_expect(beats.has(story.found_beat(depth)), "the show-runner reacts on air (got %s)" % [beats])
+	# With a person playing, the beat stops the action as a dialogue box instead.
+	EventBus.story_dialogue.emit(story.floor_dialogue(depth), "Episode", story.objective(depth))
+	await _frames(2)
+	var box := get_tree().get_first_node_in_group("story_dialogue") as StoryDialogue
+	_expect(box != null and get_tree().paused, "a story dialogue pops up and pauses the action")
+	if box == null:
+		return
+	_expect(box.lines.size() == story.floor_dialogue(depth).size() and not box.current_speaker().is_empty(),
+		"the dialogue box shows who is speaking")
+	_expect(not box.find_children("*", "CastPortrait", true, false).is_empty(), "the speaker's portrait pops up")
+	EventBus.story_dialogue.emit(story.found_dialogue(depth), "", "")
+	await _frames(30)
+	_expect(get_tree().get_nodes_in_group("story_dialogue").size() == 1, "a second beat queues on the open box")
+	var total := box.lines.size()
+	box.advance()
+	await _frames(1)
+	_expect(not box.is_typing() and box.index == 0, "the first press finishes typing the line")
+	for i in total * 2 + 2:
+		await _frames(15)
+		if is_instance_valid(box) and not box.is_queued_for_deletion():
+			box.advance()
+	await _frames(3)
+	_expect(not is_instance_valid(box) and not get_tree().paused, "after the last line the dialogue closes and play resumes")
 
 
 ## Gravemark: the floor is on its own set, an enemy that spots you raises the alarm, alarmed enemies

@@ -47,6 +47,31 @@ December 2026 playtests. Where it disagrees with an older doc, this guide wins. 
 - **Boss and finale.** The last chapter sets up the season's boss, and the `finale` line pays the story off
   when the boss dies.
 
+## Dialogue (the plot beats)
+Matt's note (2026-12-08): the story read as one long voice line on the ON AIR banner, and it wasn't snarky
+enough. Plot beats now **stop the action** and play in a dialogue box: the speaker pops up with a portrait,
+their name and a speech bubble, and the player presses to continue (`StoryDialogue`). Three moments do this:
+the floor start (`dialogue`), finding the floor's story prop (`found_dialogue`) and the boss falling on the
+last floor (`finale_dialogue`).
+- **An exchange, not a monologue.** Two to four lines (five at most), each one or two sentences, 200 characters
+  max. The host (the show-runner) sets the scene; someone else answers back. Don't make the player read a
+  speech.
+- **Snarky and in character.** Every line should have a joke or a jab in it, in the speaker's own voice:
+  - Chad: loud, upbeat, says "champ", never reads anything, takes credit.
+  - Viktor Gravemark: hushed, pretentious, finds everything profound.
+  - The villains talk back: the Regional Manager is petty, the VP of Synergy is smug, Lady Hollowmere is
+    imperious and very cross about being alive.
+  - The System AI butts in to deflate whoever just spoke: dry, bureaucratic, insulting. Any season can use it
+    without adding it to the cast.
+- **Speakers come from the cast.** `speaker` is a cast `name` (or "The System AI"), so the dialogue box can
+  show their portrait. The season's `host` is the show-runner's cast name; the host stands on the left and
+  everyone else on the right. The validator checks every speaker and line length.
+- **The beat still moves the plot once.** The floor exchange says where you are and why; the GOAL (the
+  chapter's `objective`) shows above it, so lines don't need to repeat it. The found exchange reacts to the
+  document and ends with the tease of the next floor.
+- Keep `intro`, `found` and `cliffhanger` too: they are the same beats as one line, used on the ON AIR banner
+  in bot and smoke runs (which never stop for dialogue) and as fallbacks.
+
 ## Seasons and reruns
 - Seasons are persistent per show. Winning season N opens season N+1.
 - A new season means a new story, or the next part of the existing one. It is never the same story renumbered.
@@ -58,6 +83,7 @@ December 2026 playtests. Where it disagrees with an older doc, this guide wins. 
 1. Read this guide and the show's entry in GAME_DESIGN §3 (what the show satirises).
 2. Write the `premise`, the cast with roles, lines and portraits, then one chapter per floor. Each chapter has
    its `set`, `objective`, `intro`, a prop document, `found`, and a `cliffhanger` on every floor but the last.
+   Then write the `dialogue` and `found_dialogue` exchanges for every chapter and the `finale_dialogue`.
 3. Reread every line against the Tone section. Cut show self-reference, especially in documents.
 4. Run `dev.gd -- test` (`test_story.gd` validates sets, objectives, portraits and the cast). Then look at
-   the premiere (`--premiere`) and the Quests and Cast tabs (`--open=show_quests` / `show_cast`).
+   the premiere (`--premiere`), the dialogue box (`--dialogue`) and the Quests and Cast tabs (`--open=show_quests` / `show_cast`).

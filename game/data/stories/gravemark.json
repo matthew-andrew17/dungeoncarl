@@ -6,6 +6,7 @@
 			"title": "The Hollowmere Inheritance",
 			"blurb": "A cursed house, a missing heir, and a matriarch who flatly refuses to die.",
 			"premise": "The Hollowmere curse is simple: the head of the family cannot die until an heir signs for the house, and the house comes with its debts, its ghosts and a gravy boat nobody has washed since 1806. Lady Hollowmere has been refusing to die for twenty years, because her only son, Edmund, ran away rather than sign. Somebody has to go into the manor and find him. That's you.",
+			"host": "Viktor Gravemark",
 			"cast": [
 				{
 					"name": "Viktor Gravemark",
@@ -45,18 +46,64 @@
 			},
 			"biomes": [],
 			"finale": "She's gone. Twenty years of refusing, and she finally let go. Somewhere upstairs an intern named Edmund is off the clock for good. The gravy boat, I'm told, remains unwashed.",
+			"finale_dialogue": [
+				{
+					"speaker": "Lady Hollowmere",
+					"text": "Fine. FINE. Nobody wants the house. I shall die without a signature, out of spite. Wipe your feet on the way out."
+				},
+				{
+					"speaker": "Viktor Gravemark",
+					"text": "She's gone. Twenty years of refusing, and she finally let go. Somewhere upstairs, an intern named Edmund is off the clock for good."
+				},
+				{
+					"speaker": "The System AI",
+					"text": "The gravy boat remains unwashed. It has been logged as a hazard."
+				}
+			],
 			"chapters": [
 				{
 					"title": "Episode 1: The Letter",
 					"set": "hollowmere_manor",
 					"objective": "Enter Hollowmere Manor through the front door and find the letter that started the search.",
 					"intro": "Floor one. A house. A family. An heir who ran away twenty years ago and never came back. Find out why. Walk softly; the floorboards gossip.",
+					"dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "Hollowmere Manor. A family. A house. An heir who ran away twenty years ago, and a mother who refuses to die until he signs for it."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "Who let that in? Wipe your feet. If you've found my son, bring him. If you haven't, you're trespassing."
+						},
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "Find the letter that started it all. Walk softly. The floorboards gossip."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "They do. Floorboard twelve has been telling everyone about your boots."
+						}
+					],
 					"prop": {
 						"kind": "letter",
 						"title": "An Unsent Letter",
 						"text": "'Mother. I won't take the name, the house, the debts or the gravy boat. Nobody in this family is allowed to die until someone signs for all of it, and I refuse to be the someone. I'm going where nobody will ever look for me. E.'"
 					},
 					"found": "'E.' He signs with an initial. Restraint. I'm moved. Don't look at me.",
+					"found_dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "'E.' He signs with an initial. Such restraint. Don't look at me."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "He signs with an initial because he never finished learning the rest. Eleven years of tutors."
+						},
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "The gallery is next. One family portrait has had its face painted over."
+						}
+					],
 					"cliffhanger": "the family portrait in the gallery has one face painted over."
 				},
 				{
@@ -64,12 +111,40 @@
 					"set": "hollowmere_manor",
 					"objective": "Search the manor's gallery for the one family portrait whose eyes don't follow you.",
 					"intro": "The gallery. Every painted eye in it follows you, except one. Find the portrait that won't look at you.",
+					"dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "The gallery. Every painted eye in it follows you. Except one."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "Portrait fourteen was unflattering. I corrected it. With a brush. And some feeling."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Art restoration is outside my remit. Art vandalism is filed under 'decor'."
+						}
+					],
 					"prop": {
 						"kind": "report",
 						"title": "Restoration Report",
 						"text": "Portrait no. 14, 'The Young Master Edmund Hollowmere'. Face overpainted by Lady Hollowmere herself, in a fit of pique. Beneath the paint the boy is holding a brass wind-up key."
 					},
 					"found": "A key. A wind-up key. Something in this house needs winding.",
+					"found_dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "Under the paint, the boy is holding a brass wind-up key. Something in this house needs winding."
+						},
+						{
+							"speaker": "The Ossuary Curator",
+							"text": "...tick. ...tick. ...tick."
+						},
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "Something below us has been ticking for twenty years. Nobody thought to ask what."
+						}
+					],
 					"cliffhanger": "something in this house is ticking. It has been ticking for twenty years."
 				},
 				{
@@ -77,12 +152,40 @@
 					"set": "hollowmere_manor",
 					"objective": "Go below stairs to the servants' quarters and find the staff ledger.",
 					"intro": "Below stairs. The rich don't keep diaries; their staff do, and the staff see everything. Find the butler's ledger.",
+					"dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "Below stairs. The rich don't keep diaries. Their staff do, and the staff see everything."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "The servants' quarters? Nobody goes down there. That is what servants are for."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Staff ledger: somewhere on this floor. Staff morale: nowhere on this floor."
+						}
+					],
 					"prop": {
 						"kind": "ledger",
 						"title": "The Butler's Ledger",
 						"text": "Wages paid: cook, maid, gardener. Unpaid: one intern, engaged the night the young master left, who winds the Curator in the crypt each season and is not told why. Intern's name left blank, at his request."
 					},
 					"found": "The intern. Of course. The heir hid in the one job nobody ever looks at.",
+					"found_dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "An unpaid intern, hired the night Edmund left, who winds the Curator and never asks why. The heir hid in the one job nobody looks at."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "We have an INTERN? Since when do we have an intern?"
+						},
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "Twenty years, my lady. Now we go down, to the family crypt."
+						}
+					],
 					"cliffhanger": "we go down to the family crypt. Lady Hollowmere is waiting there. She has been waiting a long time."
 				},
 				{
@@ -90,12 +193,40 @@
 					"set": "ossuary_set",
 					"objective": "Descend into the family ossuary, where Lady Hollowmere had her own tomb built early, and find her instructions.",
 					"intro": "The ossuary. Lady Hollowmere had her own tomb built twenty years early, to be ready. She has been ready ever since, and she is losing patience.",
+					"dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "The ossuary. Lady Hollowmere had her own tomb built twenty years early, to be ready."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "And I have been ready ever since. Do you know how dull it is, being undying in a damp crypt? There's no post."
+						},
+						{
+							"speaker": "The Ossuary Curator",
+							"text": "Visitor. Detected. Please. Keep. Bones. Off. The. Floor. ...tick."
+						}
+					],
 					"prop": {
 						"kind": "letter",
 						"title": "Lady Hollowmere's Instructions",
 						"text": "TO THE STAFF. When Edmund returns, he is to be brought to the crypt, sat down, and handed a pen. He will sign for the house. I will then die, at last, with dignity, and not before luncheon. / P.S. Somebody wash the gravy boat."
 					},
 					"found": "She doesn't want her son back. She wants a signature. Tragedy is contract law with candles.",
+					"found_dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "She doesn't want her son back. She wants a signature. Tragedy is contract law with candles."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "Don't be dramatic. It's a perfectly ordinary deed. And somebody wash the gravy boat."
+						},
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "The Curator stopped ticking last night. Somebody didn't come to wind it."
+						}
+					],
 					"cliffhanger": "the Curator stopped ticking last night. Somebody didn't come to wind it."
 				},
 				{
@@ -103,12 +234,40 @@
 					"set": "ossuary_set",
 					"objective": "Search the crypt the Curator keeps and find out who has been winding him.",
 					"intro": "The Curator has wound down. The intern is gone. And every candle in the crypt has, somehow, turned to face you.",
+					"dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "The Curator has wound down. The intern is gone. And every candle in the crypt has turned to face you."
+						},
+						{
+							"speaker": "The Ossuary Curator",
+							"text": "Winding. Overdue. Winder. Absent. Will. Accept. Substitute."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Do not volunteer to wind anything. That is how this family recruits."
+						}
+					],
 					"prop": {
 						"kind": "timesheet",
 						"title": "The Intern's Last Timesheet",
 						"text": "Wound the Curator. Left the key on Mother's sarcophagus. Signed my own name for once: Edmund. When someone comes looking for me, she'll try to make them sign instead. Mother will take anyone with a pulse and a pen."
 					},
 					"found": "He isn't coming back. And she'll settle for whoever walks in next. That's you.",
+					"found_dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "'Signed my own name for once: Edmund.' He isn't coming back. And she'll settle for whoever walks in next."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "You have a pulse. You have hands. Have you ever considered home ownership?"
+						},
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "She'll offer you the name, the house and the gravy boat. Whatever you do, don't sign."
+						}
+					],
 					"cliffhanger": "she'll offer you the name, the house and the gravy boat. Whatever you do, don't sign."
 				},
 				{
@@ -116,12 +275,36 @@
 					"set": "ossuary_set",
 					"objective": "Reach Lady Hollowmere in the deepest crypt, find the deed, and lay her to rest without signing it.",
 					"intro": "The deepest crypt. Lady Hollowmere waits with the deed and a fountain pen. Do not sign. Do not even touch the pen.",
+					"dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "The deepest crypt. Lady Hollowmere, the deed, and a fountain pen."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "Sign here, here and here, and initial the gravy boat. It is non-negotiable."
+						},
+						{
+							"speaker": "The System AI",
+							"text": "Advisory: signatures are binding. Fountain pens are worse. Do not touch the pen."
+						}
+					],
 					"prop": {
 						"kind": "deed",
 						"title": "Deed of Inheritance (Unsigned)",
 						"text": "'I, the undersigned, accept the name Hollowmere, the house, its debts, its ghosts and the gravy boat, in perpetuity.' The signature line has been signed and rubbed out forty-one times."
 					},
 					"found": "Forty-one people nearly signed. Be the one who doesn't.",
+					"found_dialogue": [
+						{
+							"speaker": "Viktor Gravemark",
+							"text": "Signed and rubbed out forty-one times. Forty-one people nearly took the house. Be the one who doesn't."
+						},
+						{
+							"speaker": "Lady Hollowmere",
+							"text": "Forty-two is a lovely number. Round. Hand me that pen."
+						}
+					],
 					"cliffhanger": ""
 				}
 			]
