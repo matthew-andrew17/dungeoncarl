@@ -154,6 +154,12 @@ func is_searching() -> bool:
 	return target == null and _search_time > 0.0
 
 
+## Hunting or searching (a target, or the "?" look-around): what HUD, minimap and debug read. Unlike
+## is_aware() it is true from the first frame of the "!".
+func is_hunting() -> bool:
+	return target != null or _search_time > 0.0
+
+
 func set_level(p_level: int, p_gap: int) -> void:
 	level = p_level
 	level_gap = p_gap

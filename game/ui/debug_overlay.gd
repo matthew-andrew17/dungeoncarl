@@ -30,7 +30,7 @@ func _process(_delta: float) -> void:
 	if plan:
 		var aware := 0
 		for node in get_tree().get_nodes_in_group("enemies"):
-			if (node as EnemyBase).is_aware():
+			if (node as EnemyBase).is_hunting():
 				aware += 1
 		lines.append("floor %s d%d seed %d  %dx%d  rooms %d  enemies %d (%d aware)  budget %d/%d  gen attempts %d" % [
 			plan.biome_id, plan.depth, plan.floor_seed, plan.width, plan.height, plan.rooms.size(),

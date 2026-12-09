@@ -162,10 +162,10 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 ## 6. Pitfalls we have hit
 - **`EnemyBase.is_aware()` is the ambush test, not the hunting test.** It returns false during the 0.7 s
   `EnemyBase.AMBUSH_GRACE` window after an enemy notices you (`_aware_for`), so the blow that wakes an
-  enemy still ambushes; `Combat.apply_hit` re-checks it after `Damage.resolve` and reads
-  `result.unaware` as "the ambush bonus was applied, even though the hit woke the target". Anything that
-  must mean "already hunting" (bot targeting, generator ghouls, minimap, close-dodge hype) should ask
-  `target != null` or `ever_alerted`, not `is_aware()`. The "!" (AlertMark) outlives the window by 0.2 s.
+  enemy and the follow-ups inside the window all ambush (`Combat.apply_hit` reads it before the hit).
+  Searching / investigating enemies (a thrown rock's "?") also read unaware. Anything that must mean
+  "after you" asks `target != null` (close-dodge hype, bot targeting, ghouls) or `is_hunting()` (target or
+  searching: minimap, boss bar, debug overlay), not `is_aware()`. The "!" (AlertMark) outlives the window by 0.2 s.
 - **A parse error in the main scene makes headless Godot hang** instead of exiting. `dev.gd` kills it and
   reports the error; raw `godot --headless ...` runs will just sit there.
 - **The Godot editor can re-save `.tres` files.** Once it wiped every room's `rows` while a script failed

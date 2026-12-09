@@ -25,9 +25,7 @@ var _hint: Label
 var _retire_state := ""
 var _name_seed := 0
 var retired: Dictionary = {}
-## The naming dialog and its stage-name field (built in _ready). The field is a plain Control
-## with a hand-typed value: Godot's LineEdit holds TextServer caches that leak when the dummy
-## renderer tears down at exit (the headless scenario checker counts that as an error).
+## The naming dialog and its stage-name field (built in _ready; freed in _exit_tree).
 var _name_dialog: PanelContainer
 var _name_field: LineEdit
 
@@ -197,7 +195,7 @@ func _refresh_retire() -> void:
 	if _name_dialog:
 		_name_dialog.visible = _retire_state == "naming"
 		if _retire_state == "naming":
-			_name_field.grab_focus.call_deferred()
+			UiUtil.focus_later(_name_field)
 
 
 ## The naming dialog: what a retiree is, a stage-name field and its buttons. Built once; hidden
@@ -259,7 +257,7 @@ func start_retire() -> void:
 		_name_field.text = _stage_name()
 	_refresh_retire()
 	if _name_field != null:
-		_name_field.grab_focus.call_deferred()
+		UiUtil.focus_later(_name_field)
 		_name_field.select_all.call_deferred()
 
 

@@ -426,10 +426,10 @@ func test_class_affinity_items_roll_more_for_their_class() -> void:
 	assert_true(not staff_kit.is_empty(), "some bases are tagged with a class affinity")
 	var hits := 0
 	for i in 500:
-		var b := LootRoller.pick_base(rng, 9, bases, [], &"pyromancer")
+		var b := LootRoller.pick_base(rng, 9, bases, [], [&"pyromancer"])
 		if b.class_affinity.has(&"pyromancer"):
 			hits += 1
-	# 2 of ~29 bases are pyromancer kit: ~7% by chance, ~40% with the affinity lean.
+	# 6 of 29 bases are pyromancer kit: ~21% by chance, ~52% with the affinity lean.
 	assert_true(hits > 150, "pyromancer kit hits: %d/500" % hits)
 
 

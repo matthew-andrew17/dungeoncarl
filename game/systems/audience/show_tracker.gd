@@ -162,9 +162,9 @@ func _on_dodged(p: Node) -> void:
 		return
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var e := node as EnemyBase
-		# Any nearby enemy, hunting or still inside its ambush grace window, counts: a near miss is
-		# a close dodge.
-		if e and e.is_alive() and e.global_position.distance_to(pc.global_position) <= CLOSE_DODGE_RADIUS:
+		# Any nearby enemy that is after you (also inside its ambush grace window); rolling past a
+		# sleeping one is not a close dodge.
+		if e and e.is_alive() and e.target != null and e.global_position.distance_to(pc.global_position) <= CLOSE_DODGE_RADIUS:
 			pc.add_hype(&"close_dodge")
 			return
 

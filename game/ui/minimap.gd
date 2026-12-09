@@ -277,7 +277,7 @@ func _draw_view() -> void:
 		if not screen.has_point(p):
 			continue
 		var visible_now := fog.is_world_position_visible(e.global_position)
-		if e.is_aware() and (visible_now or e.was_seen()):
+		if e.is_hunting() and (visible_now or e.was_seen()):
 			active.append(p)
 		elif visible_now:
 			_view.draw_rect(Rect2(p - Vector2(dot, dot) * 0.35, Vector2(dot, dot) * 0.7), Color(0.75, 0.6, 0.45, 0.8))

@@ -48,7 +48,7 @@ static func award_tier(tier: int, hype: float) -> int:
 ## Rolls a box: {gold, potions, mana_potions, ammo (bundles), items: Array[Item]}. Gold before the
 ## org's loot multiplier.
 static func open(tier: int, rng: RandomNumberGenerator, depth: int, bases: Array, affixes: Array,
-	families: Array = [], bonus: float = 0.0, klass: StringName = &"") -> Dictionary:
+	families: Array = [], bonus: float = 0.0, classes: Array = []) -> Dictionary:
 	var row: Dictionary = TABLE[clampi(tier, 0, TABLE.size() - 1)]
 	var range_: Vector2i = row.gold
 	var out := {"gold": rng.randi_range(range_.x, range_.y), "potions": int(row.potions), "mana_potions": 0,
@@ -60,7 +60,7 @@ static func open(tier: int, rng: RandomNumberGenerator, depth: int, bases: Array
 	for min_rarity: int in row.items:
 		if min_rarity < 0 and rng.randf() >= 0.5:
 			continue
-		var item := LootRoller.roll(rng, depth, bases, affixes, families, bonus, maxi(0, min_rarity), klass)
+		var item := LootRoller.roll(rng, depth, bases, affixes, families, bonus, maxi(0, min_rarity), classes)
 		if item:
 			(out.items as Array).append(item)
 	return out

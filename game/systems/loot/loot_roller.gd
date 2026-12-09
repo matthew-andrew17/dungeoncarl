@@ -40,7 +40,7 @@ static func roll_rarity(rng: RandomNumberGenerator, depth: int, bonus: float = 0
 	return weights.size() - 1
 
 
-static func pick_base(rng: RandomNumberGenerator, depth: int, bases: Array, families: Array, klass: StringName = &"") -> ItemBaseDefinition:
+static func pick_base(rng: RandomNumberGenerator, depth: int, bases: Array, families: Array, classes: Array = []) -> ItemBaseDefinition:
 	var open: Array = bases.filter(func(b: ItemBaseDefinition) -> bool: return b.drops and b.min_depth <= depth)
 	if open.is_empty():
 		return null
@@ -48,9 +48,10 @@ static func pick_base(rng: RandomNumberGenerator, depth: int, bases: Array, fami
 		var favoured: Array = open.filter(func(b: ItemBaseDefinition) -> bool: return families.has(b.family))
 		if not favoured.is_empty():
 			return favoured[rng.randi_range(0, favoured.size() - 1)]
-	if klass != &"" and rng.randf() < SMART_LOOT:
-		# The class's own kit items (class_affinity) show up more often for its players.
-		var kit: Array = open.filter(func(b: ItemBaseDefinition) -> bool: return b.class_affinity.has(klass))
+	if not classes.is_empty() and rng.randf() < SMART_LOOT:
+		# The party's class kit items (class_affinity) show up more often for its players.
+		var kit: Array = open.filter(func(b: ItemBaseDefinition) -> bool:
+			return b.class_affinity.any(func(k: StringName) -> bool: return classes.has(k)))
 		if not kit.is_empty():
 			return kit[rng.randi_range(0, kit.size() - 1)]
 	return open[rng.randi_range(0, open.size() - 1)]
@@ -71,8 +72,8 @@ static func make_basic(base: ItemBaseDefinition, depth: int = 1) -> Item:
 
 
 static func roll(rng: RandomNumberGenerator, depth: int, bases: Array, affixes: Array, families: Array = [],
-		bonus: float = 0.0, min_rarity: int = 0, klass: StringName = &"") -> Item:
-	var base := pick_base(rng, depth, bases, families, klass)
+		bonus: float = 0.0, min_rarity: int = 0, classes: Array = []) -> Item:
+	var base := pick_base(rng, depth, bases, families, classes)
 	if base == null:
 		return null
 	var item := Item.new()

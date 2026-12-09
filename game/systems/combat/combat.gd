@@ -11,9 +11,9 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 	var target := hurtbox.get_parent()
 	var ambush: bool = target.has_method("is_aware") and not target.is_aware()
 	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf(), ambush, creature_type_of(target))
-	# The hit itself wakes the target, so ask again: EnemyBase.is_aware() counts an enemy that was
-	# seen within AMBUSH_GRACE as unaware, so even the waking blow reads as an ambush hit.
-	result.unaware = ambush or (target.has_method("is_aware") and not target.is_aware())
+	# EnemyBase.is_aware() is false for AMBUSH_GRACE after the "!", so the waking blow and the
+	# follow-ups inside the window all read as ambushes.
+	result.unaware = ambush
 	var direction := hurtbox.global_position - hitbox.knockback_origin()
 	if direction.length_squared() < 0.01:
 		direction = Vector2.RIGHT

@@ -440,7 +440,7 @@ func _respawn_hint() -> String:
 
 func _draw_boss_bar() -> void:
 	var boss := get_tree().get_first_node_in_group("bosses") as Boss
-	if boss == null or not boss.is_alive() or not boss.is_aware():
+	if boss == null or not boss.is_alive() or not boss.is_hunting():
 		return
 	var font := ThemeDB.fallback_font
 	var w := BOSS_BAR_WIDTH

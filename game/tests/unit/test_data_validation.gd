@@ -131,6 +131,8 @@ func test_all_build_content_is_valid() -> void:
 	assert_true(GameContent.item_bases().size() >= 12, "found item bases")
 	for b: ItemBaseDefinition in GameContent.item_bases().values():
 		assert_eq(b.validate(), PackedStringArray(), String(b.id))
+		for k in b.class_affinity:
+			assert_true(GameContent.classes().has(k), "%s: class_affinity names unknown class %s" % [b.id, k])
 	for slot in Item.SLOTS:
 		assert_true(GameContent.item_bases().values().any(func(b: ItemBaseDefinition) -> bool: return b.slot == slot),
 			"some item base fills %s" % slot)
