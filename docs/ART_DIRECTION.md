@@ -188,10 +188,10 @@ a corner block can show a portrait twice).
 ## Season 2 content-run concepts (2026-12-08)
 
 Story, level and enemy concepts for the second seasons of Velocorp and Gravemark and a third
-show-runner (FAMEWORK Network Pictures): see [CONCEPTS.md](CONCEPTS.md). Concept boards are rendered
-by `art/concept_season2_enemies.py` into `docs/art/season2/` (Loading Docks board + mockup, and the
-new enemy costumes on the parametric rig); the tile painters there lift into `biome_art.py` when a
-biome is made for real.
+show-runner (The Bureau of Spectacle): see [CONCEPTS.md](CONCEPTS.md). Concept boards are rendered
+by `art/concept_season2_enemies.py` into `docs/art/season2/` (Loading Docks board + mockup, and every
+new set's roster, idle and wind-up, on the parametric rig at 3x); the tile painters there lift into
+`biome_art.py` when a biome is made for real.
 
 ## UI style (2026-12-06)
 Two voices, two looks (mockups in the project's `menu-styles` folder):

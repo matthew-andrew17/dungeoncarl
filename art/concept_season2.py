@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Concept mockups for the Season 2 content run (docs/CONCEPTS.md): The Loading Docks (Velocorp S2),
-The Server Cathedral (Gravemark S2 / shared) and The Archive (FAMEWORK S1, the new show-runner).
+with painters for the later sets (The Archive: the Bureau of Spectacle S1) as they are built.
 
 Same geometry and helpers as concept_biomes.py (32x16 iso tiles, 24 px walls, 6 px front edges, 1 px
 outlines), so the tile painters lift into biome_art.py when a biome is made for real.

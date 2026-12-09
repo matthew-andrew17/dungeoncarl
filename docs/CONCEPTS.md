@@ -1,257 +1,340 @@
 # Concepts: Season 2 for both shows, and a third show-runner
 
-Status: **concepts** (2026-12-08, revised 2026-12-09). Story, levels and enemy concepts with
-visuals; nothing here is in the game yet except where marked. Tone rules: [STORY_GUIDE.md](STORY_GUIDE.md)
-— stories play their format straight; the show is seasoning, not the joke; satire punches at systems,
-not real groups.
+Status: **concepts** (rewritten 2026-12-09). Nothing here is in the game yet. These replace the first
+draft ("Synergy Check", "The Production" and FAMEWORK), which turned every season back into a story
+about the show or about someone buying the dungeon. [STORY_GUIDE.md](STORY_GUIDE.md) wins over
+everything below.
 
-**The level-design rule (2026-12-09):** a season's biomes must serve *two* masters. The show-runner's
-**genre** — Velocorp is action (fast, open, readable, loot-forward), Gravemark is **horror** (dark,
-closed, dread, the lights are part of the mechanic) — *and* the **specific story** being told that
-season: every set is a place the story needs (the Hollowmere estate, the dungeon's payroll, the
-network's paperwork). A biome that only serves the genre and not the story is a set the story never
-visits; a biome that only serves the story and not the genre is a wrong-channel episode.
-
-The through-line is one continuing story: **the dungeon is being acquired.** Velocorp bought it,
-Gravemark got the production contract, and the new show wants the *network*. Each Season 2 moves the
-same story one step: from a hostile takeover, to a production, to an acquisition.
-
----
-
-## 1. Velocorp Season 2 — "Synergy Check" (concept)
-
-**Premise.** After the takeover, Velocorp owns the dungeon — and the dungeon owns Velocorp's payroll.
-Chad's first act as owner is a company-wide "synergy audit": everyone's hours, badge swipes and
-emotional labour get consolidated into one metrics dashboard. The staff respond the only way an office
-can: by unionising in the freight elevator between the sublevels.
-
-**Chad, Executive Producer** — host. **The Night-Shift Janitor ("Mops")** — the only person who was
-there before the takeover; knows every drain. **Dana Union-BustVP** — promotion-shaped hole with a
-title. **The Performance Review Board** — four middle managers wearing each other as a four-headed
-organism. **You** — the contestant.
-
-**New biome: The Loading Docks** (`layout_style`: `open_plan`; the dungeon's freight level — pallets,
-crates, conveyor, the freight elevator). Palette: concrete grey, safety yellow, crate brown, sodium
-orange lamp light. Exits: `door`, `ladder` (freight lifts). Elevation 0.
-
-*Why it fits:* Velocorp S2's story is a payroll audit and a unionising freight elevator — the docks
-are where the audit happens (every role in the dungeon arrives as a crate) and where the strike
-gathers. Genre-wise it is pure Velocorp action: the widest, brightest, most readable set yet — long
-sightlines down the aisles, charge-space for the Pallet Pusher, no darkness mechanic. The season's
-second set, **The Server Cathedral** (below), is the story's payoff floor: the dungeon's own brain,
-where the audit's numbers live.
-
-**New enemies** (all on the one enemy rig, new costumes):
-
-| Enemy | Role | Behaviour | The gag |
-|---|---|---|---|
-| **Pallet Pusher** | grunt | grunt | A living pallet jack with a forklift-frame face; charges in straight lines, stops to re-stack |
-| **Shrink-Wrap Spectre** | spitter | spitter | Wrapped in cling film; spits film globules that slow you (the slow status already exists) |
-| **Logistics Coordinator** | supervisor | grunt | Walkie-talkie head; calls in "deliveries" (off-screen lob attacks with a telegraphed drop shadow) |
-| **Compliance Officer** | hr_rep | generator | Clips a clipboard to your forehead — summons *paperwork* (compliance notices that root you) |
-| **THE PERFORMANCE REVIEW BOARD** | boss | boss | Four middle managers stacked into one organism; every attack is a different management buzz-slash |
-
-**Chapters** (one beat per floor; Velocorp's season is 5 floors):
-
-1. *The Audit Notice* — set: Loading Docks. Prop: **The Audit Notice** (taped to a crate). The staff
-   notice a "consolidation of roles"; Mops warns you the freight elevator is the only way down.
-2. *Badge In* — set: Loading Docks. Prop: **Time-Clock Tape** — 400 temp contracts again, but the
-   signatures are the *player's*. Dana insists the numbers are fine.
-3. *The Freight Elevator* — set: Loading Docks → **The Server Cathedral** (see Gravemark S2 below;
-   shared set). Prop: **Warranty Void If Removed** — a sticker over the dungeon's main breaker.
-4. *Performance Improvement* — set: Server Cathedral. Prop: **The Review Board's Minutes** — the
-   board's own minutes describe the board as "redundant".
-5. *Synergy Check* — set: Server Cathedral. Prop: **The Acquisition Deck** — slide 1 of 212. The
-   finale: the Board collapses; Chad promotes the player to "Chief Vibes Officer"; Mops quietly keeps
-   the only key.
-
-**Finale dialogue beat:** Chad announces the acquisition is "complete"; the System AI notes the dungeon
-just changed hands twice and neither buyer has read the maintenance contract. The contract, it turns
-out, names a *network*.
+## The rules these follow
+- **Real stories, played straight.** Each season is a normal, silly take on its TV format: a heist-ish
+  action caper, a gothic murder mystery, a procedural. Nobody in a story is a performer, nothing is a
+  scene, a take or a production. Chad and Viktor host; the characters just live it.
+- **No more meta.** Velocorp S1 (*Hostile Takeover*) stays the only season about the show. There is no
+  "the dungeon is being acquired" through-line; each show continues **its own** story.
+- **Same story, next chapter.** Each Season 2 starts from its Season 1 finale and its loose ends.
+- **Silly beats self-aware.** The jokes come from the situation (a curse that lives in the gravy, a
+  facilities manager who sold the furniture to himself), not from winking at the camera.
+- **Genre and story both pick the sets.** Velocorp is action (open, bright, readable, loot-forward);
+  Gravemark is horror (dark, closed, the light is the mechanic). Each new set is also a place that
+  season's story needs to go, in an order the story explains.
+- **The game's rules hold:** every enemy attack is telegraphed and nothing hits from outside your
+  vision (rule 9). Enemies reuse existing behaviours (`grunt`, `spitter`, `generator`, `boss`, pack
+  leaders and morale) unless a row says **new code**.
 
 ---
 
-## 2. Gravemark Season 2 — "The Production" (concept)
+## 1. Velocorp Season 2: "Asset Recovery"
 
-**Premise.** Having survived the Hollowmere inheritance, the contestant is *under contract*: Gravemark
-wants a production, not a haunting. Viktor's "vision" is a live shoot inside the dungeon's old
-server level, which the Manor's estate has been quietly renting out. The ossuary is a set now — and
-the *studio* underneath it is real.
+**Logline (`blurb`).** Velocorp bought every chair in the dungeon. Facilities is selling them.
 
-**Viktor Gravemark, Auteur** — host. **Edmund Hollowmere** — back, as the estate's location scout;
-he owes the dungeon money and knows every tunnel. **The Focus Group** — a choir of test audiences
-fused into one body. **The Stunt Double** — an enemy that mirrors the player's last move. **Lady
-Hollowmere (recalled)** — "award bait", now a *residual claimant*: she has opinions about the sequel.
+**Format.** An action caper: a repo job across a warehouse district, played straight.
 
-**New biome: The Server Cathedral** (`layout_style`: `caverns`, but server-rack walls instead of rock —
-cable pits instead of the charnel pit; cold blue LED light, one warm work lamp). The dungeon's old
-mainframe level: where the dungeon itself used to live. Exits: `ladder`, `stairs`. Elevation -1.
+**Where Season 1 left off.** Velocorp beat the board and "bought the dungeon", and the System AI
+pointed out that the dungeon was never Management's to sell. What Velocorp actually bought was Dungeon
+Management itself: the furniture, and the poison pill of 400 temps on lifetime contracts. Chad: "Season
+two: we own the chairs."
 
-*Why it fits:* Gravemark S2's story is a **horror production inside the estate's rental property** —
-the manor rents out its cellars, and the cellars turn out to be the dungeon's old mainframe. The
-horror grammar carries over exactly: the Ossuary Set's candle-only lighting becomes LED-only lighting
-(cold, clinical dread instead of warm dread), the light/dark mechanic stays the season's core tension,
-and the racks are the estate's *ledger* — the machine that counts the Hollowmere debts. Genre-wise it
-is the darkest set in the game: the player's vision radius *is* the mechanic, and the LED aisles give
-the light/dark rhythm a new read (blue = the estate's memory, the one warm lamp = the way out).
+**Premise.** Velocorp now owns everything Dungeon Management owned: every desk, every chair, every
+stapler, and 400 temps on lifetime contracts. But nobody told Facilities about the sale, and Gordon,
+the Facilities Manager, has been packing the whole head office into crates and sending it down the
+freight lifts to a liquidation sale in the Showroom, the flat-pack warehouse where the dungeon's monsters
+furnish their lairs. Chad sends you down through the Loading Docks to get Velocorp's chairs back before
+the last pallet is sold.
 
-The season's later set, **The Screening Room** (concept: a film-set-of-the-ossuary taken one step
-further — a set that is itself haunted), is where Lady Hollowmere's residual claim is settled: the
-horror of being *watched*, played straight.
-
-**New enemies:**
-
-| Enemy | Role | Behaviour | The gag |
+**Cast**
+| Name | `role` | `line` | Portrait |
 |---|---|---|---|
-| **Cable Crawler** | grunt | grunt | Rides the cable trays; grapples from above (telegraphed drop) |
-| **Rack-Mount Revenant** | spitter | spitter | A server rack with a face; vents hot air cones (burn) |
-| **Load Balancer** | supervisor | grunt | Splits into two halves when hurt once (the split is the mechanic, not a surprise) |
-| **The Focus Group** | hr_rep | generator | Sings feedback that summons test-audience extras |
-| **THE CUTTING ROOM FLOOR** | boss | boss | Viktor's edit bay made flesh: every attack is a jump-cut; the arena's walls re-cut between phases |
+| Chad | Velocorp's Executive Producer | Bought every chair in the dungeon last season and hasn't sat in one yet. Wants them back before Friday's asset count. | `corporate_bro` (existing) |
+| Gordon from Facilities | Dungeon Management: Facilities | Kept head office running for thirty years and nobody told him it was sold. Has labelled every crate GORDON. Considers the furniture his. | new sprite `facilities_manager`: hi-vis vest over a short-sleeved shirt and tie, lanyard, label maker |
+| Temp #212 | One of the 400 lifetime temps | Hired by the VP of Synergy's poison pill; Velocorp now employs him forever. Knows the Docks because someone told him to stand there in 2019 and nobody said stop. | new look `temp`: visitor badge, borrowed hoodie, cheerful |
+| The System AI | Runs the dungeon | Owns the building. Did not sell it. Is charging storage. | `system_ai` (existing) |
+| You | Asset Recovery | Velocorp's entire asset-recovery department. Has been issued a clipboard and a crowbar. | `contestant` |
 
-**Chapters** (Gravemark's season is 6 floors):
+**Sets** (5 floors: 3 + 2). The route goes **down**: head office (Cubicle Farm) → its freight level →
+the Showroom at the bottom of the freight line.
+- **The Loading Docks** (new; floors 1-3). Head office's freight level: pallet aisles, conveyor lines,
+  crate stacks, the freight scale and lifts. `open_plan`; concrete grey, safety yellow, crate brown,
+  sodium-orange lamps. Elevation 0, below the Cubicle Farm. *Story:* every crate of head office passes
+  through here, and Gordon's inventory and manifest are here. *Genre:* the widest, brightest, most
+  readable set yet: long sightlines down the aisles and crate stacks for cover. The existing board
+  ([loading_docks_board.png](art/season2/loading_docks_board.png)) still fits.
+- **The Showroom** (new; floors 4-5). The dungeon's flat-pack furniture warehouse: a one-way route of
+  model rooms (a lair kitchen, a lair bedroom, a dungeon office), arrows painted on the floor, a canteen,
+  and the self-serve warehouse with towering racks at the end. `dungeon` layout with model-room prefabs
+  and `floor_decor` arrows; bright fluorescent white, birch, blue and yellow (an invented brand, no real
+  one). Elevation -1. *Story:* the liquidation sale is here and Gordon waits in the self-serve
+  warehouse. *Genre:* every model room is a bright arena, and display stock is loot (Velocorp's +loot).
 
-1. *The Call Sheet* — set: Server Cathedral. Prop: **The Call Sheet** — the contestant's name is
-   already on it, for a role they haven't auditioned for.
-2. *Table Read* — set: Server Cathedral. Prop: **The Sides** — Edmund's lines, annotated in his
-   handwriting: "she still counts us".
-3. *The Green Room Tapes* — set: Server Cathedral → **The Screening Room** (new Gravemark set, later
-   milestone; concept below). Prop: **The Test Audience Ledger** — the Focus Group has been "consulted"
-   about the contestant since birth.
-4. *Residuals* — set: Screening Room (concept). Prop: **Lady Hollowmere's Residual Claim** — she is
-   owed a percentage of every showing, including this one.
-5. *The Stunt Double* — set: Screening Room. Prop: **The Insurance Waiver** — signed by no one; the
-   Double keeps a list of the player's moves.
-6. *Production Monday* — set: Screening Room. Prop: **The Final Cut** — the Cutting Room Floor is
-   struck; Viktor declares the contestant "the picture"; Edmund walks out with the estate's key.
+**Enemies**
+| Set | Enemy | Kind | Behaviour | The gag |
+|---|---|---|---|---|
+| Docks | **Pallet Pusher** | grunt | grunt | A walking hand truck in hi-vis; shoves you hard (wide, telegraphed swing) |
+| Docks | **Shrink-Wrap Spectre** | spitter | spitter | A worker mummified in cling film; spits film globs that slow you. *Small new code* if spitter shots can't carry a slow yet |
+| Docks | **Dock Foreman** | supervisor | grunt, pack leader | Whistle and clipboard; his crew breaks and runs when he falls (existing morale) |
+| Docks | **The Packing Station** | hr_rep | generator | Packs fallen workers into crates that burst open as **Crate Mimics** (a ghoul reskin) |
+| Showroom | **Flat-Pack Brute** | grunt | grunt | Assembled from the wrong instructions: two left arms, one of them a shelf |
+| Showroom | **Canteen Server** | spitter | spitter | Lobs meatballs from behind the hot counter; the drop shadow is the telegraph |
+| Showroom | **Showroom Guide** | supervisor | grunt, pack leader | Insists you follow the arrows; his pack follows the arrows too |
+| Showroom | **The Returns Desk** | hr_rep | generator | Re-assembles fallen Flat-Pack Brutes, slightly wrong each time |
+| Showroom | **GORDON ON THE REACH TRUCK** | boss | boss | Gordon drives the warehouse's biggest forklift with the boardroom table on its forks: telegraphed charges down the aisles, racks dropping flat-pack crates (they summon Brutes) |
 
-**Finale dialogue beat:** Viktor announces the production is "in the can"; the System AI logs the
-dungeon's ownership chain — Management → Velocorp → Gravemark — and files it under "assets".
+**Chapters**
+| # | Title | `set` | `objective` | Prop (`kind`): text gist | Beat (`found` → `cliffhanger`) |
+|---|---|---|---|---|---|
+| 1 | The Empty Office | Docks | Take the freight lift down to the Loading Docks and find out where head office's furniture went. | **Facilities Work Order #0001** (memo): "Nobody has informed Facilities of any sale. Facilities will therefore remove all Facilities property for safekeeping. All property is Facilities property. — G." | "All property is Facilities property"? Who is G? → Temp #212 says G is Gordon, and Gordon has a label maker. |
+| 2 | Inventory | Docks | Search the crate aisles and find Gordon's inventory. | **Facilities Inventory, page 1 of 340** (ledger): "Chair, swivel, executive (VP of Synergy's, still warm)… Beanbag (unauthorised)." Last column: *Sale Price*. | He's inventoried my chairs! …We have a beanbag? → Gordon isn't keeping the furniture. He's selling it. |
+| 3 | The Last Pallet | Docks | Reach the freight scale and find the shipping manifest before the last pallet goes down. | **Shipping Manifest** (ledger): "Destination: THE SHOWROOM. Contents: everything. Signed for by: Facilities." | He's selling my chairs to monsters! → The last pallet went down to the Showroom. The sale opens tomorrow. |
+| 4 | Follow the Arrows | Showroom | Follow the arrows through the Showroom's model rooms and find the sale price list. | **Liquidation Sale Price List** (memo): "Executive chair, one owner: 4 gold. Boardroom table, seats 12: 9 gold. Everything must go." | FOUR GOLD? That chair cost me the dungeon! The furniture! Same thing! → One thing isn't on the list: the Big Chair. Gordon is sitting in it, in the self-serve warehouse. |
+| 5 | Self-Serve | Showroom | Get through the self-serve warehouse to Gordon and take back the Big Chair. | **Gordon's Receipt** (ledger): "Sold: everything. Buyer: Facilities. Price: 1 gold." He sold it all to himself. | One gold?! That's a great deal. Take it off him anyway. (boss) |
+
+**Sample exchange, floor 1 (`dialogue`)**
+- Chad: Great news, champ! Velocorp owns every chair in this dungeon! Bad news: somebody packed them into crates and sent them down the freight lift.
+- Temp #212: Hi! I'm a temp. Lifetime contract. I've been standing on this dock since 2019. The crates went that way.
+- Chad: A temp! Velocorp's temp! Champ, follow the crates. Temp, follow the champ.
+- The System AI: Note: the freight lift is rated for furniture. It is not rated for him.
+
+**`finale_dialogue`**
+- Chad: The chairs are BACK! Every chair in this dungeon is Velocorp's again! Everybody, be seated!
+- Gordon from Facilities: You can't sit in those. They haven't been signed back in.
+- The System AI: The chairs have been recovered. The 400 temps will carry them back upstairs. Their contracts are lifetime. They have time.
+- Temp #212: Where do you want the beanbag?
+
+**Why it fits.** It's the next chapter of Velocorp's own story (what did "we bought the furniture" really
+buy?) without making it about the show again. Chad's whole goal is concrete (get the chairs back), the
+villain wants something understandable (the inventory he's tended for thirty years, and the money), and
+the route explains itself: follow the crates down. The satire is asset-stripping and corporate
+liquidation, not workers: the temps are the system's victims and Temp #212 is on your side.
 
 ---
 
-## 3. Third show-runner: **FAMEWORK NETWORK PICTURES** (concept)
+## 2. Gravemark Season 2: "The Reading of the Will"
 
-**The pitch.** The network that buys everything. FAMEWORK doesn't make shows; it makes *slates*. Its
-show-runner is **The Network President** — a voice on a hold music loop, always "just off a call",
-who treats the dungeon as Q3 content. Where Velocorp is hustle and Gravemark is mood, FAMEWORK is
-**paperwork as horror**: compliance, approvals, brand safety, and a cancellation policy that is
-enforced in-world.
+**Logline.** Lady Hollowmere is dead at last. Her will is worse.
 
-**Feel (org fields).** Mid-speed floors, mid loot, *high* shop prices; the quest is **approval
-quotas**: every floor has a compliance form to file (a prop) and the season ends when the slate is
-"greenlit". Elite chance low; no stealth fields — FAMEWORK's gimmick is **red tape**: temporary
-wall segments (compliance barriers) that open when you file the floor's form, and a "cancellation
-notice" overtime that deletes furniture rather than dropping rigs.
+**Format.** A gothic country-house murder mystery: the will reading, the storm, the relatives
+vanishing one by one. Played straight, by candlelight.
 
-**New biome: The Archive** (`layout_style`: `dungeon`; the network's records vault — filing-cabinet
-walls, paper-mountain pits, green-shaded lamp light). Palette: oak brown, ledger green, brass.
-Exits: `door`, `stairs`. Elevation 0. Later sets (concept only): **The Screening Room**, **The Writers'
-Room** (a maze of typewriters), **The Cancellation Vault**.
+**Where Season 1 left off.** Lady Hollowmere died out of spite rather than accept a signature; Edmund,
+the heir who hid for twenty years as the house's intern, is "off the clock for good"; the gravy boat
+remains unwashed.
 
-*Why it fits:* FAMEWORK's genre is **paperwork as horror** — the comedy is bureaucratic, but the
-*feeling* is still dread: the filing cabinets are the set's walls, the paper mountains are the pit,
-and the red-tape barriers are the season's light/dark equivalent (compliance barriers open when you
-file the floor's form). The Archive is where the network's *slate* lives: every season it has ever
-cancelled is filed here, including the dungeon's own acquisition paperwork — the story's through-line
-(the dungeon being bought) is literally shelved. The Cancellation Vault is the season's horror finale:
-the room where un-cancelled things are kept, staffed by the Cancellation Committee.
+**Premise.** Lady Hollowmere died without an heir, and now her ghost haunts the estate, furious about
+being dead. Her will leaves the house, its debts and the curse to whichever relative is holding the
+family gravy boat at dawn, so the relatives have gathered for the reading at midnight, and they are
+vanishing one by one. The will names you executor, as "the only person who has ever refused to sign
+anything", so it's your job to get through the night, find out who is taking the relatives, and see the
+will carried out.
 
-**New enemies:**
-
-| Enemy | Role | Behaviour | The gag |
+**Cast**
+| Name | `role` | `line` | Portrait |
 |---|---|---|---|
-| **Filing Clerk** | grunt | grunt | Files *you* — a slow grab that roots you until you shake it (mash/roll) |
-| **Notary** | spitter | spitter | Stamps you from range; each stamp is a burn-over-time "liability" |
-| **Brand Safety Officer** | supervisor | grunt | Redacts the arena: zones of the floor get "blacked out" (fog) while it lives |
-| **Compliance Officer** | hr_rep | generator | Shared with Velocorp S2 (same enemy, different costume tint per org) |
-| **THE CANCELLATION COMMITTEE** | boss | boss | Un-cancels things: resurrects dead extras as "recurring cast"; the fight is about the *contracts*, literally — break clauses are the weak points |
+| Viktor Gravemark | Gravemark's Showrunner | Narrates by candlelight. Finds a will reading as moving as a funeral, and a funeral as moving as a gravy boat. | `auteur` (existing) |
+| Lady Hollowmere | The Late Matriarch | Dead at last, and furious about it. Haunts her own will. Means to make sure the house goes to nobody she likes, which is everybody. | `lady_hollowmere` sprite with a ghost tint (new variant) |
+| Mr. Thrushwood | The Family Solicitor | Has handled Hollowmere affairs for forty years and billed for every minute. Reads the will at midnight. Charges extra for screaming. | new look `solicitor`: black coat, pince-nez, pocket watch |
+| Cousin Percival | The Heir Apparent | A distant cousin who wants the house so he can knock it down and build flats. Brought a surveyor. The surveyor is missing. | new look `cousin`: tweed, hunting cap, measuring tape |
+| Edmund Hollowmere | The Late Heir | Lady Hollowmere's son, who hid as the house's intern for twenty years. Now a ghost. Still clocks in. Knows where everything is kept, including the gravy boat. | `missing_poster` with a ghost tint |
+| You | The Executor | Named in the will for never signing anything. Must see it carried out by dawn. Still shouldn't sign anything. | `contestant` |
 
-**Cast:** **The Network President** (host; voice only — a nameplate and a hold-music loop), **Mops the
-Night-Shift Janitor** (recurring from Velocorp S2; the only union rep in the dungeon), **Edmund
-Hollowmere** (location scout, now "freelance"), **The System AI** (does not want a third season),
-**You** — the contestant.
+**Sets** (6 floors: 2 + 2 + 2). The route goes **in and down**: across the grounds at nightfall, into the
+house for the reading, then below stairs to the kitchens, where the gravy boat always ends up.
+- **The Hedge Maze** (new; floors 1-2). Lady Hollowmere's own maze between the gates and the house:
+  clipped yew walls, topiary, a dry fountain, her empty grave at the centre, mist and garden lanterns.
+  `caverns` layout (organic hedge walls); deep green, wet slate, lantern amber; Gravemark darkness with
+  a lantern `lamp_style`. Elevation 0. *Story:* the drive is overgrown and the gates lock at
+  nightfall, so the maze is the only way to the house; her grave is at its centre. *Genre:* a maze in the
+  dark is pure dread: short sightlines, shapes that might be topiary.
+- **Hollowmere Manor** (existing; floors 3-4). The house again, now with dust sheets, twelve places laid
+  for dinner and relatives in every room. Reusing the set suits the story: the reading happens where
+  Season 1 began.
+- **The Kitchens** (new; floors 5-6). The old kitchens and sculleries beneath the house: black-and-white
+  tile, copper pans, the cold range, the dumbwaiter shaft and the great stone sink, ankle-deep in
+  two-hundred-year-old dishwater. `dungeon` layout; greasy brown, copper, tallow-candle yellow.
+  Elevation -1. *Story:* every missing relative was last seen holding the gravy boat, and the gravy boat
+  always goes below stairs. *Genre:* the darkest, wettest set: things move in the water.
 
-**Season 1 chapters (concept, 5 floors):** *The Hold Music* (Archive) → *Brand Safety* (Archive) →
-*The Development Slate* (Archive → Screening Room) → *Actors and Reasons* (Screening Room) →
-*The Cancellation Policy* (Cancellation Vault; the Committee).
+**Enemies**
+| Set | Enemy | Kind | Behaviour | The gag |
+|---|---|---|---|---|
+| Maze | **Topiary Hound** | grunt | grunt | A yew hedge clipped into a hound; rustles before it lunges. *Optional new code:* freezes while lit, like a statue game |
+| Maze | **The Scarecrow** | spitter | spitter | Throws rotten windfall apples; the windup creaks |
+| Maze | **The Groundskeeper** | supervisor | grunt, pack leader | Unpaid since 1806 and still trimming; shears, and a pack of hounds he clipped himself |
+| Maze | **The Ornamental Fountain** | hr_rep | generator | Raises drowned garden-party guests from the corpses around it (a straight ghoul reskin) |
+| Kitchens | **Scullery Ghoul** | grunt | grunt | Still holding a dishcloth; wrings it at you |
+| Kitchens | **Copper-Pan Poltergeist** | spitter | spitter | Throws saucepans; they clang off the wall, telegraphed by the rattle |
+| Kitchens | **The Head Cook** | supervisor | grunt, pack leader | Cleaver, apron, standards. The scullery staff scatter when she falls |
+| Kitchens | **The Dumbwaiter** | hr_rep | generator | Sends up ghouls from somewhere below the kitchens, one tray at a time |
+| Kitchens | **THE GRAVY** | boss | boss | Two hundred and twenty years of unwashed gravy, risen out of the great sink, wearing Cousin Percival's hat. `ooze`. Telegraphed slaps and pools; splits off gravy blobs (its summoned grunts); the missing relatives are stuck inside it |
+
+**Chapters**
+| # | Title | `set` | `objective` | Prop (`kind`): text gist | Beat (`found` → `cliffhanger`) |
+|---|---|---|---|---|---|
+| 1 | The Gates | Maze | Get through the overgrown Hedge Maze toward the house, and find the solicitor's summons. | **Summons to the Reading of the Will** (letter), Thrushwood: "You are named executor. Attendance compulsory. Billing commences at the gate." | Executor. She chose the one person who never signed. That isn't trust; it's revenge. → The maze has a groundskeeper. He hasn't been paid since 1806, and he still trims the hedges. Into shapes. |
+| 2 | The Empty Grave | Maze | Find the centre of the maze and Lady Hollowmere's grave. | **A Note Pinned to the Headstone** (letter): "Back in five minutes. — E.H." | The grave is empty. Of course it is; she was never going to stay in it. → The lights are on in the house, and someone is laying twelve places for dinner. |
+| 3 | The Reading | Manor | Join the relatives in the manor's dining room and find the will before midnight. | **The Last Will and Testament of Elspeth Hollowmere** (deed): "To whoever holds the gravy boat at dawn: the house, its debts, its ghosts and my curse. I hope it hurts." | Twelve relatives, one gravy boat. Somebody has just picked it up. → The candles went out at midnight. When they came back, Percival's surveyor was gone. So was the gravy boat. |
+| 4 | Eleven Relatives | Manor | Search the upstairs rooms for the missing relatives and find the solicitor's bill. | **Thrushwood & Thrushwood: Invoice** (ledger): "Reading of will: 1 hour. Disappearances, attendance at (x4): 4 hours. Screaming, listening to: ½ hour." | He's billing for each disappearance. He doesn't care who's taking them; he's just pleased. → Edmund has clocked in. Every missing relative, he says, was holding the gravy boat, and it always goes below stairs. |
+| 5 | Below Stairs | Kitchens | Go down to the old kitchens and find the scullery's instructions for the gravy boat. | **Scullery Instructions, 1806** (memo): "Do NOT wash the gravy boat. Do not look at it. If it moves it is not hungry, only restless. Top it up on Sundays." | It isn't the gravy boat. It's the gravy. → Something in the great sink is breathing, and it's wearing Cousin Percival's hat. |
+| 6 | The Washing Up | Kitchens | Reach the great sink, free the missing relatives and wash the gravy boat before dawn. | **The Scullery Maid's Resignation, 1806** (letter): "I will not wash it. Nobody can wash it. It would not let me." | Everyone who claimed the house went into the gravy. Do the washing up, and do it properly. (boss) |
+
+**Sample exchange, floor 1 (`dialogue`)**
+- Viktor Gravemark: Night. A locked gate. A maze that a dead woman planted to keep her relatives out. Walk softly.
+- Mr. Thrushwood: Executor! Splendid. The reading is at midnight, in the house. I bill from the gate, so do hurry.
+- Lady Hollowmere: I am DEAD, and still nobody wipes their feet. Get off my gravel.
+- The System AI: The hedges are not load-bearing. Neither is your sense of direction.
+
+**`finale_dialogue`**
+- Viktor Gravemark: Dawn. The gravy boat is clean, the relatives are sticky but alive, and the curse has gone down the drain.
+- Lady Hollowmere: Washed. By a stranger. By HAND. …Very well. I shall rest. Do not touch my silver.
+- Edmund Hollowmere: That's me off the clock, then. Properly, this time.
+- The System AI: The house now belongs to the holder of the gravy boat. Its debts fall due at nine. Congratulations, executor.
+
+**Why it fits.** It picks up every Season 1 thread: she died without a signature, so there's a will;
+Edmund is gone, so he comes back as a ghost; the gravy boat nobody washed turns out to hold the curse.
+The format is a straight country-house mystery with three plausible suspects (the solicitor bills by
+the hour, the cousin wants fewer claimants, the ghost wants spite), and the answer is silly but fair:
+the gravy. The sets walk the estate in the order the night happens: grounds, house, kitchens.
+
+---
+
+## 3. The third show-runner: The Bureau of Spectacle
+
+FAMEWORK is dropped: a network that buys everything was a show about TV, and GAME_DESIGN §3 already
+plans the **Bureau of Spectacle** for the bureaucracy satire. The Bureau's target is **public-access
+and government TV**: forms, hearings and procedural "content". Its rule is contracts: floors come
+with side objectives that pay big ("fill out Form 7B: kill 20 goblins without healing").
+
+**Show-runner: Assistant Commissioner Prudence Vellum.** The Bureau's host, and Chad's opposite: she
+reads everything aloud, including the small print, says "for the record", and is quietly thrilled by any
+irregularity. She narrates the procedural; she isn't part of the case.
+
+**Feel (org fields).** Mid-speed floors, mid loot, slightly higher shop prices. The quest is **Form 7B**:
+each floor gives a checklist of 2-3 contract objectives (the existing show-quest pipeline:
+`ShowObjectives`), paid in gold and Residuals when you reach the stairs. No darkness, few elites; the
+twist is that hazards matter (see the Condemned Wing).
+
+### Season 1: "The Annual Inspection"
+
+**Logline.** The dungeon's safety inspector went in last week. His paperwork stopped.
+
+**Format.** A procedural: a missing-inspector case told through the paper trail he left.
+
+**Premise.** Every year the Office of Dungeon Safety's Senior Inspector, Harold Bligh, walks the dungeon
+with Form 7B and signs each floor off. In thirty-one years he has never missed a filing, but last week
+his forms stopped arriving halfway through the Archive, the dungeon's records vault. The Office has
+deputised you as Acting Inspector: finish his inspection, follow his paperwork and find out what he
+found.
+
+**Cast**
+| Name | `role` | `line` | Portrait |
+|---|---|---|---|
+| Prudence Vellum | The Bureau's Assistant Commissioner | Reads every form aloud, small print included. Has never been excited by anything except an irregularity, and this case is full of them. | new look `commissioner`: grey suit, lanyard, half-moon glasses, a stamp in each hand |
+| Harold Bligh | The Missing Inspector | Senior Inspector, Office of Dungeon Safety. Thirty-one years, never missed a filing. Last seen going into the Archive with a clipboard and a packed lunch. | new look `inspector`: hard hat, hi-vis tabard, clipboard |
+| The Clerk of Records | Keeper of the Archive | Has kept the dungeon's records for three hundred years. Has never lost a form and never let a floor fail inspection. The two are related. | new sprite `clerk_of_records` (the boss): ink-stained, sleeve garters, a stamp the size of a door |
+| The System AI | Runs the dungeon | Has passed every safety inspection for three centuries and is offended by the suggestion that this means anything. | `system_ai` |
+| You | Acting Inspector | Deputised this morning. Issued Harold's spare clipboard and the authority to fail things. | `contestant` |
+
+**Sets** (5 floors: 3 + 2). The route goes **down** through the stacks to the Clerk's desk, then through
+the door behind it.
+- **The Archive** (new; floors 1-3). The records vault: filing-cabinet walls, card-index corridors,
+  paper drifts for pits, green-shaded reading lamps. `dungeon` layout; oak brown, ledger green, brass.
+  Elevation -1. *Story:* Harold's trail of forms runs through it, down to the Clerk's desk.
+- **The Condemned Wing** (new; floors 4-5). A floor started in 1712 and never signed off, which appears on
+  no map: scaffolding, caution tape, half-built walls, open foundations. Every hazard the Clerk ever
+  filed under "Pending" is physically here. `open_plan` (half-built partitions); raw plaster,
+  hazard yellow, work-lamp white. Elevation -2. *Story:* Harold has been filed here. *Feel:* hazard
+  zones (live wiring, falling scaffold, wet floors) telegraphed like enemy attacks (rule 9), reusing the
+  `FallingRig` / `SkillZone` pieces.
+
+**Enemies**
+| Set | Enemy | Kind | Behaviour | The gag |
+|---|---|---|---|---|
+| Archive | **Filing Clerk** | grunt | grunt | Green visor, sleeve garters; files you with a heavy ledger. *Optional new code:* a short grab |
+| Archive | **Notary** | spitter | spitter | Fires red-wax seals; each one "certifies" you with a brief slow (same spitter-status hook as the Shrink-Wrap Spectre) |
+| Archive | **Records Supervisor** | supervisor | grunt, pack leader | Keeps the clerks in alphabetical order; they lose it when she falls |
+| Archive | **The Shredder** | hr_rep | generator | Turns fallen clerks into paper-cut swarms (a ghoul reskin) |
+| Condemned | **Wet Floor Sign** | grunt | grunt | The yellow sign, walking. It was right about the floor |
+| Condemned | **Exposed Wiring** | spitter | spitter | A live cable coil that arcs sparks across a telegraphed line |
+| Condemned | **The 1712 Foreman** | supervisor | grunt, pack leader | The ghost of the original foreman: "two more weeks", for three hundred years |
+| Condemned | **The Scaffold** | hr_rep | generator | Drops pending hazards into the room (summons Wet Floor Signs) |
+| Condemned | **THE CLERK OF RECORDS** | boss | boss | Swings the Great Stamp: telegraphed circular slams that leave APPROVED marks on the floor (slowing zones); summons Filing Clerks from the files |
+
+**Chapters**
+| # | Title | `set` | `objective` | Prop (`kind`): text gist | Beat (`found` → `cliffhanger`) |
+|---|---|---|---|---|---|
+| 1 | Form 7B | Archive | Enter the Archive with Harold's spare clipboard and find his last filed report. | **Form 7B: Floor B-1** (report), H. Bligh: every box ticked. "Fire exits: present. Fire: also present. PASS." | For the record: he passed a floor that was on fire. → His next form was filed too, but not by Harold. The handwriting is three hundred years old. |
+| 2 | Pre-Approved | Archive | Search the Archive stacks for the forms filed after Harold's. | **Form 7B, next year** (report): already stamped PASSED, for floors nobody has inspected. So is the year after. So is 2340. | Every inspection is passed before anyone looks. → Every form is signed by the Clerk of Records. Harold's last note: "Going to ask the Clerk." |
+| 3 | The Clerk's Desk | Archive | Reach the Clerk of Records' desk at the bottom of the Archive and find Harold's file. | **Personnel File: H. Bligh** (report): "Status: PENDING. Filed: Condemned Wing, Shelf 9." | Harold Bligh has been filed under Pending. → No map shows a Condemned Wing. There's a door behind the Clerk's desk anyway. |
+| 4 | Not On Any Map | Condemned | Go through the door behind the Clerk's desk and find the wing's building permit. | **Building Permit, 1712** (deed): "Status: Pending." | Started in 1712, never signed off, and every hazard the Clerk ever shelved is in here. → Harold is on Shelf 9, at the far end. The Clerk has gone to file him permanently. |
+| 5 | Shelf 9 | Condemned | Cross the Condemned Wing to Shelf 9, free Harold and fail the Clerk of Records. | **Harold's Clipboard** (report): "Form 7B, Condemned Wing: FAIL (every box). Countersign here: ____" | He finished the inspection. It only needs a countersignature: yours. (boss) |
+
+**Sample exchange, floor 1 (`dialogue`)**
+- Prudence Vellum: For the record: Acting Inspector, you are deputised, insured and liable. Harold's forms stopped on this level. Please initial here.
+- The System AI: Inspector Bligh is not missing. He is late. I have filed a lateness report.
+- Prudence Vellum: A lateness report. On Harold. In thirty-one years he has never been late. I have goosebumps.
+
+**`found_dialogue`, floor 1**
+- Prudence Vellum: His last report. "Fire exits: present. Fire: also present. PASS." He passed a burning floor.
+- The System AI: The fire was within tolerance. I set the tolerance.
+
+**`finale_dialogue`**
+- Prudence Vellum: For the record: the Clerk of Records has been closed, and the Condemned Wing has failed inspection, three hundred years late.
+- Harold Bligh: Did you countersign? In ink? Good. I'd like to go home now. My lunch has gone off.
+- The System AI: The dungeon has failed its safety inspection. It will remain open. Only the paperwork has changed, which is the only thing that ever does.
+
+**Why it fits.** It is a straight procedural with a missing person, a paper trail and a twist (the
+inspections were passed in advance), and it satirises a system (rubber-stamp bureaucracy), not people.
+The Bureau's contracts rule rides on Form 7B, so the mechanic and the story are the same object.
+Nobody buys anything, and nothing is about television.
 
 ---
 
 ## Visual concepts
 
-Rendered by `art/concept_season2_enemies.py` (`py art\concept_season2_enemies.py`), in the
-ART_DIRECTION house style: palette ramps, tiles at 4×, props, cast with wind-up poses, impact FX and
-the dial sheet, same geometry as `art/concept_biomes.py`. The Loading Docks board is done; the
-Server Cathedral and Archive boards follow the same painters when those biomes are made for real.
-
-![Loading Docks board](art/season2/loading_docks_board.png)
-
-| Piece | File |
-|---|---|
-| Loading Docks mockup | [art/season2/loading_docks_mockup.png](art/season2/loading_docks_mockup.png) |
-| Loading Docks board | [art/season2/loading_docks_board.png](art/season2/loading_docks_board.png) |
-| New enemy costumes (concept) | [art/season2/enemy_concepts.png](art/season2/enemy_concepts.png) |
-
-## Show-runner visuals (2026-12-09)
-
-One poster per show-runner (title, show-runner, genre, every season with its premise, sets and the
-genre+story justification) and one season-arc strip per show (one tile per floor, coloured by the set
-it is shot on), rendered by [art/season_content_boards.py](../art/season_content_boards.py) into
-`docs/art/20261209_seasoncontent/`:
+Rendered by [art/season_content_boards.py](../art/season_content_boards.py) into
+`docs/art/20261209_seasoncontent/` (one poster per show with every season, and one arc strip per show
+with a tile per floor, coloured by its set), and by
+[art/concept_season2_enemies.py](../art/concept_season2_enemies.py) into `docs/art/season2/` (the new
+rosters on the one enemy rig, idle and wind-up, at 4x).
 
 | Show | Poster | Season arcs |
 |---|---|---|
-| Velocorp Productions (action) | [velocorp_poster.png](../art/20261209_seasoncontent/velocorp_poster.png) | [velocorp_arcs.png](../art/20261209_seasoncontent/velocorp_arcs.png) |
-| Gravemark Pictures (horror) | [gravemark_poster.png](../art/20261209_seasoncontent/gravemark_poster.png) | [gravemark_arcs.png](../art/20261209_seasoncontent/gravemark_arcs.png) |
-| FAMEWORK Network Pictures (paperwork as horror) | [famework_poster.png](../art/20261209_seasoncontent/famework_poster.png) | [famework_arcs.png](../art/20261209_seasoncontent/famework_arcs.png) |
+| Velocorp Productions (action) | [velocorp_poster.png](art/20261209_seasoncontent/velocorp_poster.png) | [velocorp_arcs.png](art/20261209_seasoncontent/velocorp_arcs.png) |
+| Gravemark Pictures (horror) | [gravemark_poster.png](art/20261209_seasoncontent/gravemark_poster.png) | [gravemark_arcs.png](art/20261209_seasoncontent/gravemark_arcs.png) |
+| The Bureau of Spectacle (procedural) | [bureau_poster.png](art/20261209_seasoncontent/bureau_poster.png) | [bureau_arcs.png](art/20261209_seasoncontent/bureau_arcs.png) |
+
+| Piece | File |
+|---|---|
+| New enemy rosters (all three shows) | [art/season2/enemy_concepts.png](art/season2/enemy_concepts.png) |
+| Loading Docks board and mockup (still current) | [loading_docks_board.png](art/season2/loading_docks_board.png), [loading_docks_mockup.png](art/season2/loading_docks_mockup.png) |
+
+Tile boards for the Showroom, Hedge Maze, Kitchens, Archive and Condemned Wing come when each biome is
+built (the `concept_season2.py` painters).
 
 ## Open questions for Matt
-
-1. FAMEWORK's "red tape" barriers: are they doors-that-open-with-a-quest (light) or real fog/zones
-   (heavy)? Concept assumes light.
-2. Does the Cutting Room Floor re-cut the *arena walls* between phases (ambitious: `ArenaMap.open_cell`
-   exists) or just the palette? Concept assumes palette + one re-cut per phase.
-3. Season gating: players reach Season 2 after one win on that show (existing rule). Confirm.
+1. **Two new sets per season, or one?** The concepts give Velocorp S2 two new sets (Docks, Showroom) and
+   Gravemark S2 two (Hedge Maze, Kitchens) plus the returning Manor. If scope is tight, build one first
+   (Docks; Hedge Maze) and borrow an existing set for the rest.
+2. **The Bureau or Hungering Deep?** The Bureau reuses the contracts idea; Hungering Deep (a nature
+   documentary narrator whispering about you as wildlife) would be the other straight-format choice.
+3. **The Topiary Hound "freezes while lit"** would be the first enemy that reads the LightMap. Worth the
+   new code, or a plain grunt?
+4. Season gating stays as is: Season 2 opens after one win on that show.
 
 ---
 
-## Implementation plan (what the next session builds)
+## Implementation plan (once signed off)
 
-Concepts only so far; this is the build order once Matt signs off (open questions above).
+Build one season at a time, smallest piece first (see [MODEL_GUIDE.md](MODEL_GUIDE.md)).
 
-### Data (each new piece gets its validator check in the matching unit test)
-1. **FAMEWORK org** — `game/data/orgs/famework.tres` (`OrgDefinition`: mid multipliers, high shop
-   price, low elite chance, no stealth fields; the red-tape quest fields ride on new org fields
-   `approval_quota` / `redtape_barriers`, validated in `test_data_validation` + `test_show`), plus
-   `game/data/barks/famework.json` (the bark validator requires an org file; its "voice" is the
-   hold-music compliance loop), and its title-screen Show row (automatic).
-2. **Biomes** — `loading_docks.tres` (Velocorp S2), `server_cathedral.tres` (shared; Gravemark S2
-   and, as the FAMEWORK mid-season set, later), `archive.tres` (FAMEWORK S1). Each needs the full
-   field set (prefabs, enemies incl. a `grunt`, packs, boss, palette, layout style, elevation, blurb)
-   and to be added to its org's `biomes` list. `test_show` checks each org's sets.
-3. **Enemies** — one `.tres` per new enemy (ids as in the tables above), added to their biome's
-   `enemies` and `packs`. New *behaviours* only if a concept needs one (the Split of the Load
-   Balancer would; the rest reuse grunt/spitter/generator/boss). `EnemyDefinition.KNOWN_BEHAVIORS` +
-   `EnemyFactory` only for genuinely new behaviour.
-4. **Seasons** — append season 2 to `game/data/stories/velocorp.json` and
-   `game/data/stories/gravemark.json`, and a new `game/data/stories/famework.json` with season 1.
-   `test_story.gd` validates schema, chapters, sets, dialogue and progression.
-5. **Show quests** — FAMEWORK's approval quota: an `OrgDefinition` field, applied in
-   `ShowObjectives.configure`, checked/rewarded in `RunDirector._on_stairs_used`, a row in
-   `ShowObjectives.rows`, a Field Notes entry. Gravemark S2's ambush-adjacent quest reuses the
-   existing critics fields; Velocorp S2's express fraction gets a second flavour.
-
-### Art (the pipeline already exists)
-- Enemy costumes: new functions in `art/enemy_art.py` (`ENEMIES` registry), painted on the one rig at
-  k = body radius / 6; bosses through the volume pass. `make_slice.py` outputs
-  `game/assets/sprites/enemies/*` + meta; `test_art.gd` checks sheets.
-- Tilesets: painters in `art/biome_art.py` (same geometry as `concept_season2.py`), run by
-  `make_slice.py`; `BiomeDefinition.tile_art` points at the sheet.
-- Props: `art/biome_art.py` props sheet (`SpriteMeta.PROPS`) + per-biome `prop_skins`.
-- Chyron: the Broadcast chyron skins per org (FAMEWORK gets a ledger/paperwork skin).
-
-### Playable gates
-- A season is playable after N-1 wins on that show (existing rule); reruns after that.
-- Smoke: add a `famework` suite to `tools/dev.gd` once the org exists; extend `classes`/`season`
-  coverage for the new biomes' enemy pools.
+1. **Story data.** Append season 2 to `game/data/stories/velocorp.json` and `gravemark.json` (`biomes`
+   lists the season's sets), each chapter with `set`, `objective`, `intro`, `found`, `cliffhanger`,
+   `prop`, `dialogue` and `found_dialogue`, plus `host` and `finale_dialogue`. New portrait looks
+   (`temp`, `solicitor`, `cousin`, `commissioner`, `inspector`) go in `StoryBook.PORTRAIT_LOOKS` and
+   `CastPortrait`; ghost tints are a `CastPortrait` option. `test_story.gd` validates it.
+2. **Biomes.** `loading_docks.tres`, `showroom.tres`, `hedge_maze.tres`, `kitchens.tres` (and for the
+   Bureau `archive.tres`, `condemned_wing.tres`), each with prefabs, enemies (incl. a `grunt`), packs,
+   a boss, palette, layout style, elevation and System AI `blurb`. Tile art in `art/biome_art.py`.
+3. **Enemies.** One `.tres` per enemy above, costumes in `art/enemy_art.py`. New code only where a row
+   says so: a slow on spitter shots (Spectre, Notary) and the optional freeze-when-lit and grab.
+4. **The Bureau.** `game/data/orgs/bureau.tres`, `game/data/barks/bureau.json` (Vellum's voice),
+   `game/data/stories/bureau.json`, the Form 7B contract quest through `ShowObjectives`, a smoke suite
+   in `tools/dev.gd`.
