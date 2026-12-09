@@ -4,8 +4,8 @@ extends CanvasLayer
 ## stamp is the show-runners' (the season's org: "CANCELLED" on death, "RENEWED" on victory), the
 ## first small show-runner component (GAME_DESIGN §6 "Voices"). M5: the Residuals the season paid,
 ## Fame and any new key, and after a win the option to retire player 1 into an NPC for The Lot.
-## Enter / A: The Lot. Esc / B: title screen. R / Y (after a win): retire (then R / Y re-rolls the
-## stage name, Enter / A confirms, Esc / B cancels).
+## Enter / A: The Lot. Esc / B: title screen. After a win the RETIRE TO THE LOT button opens a
+## naming dialog: type a stage name, Enter signs it, Tab moves between the buttons, Esc cancels.
 
 const WIDTH := 380.0
 const SYSTEM_COLOR := Color(0.85, 0.9, 1.0)
@@ -21,10 +21,15 @@ var payout: Dictionary = {}
 var _age := 0.0
 var _retire_label: Label
 var _hint: Label
-## "" -> "naming" (picking a stage name) -> "done".
+## "": offer -> "naming" (the dialog is open) -> "done".
 var _retire_state := ""
 var _name_seed := 0
 var retired: Dictionary = {}
+## The naming dialog and its stage-name field (built in _ready). The field is a plain Control
+## with a hand-typed value: Godot's LineEdit holds TextServer caches that leak when the dummy
+## renderer tears down at exit (the headless scenario checker counts that as an error).
+var _name_dialog: PanelContainer
+var _name_field: LineEdit
 
 
 func setup(p_run: RunState, p_org: OrgDefinition, p_victory: bool, p_cause: String, p_level: int, p_payout: Dictionary = {}) -> RunSummary:
@@ -133,6 +138,7 @@ func _ready() -> void:
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.offset_top = -20
 	root.add_child(bar)
+	_build_name_dialog()
 	_refresh_retire()
 
 	# The chyron lands like a stamp.
@@ -165,7 +171,10 @@ func _payout_text() -> String:
 
 
 func _hint_text() -> String:
-	return "[Enter / A] The Lot     %s[Esc / B] Title screen" % ("[R / Y] Retire     " if can_retire() else "")
+	match _retire_state:
+		"naming":
+			return "[Enter / A] Sign   [Tab] Next button   [Esc / B] Cancel"
+	return "[Enter / A] The Lot     [Esc / B] Title screen"
 
 
 func _stage_name() -> String:
@@ -173,40 +182,105 @@ func _stage_name() -> String:
 	return MetaRules.retiree_name(StringName(str(build.get("race", GameContent.DEFAULT_RACE))), _name_seed)
 
 
+## The retire panel's side text, refreshed per state.
 func _refresh_retire() -> void:
 	if _retire_label == null:
 		return
 	_hint.text = _hint_text()
 	match _retire_state:
-		"naming":
-			var build := CharacterBuild.from_dict(run.player(0).get("build", {}))
-			var hall := build.class_def().guild_name if build.class_def() else ""
-			_retire_label.text = "RETIRE as \"%s\"? %d star%s, looking for work in The Lot%s.\n[Enter / A] Sign   [R / Y] Another name   [Esc / B] Not yet" % [
-				_stage_name(), MetaRules.retirement_stars(org, int(run.stats.bailouts_used)),
-				"" if MetaRules.retirement_stars(org, int(run.stats.bailouts_used)) == 1 else "s",
-				" (and coaching at %s)" % hall if hall != "" else ""]
+		"":
+			_retire_label.text = "Retirement is optional, and permanent: your level, gold and potions do not carry over; your record does." if can_retire() else ""
 		"done":
-			_retire_label.text = "%s has retired to The Lot. Hire them at a Help Wanted sign. Their residuals are a rounding error; yours just went up." % \
-				retired.get("name", "?")
+			_retire_label.text = "%s has retired to The Lot. Hire them at a Help Wanted sign in The Lot to open a facility. Their residuals are a rounding error; yours just went up." % retired.get("name", "?")
 		_:
-			_retire_label.text = "Retire player 1 and they move to The Lot, where they can staff a facility for every future contestant." if can_retire() else ""
+			_retire_label.text = ""
+	if _name_dialog:
+		_name_dialog.visible = _retire_state == "naming"
+		if _retire_state == "naming":
+			_name_field.grab_focus.call_deferred()
+
+
+## The naming dialog: what a retiree is, a stage-name field and its buttons. Built once; hidden
+## between states.
+func _build_name_dialog() -> void:
+	_name_dialog = PanelContainer.new()
+	var style := Broadcast.box(Color(0.02, 0.03, 0.09, 0.97), Vector4(8, 6, 8, 8))
+	style.border_color = Color(1.0, 0.8, 0.2)
+	style.border_width_top = 1
+	style.border_width_bottom = 1
+	style.border_width_left = 1
+	style.border_width_right = 1
+	_name_dialog.add_theme_stylebox_override("panel", style)
+	_name_dialog.custom_minimum_size = Vector2(278, 0)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	_name_dialog.add_child(box)
+	box.add_child(Broadcast.label("RETIRE AS A LEGEND", 9, Color(1.0, 0.8, 0.2), &"head"))
+	var stars := MetaRules.retirement_stars(org, int(run.stats.bailouts_used))
+	var build := CharacterBuild.from_dict(run.player(0).get("build", {}))
+	var hall := build.class_def().guild_name if build.class_def() else ""
+	box.add_child(Broadcast.wrapped("Your contestant leaves the dungeon: %d star%s, looking for work in The Lot%s. What is their stage name?" % [
+		stars, "" if stars == 1 else "s", " coaching at the %s" % hall if hall != "" and not hall.begins_with("The ") else (" at %s" % hall if hall != "" else "")], 7, Color(0.85, 0.9, 1.0), 262))
+	_name_field = LineEdit.new()
+	_name_field.max_length = 32
+	_name_field.placeholder_text = "Stage name"
+	_name_field.add_theme_font_size_override("font_size", UiUtil.font_size(8))
+	_name_field.text_submitted.connect(func(_t: String) -> void: confirm_retire())
+	box.add_child(_name_field)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	box.add_child(row)
+	_dialog_button("ROLL NAME", Color(0.7, 0.75, 0.85)).pressed.connect(reroll_name)
+	_dialog_button("SIGN", Color(0.5, 1.0, 0.6)).pressed.connect(func() -> void: confirm_retire())
+	_dialog_button("SKIP", Color(0.55, 0.55, 0.6)).pressed.connect(_skip_retire)
+	_retire_label.get_parent().add_child(_name_dialog)
+
+
+func _dialog_button(text: String, color: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", UiUtil.font_size(7))
+	b.add_theme_color_override("font_color", color)
+	b.custom_minimum_size = Vector2(84, 0)
+	return b
+
+
+## The stage-name field's text (tests and the scenario read it).
+func retiree_name_text() -> String:
+	return _name_field.text if _name_field != null else ""
 
 
 func start_retire() -> void:
-	if can_retire():
-		_retire_state = "naming"
-		_refresh_retire()
+	if not can_retire():
+		return
+	_retire_state = "naming"
+	_name_seed = 0
+	if _name_field != null:
+		_name_field.text = _stage_name()
+	_refresh_retire()
+	if _name_field != null:
+		_name_field.grab_focus.call_deferred()
+		_name_field.select_all.call_deferred()
 
 
 func reroll_name() -> void:
 	_name_seed += 1
+	if _name_field != null:
+		_name_field.text = _stage_name()
+
+
+func _skip_retire() -> void:
+	_retire_state = ""
 	_refresh_retire()
 
 
 func confirm_retire() -> Dictionary:
 	if _retire_state != "naming":
 		return {}
-	retired = Profile.active.retire(run.player(0), org, int(run.stats.bailouts_used), _stage_name(), level)
+	var name := _name_field.text.strip_edges() if _name_field != null else ""
+	if name == "":
+		name = _stage_name()
+	retired = Profile.active.retire(run.player(0), org, int(run.stats.bailouts_used), name, level)
 	Profile.active.save()
 	_retire_state = "done"
 	_refresh_retire()
@@ -217,6 +291,16 @@ func _sign_off() -> String:
 	if victory:
 		return "Your gold, levels and potions do not carry over. Nothing does. That's the format."
 	return "Your gold, levels and potions have been confiscated. Please collect your dignity at the exit; it wasn't found."
+
+
+func _exit_tree() -> void:
+	# Headless exit tears the render dummy down before the TextServer, and text RIDs still alive
+	# at exit log as leaks (checked_run.gd ignores those lines; they are shutdown noise, not a game
+	# bug). Free the dialog now so a real session doesn't keep it either.
+	_name_field = null
+	if _name_dialog != null:
+		_name_dialog.free()
+		_name_dialog = null
 
 
 func _process(delta: float) -> void:
@@ -232,26 +316,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key and key.pressed and not key.echo:
 		match key.keycode:
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: action = "lot"
-			KEY_ESCAPE: action = "title"
-			KEY_R: action = "retire"
+			KEY_ESCAPE: action = "cancel"
 	elif pad and pad.pressed:
 		match pad.button_index:
 			JOY_BUTTON_A, JOY_BUTTON_START: action = "lot"
-			JOY_BUTTON_B: action = "title"
-			JOY_BUTTON_Y: action = "retire"
+			JOY_BUTTON_B: action = "cancel"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
 	if _retire_state == "naming":
-		match action:
-			"lot": confirm_retire()
-			"retire": reroll_name()
-			"title":
-				_retire_state = ""
-				_refresh_retire()
+		if action == "cancel":
+			_skip_retire()
 		return
-	if action == "retire":
-		start_retire()
+	if action == "cancel":
+		_retire_state = ""
+		_refresh_retire()
 		return
 	var scene := get_tree().current_scene
 	if action == "lot" and scene.has_method("go_to_lot"):

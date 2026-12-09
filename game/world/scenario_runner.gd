@@ -1022,8 +1022,10 @@ func _lot() -> void:
 		return
 	summary.start_retire()
 	summary.reroll_name()
+	var rolled: String = summary.retiree_name_text()
 	var retiree := summary.confirm_retire()
 	_expect(not retiree.is_empty() and p.retirees.size() == 4, "Retire adds an NPC")
+	_expect(rolled != "", "the naming dialog suggests a stage name")
 	_expect(not summary.can_retire(), "a contestant retires once")
 	game.go_to_lot()
 	hub = null

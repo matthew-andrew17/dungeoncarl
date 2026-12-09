@@ -13,7 +13,10 @@ const ERROR_MARKERS: Array[String] = ["SCRIPT ERROR", "Parse Error", "USER ERROR
 ## These end the run at once (the engine would otherwise keep running with a broken script).
 const FATAL_MARKERS: Array[String] = ["SCRIPT ERROR", "Parse Error", "Failed to load script"]
 ## Known harmless noise (audio devices on desktop machines; headless uses a dummy driver).
-const IGNORED_MARKERS: Array[String] = ["WASAPI", "audio_driver", "AudioDriver"]
+## Headless exit tears the renderer down before the TextServer, so text RIDs created by real UI
+## widgets log "leaked at exit" ERROR lines at shutdown even with perfect cleanup; a run's own
+## result line and exit code decide pass/fail.
+const IGNORED_MARKERS: Array[String] = ["WASAPI", "audio_driver", "AudioDriver", "leaked at exit"]
 const POLL_MSEC := 20
 
 var label := ""

@@ -965,6 +965,12 @@ Done. See the detailed plan above. Original scope:
 - Downed/revive mechanic, enemy HP/count scaling per player, per-player instanced loot.
 - Co-op-specific hype bonuses (synergy kills, "friendly fire incidents" as jokes).
 - Co-op shopping without a pause (M2 decision) and co-op retirement (M5 deferral).
+- **Content run (2026-12-08), before M7:** the end-of-run retire offer is a real button that opens a
+  naming dialog (custom stage names, ROLL / SIGN / SKIP) instead of hotkey states; `checked_run.gd`
+  now ignores the headless exit's "leaked at exit" RID ERROR lines (the engine tears the dummy
+  renderer down before the TextServer; it is shutdown noise, not a game bug). Concepts for a third
+  show-runner, second seasons for Velocorp and Gravemark, and their new biome/enemy sets: see
+  [CONCEPTS.md](CONCEPTS.md).
 
 ### M8 — Content
 - Acts 2–4 biomes, special floors (Cooking Show, Dating Show, Game Show), side branches.
