@@ -9,5 +9,6 @@ display_name = "Fingerless Gloves"
 description = "For people who want warm palms and cold fingertips. Rebels."
 slot = &"hands"
 family = &"armor"
+class_affinity = Array[StringName]([&"rogue", &"monk"])
 implicits = PackedStringArray("attack_speed +0.04")
 color = Color(0.25, 0.25, 0.3, 1)

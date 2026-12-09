@@ -55,16 +55,30 @@ static func license_price(depth: int, mult: float = 1.0) -> int:
 
 
 ## The floor's gear: GEAR_STOCK items, every other one Uncommon or better, the first GEAR_WEAPONS
-## of them weapons.
-static func roll_stock(rng: RandomNumberGenerator, depth: int, bases: Array, affixes: Array, families: Array) -> Array[Item]:
+## of them weapons. `klasses` are the party's class ids: bases tagged with one of them (class_affinity)
+## are twice as likely to be stocked, so each class's kit items show up in the shop more often.
+static func roll_stock(rng: RandomNumberGenerator, depth: int, bases: Array, affixes: Array, families: Array,
+		klasses: Array = []) -> Array[Item]:
 	var weapons := bases.filter(func(b: ItemBaseDefinition) -> bool: return b.slot == &"weapon")
 	var out: Array[Item] = []
 	for i in GEAR_STOCK:
 		var pool := weapons if i < GEAR_WEAPONS else bases
-		var item := LootRoller.roll(rng, depth, pool, affixes, families, 0.0,
+		var item := LootRoller.roll(rng, depth, _weighted_pool(rng, pool, klasses), affixes, families, 0.0,
 			Item.Rarity.UNCOMMON if i % 2 == 0 else Item.Rarity.COMMON)
 		if item:
 			out.append(item)
+	return out
+
+
+## The stock pool with each class's own kit items duplicated (so they roll twice as often).
+static func _weighted_pool(rng: RandomNumberGenerator, pool: Array, klasses: Array) -> Array:
+	if klasses.is_empty():
+		return pool
+	var out: Array = pool.duplicate()
+	for b: ItemBaseDefinition in pool:
+		for k in klasses:
+			if b.class_affinity.has(StringName(str(k))) and rng.randf() < 0.5:
+				out.append(b)
 	return out
 
 

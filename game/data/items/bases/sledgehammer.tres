@@ -9,6 +9,7 @@ display_name = "Demolition Sledgehammer"
 description = "For load-bearing walls and enemies who are basically drywall. Slow. So is your landlord, and look how much damage he does."
 slot = &"weapon"
 family = &"blunt"
+class_affinity = Array[StringName]([&"fighter", &"monk"])
 basic_attack = &"bludgeon"
 implicits = PackedStringArray("damage +22%", "crit_multiplier +0.2")
 attack_speed = 0.7

@@ -47,19 +47,7 @@ func _ready() -> void:
 	add_to_group("modal_prompt")
 	add_to_group("fullscreen_menu")
 	get_tree().paused = true
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.0, 0.02, 0.03, 0.82)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
-	var panel := PanelContainer.new()
-	panel.theme = Term.theme()
-	panel.add_theme_stylebox_override("panel", Term.panel(8, 0.97))
-	add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
-	box.custom_minimum_size.x = WIDTH
-	panel.add_child(box)
-	box.add_child(_label(title, 14, accent, HORIZONTAL_ALIGNMENT_CENTER))
+	var box := ShopChrome.window(self, title, accent, WIDTH)
 	var said := _label(blurb, 8, Color(0.82, 0.84, 0.92))
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	said.custom_minimum_size = Vector2(ROW_WIDTH, 0)
@@ -68,11 +56,7 @@ func _ready() -> void:
 	_header.clip_text = true
 	_header.custom_minimum_size.x = ROW_WIDTH
 	box.add_child(_header)
-	var list := ScrollContainer.new()
-	list.custom_minimum_size = Vector2(WIDTH, LIST_HEIGHT)
-	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
-	list.follow_focus = true
+	var list := ShopChrome.list_box(WIDTH, LIST_HEIGHT)
 	box.add_child(list)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 2)
@@ -84,17 +68,9 @@ func _ready() -> void:
 	box.add_child(detail_scroll)
 	_detail = VBoxContainer.new()
 	detail_scroll.add_child(_detail)
-	_status = _label("", 8, Color(1.0, 0.75, 0.4))
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(ROW_WIDTH, 22)
-	_status.max_lines_visible = 2
+	_status = ShopChrome.status_line(WIDTH)
 	box.add_child(_status)
-	box.add_child(_label("Click, or W/S + Enter, A/D change < >   Esc: leave   (pad: D-pad, A, B leave)", 7, Color(0.6, 0.62, 0.68),
-		HORIZONTAL_ALIGNMENT_CENTER))
-	panel.add_child(Term.scanlines())
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.add_child(ShopChrome.hint("Click, or W/S + Enter, A/D change < >   Esc: leave   (pad: D-pad, A, B leave)"))
 	rebuild(0)
 
 
@@ -113,9 +89,8 @@ func rebuild(focus_index: int = -1) -> void:
 			continue
 		var blocker := str(row.get("blocker", ""))
 		var color: Color = row.get("color", Color.WHITE)
-		var b := InventoryPanel._slot_button(str(row.get("text", "")), color if blocker == "" else color.darkened(0.45),
-			Vector2(ROW_WIDTH, 13))
-		b.add_theme_font_size_override("font_size", Term.size(9))
+		var b := ShopChrome.row_button(str(row.get("text", "")), 0, color, ROW_WIDTH, 0)
+		b.clip_text = true
 		b.set_meta(&"row", row)
 		var detail := str(row.get("detail", ""))
 		if blocker != "" and row.has("action"):

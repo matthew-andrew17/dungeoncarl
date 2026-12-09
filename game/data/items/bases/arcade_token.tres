@@ -9,5 +9,6 @@ display_name = "Arcade Token Ring"
 description = "Worth exactly one game of something that no longer exists."
 slot = &"ring"
 family = &"jewelry"
+class_affinity = Array[StringName]([&"hunter"])
 implicits = PackedStringArray("gold_find +0.08")
 color = Color(0.85, 0.7, 0.3, 1)

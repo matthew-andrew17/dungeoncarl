@@ -9,5 +9,6 @@ display_name = "Oven Mitts"
 description = "Heat resistant. Grip optional. Dignity not included."
 slot = &"hands"
 family = &"armor"
+class_affinity = Array[StringName]([&"monk"])
 implicits = PackedStringArray("armor +2", "max_health +8")
 color = Color(0.9, 0.35, 0.3, 1)

@@ -198,6 +198,12 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
   `load()`. Pass `--players=0` so the run counts as automated and never writes the player's save or notes.
 - **Build changes need `refresh_build()`:** after changing a `CharacterBuild` (class, offer, equip, sell), call
   `PlayerCharacter.refresh_build()`; it re-derives stats (keeping the health/mana ratio) and emits `build_changed`.
+- **Shop windows share `ui/shop_chrome.gd`** (title band, segmented tab bar, wallet chips, fixed-size
+  list): the Green Room (`shop_menu.gd`) and The Lot's booths (`lot_menu.gd`) both build through it,
+  and the shop's list heights are clamped to the 640x360 pixel-art viewport — a tall minimum pushes
+  the window's top off-screen. Picker cards carry painted emblems (`ui/card_art.gd`, keyed by skill
+  delivery / item family / class id via the card dict's `icon`); item bases have a `class_affinity`
+  tag that smart loot, loot boxes and the shop's gear stock lean toward for that class.
 - **Card pickers** (`CardPicker`) pause the tree only with one player (the level-up picker sets `slow_time` and
   runs the game at 15% through `GameFeel.set_slow_motion` instead); they always lock that player's input
   (`PlayerInput.menu_lock`). Queue them; the Casting Call opens one player at a time.

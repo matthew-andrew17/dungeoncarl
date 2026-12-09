@@ -9,5 +9,6 @@ display_name = "Coach's Whistle"
 description = "Blow it and everyone looks at you. Including things with teeth."
 slot = &"amulet"
 family = &"jewelry"
+class_affinity = Array[StringName]([&"fighter"])
 implicits = PackedStringArray("charisma +2")
 color = Color(0.75, 0.75, 0.8, 1)

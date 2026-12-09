@@ -9,5 +9,6 @@ display_name = "Tinfoil Hat"
 description = "Blocks mind control. Mine is broadcast on a different frequency."
 slot = &"head"
 family = &"armor"
+class_affinity = Array[StringName]([&"pyromancer"])
 implicits = PackedStringArray("intellect +2", "max_mana +5")
 color = Color(0.8, 0.8, 0.85, 1)

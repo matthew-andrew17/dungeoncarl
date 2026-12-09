@@ -9,6 +9,7 @@ display_name = "Tire Iron"
 description = "Removes lug nuts and arguments. Still smells of a roadside breakdown you weren't invited to."
 slot = &"weapon"
 family = &"blunt"
+class_affinity = Array[StringName]([&"fighter"])
 basic_attack = &"bludgeon"
 implicits = PackedStringArray("damage +5%", "armor +1")
 attack_speed = 1.1

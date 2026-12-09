@@ -9,6 +9,7 @@ display_name = "Repossessed Crossbow"
 description = "Taken back from a contestant who missed three payments, then every shot. Slow to reload. The interest is brutal."
 slot = &"weapon"
 family = &"bow"
+class_affinity = Array[StringName]([&"hunter"])
 basic_attack = &"bow_shot"
 implicits = PackedStringArray("damage +24%")
 attack_speed = 0.75

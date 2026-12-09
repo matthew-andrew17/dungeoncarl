@@ -44,7 +44,7 @@ var _detail: VBoxContainer
 var _buy_row: HBoxContainer
 var _buy_button: Button
 var _status: Label
-var _gold: Label
+var _gold: HBoxContainer
 var _gear_pick: Item
 var _reveal: LootBoxReveal
 ## A patron the contestant pressed once while signed with someone else (press again to switch).
@@ -68,55 +68,37 @@ func _ready() -> void:
 	add_to_group("modal_prompt")
 	add_to_group("fullscreen_menu")
 	get_tree().paused = true
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.0, 0.02, 0.03, 0.82)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
-	var panel := PanelContainer.new()
-	panel.theme = Term.theme()
-	panel.add_theme_stylebox_override("panel", Term.panel(8, 0.97))
-	add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
-	box.custom_minimum_size.x = WIDTH
-	panel.add_child(box)
-	box.add_child(_label("GREEN ROOM CONCIERGE", 14, ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
+	var box := ShopChrome.window(self, "Green Room Concierge", ACCENT, WIDTH)
 	box.add_child(_wrapped(GREETINGS[Rng.stream(&"announcer").randi() % GREETINGS.size()], 8, Color(0.8, 0.9, 0.85)))
-	_gold = _label("", 9, GOLD)
-	_gold.clip_text = true
-	_gold.custom_minimum_size.x = ROW_WIDTH
-	box.add_child(_gold)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 3)
-	box.add_child(tabs)
+	var made: Dictionary = ShopChrome.tab_bar(TAB_LABELS, tabs(), "", ACCENT, WIDTH)
+	var bar: HBoxContainer = made.bar
+	bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+	box.add_child(bar)
 	for id: String in tabs():
-		var b := _button(TAB_LABELS[id], Color.WHITE, Vector2(70, 14))
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var b: Button = made.buttons[id]
 		b.pressed.connect(_show_tab.bind(id))
-		tabs.add_child(b)
 		_tab_buttons[id] = b
+	_gold = ShopChrome.wallet_tiles([])
+	_gold.visible = false
+	box.add_child(_gold)
 	# Every tab draws into the same fixed-height box; anything taller (the Sell tab's inventory)
-	# scrolls inside it, following focus, so the window keeps one size.
+	# scrolls inside it, following focus, so the window keeps one size. The whole window is clamped
+	# to the viewport: the shop lives in a 640x360 pixel-art viewport and a tall minimum would push
+	# its top off-screen.
 	var body_scroll := ScrollContainer.new()
-	body_scroll.custom_minimum_size = Vector2(WIDTH, BODY_HEIGHT)
+	body_scroll.custom_minimum_size = Vector2(WIDTH, _body_h())
 	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	body_scroll.follow_focus = true
 	box.add_child(body_scroll)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 2)
-	_body.custom_minimum_size = Vector2(WIDTH, BODY_HEIGHT)
+	_body.custom_minimum_size = Vector2(WIDTH, body_scroll.custom_minimum_size.y)
 	body_scroll.add_child(_body)
-	_status = _wrapped("", 8, Color(1.0, 0.75, 0.4))
-	_status.custom_minimum_size.y = STATUS_HEIGHT
-	_status.max_lines_visible = 2
+	_status = ShopChrome.status_line(WIDTH)
 	box.add_child(_status)
-	box.add_child(_label("Click, or Q/E: tabs   W/S: pick   Enter: buy   Esc: leave   (pad: LB/RB tabs, D-pad, A, B back, START leave)", 7,
-		Color(0.6, 0.65, 0.6), HORIZONTAL_ALIGNMENT_CENTER))
-	panel.add_child(Term.scanlines())
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_refresh_gold()
+	box.add_child(ShopChrome.hint("Click, or Q/E: tabs   W/S: pick   Enter: buy   Esc: leave   (pad: LB/RB tabs, D-pad, A, B back, START leave)"))
 	_show_tab("services")
 
 
@@ -127,7 +109,12 @@ func show_tab(id: String) -> void:
 func _show_tab(id: String, focus_first := true) -> void:
 	_tab = id
 	for t: String in _tab_buttons:
-		(_tab_buttons[t] as Button).add_theme_color_override("font_color", GOLD if t == id else Term.MID)
+		var on := t == id
+		var old_b := _tab_buttons[t] as Button
+		var fresh := ShopChrome.make_tab_button(str(TAB_LABELS[t]).to_upper(), on, ACCENT)
+		fresh.pressed.connect(_show_tab.bind(t))
+		old_b.replace_by(fresh)
+		_tab_buttons[t] = fresh
 	UiUtil.clear(_body)
 	_detail = null
 	_rows = null
@@ -150,18 +137,37 @@ func _show_tab(id: String, focus_first := true) -> void:
 func _refresh_gold() -> void:
 	if not is_instance_valid(player):
 		return
-	_gold.text = "Your gold: $%d   Potions: %d/%d   Mana: %d/%d   Bailouts: %d   Rerolls: %d   Banishes: %d   Bag: %d/%d   Boxes: %d" % [player.gold, player.potions,
-		int(ShopCatalog.find("potion").max), player.mana_potions, int(ShopCatalog.find("mana_potion").max),
-		maxi(0, player.bailouts), player.build.rerolls_left, player.build.banishes_left, player.build.bag.size(),
-		CharacterBuild.BAG_SIZE, player.boxes.size()]
+	var tiles: HBoxContainer = ShopChrome.wallet_tiles([
+		["$%d" % player.gold, "gold"],
+		["%d/%d" % [player.potions, int(ShopCatalog.find("potion").max)], "potions"],
+		["%d/%d" % [player.mana_potions, int(ShopCatalog.find("mana_potion").max)], "mana"],
+		["%d" % maxi(0, player.bailouts), "bailouts"],
+		["%d" % player.build.rerolls_left, "rerolls"],
+		["%d" % player.build.banishes_left, "banishes"],
+		["%d/%d" % [player.build.bag.size(), CharacterBuild.BAG_SIZE], "bag"],
+		["%d" % player.boxes.size(), "boxes"],
+	])
+	UiUtil.clear(_gold)
+	for tile in tiles.get_children():
+		tiles.remove_child(tile)
+		_gold.add_child(tile)
+	tiles.queue_free()
+	_gold.visible = _gold.get_child_count() > 0
 
 
 ## Fixed layout for the list tabs: scrolling rows, then (Gear) a Buy row, then scrolling detail.
+## The room the list can use: the viewport height minus the chrome (title band, greeting, tabs,
+## wallet, status, hint). The shop lives in a 640x360 pixel-art viewport.
+func _body_h() -> float:
+	return maxf(60.0, get_viewport().get_visible_rect().size.y - 190.0)
+
+
 func _build_frame(with_buy: bool, list_height: float = -1.0) -> void:
 	var list := ScrollContainer.new()
 	var normal := LIST_HEIGHT if with_buy else LIST_HEIGHT + 24.0
 	var list_h := normal if list_height < 0.0 else list_height
-	list.custom_minimum_size = Vector2(WIDTH, list_h)
+	# Never taller than the room left under the title, tabs and wallet (see _ready).
+	list.custom_minimum_size = Vector2(WIDTH, minf(list_h, _body_h()))
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	list.follow_focus = true
@@ -175,7 +181,7 @@ func _build_frame(with_buy: bool, list_height: float = -1.0) -> void:
 		_buy_row.add_theme_constant_override("separation", 6)
 		_body.add_child(_buy_row)
 	var detail_scroll := ScrollContainer.new()
-	detail_scroll.custom_minimum_size = Vector2(WIDTH, DETAIL_HEIGHT - (17.0 if with_buy else 24.0) + normal - list_h)
+	detail_scroll.custom_minimum_size = Vector2(WIDTH, minf(DETAIL_HEIGHT - (17.0 if with_buy else 24.0) + normal - list_h, 60.0))
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	detail_scroll.add_to_group(UiUtil.STICK_SCROLL_GROUP)
@@ -479,7 +485,7 @@ func _rebuild_keep_focus(pressed: Button) -> void:
 
 
 func _row(text: String, price: int, color: Color) -> Button:
-	return _button("%s  -  $%d" % [text, price], color if player.gold >= price else color.darkened(0.45), Vector2(ROW_WIDTH, 13))
+	return ShopChrome.row_button(text, price, color, ROW_WIDTH, player.gold)
 
 
 func _hover_text(b: Button, text: String) -> void:

@@ -9,5 +9,6 @@ display_name = "Steel-Toed Boots"
 description = "Kick things. Drop things. Survive both."
 slot = &"feet"
 family = &"armor"
+class_affinity = Array[StringName]([&"fighter"])
 implicits = PackedStringArray("armor +3", "might +1")
 color = Color(0.45, 0.35, 0.25, 1)

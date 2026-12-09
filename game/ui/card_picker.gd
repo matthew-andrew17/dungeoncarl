@@ -11,9 +11,9 @@ extends CanvasLayer
 ## Optional extras (level-ups): reroll the hand (R, pad Y) and banish the highlighted card (X, pad X),
 ## also as buttons under the cards, while `extras_fn` returns their labels.
 
-const CARD_SIZE := Vector2(118, 132)
+const CARD_SIZE := Vector2(126, 150)
 ## Cards in grouped rows (two rows have to fit the 360 px screen).
-const ROW_CARD_SIZE := Vector2(116, 110)
+const ROW_CARD_SIZE := Vector2(122, 128)
 const GOLD := Color(1.0, 0.85, 0.3)
 const SLOW_TIME_SCALE := 0.15
 
@@ -148,19 +148,33 @@ func _build_cards() -> void:
 		panel.mouse_entered.connect(func() -> void:
 			_index = i
 			_refresh_highlight())
+		var color: Color = card.get("color", Color.WHITE)
+		var icon_key: String = str(card.get("icon", ""))
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)
 		panel.add_child(box)
-		var color: Color = card.get("color", Color.WHITE)
+		# The header: the painted emblem over the accent banner, the card number in the corner.
 		var banner := PanelContainer.new()
 		var bs := Broadcast.box(color.darkened(0.35), Vector4(6, 0, 6, 0))
 		bs.bg_color = Color(color.darkened(0.3), 0.9)
 		bs.corner_radius_top_left = 3
 		bs.corner_radius_top_right = 3
 		banner.add_theme_stylebox_override("panel", bs)
-		banner.custom_minimum_size.y = 18 if grouped else 34
+		banner.custom_minimum_size.y = 26 if grouped else 44
 		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		banner.add_child(Broadcast.label(str(i + 1), 15 if grouped else 30, Color.WHITE, &"head", HORIZONTAL_ALIGNMENT_CENTER))
+		var emblem := Emblem.new()
+		emblem.key = icon_key
+		emblem.tint = color if maxf(color.r, maxf(color.g, color.b)) > 0.2 else color.lightened(0.3)
+		emblem.custom_minimum_size = Vector2(0, banner.custom_minimum_size.y)
+		emblem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		emblem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		banner.add_child(emblem)
+		# The number sits in the banner's corner: an overlay the same size as the banner.
+		var num := Broadcast.label(str(i + 1), 13 if grouped else 24, Color(1, 1, 1, 0.9), &"head", HORIZONTAL_ALIGNMENT_RIGHT)
+		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		num.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		num.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		emblem.add_child(num)
 		box.add_child(banner)
 		var tag := Broadcast.slab(str(card.get("title", "?")).to_upper(), 9 if grouped else 11, Color.WHITE, Broadcast.INK, -0.15, Vector4(6, 2, 10, 0))
 		tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -348,3 +362,14 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", UiUtil.font_size(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+## A card header: the painted emblem (CardArt.EMBLEMS[key]) centred, dimmed when not selected.
+class Emblem extends Control:
+	var key := ""
+	var tint := Color.WHITE
+
+	func _draw() -> void:
+		if key == "":
+			return
+		CardArt.draw(self, key, size.x * 0.5, size.y * 0.5, minf(size.x, size.y) * 0.8, tint)

@@ -9,5 +9,6 @@ display_name = "Child's Bike Helmet"
 description = "Certified for impacts up to fifteen miles an hour. Monsters are faster. Wear it anyway; it's the law somewhere."
 slot = &"head"
 family = &"armor"
+class_affinity = Array[StringName]([&"hunter"])
 implicits = PackedStringArray("armor +3", "max_health +6")
 color = Color(0.9, 0.3, 0.6, 1)

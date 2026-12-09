@@ -9,6 +9,7 @@ display_name = "Bootleg Katana"
 description = "Folded over a thousand times, all of them in shipping. The certificate of authenticity is in Comic Sans."
 slot = &"weapon"
 family = &"sword"
+class_affinity = Array[StringName]([&"fighter"])
 basic_attack = &"sword_slash"
 implicits = PackedStringArray("damage +4%", "crit_chance +0.03")
 attack_speed = 1.25

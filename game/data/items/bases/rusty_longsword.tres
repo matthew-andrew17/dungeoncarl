@@ -9,6 +9,7 @@ display_name = "Rusty Longsword"
 description = "Tetanus is a status effect too, technically. Swords favour Fighters."
 slot = &"weapon"
 family = &"sword"
+class_affinity = Array[StringName]([&"fighter"])
 basic_attack = &"sword_slash"
 implicits = PackedStringArray("damage +8%")
 color = Color(0.7, 0.6, 0.5, 1)

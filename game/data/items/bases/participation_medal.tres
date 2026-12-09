@@ -9,5 +9,6 @@ display_name = "Participation Medal"
 description = "Awarded for showing up. That's the whole criterion, and you nearly missed it."
 slot = &"amulet"
 family = &"jewelry"
+class_affinity = Array[StringName]([&"fighter"])
 implicits = PackedStringArray("max_health +6", "gold_find +0.04")
 color = Color(0.8, 0.6, 0.3, 1)

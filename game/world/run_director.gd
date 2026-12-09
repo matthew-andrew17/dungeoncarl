@@ -179,7 +179,7 @@ func _open_casting_call(pc: PlayerCharacter) -> void:
 			for s: SkillDefinition in [start, basic, dodge]:
 				if s:
 					FieldNotes.active.record_skill(s.id)
-		cards.append({"title": c.display_name.to_upper(), "color": c.accent,
+		cards.append({"title": c.display_name.to_upper(), "color": c.accent, "icon": String(c.id),
 			"text": "%s\n\nAttack: %s\nSkill: %s\nDodge: %s\nMain: %s" % [c.role_text, basic.display_name, start.display_name,
 				dodge.display_name if dodge else "Dodge Roll",
 				ModifierText.LABELS.get(c.main_attribute(), String(c.main_attribute()))]})
@@ -382,12 +382,16 @@ func shop_stock() -> Array[Item]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([run.run_seed if run else 0, plan.depth, "shop"])
 		var families: Array = []
+		var klasses: Array = []
 		for p in PlayerRegistry.get_players():
 			for f in (p as PlayerCharacter).build.class_def().weapon_families:
 				if not families.has(f):
 					families.append(f)
+			var k: StringName = (p as PlayerCharacter).build.klass
+			if not klasses.has(k):
+				klasses.append(k)
 		_stock = ShopCatalog.roll_stock(rng, plan.depth, GameContent.item_bases().values(),
-			GameContent.affixes().values(), families)
+			GameContent.affixes().values(), families, klasses)
 	return _stock
 
 
@@ -486,7 +490,7 @@ func open_box(player: PlayerCharacter, tier: int) -> Dictionary:
 	for f in player.build.class_def().weapon_families:
 		families.append(f)
 	var contents := LootBox.open(tier, rng, plan.depth, GameContent.item_bases().values(),
-		GameContent.affixes().values(), families, org.rarity_bonus)
+		GameContent.affixes().values(), families, org.rarity_bonus, player.build.klass)
 	contents.gold = roundi(int(contents.gold) * org.loot_mult)
 	var notes: Array[String] = []
 	var potion_max := int(ShopCatalog.find("potion").max)

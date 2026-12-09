@@ -9,6 +9,7 @@ display_name = "Selfie-Stick Staff"
 description = "Extends your reach and your ego. The little camera is still recording. Smile for the viewers you haven't earned."
 slot = &"weapon"
 family = &"staff"
+class_affinity = Array[StringName]([&"pyromancer"])
 basic_attack = &"staff_zap"
 implicits = PackedStringArray("damage +3%", "max_mana +6")
 attack_speed = 1.25

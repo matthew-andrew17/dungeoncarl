@@ -969,6 +969,12 @@ Done. See the detailed plan above. Original scope:
   season-arc strip in `docs/art/20261209_seasoncontent/` (`art/season_content_boards.py`), and
   CONCEPTS.md carries the level-design rule: a season's biomes must serve the show-runner's genre
   (Velocorp action, Gravemark horror, FAMEWORK paperwork-as-horror) *and* that season's specific story.
+- **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
+  carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
+  bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that
+  class (drops, loot boxes and the Concierge all pass the player's class now); the Green Room and
+  The Lot's booths share one chrome (`ui/shop_chrome.gd`: title band, segmented tabs, wallet chips,
+  fixed-size list) and the shop window is clamped to the 640x360 pixel-art viewport.
 - **Class concepts (2026-12-09):** base classes with earned subclass promotions (start base at the
   Casting Call, promote on a cleared floor; subclasses add skills, bonuses *and* downsides). Three
   new bases (Bard, Rogue, Monk) and three subclasses per base; concepts and boards in

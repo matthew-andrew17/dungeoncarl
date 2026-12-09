@@ -168,7 +168,7 @@ static func describe(build: CharacterBuild, card: Dictionary) -> Dictionary:
 			if def:
 				var kind := def.category_name() + (" (class)" if build.class_def().skill_pool.has(id) else "")
 				return {"title": "NEW: %s" % def.display_name, "text": "%s. %s\n%s" % [kind, def.description, def.summary(1)],
-					"color": def.color}
+					"color": def.color, "icon": String(def.delivery)}
 		"rank":
 			var def := GameContent.skill(id)
 			if def:
@@ -180,14 +180,15 @@ static func describe(build: CharacterBuild, card: Dictionary) -> Dictionary:
 				if def.basic:
 					title = "Weapon training -> rank %d" % next
 					line = "Every weapon attack. Now: %s. %s" % [def.display_name, line]
-				return {"title": title, "text": "%s\n%s" % [line.strip_edges(), def.summary(next)], "color": def.color}
+				return {"title": title, "text": "%s\n%s" % [line.strip_edges(), def.summary(next)], "color": def.color,
+					"icon": String(def.delivery)}
 		"attribute":
 			var label: String = ModifierText.LABELS.get(id, String(id))
 			return {"title": "+%d %s" % [int(card.get("amount", ATTRIBUTE_POINTS)), label],
-				"text": Attributes.BLURBS.get(id, ""), "color": Color(0.75, 0.85, 1.0)}
+				"text": Attributes.BLURBS.get(id, ""), "color": Color(0.75, 0.85, 1.0), "icon": "rune"}
 		"perk":
 			var p := Perks.find(id)
 			if not p.is_empty():
 				return {"title": "%s (%d/%d)" % [p.name, build.perk_count(id) + 1, int(p.max)], "text": p.text,
-					"color": Color(1.0, 0.85, 0.45)}
-	return {"title": "???", "text": "This card was printed wrong. Contact nobody.", "color": Color.GRAY}
+					"color": Color(1.0, 0.85, 0.45), "icon": "buff"}
+	return {"title": "???", "text": "This card was printed wrong. Contact nobody.", "color": Color.GRAY, "icon": ""}

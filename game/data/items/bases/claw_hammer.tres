@@ -9,6 +9,7 @@ display_name = "Claw Hammer"
 description = "For nails, and for things that are not nails but should be."
 slot = &"weapon"
 family = &"blunt"
+class_affinity = Array[StringName]([&"fighter"])
 basic_attack = &"bludgeon"
 implicits = PackedStringArray("damage +6%", "crit_multiplier +0.1")
 attack_speed = 0.9

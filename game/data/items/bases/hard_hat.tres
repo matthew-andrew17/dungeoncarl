@@ -9,5 +9,6 @@ display_name = "Hard Hat"
 description = "Safety first. Safety second is also you, being hit anyway."
 slot = &"head"
 family = &"armor"
+class_affinity = Array[StringName]([&"fighter"])
 implicits = PackedStringArray("armor +4")
 color = Color(1, 0.85, 0.2, 1)

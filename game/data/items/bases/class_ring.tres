@@ -9,5 +9,6 @@ display_name = "Class Ring (Not Yours)"
 description = "From a school you didn't attend, class of a year before you were born. It fits better than your degree."
 slot = &"ring"
 family = &"jewelry"
+class_affinity = Array[StringName]([&"pyromancer"])
 implicits = PackedStringArray("might +1", "intellect +1")
 color = Color(0.75, 0.2, 0.25, 1)

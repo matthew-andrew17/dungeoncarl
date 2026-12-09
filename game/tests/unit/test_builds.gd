@@ -417,6 +417,22 @@ func test_smart_loot_leans_toward_class_families() -> void:
 	assert_true(bows > 150, "bows: %d/500" % bows)
 
 
+func test_class_affinity_items_roll_more_for_their_class() -> void:
+	# Every class's kit items (class_affinity) should show up far more often when that class is the
+	# one rolling: staff items for the pyromancer, sword/blunt for the fighter.
+	var bases: Array = GameContent.item_bases().values()
+	var rng := _rng(23)
+	var staff_kit := bases.filter(func(b: ItemBaseDefinition) -> bool: return b.class_affinity.has(&"pyromancer"))
+	assert_true(not staff_kit.is_empty(), "some bases are tagged with a class affinity")
+	var hits := 0
+	for i in 500:
+		var b := LootRoller.pick_base(rng, 9, bases, [], &"pyromancer")
+		if b.class_affinity.has(&"pyromancer"):
+			hits += 1
+	# 2 of ~29 bases are pyromancer kit: ~7% by chance, ~40% with the affinity lean.
+	assert_true(hits > 150, "pyromancer kit hits: %d/500" % hits)
+
+
 func test_class_kits_are_balanced_on_paper() -> void:
 	var org := load("res://data/orgs/velocorp.tres") as OrgDefinition
 	var intern := load("res://data/enemies/unpaid_intern.tres") as EnemyDefinition

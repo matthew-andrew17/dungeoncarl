@@ -9,6 +9,9 @@ extends Resource
 @export var slot: StringName = &"weapon"
 ## Weapon family (sword, staff, bow, blunt...) or armor family; smart loot and class affinity use it.
 @export var family: StringName = &""
+## The class kits this item belongs to (by class id): smart loot and the shop's gear stock lean
+## toward them for a contestant playing that class. Empty = generic.
+@export var class_affinity: Array[StringName] = []
 ## ModifierText strings every copy has.
 @export var implicits: PackedStringArray = []
 ## Weapons: how fast the basic attack swings or shoots (x1.0 normal; the ATTACK_SPEED stat multiplies it).

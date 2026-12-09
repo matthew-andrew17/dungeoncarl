@@ -9,5 +9,6 @@ display_name = "Cardboard Armor"
 description = "Box, tape, and abs drawn on in marker. Rated to stop one (1) strongly worded email. Lightweight, at least."
 slot = &"body"
 family = &"armor"
+class_affinity = Array[StringName]([&"fighter"])
 implicits = PackedStringArray("armor +3", "move_speed +4%")
 color = Color(0.7, 0.55, 0.35, 1)

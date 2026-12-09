@@ -9,5 +9,6 @@ display_name = "Hi-Vis Vest"
 description = "Makes you easier to see, for the monsters. And for the viewers, which matters more."
 slot = &"body"
 family = &"armor"
+class_affinity = Array[StringName]([&"fighter"])
 implicits = PackedStringArray("armor +6")
 color = Color(0.9, 1, 0.2, 1)

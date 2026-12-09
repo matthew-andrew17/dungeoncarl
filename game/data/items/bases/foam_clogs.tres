@@ -9,5 +9,6 @@ display_name = "Foam Clogs"
 description = "Breathable, waterproof, and the least dignified way to outrun death."
 slot = &"feet"
 family = &"armor"
+class_affinity = Array[StringName]([&"monk"])
 implicits = PackedStringArray("move_speed +6%")
 color = Color(0.3, 0.75, 0.5, 1)

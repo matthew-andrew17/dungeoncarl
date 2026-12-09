@@ -9,5 +9,6 @@ display_name = "Staff Lanyard"
 description = "Says STAFF. You are not staff. Nobody checks."
 slot = &"amulet"
 family = &"jewelry"
+class_affinity = Array[StringName]([&"pyromancer"])
 implicits = PackedStringArray("max_health +10")
 color = Color(0.3, 0.5, 0.9, 1)

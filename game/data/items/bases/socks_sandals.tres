@@ -9,5 +9,6 @@ display_name = "Socks With Sandals"
 description = "Comfort over dignity. I approve of the trade: dignity was never in your inventory to begin with."
 slot = &"feet"
 family = &"armor"
+class_affinity = Array[StringName]([&"rogue"])
 implicits = PackedStringArray("move_speed +5%", "max_health +4")
 color = Color(0.85, 0.85, 0.8, 1)
