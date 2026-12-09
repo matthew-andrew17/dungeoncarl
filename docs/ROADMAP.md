@@ -998,10 +998,11 @@ Done. See the detailed plan above. Original scope:
 - Balance simulator tuned against target curves; difficulty "Network Mandates".
 - More series formats and show-runners for the central thread; more ghoul variants; skill and weapon rank
   breakpoints for the whole roster.
-- **Campaign format and the central thread** (proposal: [CAMPAIGN.md](CAMPAIGN.md)): steps C0-C5.
+- **Campaign format and the central thread** (proposal: [CAMPAIGN.md](CAMPAIGN.md)): steps C0-C6.
   - C0, the Lot's **Tavern** (unemployed retirees, hired barman, Residuals menu), can land before M7.
-  - C1, **corpse-run death**, and C2, the **hand-built `CampaignMap` -> `FloorPlan`** pipeline with a perf check, can run alongside M7.
-  - C3, the `CampaignState` save with Pods, town and quests, then C4, the Prologue + Act 1 *Continuity*, are the campaign's vertical slice; C5 is Acts 2-4.
+  - C1, the **`wilds` outdoor layout** (soft cover, daylight) with Wychwood as the first outdoor biome, and C2, **corpse-run death**, can run alongside M7.
+  - C3, the **hand-built `CampaignMap` -> `FloorPlan`** pipeline with a perf check on a big outdoor map.
+  - C4, the `CampaignState` save with Pods, towns and quests, then C5, the Prologue + Act 1 *Wychwood*, are the campaign's vertical slice; C6 is Acts 2-4 (Lowfield, Ashgate streets, the Root).
 - **Crafting** (idea backlog) for the classical-RPG series (and Hungering Deep Media): salvage materials,
   recipes as data, a Workshop facility. Kept out of fast roguelike seasons unless an org opts in.
 - **Stealth** (design §7 "Vision, cover & stealth"):

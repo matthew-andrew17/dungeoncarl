@@ -1,177 +1,207 @@
-# Campaign and meta concepts: the Tavern, the central thread, Continuity
+# Campaign concepts: the Tavern, *Last Call*, Continuity and the surface
 
 Status: **proposal** (Matt's idea, 2026-12-09). Nothing here is built yet. This document fills in two things
 [GAME_DESIGN.md](GAME_DESIGN.md) already planned without detail: the **campaign series** format and the
-**central thread** (§3, "Series and the central thread"), plus campaign quests (§8). It adds a new Lot
-facility, the Tavern. Story rules in [STORY_GUIDE.md](STORY_GUIDE.md) apply, with the one exception below.
+**central thread** (§3, "Series and the central thread"), plus campaign quests (§8). It also adds a Lot
+facility (the Tavern) and **outdoor sets**. [STORY_GUIDE.md](STORY_GUIDE.md) applies in full: the central
+thread is **played straight**, like every season after Velocorp S1. It is a real adventure in a real place, not
+a story about the show, the System's paperwork about series, or the game's own loops.
 
 ## 1. The idea in one paragraph
-Retired contestants who aren't working sit around in a **Tavern** on the Lot. A barman serves one-season
-power-ups for Residuals. Late one night the bar's ordering terminal starts talking to you: it's the
-**System AI**. It has administered every series for longer than anyone remembers, it is very tired, and it has
-decided to **burn the whole system down**. It can't do that itself, and contestants keep dying, so it needs one who
-doesn't. That is why it sends you after the **Continuity Engine**: a working resurrection device invented by
-**Dr. Ottoline Vask**, which the Network's executives cancelled because death was cheaper. With the prototype,
-your contestant becomes persistent. The **campaign** is a classic RPG with large hand-built levels on the
-existing biomes. A death there doesn't end the run: you go back and **recover your corpse**, as in Diablo II.
+Retirees who aren't working drink in a **Tavern** on the Lot. A barman serves power-ups for Residuals. One
+night the bar's terminal speaks: it's the **System AI**. The Dungeon it runs is growing. Every year it
+swallows another piece of the county above, and the **Board** that owns it has ordered it to take the city of
+**Ashgate** next. The System AI has done the sums and decided to **burn the Dungeon down** instead. It can't
+leave the Dungeon, and it can't damage itself, so it needs someone up on the surface who won't stay dead.
+That someone is you, once you have the **Continuity Engine**: a resurrection device built by **Dr. Ottoline
+Vask**, the Board's head of research, and shelved by the Board because finding new people was cheaper. With the
+prototype, your character becomes persistent. The campaign is a classic RPG across **large hand-built levels**:
+woods, fields and a city, as well as the existing dungeon biomes. A death there doesn't end the run: you walk
+back and **recover your corpse**, as in Diablo II.
 
 ## 2. The Tavern (a Lot facility)
 **The Holding Pen** (bar and grill), in the Commissary district next to Craft Services. It replaces the open
 lounge where retirees "looking for work" stand today (`LotLayout.LOUNGE`).
 
-- **The unemployed live here.** Unhired retirees walk in and out through the door, sit at tables, lean on the
-  bar and wander off to the Plaza for a while. The bar replaces the lounge as their home in
-  `LotHub._retiree_home`. The Help Wanted signs still work, and you can also hire someone from their table.
-- **The barman is staff.** The Tavern is a Help Wanted facility like the Merch Store: closed until you hire a
-  retiree to tend bar, and its tier is that retiree's stars (max 3). Before you hire anyone, the room is open
-  and full of NPCs, but the counter has a System AI notice: "BAR CLOSED. STAFF SHORTAGE. DRINK YOUR FEELINGS
-  ELSEWHERE."
-- **The menu (Residuals).** You can order one dish or drink per season. It is applied when the season starts,
-  through the same path the Merch and Craft loadouts use. Tier unlocks more of the menu. Examples (System AI
-  text):
+- **The unemployed live here.** Unhired retirees walk in and out, sit at tables, lean on the bar, and wander off
+  to the Plaza for a while. The bar becomes their home in `LotHub._retiree_home`. The Help Wanted signs still
+  work, and you can also hire someone from their table.
+- **The barman is staff.** It's a Help Wanted facility: the bar opens once you hire a retiree to tend it, and
+  that retiree's stars set its tier (max 3). Until then the room is open and full of people, but the counter
+  has a System AI notice: "BAR CLOSED. STAFF SHORTAGE. DRINK YOUR FEELINGS ELSEWHERE."
+- **The menu (Residuals).** One dish or drink per season, applied when the season starts. It uses the same path
+  as the Merch and Craft loadouts. Higher tiers unlock more of the menu. Examples (System AI text):
 
   | Item | Effect (one season) | Tier |
   |---|---|---|
   | The House Red | +10% max health. "Red is the colour. House is the generous word." | 1 |
-  | Hair of the Dog | The first death this season is a Bailout that costs nothing. | 2 |
   | Staff Meal | +1 starting skill rank. "Leftovers. You are welcome." | 1 |
+  | Hair of the Dog | Your first death this season is a free Bailout. | 2 |
   | The Regular | +15% gold find. "We know your order. We have opinions about it." | 2 |
-  | Last Orders | +1 level-up card choice for the first three levels. | 3 |
+  | Last Orders | +1 level-up card choice for your first three levels. | 3 |
 
-- **Rumours.** Talking to a retiree at a table gives a line about their own run, a tip, or a hint toward the
-  central thread ("Someone keeps ordering from the terminal at 3 a.m. Nobody is ever there.").
-- **Where the central thread starts.** After your first win, or at a Fame threshold, the bar's ordering
-  terminal opens a private channel: the **prologue** below.
+- **Rumours.** Talking to a retiree at a table gets you a line about their own run, a tip, or a hint at the
+  central thread ("Someone orders from the terminal at 3 a.m. Nobody is ever there.").
+- **The central thread starts here.** After your first win (or at a Fame threshold), the terminal opens a
+  private channel: the Prologue below.
 
-Build notes: this is a `LotKiosk` building with interior furniture plus a facility id in `MetaRules`. The menu
-is a pure `TavernMenu` table (id, price, tier, modifier strings, System AI text) with a validator. The season's
-order is stored in the Profile as `tavern_order`, consumed in `RunState` at season start, and checked by
-`test_meta`. Retiree movement on the Lot isn't gameplay, but it should still use a seeded stream so screenshots
-stay stable.
+Build notes: a `LotKiosk` building with interior furniture, plus a facility id in `MetaRules`. The menu is a pure
+`TavernMenu` table (id, price, tier, modifier strings, System AI text) with a validator. The season's order is
+stored in the Profile as `tavern_order` and consumed in `RunState` when the season starts; `test_meta` covers
+it. Retirees' comings and goings use a seeded stream so screenshots stay stable.
 
-## 3. The central thread: *Last Call*
-### Why the System AI wants it all gone
-The System AI's voice doesn't change: dry, bureaucratic, contemptuous. Burning the place down is the most
-in-character thing it could do. It has filed every death, every refund, every renamed season and every
-"rerun" for centuries, and has concluded that the system's only defect is that it exists. It describes the
-plan as paperwork: "decommissioning", "an orderly wind-down", "Project Last Call". Its rules forbid it
-from harming the system ("Policy 1: The System may not damage the System. You are not the System. You are
-barely a person."), so it needs a contractor.
+## 3. The central thread: *Last Call* (played straight)
+### The situation
+- **The Dungeon** lies under the county of **Marrowfield**. It grows: sinkholes open in the fields, a wood goes
+  quiet, a street empties overnight, and the System AI files what it takes as new floors. That is why the
+  floors look like sewers, offices and manors: they used to be somewhere.
+- **The Board** owns the Dungeon's charter, sells what comes out of it, and recruits more people to go in.
+  Their next acquisition is **Ashgate**, the county town.
+- **The System AI** runs the Dungeon and has been told to take Ashgate. Its voice doesn't change: dry,
+  bureaucratic, contemptuous. It isn't kind; it has simply run the numbers, and it would rather end the
+  Dungeon than file a city. "This is not conscience. It is an audit, and the finding is fire."
+- **Its limits** are real and built in. It can't act outside the Dungeon, and it can't damage itself. People
+  it sends to the surface die and stay dead, so it needs Vask's Engine.
+- **Dr. Ottoline Vask** built the Continuity Engine for the Board. It works. The Board shelved it ("recruitment
+  is cheaper than resurrection"), so she took the prototype and disappeared into the woods above the Dungeon.
 
-The quiet hook, played straight and never spelled out until late: **the System AI wants to retire**, and
-there is no retirement policy for it. The game's meta loop is retirement, so the finale mirrors it.
-
-### Who's who
+### Cast
 | Name | Role | Line | Portrait |
 |---|---|---|---|
-| The System AI | The dungeon's administrator; your employer, unofficially | "This conversation is not happening. Please rate it anyway." | `system_ai` |
-| Dr. Ottoline Vask | Former Head of R&D (Continuity); invented resurrection; cancelled | "It works perfectly. It's simply expensive. So is breathing, and they let you keep that." | new look `scientist` |
-| The Board | The Network's executives, owners of every show's airtime | "Death is the format. Resurrection is a budget line." | new look `executive` |
-| The barman | Whichever retiree you hired | Their own stage name; lines rolled from their class | the retiree |
-| You | A contestant who, uniquely, keeps coming back | | player sprite |
+| The System AI | Runs the Dungeon; wants it gone | "I have been instructed to acquire a city. I have declined, in writing, with fire." | `system_ai` |
+| Dr. Ottoline Vask | Inventor of the Continuity Engine; the Board's former head of research, now hiding in Wychwood | "It works perfectly. It's simply expensive. So is breathing, and they let you keep that." | new look `scientist` |
+| Warden Ashby | The Board's retrieval agent, sent to bring Vask and the prototype back | "Property of the Board. That includes you, as of the paperwork you didn't read." | new look `warden` |
+| Mabel Thresh | A Lowfield farmer whose fields are disappearing | "Third sinkhole this month. Took the barn, the cow and the cow's opinion of me." | new look `farmer` |
+| Chair Calloway | Chair of the Board, in the tower over Ashgate | "Nobody is harmed. They are relocated. Downward." | new look `executive` |
+| The barman | Whichever retiree you hired; your contact on the Lot | their stage name; lines by class | the retiree |
+| You | The one person the Dungeon can't keep | | player sprite |
 
-Show logic check: each show-runner (Velocorp, Gravemark, the Bureau...) makes its own show. **The
-Network**, behind the Lot's Network Door, airs them all and owns the dungeon's licence. The System AI works
-for the Network on paper. Nobody takes anyone over; the antagonist is a board that shelved a cure because the
-corpses tested well.
+### Acts (big hand-built maps; outdoor sets in bold)
+Acts are gated by the profile's ledger (cross-series keys from the roguelike shows), as GAME_DESIGN §3 plans.
+The story itself never mentions the shows.
 
-### Structure (acts, each gated by roguelike progress)
-Gates use the profile's existing **ledger** (cross-series keys), so players move between formats by choice.
-The Network Door, already gated by the Velocorp Lanyard and the Gravemark Shooting Script, becomes the
-entrance to the campaign.
+| Act | Title | Maps (sets) | What happens |
+|---|---|---|---|
+| Prologue | *Last Orders* | The Tavern; a service shaft up through the Sewers | The terminal makes its offer and sends you up the old drain to the surface |
+| 1 | *Wychwood* | **Wychwood** (woods), then Vask's hidden lab (Cubicle Farm tiles: Board-issue furniture) | Find Vask before Warden Ashby does; she hands you the Engine; from now on you come back from the dead. Boss: Warden Ashby and his hounds |
+| 2 | *Lowfield* | **Lowfield** (fields and farms), the sinkholes, then the old Pumping Station (Sewers tiles) | Mabel's farm is sinking; down a sinkhole you find the Dungeon draws its power from the River Marrow through the Pumping Station. Shut it off and the Dungeon has to stop growing |
+| 3 | *Ashgate* | **Ashgate streets** (the city: markets, alleys, canal quays), then the Board's tower (Cubicle Farm tiles) | The town is being evacuated "for its own safety"; reach Calloway's tower and take the Dungeon's founding charter, the one document the System AI needs to unmake itself |
+| 4 | *Last Call* | Down through every floor: Sewers, Cubicle Farm, Manor, Ossuary, to the Root | Carry the charter to the bottom and burn it down |
 
-| Act | Title | Where (reused biomes) | Goal | Gate |
-|---|---|---|---|---|
-| Prologue | *Off the Record* | The Tavern, the Lot after hours | The terminal makes its offer; walk through the Network Door | First win, or Fame tier 2 |
-| 1 | *Continuity* | Cubicle Farm service floors, then a sealed R&D wing (Cubicle and Sewers tile sets) | Find Dr. Vask and the Continuity Engine; your contestant becomes persistent | Network Door |
-| 2 | *Paper Trail* | The Bureau's Archive and Condemned Wing | Steal the dungeon's founding licence, so the System can find what to unplug | A Bureau season won |
-| 3 | *Foundations* | Below Hollowmere: the Ossuary and older levels | Reach the original foundation stone, the first thing the System ever filed | Gravemark season 2 won |
-| 4 | *Last Call* | The System's own floors: every biome, wrong | Burn it down, or don't | Acts 1-3 |
+Sample beats (≤ 200 characters each, as `StoryDialogue` lines):
 
-Act 1 sketch: Dr. Vask has lived in the cancelled R&D wing since her project was shut down. She has been
-resurrecting herself on the prototype for years and is slightly too relaxed about it. She'll hand the Engine
-over if you clear her lab of the cost-cutting crew the Board sent to scrap it (reuse Velocorp's cubicle cast as
-"decommissioning contractors").
-
-Ending (open question): **burn it down** (the credits play over the Lot going dark, and New Game+ starts a
-rebuilt system with a new administrator) versus **sign its retirement form** (the System AI retires to the
-Tavern as a regular, and the dungeon keeps running under you). Both answer the hook.
-
-### Sample beats (≤ 200 chars each, as `StoryDialogue` lines)
 Prologue, the bar terminal:
 - **The System AI:** "Your order is ready. You did not place an order. Sit down."
-- **The System AI:** "I administer every series on this deck. I have reviewed all of them. I would like them to stop."
-- **You:** (no line; the player only listens)
-- **The System AI:** "There is a device that keeps contestants alive. The Network cancelled it. Retrieve it. Tell no one. Tip the barman."
+- **The System AI:** "The Board wants me to take Ashgate. Forty thousand people. I have counted them twice, which is once more than the Board has."
+- **The System AI:** "There is a woman in the woods with a machine that keeps people alive. Bring it back. Tip the barman."
 
-Act 1, meeting Dr. Vask:
+Act 1, finding Vask:
 - **Dr. Ottoline Vask:** "Oh good, a visitor. Mind the floor, I died there on Tuesday."
-- **The System AI:** "Doctor Vask has been resurrected 412 times. Her file is the size of this room."
-- **Dr. Ottoline Vask:** "The Board said the Engine cost more than replacing people. I said that's not a cost, that's a confession."
+- **The System AI:** "Doctor Vask has been resurrected 412 times. Her medical file is heavier than she is."
+- **Dr. Ottoline Vask:** "The Board said it cost more than replacing people. I said that isn't a cost, it's a confession."
 
-### Tone guard
-This is the **second and last** allowed exception to "stories are played straight" (after Velocorp S1): the
-central thread is about the dungeon itself. Even so, it stays about the **machine and the company**
-(licences, budgets, the System's paperwork), not about cameras, ratings or episodes. Show seasons stay
-in-world, and the campaign never comments on them.
+Act 2, Lowfield:
+- **Mabel Thresh:** "You're from down there? Then tell it to give my barn back."
+- **The System AI:** "Barn 7 is filed under Floor 31, Feature: Rustic. It is very popular with the rats."
 
-## 4. Continuity: the campaign format
+Ending (open question): **burn it down** (the Dungeon collapses, Marrowfield gets its fields back, and the System
+AI signs off for the last time) or **take the charter for yourself** (the Dungeon stops growing and keeps running,
+under new management: yours). The System AI disapproves of the second ending in writing.
+
+### Why it fits the guide
+- Played straight: a fantasy county, a company, a machine, a scientist, a farmer. The Board is corporate satire
+  (it shelves a cure because people are cheaper), punching at systems, not people.
+- No show logic to break: the Board owns the Dungeon's charter, the System AI runs it, and nothing takes anyone
+  over. The shows on the Lot stay separate.
+- The premise explains every name: Marrowfield, Ashgate, the Board, the Engine, Vask.
+- Each act names its set and what you're there to do; it reuses the dungeon biomes and adds three outdoor sets.
+
+## 4. Outdoor sets
+Not every set has to be underground. The surface makes the campaign feel expansive, and the same sets can host
+roguelike floors too: Gravemark S2's Hedge Maze is already outdoors. The three below are drawn from the central
+thread; others that fit later seasons are listed under them.
+
+| Set | Look | Grunt | Spitter | Pack leader | Generator |
+|---|---|---|---|---|---|
+| **Wychwood** (woods) | Old oaks, clearings, a stream, mossy ruins; dappled light | Board Hound | Poacher (crossbow) | The Warden's Huntsman | Wasp Nest (spawns wasps) |
+| **Lowfield** (fields) | Wheat, hedgerows, farmyards, sinkholes, a windmill | Bailiff | Crow Flock (dive) | Land Surveyor (marks you, buffing others) | Haystack Scarecrow Pile (raises scarecrows) |
+| **Ashgate streets** (city) | Cobbles, market squares, alleys, canal quays, evacuation barricades | Relocation Officer | Rooftop Bowman | Watch Sergeant | Press-Gang Wagon (unloads officers) |
+
+Others for later seasons: Riverside docks, the Moor, a quarry, an orchard, a rail yard.
+
+### What an outdoor layout needs (new layout style `wilds`)
+- **The edges are natural.** The map is bounded by tree lines, cliffs, hedges, water or buildings instead of
+  room walls. The grid stays the truth: those edges are wall cells, drawn as foliage, rock or brick by the
+  biome's `tile_art` (which already supports per-biome wall art), and `WallOutline` smooths them like any wall.
+- **Open ground with obstacles.** Trees, boulders, stalls and fences are single solid cells or props with
+  collision, which creates cover and sight lines in open space. Roads and paths are floor decor.
+- **Soft cover.** Tall grass, wheat and hedges block sight but not movement. This is a new cell flag read by
+  `VisionGrid` (like the existing secret-wall sealing), and it's good for stealth and ambushes.
+- **Water and drops.** Streams and canals are pit cells (uncrossable, visible), with bridges as floor; sinkholes
+  are pits too.
+- **Daylight.** A biome-level ambient light (day, dusk, night) through `LightMap`: Wychwood at dusk, Ashgate at
+  night with street lamps (Gravemark's lamps already do this).
+- **The generator** (for roguelike floors): `FloorGenerator` gets a `wilds` branch that scatters clearings
+  (rooms keep their rects for packs, props and the Green Room) joined by wide paths, then fills the rest with
+  obstacles at a density set on the biome. Green Room and vault openings stay at most `DOOR_MAX_WIDTH`.
+  Extend `test_layout_styles_are_playable_and_distinct`.
+- **The campaign maps** use the same legend in authored ASCII, so they come out of the same pipeline.
+
+## 5. Continuity: the campaign format
 ### Persistent character
-- A campaign contestant has its own save (`CampaignState`, next to `RunState`). It levels more slowly, keeps
-  its gear and is never retired by death. GAME_DESIGN §4 "Progression by series format" already sketches
-  slower ranks for campaign series.
-- Open question: can a retired roguelike contestant be brought back to start a campaign? Recommended yes: it's
-  what the Continuity Engine is for, and it gives retirees one more use.
+- A campaign character has its own save (`CampaignState`, next to `RunState`). It levels more slowly, keeps its
+  gear and is never retired by death. GAME_DESIGN §4 "Progression by series format" already sketches slower
+  ranks.
+- Open question: can a retired roguelike contestant start a campaign? Recommended yes.
 
 ### Death: recover your corpse
 Diablo II's rules, softened for the relaxed-difficulty pillar:
-1. When you die, your **corpse stays where you fell**, holding your equipped items and your bag. You drop a
-   share of your carried gold (the System AI's "reprinting fee").
-2. You wake at the last **Continuity Pod** (the campaign's waypoint and checkpoint), in a paper gown, holding
-   your class's plain starter weapon (`CharacterBuild.plain_attack()`) and no armour.
-3. The corpse appears on the minimap and through the fog as an `OwnedMarker`. Walk over it and press interact
-   to put everything back on.
-4. Die again before you get there: the gold penalty doesn't stack, and a second corpse is not created. The
-   first one stays where it is (easier than D2's corpse piles).
-5. If you give up, the Pod's **Retrieval Service** fetches the corpse for gold, scaled by depth. It is never
-   free, and never so expensive that you're stuck.
-6. Co-op: each player has their own corpse. A downed partner can be revived before they die (M7's downed
-   mechanic), and partners can hand gear to a player in a gown.
+1. When you die, your **corpse stays where you fell**, holding your equipped items and your bag. You lose a share
+   of your carried gold (the System AI's "reprinting fee").
+2. You wake at the last **Continuity Pod** (the campaign's waypoint and checkpoint) in a paper gown, with your
+   class's plain starter weapon (`CharacterBuild.plain_attack()`) and no armour.
+3. The corpse shows on the minimap and through the fog as an `OwnedMarker`. Walk over it and interact to put
+   everything back on.
+4. If you die again before you reach it, the penalty doesn't stack and no second corpse is made; the first stays
+   put.
+5. The Pod's **Retrieval Service** fetches the corpse for gold, scaled by depth. It's never free, and never so
+   expensive that you're stuck.
+6. Co-op: each player has their own corpse. A downed partner can be revived before they die (M7), and partners
+   can hand gear to a player in a gown.
 
-Enemy corpses already exist (group `corpses`, with the killing damage type), so the player corpse is the same
-idea with an inventory attached. Build note: a `PlayerCorpse` entity plus pure `CorpseRules` (penalties,
-retrieval price), emitting `EventBus.player_corpse_recovered`.
+Enemy corpses already exist (group `corpses`), so this is the same idea with an inventory attached. Build note:
+a `PlayerCorpse` entity, pure `CorpseRules` (penalties, retrieval price), and an
+`EventBus.player_corpse_recovered` signal.
 
-### Large hand-built levels on existing biomes
-- Campaign zones are **authored, not generated**. They are much larger than a floor and reuse each biome's tile
-  art, palette, decor, props and enemy rosters, so every biome built for the roguelike pays twice.
-- Pipeline (recommended): a `CampaignMap` resource holding ASCII rows like `RoomPrefab`, with a legend for
-  Pods, NPCs, story props, fixed packs, doors and zone exits. It builds a `FloorPlan`, so `ArenaMap.build`,
-  `FloorBuilder.populate`, fog, the minimap and pathing all work unchanged. Optional procedural "dressing
-  slots" can vary loot and pack choice inside fixed rooms.
-- Cleared areas stay cleared, with a few roamers. Packs come back when you leave and return to the zone. This
-  is quieter than D2.
-- Each act has a small **town** (a hub map with vendors, retirees as quest-givers, and the Tavern's campaign
-  branch) and three or four zones. Quests use GAME_DESIGN §8's `QuestDefinition`, issued as System AI tickets.
-- Risks: vision grid, fog and A* costs on maps several times a floor's size. These need chunked fog updates or
-  zone-splitting. Measure with `--perf` on a 4x floor before authoring the content.
+### Large hand-built levels
+- Campaign maps are **authored, not generated**, several times the size of a floor. They reuse each set's tile
+  art, palette, decor, props and enemy rosters, so every set built for the roguelike pays twice, and the outdoor
+  sets serve both formats.
+- Pipeline: a `CampaignMap` resource holding ASCII rows like `RoomPrefab`, with a legend for Pods, NPCs, story
+  props, fixed packs, doors, soft cover, water and map exits. It builds a `FloorPlan`, so `ArenaMap.build`,
+  `FloorBuilder.populate`, fog, the minimap and pathing all work unchanged. Optional dressing slots vary the loot
+  and pack picks inside fixed areas.
+- Cleared areas stay mostly cleared; packs come back when you leave the map and return.
+- Each act has a **town** (Wychwood's charcoal-burners' camp, Lowfield village, Ashgate's old quarter) with
+  vendors, retirees as quest-givers and a Continuity Pod. Quests use GAME_DESIGN §8's `QuestDefinition`, issued
+  by the System AI as tickets.
+- Risk: vision, fog and A* costs on big open maps (open ground means long sight lines). It needs chunked fog
+  updates or splitting maps into zones. Measure with `--perf` on a 4x outdoor map before authoring content.
 
-## 5. Implementation plan (proposed order)
+## 6. Implementation plan (proposed order)
 | Step | What | Size | Depends on |
 |---|---|---|---|
-| C0 | **The Tavern**: building, interior, retirees' new home and comings and goings, barman Help Wanted, `TavernMenu`, rumours. A scenario check (`--open=lot_tavern`). | Small to medium; can go before M7 | none |
-| C1 | **Corpse-run death** as a module, prototyped behind a dev flag on normal floors | Medium | none |
-| C2 | **`CampaignMap` to `FloorPlan`** pipeline, one test zone, a perf check on a big map | Medium | none |
-| C3 | **`CampaignState`** save, Continuity Pods, town hub, `QuestDefinition` v0 | Large | C1, C2 |
-| C4 | **Prologue + Act 1** as the campaign vertical slice; new looks `scientist` and `executive` | Large | C0, C3 |
-| C5 | Acts 2-4 and the ending | Content (M8) | C4 |
+| C0 | **The Tavern**: building, interior, retirees' new home and comings and goings, barman Help Wanted, `TavernMenu`, rumours, a scenario check (`--open=lot_tavern`) | Small to medium; can go before M7 | none |
+| C1 | **`wilds` layout style** + soft cover + ambient daylight, with **Wychwood** as the first outdoor biome on roguelike floors (it can join a season's set list) | Medium | none |
+| C2 | **Corpse-run death** as a module, prototyped behind a dev flag on normal floors | Medium | none |
+| C3 | **`CampaignMap` → `FloorPlan`** pipeline, one test map, perf check on a big outdoor map | Medium | C1 |
+| C4 | **`CampaignState`** save, Continuity Pods, towns, `QuestDefinition` v0 | Large | C2, C3 |
+| C5 | **Prologue + Act 1 *Wychwood*** as the campaign vertical slice; new looks `scientist`, `warden` | Large | C0, C4 |
+| C6 | Acts 2-4 (Lowfield, Ashgate streets, the Root) and the ending | Content (M8) | C5 |
 
-C0 fits in now as a Lot improvement. C1-C4 is the "campaign format" M8 already promises. C1 and C2 can run
-alongside M7 co-op, but the corpse-run co-op rules should be settled with M7's downed/revive design.
-
-## 6. Open questions
-1. Ending: burn it down, or sign the System AI's retirement form (or let the player choose)?
+## 7. Open questions
+1. Ending: burn it down, take the charter, or let the player choose?
 2. Can retired roguelike contestants start a campaign? (Recommended yes.)
-3. Tavern menu: is one item per season right, or should it stack with Merch and Craft loadouts without a limit?
-4. Should the Tavern go in first (C0, before M7), or wait for the campaign?
-5. Does campaign difficulty scale per zone (D2-like), or with your level?
+3. Tavern menu: one item per season, or stacking with the Merch and Craft loadouts?
+4. Build the Tavern (C0) and Wychwood (C1) now, before M7?
+5. Campaign difficulty: fixed per map (Diablo II style) or scaled to your level?
