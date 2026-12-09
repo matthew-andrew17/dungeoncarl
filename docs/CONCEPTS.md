@@ -1,8 +1,16 @@
 # Concepts: Season 2 for both shows, and a third show-runner
 
-Status: **concepts** (2026-12-08). Story, levels and enemy concepts with visuals; nothing here is in
-the game yet except where marked. Tone rules: [STORY_GUIDE.md](STORY_GUIDE.md) — stories play their
-format straight; the show is seasoning, not the joke; satire punches at systems, not real groups.
+Status: **concepts** (2026-12-08, revised 2026-12-09). Story, levels and enemy concepts with
+visuals; nothing here is in the game yet except where marked. Tone rules: [STORY_GUIDE.md](STORY_GUIDE.md)
+— stories play their format straight; the show is seasoning, not the joke; satire punches at systems,
+not real groups.
+
+**The level-design rule (2026-12-09):** a season's biomes must serve *two* masters. The show-runner's
+**genre** — Velocorp is action (fast, open, readable, loot-forward), Gravemark is **horror** (dark,
+closed, dread, the lights are part of the mechanic) — *and* the **specific story** being told that
+season: every set is a place the story needs (the Hollowmere estate, the dungeon's payroll, the
+network's paperwork). A biome that only serves the genre and not the story is a set the story never
+visits; a biome that only serves the story and not the genre is a wrong-channel episode.
 
 The through-line is one continuing story: **the dungeon is being acquired.** Velocorp bought it,
 Gravemark got the production contract, and the new show wants the *network*. Each Season 2 moves the
@@ -25,6 +33,13 @@ organism. **You** — the contestant.
 **New biome: The Loading Docks** (`layout_style`: `open_plan`; the dungeon's freight level — pallets,
 crates, conveyor, the freight elevator). Palette: concrete grey, safety yellow, crate brown, sodium
 orange lamp light. Exits: `door`, `ladder` (freight lifts). Elevation 0.
+
+*Why it fits:* Velocorp S2's story is a payroll audit and a unionising freight elevator — the docks
+are where the audit happens (every role in the dungeon arrives as a crate) and where the strike
+gathers. Genre-wise it is pure Velocorp action: the widest, brightest, most readable set yet — long
+sightlines down the aisles, charge-space for the Pallet Pusher, no darkness mechanic. The season's
+second set, **The Server Cathedral** (below), is the story's payoff floor: the dungeon's own brain,
+where the audit's numbers live.
 
 **New enemies** (all on the one enemy rig, new costumes):
 
@@ -71,6 +86,18 @@ Hollowmere (recalled)** — "award bait", now a *residual claimant*: she has opi
 **New biome: The Server Cathedral** (`layout_style`: `caverns`, but server-rack walls instead of rock —
 cable pits instead of the charnel pit; cold blue LED light, one warm work lamp). The dungeon's old
 mainframe level: where the dungeon itself used to live. Exits: `ladder`, `stairs`. Elevation -1.
+
+*Why it fits:* Gravemark S2's story is a **horror production inside the estate's rental property** —
+the manor rents out its cellars, and the cellars turn out to be the dungeon's old mainframe. The
+horror grammar carries over exactly: the Ossuary Set's candle-only lighting becomes LED-only lighting
+(cold, clinical dread instead of warm dread), the light/dark mechanic stays the season's core tension,
+and the racks are the estate's *ledger* — the machine that counts the Hollowmere debts. Genre-wise it
+is the darkest set in the game: the player's vision radius *is* the mechanic, and the LED aisles give
+the light/dark rhythm a new read (blue = the estate's memory, the one warm lamp = the way out).
+
+The season's later set, **The Screening Room** (concept: a film-set-of-the-ossuary taken one step
+further — a set that is itself haunted), is where Lady Hollowmere's residual claim is settled: the
+horror of being *watched*, played straight.
 
 **New enemies:**
 
@@ -122,6 +149,14 @@ walls, paper-mountain pits, green-shaded lamp light). Palette: oak brown, ledger
 Exits: `door`, `stairs`. Elevation 0. Later sets (concept only): **The Screening Room**, **The Writers'
 Room** (a maze of typewriters), **The Cancellation Vault**.
 
+*Why it fits:* FAMEWORK's genre is **paperwork as horror** — the comedy is bureaucratic, but the
+*feeling* is still dread: the filing cabinets are the set's walls, the paper mountains are the pit,
+and the red-tape barriers are the season's light/dark equivalent (compliance barriers open when you
+file the floor's form). The Archive is where the network's *slate* lives: every season it has ever
+cancelled is filed here, including the dungeon's own acquisition paperwork — the story's through-line
+(the dungeon being bought) is literally shelved. The Cancellation Vault is the season's horror finale:
+the room where un-cancelled things are kept, staffed by the Cancellation Committee.
+
 **New enemies:**
 
 | Enemy | Role | Behaviour | The gag |
@@ -157,6 +192,19 @@ Server Cathedral and Archive boards follow the same painters when those biomes a
 | Loading Docks mockup | [art/season2/loading_docks_mockup.png](art/season2/loading_docks_mockup.png) |
 | Loading Docks board | [art/season2/loading_docks_board.png](art/season2/loading_docks_board.png) |
 | New enemy costumes (concept) | [art/season2/enemy_concepts.png](art/season2/enemy_concepts.png) |
+
+## Show-runner visuals (2026-12-09)
+
+One poster per show-runner (title, show-runner, genre, every season with its premise, sets and the
+genre+story justification) and one season-arc strip per show (one tile per floor, coloured by the set
+it is shot on), rendered by [art/season_content_boards.py](../art/season_content_boards.py) into
+`docs/art/20261209_seasoncontent/`:
+
+| Show | Poster | Season arcs |
+|---|---|---|
+| Velocorp Productions (action) | [velocorp_poster.png](../art/20261209_seasoncontent/velocorp_poster.png) | [velocorp_arcs.png](../art/20261209_seasoncontent/velocorp_arcs.png) |
+| Gravemark Pictures (horror) | [gravemark_poster.png](../art/20261209_seasoncontent/gravemark_poster.png) | [gravemark_arcs.png](../art/20261209_seasoncontent/gravemark_arcs.png) |
+| FAMEWORK Network Pictures (paperwork as horror) | [famework_poster.png](../art/20261209_seasoncontent/famework_poster.png) | [famework_arcs.png](../art/20261209_seasoncontent/famework_arcs.png) |
 
 ## Open questions for Matt
 

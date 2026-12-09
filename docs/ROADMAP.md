@@ -965,6 +965,10 @@ Done. See the detailed plan above. Original scope:
 - Downed/revive mechanic, enemy HP/count scaling per player, per-player instanced loot.
 - Co-op-specific hype bonuses (synergy kills, "friendly fire incidents" as jokes).
 - Co-op shopping without a pause (M2 decision) and co-op retirement (M5 deferral).
+- **Season-content visuals (2026-12-09):** every show-runner's seasons now have a poster and a
+  season-arc strip in `docs/art/20261209_seasoncontent/` (`art/season_content_boards.py`), and
+  CONCEPTS.md carries the level-design rule: a season's biomes must serve the show-runner's genre
+  (Velocorp action, Gravemark horror, FAMEWORK paperwork-as-horror) *and* that season's specific story.
 - **Class concepts (2026-12-09):** base classes with earned subclass promotions (start base at the
   Casting Call, promote on a cleared floor; subclasses add skills, bonuses *and* downsides). Three
   new bases (Bard, Rogue, Monk) and three subclasses per base; concepts and boards in
