@@ -17,7 +17,7 @@
 			"text": "Residents wind up before they hit. When something flashes, {dodge} rolls you through it, untouchable for the moment. Rolling into it on purpose is legal and encouraged."},
 		{"id": "stealth", "event": "enemy_alerted", "voice": "system", "chapter": "Combat",
 			"title": "Rule 2.2: Being Noticed",
-			"text": "That one saw you, and it tells its friends. Hold {sneak} to creep about. A hit on something that hasn't noticed anyone is an ambush, and some shows pay well for those."},
+			"text": "That one saw you, and it tells its friends. Hold {sneak} to creep about. A hit on something that hasn't noticed anyone is an ambush: even the swing that wakes them counts, and some shows pay well for ambushes."},
 		{"id": "potions", "event": "hurt", "voice": "system", "chapter": "Combat",
 			"title": "Rule 2.3: Bleeding",
 			"text": "Half your health is gone. {potion} drinks a health potion, if you have any; the Green Room Concierge sells more. Levelling up also patches you up."},

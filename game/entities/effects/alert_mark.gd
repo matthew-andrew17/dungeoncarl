@@ -2,7 +2,8 @@ class_name AlertMark
 extends Node2D
 ## A "!" that pops above an enemy when it notices a player (perception readability).
 
-const LIFETIME := 0.9
+## A little longer than EnemyBase.AMBUSH_GRACE: the mark says 'seen, but not yet fighting you'.
+const LIFETIME := 0.7 + 0.2
 const HEIGHT := 24.0
 
 var _t := 0.0

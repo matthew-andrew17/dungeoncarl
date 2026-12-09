@@ -528,7 +528,8 @@ func _stealth(pc: PlayerCharacter, director: RunDirector) -> void:
 	spotter.alert()
 	spotter.raise_alarm()
 	_expect(spotter.target != null, "the spotter has a contestant to shout about")
-	_expect(mate.is_aware(), "the alarm wakes a neighbour in sight")
+	# Inside AMBUSH_GRACE of the "!" the enemy still reads unaware, so the wake-up blow ambushes.
+	_expect(not mate.is_aware(), "a neighbour fresh from the alarm reads unaware: hits inside AMBUSH_GRACE ambush")
 	_expect(not far.is_aware(), "the alarm has a radius and doesn't chain")
 	_expect(director.floor_alerts >= alerts + 2, "detections are counted")
 	var unalerted := director.unalerted_enemies()

@@ -5,6 +5,11 @@ extends Actor
 
 enum AI { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, DEAD, FLEE }
 
+## Hits that land within this many seconds of an enemy noticing you count as ambushes (see
+## EnemyBase._aware_for): a melee sneak-in still gets its free swings, even though the blow
+## itself woke them.
+const AMBUSH_GRACE := 0.7
+
 const DEATH_TIME := 0.35
 const REPATH_INTERVAL := 0.4
 ## Perception v1: idle enemies notice players within aggro_radius only with a clear line of sight
@@ -54,6 +59,10 @@ var always_aggro: bool = false
 var pack_id: int = -1
 var ai: AI = AI.IDLE
 var target: Node2D = null
+## Time since this enemy last noticed a contestant (seconds; 999: a long time ago). Hits that land
+## within EnemyBase.AMBUSH_GRACE of being seen still count as ambushes, so a melee sneak-in gets
+## its free swings even though the blow itself woke them.
+var _aware_for: float = 999.0
 var attack_hitbox: Hitbox
 ## 0..1, driven by the fog of war; enemies outside the players' vision fade out.
 var fog_visibility: float = 1.0
@@ -130,8 +139,10 @@ func _ready() -> void:
 			_update_sprite(0.0)
 
 
+## True while it hasn't noticed anyone for long enough for a hit to count as an ambush (see
+## Combat.apply_hit). A fresh "!" (alert) counts as unaware.
 func is_aware() -> bool:
-	return target != null or _search_time > 0.0
+	return target != null and _aware_for >= AMBUSH_GRACE
 
 
 ## True once the players have had a clear look at this enemy (the minimap only shows known enemies).
@@ -223,12 +234,15 @@ func alert(propagate: bool = true) -> void:
 	if target == null:
 		return
 	ever_alerted = true
+	_aware_for = 0.0
 	add_child(AlertMark.new())
 	EventBus.enemy_alerted.emit(self, target)
 	if propagate and pack_id >= 0:
 		for node in get_tree().get_nodes_in_group("enemies"):
 			var mate := node as EnemyBase
-			if mate and mate != self and mate.pack_id == pack_id:
+			# Only packmates that hadn't noticed anyone yet: a blow that wakes a packmate still
+			# counts as its ambush hit (Combat.apply_hit), whatever woke this enemy.
+			if mate and mate != self and mate.pack_id == pack_id and mate.target == null and mate.is_alive():
 				mate.alert(false)
 
 
@@ -246,7 +260,7 @@ func _on_noise(position_: Vector2, radius: float, source: Node) -> void:
 
 
 func _on_damaged(result: DamageResult) -> void:
-	if result.killed and result.unaware:
+	if result.killed and (result.unaware or not is_aware()):
 		killed_unseen = true
 	super(result)
 	_last_damage_type = result.damage_type
@@ -311,6 +325,8 @@ func _physics_process(delta: float) -> void:
 
 	_state_time += delta
 	_attack_cooldown -= delta
+	if _aware_for < 999.0:
+		_aware_for = minf(_aware_for + delta, 999.0)
 	modulate.a = fog_visibility
 	if not _seen_reported and fog_visibility >= 0.99:
 		_seen_reported = true
