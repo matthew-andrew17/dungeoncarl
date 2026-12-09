@@ -9,6 +9,7 @@ first; it is the shortest path to being productive and not breaking things.
 |---|---|
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What's done, what's next, and the plan/status of the current milestone |
 | [`docs/CONCEPTS.md`](docs/CONCEPTS.md) | Season 2 concepts: second seasons for Velocorp and Gravemark, the third show-runner (FAMEWORK), their new biomes/enemies, and the implementation plan |
+| [`docs/CLASS_CONCEPTS.md`](docs/CLASS_CONCEPTS.md) | Base classes and earned subclass promotions: Mage/Bard/Rogue/Monk bases, 3 subclasses each, the promotion flow and data model |
 | [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md) | Design intent: pillars, systems, tone (§6 **Voices**), tech structure (§10), decisions log (§12) |
 | [`README.md`](README.md) | Controls, run options, project layout |
 | [`docs/STORY_GUIDE.md`](docs/STORY_GUIDE.md) | **Before writing any story, cast, bark or flavour text:** Matt's story and tone rules (low show self-reference, stories played straight, one beat per floor, rerun labels) |

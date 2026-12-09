@@ -965,6 +965,10 @@ Done. See the detailed plan above. Original scope:
 - Downed/revive mechanic, enemy HP/count scaling per player, per-player instanced loot.
 - Co-op-specific hype bonuses (synergy kills, "friendly fire incidents" as jokes).
 - Co-op shopping without a pause (M2 decision) and co-op retirement (M5 deferral).
+- **Class concepts (2026-12-09):** base classes with earned subclass promotions (start base at the
+  Casting Call, promote on a cleared floor; subclasses add skills, bonuses *and* downsides). Three
+  new bases (Bard, Rogue, Monk) and three subclasses per base; concepts and boards in
+  [CLASS_CONCEPTS.md](CLASS_CONCEPTS.md), rendered by `art/concept_classes.py`.
 - **Content run (2026-12-08), before M7:** the end-of-run retire offer is a real button that opens a
   naming dialog (custom stage names, ROLL / SIGN / SKIP) instead of hotkey states; `checked_run.gd`
   now ignores the headless exit's "leaked at exit" RID ERROR lines (the engine tears the dummy
