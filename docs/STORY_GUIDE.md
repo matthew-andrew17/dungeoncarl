@@ -13,6 +13,9 @@ December 2026 playtests. Where it disagrees with an older doc, this guide wins. 
   the show. Characters and documents never refer to themselves as performers, scenes, takes or episodes.
 - **The one exception is Velocorp season 1** (*Hostile Takeover*). Its meta premise (Velocorp buying the dungeon
   it films in) is allowed. Don't add more meta seasons.
+- **The central thread** (the campaign, *Last Call*, [CAMPAIGN.md](CAMPAIGN.md)) is the only other exception: it is
+  about the dungeon itself and the System AI's plan to shut it down. Even there, keep it about the machine and the
+  company (licences, budgets, the System's paperwork), not cameras, ratings or episodes.
 - **Silly beats self-aware.** Make the in-world situation funny (a curse that comes with a gravy boat) instead of
   winking at the audience ("one last performance").
 - Satire punches at systems, corporations and media, never at real groups of people.

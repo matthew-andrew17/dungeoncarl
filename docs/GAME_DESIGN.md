@@ -138,6 +138,13 @@ far; the campaign format is M8.
 Open questions: how many formats ship at launch, whether retired roguelike characters can join a
 campaign series, and how co-op works for campaign saves.
 
+**Proposal (2026-12-09, [CAMPAIGN.md](CAMPAIGN.md)):** the central thread is *Last Call*. The System AI, tired of administering
+every series, recruits you to burn the whole system down. It needs a contestant who doesn't stay dead, so Act 1 is
+finding Dr. Ottoline Vask's **Continuity Engine**, a resurrection prototype the Network's Board cancelled as too
+expensive. That prototype is what makes the campaign format possible: a persistent character, Diablo II-style corpse
+recovery instead of permadeath, and large hand-built levels that reuse the roguelike biomes. The Network Door is
+its entrance; acts are gated by the ledger.
+
 ### What each show-runner satirises (plan, 2026-12-06)
 Each show-runner is a different kind of media, so their voices, rules and floor twists spoof different targets.
 The System AI stays the same administrator throughout.
@@ -522,6 +529,10 @@ them at a facility's **Help Wanted** sign (up to 3 staff; tier = their stars). T
 and **Craft Services** (potions) stay closed until staffed. The Lot itself is Station Deck 7, a sci-fi space deck: a central Plaza with four signposted districts off it
 (Soundstages, Front Office, Commissary, Backlot), lit floor lanes to every building and a minimap (`LotLayout`).
 
+**Proposal (2026-12-09, [CAMPAIGN.md](CAMPAIGN.md) §2):** a **Tavern** (The Holding Pen) in the Commissary becomes the home
+of unhired retirees, who come and go and sit at its tables. It is a Help Wanted facility: a hired barman opens a
+menu of one-season power-ups bought with Residuals, and its ordering terminal is where the System AI first contacts you.
+
 ### Other unlocks
 New races/classes in the Casting Call pool, new orgs, new biomes/special floors, Green Room upgrades,
 starting-loadout options, and an achievement codex.
@@ -699,6 +710,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-07 | Playtest (evening): **finishers only come from sponsors**, and each sponsor has its own (Grimtooth: Flambe Service; The Algorithm: Going Viral), replacing class finishers and the confetti default. Level-ups offer **4 skill cards and 4 general upgrades** (two rows, pick one). **Exits go up or down with the sets** (sewers under the office: climb out; manor over the ossuary: go down). Inventory icons and the paper doll draw weapons with the same shapes as the contestant holds. |
 | 2026-12-07 | Playtest (night): **every set ends with its boss** (the last floor of each set, not only the finale: the Regional Manager in the Sewers, the Ossuary Curator in the manor; `StoryBook.is_boss_floor`), **one Guild Hall per set** on its first eligible floor (`StoryBook.has_guild`). A **finisher contract is live on signing** (`finisher_tier` 0; the full meter said NO SPONSOR until favour tier 1) and the move **grows with the sponsorship tier** (more dishes / marks, a second flare / share-wave at tier 2, copper pan / higher lift at tier 3, wider letterbox); tiers at 20/50/100. Hydration Break: 50 s cooldown, down to 27.5 s at rank 5 (`cooldown_scale` breakpoints). Strike timers ~25% shorter; packs panic only after 75% losses (50% with the leader dead). Difficulty up (enemy health +10%, damage +15%, budget +10%); XP curve growth 1.55 -> 1.4 and the next class-tree skill is always dealt, so a run reaches the top of its tree. Run length (~20 min) is fine for M6; longer seasons later. |
 | 2026-12-08 | Playtest: **finishers make you untouchable and stun the room**: no damage for the whole move (plus a beat), and every enemy within reach is stunned when it airs, about 1 s, set per sponsor (`PatronDefinition.finisher_stun`) and longer per sponsorship tier; bosses take half. **Loot must read on dark sets**: crates look like crates everywhere (no scenery skins for loot), and dark floors light vault chests and cracked walls. |
+| 2026-12-09 | Matt's meta idea, written up as a proposal in [CAMPAIGN.md](CAMPAIGN.md): a **Tavern** on the Lot for unemployed retirees, with a hired barman and Residuals power-ups; the long-term story is the **System AI recruiting you to burn the system down**; a mad scientist's **resurrection prototype**, shelved by the Network as too expensive, enables a persistent **campaign** with **corpse-run death** (Diablo II) and large hand-built levels on the roguelike biomes. The central thread is the second and last exception to "stories are played straight". |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.
