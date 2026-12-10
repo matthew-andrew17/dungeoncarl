@@ -851,7 +851,7 @@ func _slot_action(row: HBoxContainer, pc: PlayerCharacter, label: String, enable
 
 func _casting_floor() -> int:
 	var director := get_tree().get_first_node_in_group("run_director") as RunDirector
-	return director.org.casting_call_floor if director else 2
+	return director.org.casting_call_floor if director else 1
 
 
 # --- The Show (season goals, floor quests, sets) ---

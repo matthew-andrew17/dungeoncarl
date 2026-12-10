@@ -704,13 +704,15 @@ func _title() -> void:
 	_expect(game != null, "New Season starts a floor")
 	if game == null:
 		return
-	await _frames(30)
 	var pc := _player()
-	var director := game.get("director") as RunDirector
 	_expect(not pc.build.has_class(), "new contestants start unclassed")
-	director._open_casting_call(pc)
-	await _frames(2)
-	var picker := get_tree().get_first_node_in_group("card_pickers") as CardPicker
+	var picker: CardPicker = null
+	for i in 240:
+		picker = get_tree().get_first_node_in_group("card_pickers") as CardPicker
+		if picker != null:
+			break
+		await _frames(1)
+	_expect(picker != null, "the Casting Call opens by itself on floor 1")
 	_expect(picker != null and picker.cards.size() == GameContent.selectable_classes().size(), "the Casting Call offers every class")
 	if picker:
 		picker._choose(0)

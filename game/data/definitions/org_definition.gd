@@ -36,7 +36,7 @@ const DEFAULT_BIOME := "res://data/biomes/sewers.tres"
 @export var xp_mult: float = 1.0
 @export var shop_price_mult: float = 1.0
 ## Floor where unclassed contestants get the Casting Call (pick a class).
-@export var casting_call_floor: int = 2
+@export var casting_call_floor: int = 1
 ## 0 = fully lit floors. Above 0, unlit floor is this dark: it shrinks contestant vision and enemy
 ## notice range (LightMap). Lamps light rooms, the start, the Green Room and the stairs.
 @export_range(0.0, 0.9) var darkness: float = 0.0

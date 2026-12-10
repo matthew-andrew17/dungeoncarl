@@ -2,8 +2,9 @@ class_name TitleBackdrop
 extends Control
 ## The title screen's key art ("Prime Time", art/title_art.py): the lit Sewers set, a contestant with a
 ## raised sword under one work lamp, and interns closing in around them. The set and the hero are baked
-## stills; the interns play their own sheets (wind-ups and idles) at the light level baked for their spot,
-## the lamp flickers now and then and dust drifts through its cone. Purely decorative: no input, no
+## stills; the interns hold one pose from their own sheets (a frozen tableau: the playtest found the looping
+## wind-ups frantic) at the light level baked for their spot. Only the lamp flickers now and then and dust
+## drifts slowly through its cone. Purely decorative: no input, no
 ## gameplay state, so it may read the wall clock.
 
 const CONE_COLOR := Color(1.0, 0.84, 0.5)
@@ -71,8 +72,6 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	for s in _interns:
-		s.advance(delta)
 	# A steady lamp with a short stutter every few seconds.
 	var cycle := fmod(_time, 5.3)
 	_flicker = 1.0

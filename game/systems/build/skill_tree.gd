@@ -44,7 +44,7 @@ static func _class_group(c: ClassDefinition, casting_floor: int) -> Dictionary:
 	if c.starting_skill != &"" and not pool.has(c.starting_skill):
 		pool.push_front(c.starting_skill)
 	rows.append_array(_tree_rows(pool, TREE, c.starting_skill))
-	var source := ("Pick at the Casting Call (floor %d)." % casting_floor) if c.selectable else "Floor 1, before the Casting Call."
+	var source := ("Pick at the Casting Call (floor %d)." % casting_floor) if c.selectable else "Before the Casting Call."
 	return {"id": c.id, "title": c.display_name.to_upper(), "source": source, "color": c.accent, "rows": rows}
 
 

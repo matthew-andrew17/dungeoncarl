@@ -382,7 +382,7 @@ func _info_continue() -> void:
 
 func _info_new() -> void:
 	var org := GameContent.org(RunState.chosen_org)
-	var body := "THIS SEASON: %s, %d floors.\n\"%s\"\n\nYou start with your species' weapon (a folding chair, for humans) and nothing else. Class comes at the Casting Call after floor 1; skills come from level-ups and the Green Room concierge." % [
+	var body := "THIS SEASON: %s, %d floors.\n\"%s\"\n\nYou start with your species' weapon (a folding chair, for humans) and nothing else. Class comes at the Casting Call as the first floor opens; skills come from level-ups and the Green Room concierge." % [
 		org.display_name, org.season_floors, org.tagline]
 	if _saved:
 		body += "\n\nStarting over replaces your saved season."
