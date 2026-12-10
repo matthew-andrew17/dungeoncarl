@@ -551,6 +551,26 @@ func test_hydration_break_cooldown_shrinks_with_rank() -> void:
 	assert_true(def.summary(def.max_rank).contains("%.1fs" % def.cooldown_at(def.max_rank)), "the summary shows the ranked cooldown")
 
 
+func test_dashes_and_dodges_travel_further_with_rank() -> void:
+	# Steam Deck playtest: ranking a dash changed everything but how far it went.
+	var dash := GameContent.skill(&"dramatic_entrance")
+	assert_true(float(dash.params_at(3).distance) > float(dash.params_at(1).distance), "a ranked dash goes further")
+	var roll := GameContent.skill(&"dodge_roll")
+	var r1 := roll.params_at(1)
+	var r2 := roll.params_at(2)
+	assert_true(float(r2.speed) * float(r2.duration) > float(r1.speed) * float(r1.duration), "a ranked roll covers more ground")
+	var blink := GameContent.skill(&"blink")
+	assert_true(float(blink.params_at(2).blink) > float(blink.params_at(1).blink), "a ranked blink goes further")
+	assert_eq(GameContent.skill(&"cleave").distance_factor(4), 1.0, "only movement skills scale distance")
+
+
+func test_cleave_is_a_bleeding_spin() -> void:
+	# Steam Deck playtest: Cleave read as a normal swing. It spins all the way round and bleeds.
+	var p := GameContent.skill(&"cleave").params_at(1)
+	assert_true(float(p.reach) <= 0.0, "no reach: the hit is centred on you, all around")
+	assert_true(float(p.bleed_dps) > 0.0 and float(p.bleed_time) > 0.0, "it leaves a bleed")
+
+
 func test_only_self_heals_work_in_safe_rooms() -> void:
 	assert_true(GameContent.skill(&"hydration_break").safe_room_ok(), "Hydration Break works in the Green Room")
 	assert_false(GameContent.skill(&"grenade").safe_room_ok(), "grenades don't")

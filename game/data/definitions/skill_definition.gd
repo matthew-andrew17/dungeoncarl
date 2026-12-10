@@ -101,6 +101,17 @@ func damage_factor(rank: int) -> float:
 	return 1.0 + rank_damage * (clampi(rank, 1, max_rank) - 1)
 
 
+## Dashes and dodges travel further with every rank (a dash's "distance", a blink's "blink", a
+## roll's "duration" at its speed).
+const RANK_DISTANCE := 0.1
+
+
+func distance_factor(rank: int) -> float:
+	if delivery != &"dash" and delivery != &"dodge":
+		return 1.0
+	return 1.0 + RANK_DISTANCE * (clampi(rank, 1, max_rank) - 1)
+
+
 ## Params at a rank: base params, then every breakpoint at or below the rank in order. "damage"
 ## is the rank-scaled damage.
 func params_at(rank: int) -> Dictionary:
@@ -113,6 +124,13 @@ func params_at(rank: int) -> Dictionary:
 			for key: Variant in over:
 				out[key] = over[key]
 	out["damage"] = damage * damage_factor(rank)
+	var reach := distance_factor(rank)
+	if reach != 1.0:
+		for key: String in ["distance", "blink"]:
+			if float(out.get(key, 0.0)) > 0.0:
+				out[key] = float(out[key]) * reach
+		if delivery == &"dodge" and float(out.get("blink", 0.0)) <= 0.0 and out.has("duration"):
+			out["duration"] = float(out.duration) * reach
 	return out
 
 

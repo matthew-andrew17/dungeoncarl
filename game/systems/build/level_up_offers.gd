@@ -175,7 +175,8 @@ static func describe(build: CharacterBuild, card: Dictionary) -> Dictionary:
 				var next := build.rank(id) + 1
 				var bp: String = def.breakpoint_text.get(next, "")
 				var gain := "+%d%% damage. " % roundi(def.rank_damage * 100.0) if def.rank_damage > 0.0 else ""
-				var line := "Rank %d: %s" % [next, bp] if bp != "" else gain + def.next_breakpoint(next)
+				var further := "+%d%% distance. " % roundi(SkillDefinition.RANK_DISTANCE * 100.0) if def.distance_factor(next) > 1.0 else ""
+				var line := further + ("Rank %d: %s" % [next, bp] if bp != "" else gain + def.next_breakpoint(next))
 				var title := "%s -> rank %d" % [def.display_name, next]
 				if def.basic:
 					title = "Weapon training -> rank %d" % next
