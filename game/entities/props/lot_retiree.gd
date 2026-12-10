@@ -4,11 +4,11 @@ extends Node2D
 ## collar and the gear they retired in, see ContestantLook.for_retiree) with their stars and a name tag.
 ## Walk up and they bark a line in their own voice; Interact for another. Facing drifts toward
 ## whoever is nearby. With wander(), they stroll about their spot while nobody is talking to them.
-## Staff stand at their facility; when hired, moved or let go, walk_to sends them there round the walls.
+## Staff stand at their facility; when hired, walk_to sends them there round the walls.
 
 const TALK_RADIUS := 30.0
 const WALK_SPEED := 16.0
-## Walking to a new post (just hired, moved or let go): brisk, round the walls.
+## Walking to a new post (just hired): brisk, round the walls.
 const COMMUTE_SPEED := 42.0
 
 var data: Dictionary = {}

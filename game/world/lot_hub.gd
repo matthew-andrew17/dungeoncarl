@@ -335,7 +335,7 @@ func _retiree_home(i: int) -> Array:
 	return [map.cell_to_world(LotLayout.overflow_cell(n - LotLayout.LOUNGE.size())), 10.0]
 
 
-## After a hire, a move or a let-go: everyone whose home changed walks there (around the walls).
+## After a hire: everyone whose home changed walks there (around the walls).
 func _send_staff() -> void:
 	var p := Profile.active
 	# Retirees who joined while the Lot was up (scenario, dev tools) step off the shuttle on the Plaza.
@@ -440,7 +440,7 @@ func _tour_rows() -> Array:
 		{"text": "Retirement", "color": Color(1.0, 0.9, 0.6), "detail": "Win a season, then choose Retire on the summary screen: your contestant moves onto the deck, looking exactly as they finished, and starts looking for work. %d retired so far." % p.retirees.size()},
 		{"text": "Guild Halls", "color": GuildHall.ACCENT, "detail": "Where: in the dungeon, from the Casting Call on.\nEach retiree opens their class's Guild Hall: a safe side room where gold buys skill ranks. More retirement stars, a higher tier and more ranks per floor."},
 		{"header": "4. STAFFING THE LOT", "color": HELP_COLOR},
-		{"text": "Help Wanted", "color": HELP_COLOR, "detail": "Every store on the Lot runs on retirees: Accounts Payable first, then the Merch Store, Craft Services and the Tavern. Hire at the Help Wanted sign beside each one (up to %d staff; their stars set its tier). The new hire walks over and works there. Staff can be moved or let go at the same sign. Now: %s." % [MetaRules.MAX_STAFF, ", ".join(staffed)]},
+		{"text": "Help Wanted", "color": HELP_COLOR, "detail": "Every store on the Lot runs on retirees: Accounts Payable first, then the Merch Store, Craft Services and the Tavern. Hire at the Help Wanted sign beside each one (up to %d staff; their stars set its tier). The new hire walks over and works there for good: once hired, a retiree keeps that job. Now: %s." % [MetaRules.MAX_STAFF, ", ".join(staffed)]},
 		{"text": "Merch Store", "color": MERCH_COLOR, "detail": "Where: the Commissary.\nPre-order a replica of a retiree's signature item for your next season (the tier caps its rarity), and, at tier 2, prop flaming arrows."},
 		{"text": "Craft Services", "color": CRAFT_COLOR, "detail": "Where: the Commissary.\nThe catering shuttle: health and mana potions for player 1's next starting kit."},
 		{"text": "The Tavern", "color": TAVERN_COLOR, "detail": "Where: past the Commissary.\nThe Holding Pen, where retirees with no job sit about. Hire one as barman and it serves one dish a season, bought with Residuals: a buff for player 1's whole next season."},
@@ -747,7 +747,7 @@ func _open_help(facility: StringName) -> LotMenu:
 		HELP_COLOR, func() -> Array: return _help_rows(facility))
 
 
-## Who works at a facility and who could: hire, poach from the other facility, or let go.
+## Who works at a facility and who could. Hires are permanent: staff are listed, the unemployed can be hired.
 func _help_rows(facility: StringName) -> Array:
 	var p := Profile.active
 	var fname := MetaRules.facility_name(facility)
@@ -762,17 +762,13 @@ func _help_rows(facility: StringName) -> Array:
 		var r: Dictionary = p.retirees[i]
 		var who := "%s (%s, %d star%s)" % [r.get("name", "?"), _class_name(r), int(r.get("stars", 1)), "" if int(r.get("stars", 1)) == 1 else "s"]
 		var post := p.post_of(i)
+		var retired_from := "Retired from %s at level %d." % [GameContent.org(StringName(str(r.get("org", "")))).display_name, int(r.get("level", 1))]
 		if post == facility:
-			rows.append({"text": "Let go: %s - works here" % who, "color": Color(1.0, 0.65, 0.5),
-				"detail": "Works here. Letting them go puts them back on the deck, looking for work%s." % (", and closes the %s" % fname if staff.size() == 1 else ""),
-				"action": func() -> String:
-					return "%s has been let go. They took a stapler." % r.get("name", "?") if p.dismiss(i) else "No."})
-		else:
-			var where := "Looking for work." if post == &"" else "Works at the %s; hiring them here moves them." % MetaRules.facility_name(post)
-			# Where they work now is on the row itself (playtest 2026-12-07), not only in the detail.
-			var job := "unemployed" if post == &"" else "now at %s" % MetaRules.facility_name(post)
-			rows.append({"text": "Hire %s - %s" % [who, job], "color": Color(0.6, 1.0, 0.7) if post == &"" else Color.WHITE,
-				"detail": "%s Retired from %s at level %d." % [where, GameContent.org(StringName(str(r.get("org", "")))).display_name, int(r.get("level", 1))],
+			rows.append({"text": "Staff: %s - works here" % who, "color": Color(0.85, 0.85, 0.92),
+				"detail": "Works here, for good: once hired, a retiree keeps the job. %s" % retired_from})
+		elif post == &"":
+			rows.append({"text": "Hire %s - unemployed" % who, "color": Color(0.6, 1.0, 0.7),
+				"detail": "Looking for work. %s Hiring is permanent: they will work here for the rest of their career." % retired_from,
 				"blocker": p.hire_blocker(i, facility),
 				"action": func() -> String:
 					return "%s is now staffing %s and is walking over. Paperwork filed, enthusiasm not found." % [r.get("name", "?"), fname] if p.hire(i, facility) else "No."})

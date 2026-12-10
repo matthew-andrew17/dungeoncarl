@@ -171,18 +171,18 @@ func test_retirees_staff_facilities_through_help_wanted() -> void:
 	assert_true(p.hire(0, &"merch_store"))
 	assert_eq(p.facility_tier(&"merch_store"), 1, "the first hire opens it at their stars")
 	assert_false(p.hire(0, &"merch_store"), "already works there")
-	assert_true(p.hire(0, &"craft_services"), "staff can move")
-	assert_eq([p.facility_tier(&"merch_store"), p.facility_tier(&"craft_services")], [0, 1], "and the old post closes")
+	assert_true(p.hire_blocker(0, &"craft_services").contains("for life"), "hires are permanent: no moving")
+	assert_false(p.hire(0, &"craft_services"))
+	assert_eq([p.facility_tier(&"merch_store"), p.facility_tier(&"craft_services")], [1, 0], "they stay at their post")
 	_retiree(p, &"hunter", &"gravemark", 0)
 	_retiree(p, &"")
-	assert_true(p.hire(1, &"craft_services") and p.hire(2, &"craft_services"))
-	assert_eq(p.facility_tier(&"craft_services"), MetaRules.MAX_TIER, "tiers cap")
 	_retiree(p, &"pyromancer")
-	assert_true(p.hire_blocker(3, &"craft_services").begins_with("Fully staffed"))
-	assert_true(p.dismiss(0))
-	assert_false(p.dismiss(0), "already looking")
-	p.retirees[3]["facility"] = "training_guild"
-	assert_eq(p.post_of(3), &"", "older saves' guild retirees are looking for work too")
+	assert_true(p.hire(1, &"craft_services") and p.hire(2, &"craft_services") and p.hire(3, &"craft_services"))
+	assert_eq(p.facility_tier(&"craft_services"), MetaRules.MAX_TIER, "tiers cap")
+	_retiree(p, &"fighter")
+	assert_true(p.hire_blocker(4, &"craft_services").begins_with("Fully staffed"))
+	p.retirees[4]["facility"] = "training_guild"
+	assert_eq(p.post_of(4), &"", "older saves' guild retirees are looking for work too")
 
 
 func test_training_drills_are_capped_by_tier_and_priced_per_level() -> void:

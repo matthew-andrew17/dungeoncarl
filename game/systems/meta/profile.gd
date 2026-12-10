@@ -395,25 +395,19 @@ func hire_blocker(index: int, facility: StringName) -> String:
 		return "No such retiree."
 	if post_of(index) == facility:
 		return "Already works here."
+	if post_of(index) != &"":
+		return "Works at the %s. Hires are for life." % MetaRules.facility_name(post_of(index))
 	if retirees_at(facility).size() >= MetaRules.MAX_STAFF:
 		return "Fully staffed (%d)." % MetaRules.MAX_STAFF
 	return ""
 
 
-## Puts retiree i to work at a staffed facility (moving them from another one). The facility opens with
-## its first hire; its tier is its staff's stars.
+## Puts an unemployed retiree i to work at a staffed facility, for good: once hired they keep that profession
+## (Matt, 2026-12-09). The facility opens with its first hire; its tier is its staff's stars.
 func hire(index: int, facility: StringName) -> bool:
 	if hire_blocker(index, facility) != "":
 		return false
 	retirees[index]["facility"] = String(facility)
-	return true
-
-
-## Lets retiree i go: back to looking for work. A facility whose last staffer leaves closes again.
-func dismiss(index: int) -> bool:
-	if post_of(index) == &"":
-		return false
-	retirees[index]["facility"] = ""
 	return true
 
 
