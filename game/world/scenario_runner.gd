@@ -206,6 +206,15 @@ func _menus() -> void:
 		await _frames(2)
 	while pc.build.picks == 0:
 		pc.gain_xp(50)
+	# Steam Deck playtest: War Cry shows on the panel with its time left, like a status.
+	var cry := GameContent.skill(&"war_cry")
+	if cry != null:
+		pc.apply_buff(cry, cry.params)
+		var fx: Array[Dictionary] = pc.timed_effects()
+		_expect(not fx.is_empty() and str(fx[0].name) == "WAR CRY" and float(fx[0].time) > 5.0,
+			"War Cry is listed as a timed effect with its time left")
+	pc.apply_status({"burn_dps": 0.1, "burn_time": 2.0})
+	_expect(pc.timed_effects().any(func(e: Dictionary) -> bool: return e.name == "BURN"), "burning shows on the player too")
 	# Steam Deck playtest: P1 is an ANY-device player, so a pad in use must give pad prompts.
 	pc.build.rerolls_left = 1
 	var was_pad: bool = pc.input.get("_using_gamepad")

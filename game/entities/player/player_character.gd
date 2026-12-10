@@ -1230,7 +1230,8 @@ func apply_buff(def: SkillDefinition, p: Dictionary) -> void:
 	var duration := float(p.duration)
 	stats.replace_source(source, ModifierText.parse_all(PackedStringArray(p.get("modifiers", [])), source))
 	var heal := float(p.get("heal", 0.0)) * health.max_health * Attributes.scaling(stats, def.scaling)
-	_buffs[def.id] = {"time": duration, "heal_rate": heal / maxf(0.1, duration), "acc": 0.0}
+	_buffs[def.id] = {"time": duration, "total": duration, "heal_rate": heal / maxf(0.1, duration), "acc": 0.0,
+		"name": def.display_name, "color": def.color}
 	_refresh_pools()
 	if world:
 		world.add_child(FloatingText.new().setup(global_position + Vector2(0, -30), def.display_name.to_upper(),
@@ -1239,6 +1240,28 @@ func apply_buff(def: SkillDefinition, p: Dictionary) -> void:
 
 func has_buff(skill_id: StringName) -> bool:
 	return _buffs.has(skill_id)
+
+
+## Statuses the HUD names on the player's panel, with their colours.
+const STATUS_NAMES := {&"burn": "BURN", &"bleed": "BLEED", &"slow": "SLOW", &"root": "ROOT", &"stun": "STUN"}
+## Debuffs drain against this many seconds (longer ones start full), like the enemy pips.
+const STATUS_FULL_TIME := 3.0
+
+
+## Timed buffs (War Cry...) then statuses on this player, for the HUD: [{name, color, time, ratio, buff}].
+func timed_effects() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: StringName in _buffs:
+		var b: Dictionary = _buffs[id]
+		var t := maxf(0.0, float(b.time))
+		out.append({"name": str(b.get("name", id)).to_upper(), "color": b.get("color", Color.WHITE), "time": t,
+			"ratio": clampf(t / maxf(0.1, float(b.get("total", t))), 0.0, 1.0), "buff": true})
+	for id: StringName in STATUS_NAMES:
+		var t := status_time(id)
+		if t > 0.0:
+			out.append({"name": STATUS_NAMES[id], "color": EnemyStatus.STATUS_LOOKS[id], "time": t,
+				"ratio": clampf(t / STATUS_FULL_TIME, 0.0, 1.0), "buff": false})
+	return out
 
 
 func _tick_buffs(delta: float) -> void:

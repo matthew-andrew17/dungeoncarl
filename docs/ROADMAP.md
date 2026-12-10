@@ -1026,6 +1026,9 @@ Done. See the detailed plan above. Original scope:
   - *Card picker prompts:* P1 plays as an ANY-device player, so the level-up picker showed `[R] Reroll` and
     keyboard hints on a pad. Pickers now follow that player's device (or the Prompts setting) through
     `Keybinds.pad_prompts_for`: `[Y] Reroll`, `D-pad: pick [A] Choose [B] Later`.
+  - *Buff timers:* the player panel grows a timed-effects strip while one is running: a chip per buff
+    (War Cry, Hydration Break; boxed in the skill colour) and per status on the player (burn, bleed, slow, root, stun),
+    each with the seconds left and a draining bar (`PlayerCharacter.timed_effects`).
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

@@ -14,6 +14,8 @@ const DPAD_ARROWS: Array[String] = ["^", "v", "<", ">"]
 ## Height of the LEVEL UP strip (only while a pick or attribute points are banked). It has its own row
 ## because the pad label ("D-Right") is wider than the panel's left column and ran into the skill slots.
 const LEVEL_ROW := 10.0
+## Height of the timed-effects strip (War Cry, burn...: only while one is running; Steam Deck playtest).
+const EFFECT_ROW := 10.0
 
 var player: PlayerCharacter
 var _flash := 0.0
@@ -36,7 +38,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	if is_instance_valid(player):
 		size.y = PANEL_SIZE.y + _ammo_height() + (LEVEL_ROW if player.build.has_level_up() else 0.0) \
-			+ (DPAD_ROW if _shows_dpad() else 0.0)
+			+ _effects_height() + (DPAD_ROW if _shows_dpad() else 0.0)
 		if bottom_edge >= 0.0:
 			position.y = bottom_edge - size.y
 	queue_redraw()
@@ -89,6 +91,7 @@ func _draw() -> void:
 		_draw_quiver(font)
 	_draw_hype(font)
 	_draw_light(font)
+	_draw_effects(font)
 	if _shows_dpad():
 		_draw_dpad(font)
 	if player.safe:
@@ -105,6 +108,33 @@ func _pad_prompts() -> bool:
 
 func _prompt(action: StringName) -> String:
 	return Keybinds.prompt_label(action, _pad_prompts())
+
+
+func _effects_height() -> float:
+	return EFFECT_ROW if not player.timed_effects().is_empty() else 0.0
+
+
+## Timed buffs and statuses: a chip each with the name, a bar that drains with the time left and the
+## seconds. Buffs are boxed in their skill colour, debuffs are not.
+func _draw_effects(font: Font) -> void:
+	var effects := player.timed_effects()
+	if effects.is_empty():
+		return
+	var y := PANEL_SIZE.y + _ammo_height() + (LEVEL_ROW if player.build.has_level_up() else 0.0)
+	draw_rect(Rect2(3, y, size.x - 3, 1), Color(1, 1, 1, 0.12))
+	var x := 6.0
+	for e: Dictionary in effects:
+		var text := "%s %ds" % [e.name, ceili(float(e.time))]
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 4.0
+		if x + w > size.x - 2.0:
+			break
+		var col: Color = e.color
+		draw_rect(Rect2(x - 1.0, y + 1.0, w, 8.0), Color(col, 0.18))
+		draw_rect(Rect2(x - 1.0, y + 8.0, w * float(e.ratio), 1.0), col)
+		if bool(e.buff):
+			draw_rect(Rect2(x - 1.0, y + 1.0, w, 8.0), col, false, 1.0)
+		draw_string(font, Vector2(x + 1.0, y + 7.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, col.lightened(0.25))
+		x += w + 3.0
 
 
 func _ammo_height() -> float:
