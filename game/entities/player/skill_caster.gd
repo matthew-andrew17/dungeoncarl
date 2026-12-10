@@ -24,6 +24,11 @@ static func make_spec(player: PlayerCharacter, def: SkillDefinition, p: Dictiona
 	if p.has("burn_dps"):
 		spec.status = {"burn_dps": float(p.burn_dps) * Attributes.scaling(stats, def.scaling),
 			"burn_time": float(p.get("burn_time", 2.0))}
+	if p.has("bleed_dps"):
+		var status := spec.status.duplicate()
+		status["bleed_dps"] = float(p.bleed_dps) * stats.get_value(StatBlock.DAMAGE) * Attributes.scaling(stats, def.scaling)
+		status["bleed_time"] = float(p.get("bleed_time", 3.0))
+		spec.status = status
 	spec.source = player
 	return spec
 

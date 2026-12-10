@@ -69,6 +69,11 @@ var _burn_dps: float = 0.0
 var _burn_time: float = 0.0
 var _burn_tick: float = 0.0
 var _burn_source: Node = null
+## Bleeding: a physical damage-over-time (Cleave), ticking like burn.
+var _bleed_dps: float = 0.0
+var _bleed_time: float = 0.0
+var _bleed_tick: float = 0.0
+var _bleed_source: Node = null
 var _slow: float = 0.0
 var _slow_time: float = 0.0
 var _root_time: float = 0.0
@@ -84,6 +89,10 @@ func apply_status(status: Dictionary, source: Node = null) -> void:
 		_burn_dps = maxf(_burn_dps if _burn_time > 0.0 else 0.0, float(status.burn_dps))
 		_burn_time = maxf(_burn_time, float(status.burn_time))
 		_burn_source = source
+	if status.has("bleed_dps") and float(status.get("bleed_time", 0.0)) > 0.0:
+		_bleed_dps = maxf(_bleed_dps if _bleed_time > 0.0 else 0.0, float(status.bleed_dps))
+		_bleed_time = maxf(_bleed_time, float(status.bleed_time))
+		_bleed_source = source
 	if status.has("slow") and float(status.get("slow_time", 0.0)) > 0.0:
 		_slow = maxf(_slow if _slow_time > 0.0 else 0.0, clampf(float(status.slow), 0.0, 0.9))
 		_slow_time = maxf(_slow_time, float(status.slow_time))
@@ -99,6 +108,10 @@ func apply_status(status: Dictionary, source: Node = null) -> void:
 
 func is_burning() -> bool:
 	return _burn_time > 0.0
+
+
+func is_bleeding() -> bool:
+	return _bleed_time > 0.0
 
 
 func is_rooted() -> bool:
@@ -123,6 +136,8 @@ func status_time(status: StringName) -> float:
 	match status:
 		&"burn":
 			return maxf(0.0, _burn_time)
+		&"bleed":
+			return maxf(0.0, _bleed_time)
 		&"slow":
 			return _slow_time
 		&"root":
@@ -133,7 +148,7 @@ func status_time(status: StringName) -> float:
 
 
 func _tick_status(delta: float) -> void:
-	if _burn_time <= 0.0 and _slow_time <= 0.0 and _root_time <= 0.0 and _stun_time <= 0.0:
+	if _burn_time <= 0.0 and _bleed_time <= 0.0 and _slow_time <= 0.0 and _root_time <= 0.0 and _stun_time <= 0.0:
 		return
 	var slowed := _slow_time > 0.0
 	var rooted := _root_time > 0.0 or _stun_time > 0.0
@@ -145,6 +160,14 @@ func _tick_status(delta: float) -> void:
 			Combat.apply_dot(self, _burn_dps * BURN_TICK, &"fire", _burn_source)
 		if _burn_time <= 0.0:
 			_burn_tick = 0.0
+	if _bleed_time > 0.0:
+		_bleed_time -= delta
+		_bleed_tick += delta
+		if _bleed_tick >= BURN_TICK:
+			_bleed_tick -= BURN_TICK
+			Combat.apply_dot(self, _bleed_dps * BURN_TICK, &"physical", _bleed_source)
+		if _bleed_time <= 0.0:
+			_bleed_tick = 0.0
 	_slow_time = maxf(0.0, _slow_time - delta)
 	_root_time = maxf(0.0, _root_time - delta)
 	_stun_time = maxf(0.0, _stun_time - delta)

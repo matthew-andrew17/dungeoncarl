@@ -10,6 +10,7 @@ const STATUS_LOOKS := {
 	&"root": Color(0.75, 0.75, 0.8),
 	&"slow": Color(0.45, 0.7, 1.0),
 	&"burn": Color(1.0, 0.5, 0.15),
+	&"bleed": Color(0.85, 0.08, 0.12),
 	&"stun": Color(1.0, 0.9, 0.35),
 }
 ## Full-size reference for the pip drain (longer statuses just start full).
@@ -99,6 +100,13 @@ func _draw_statuses() -> Array[StringName]:
 			var phase := fposmod(t * 1.6 + k * 0.33, 1.0)
 			var p := Vector2(sin(k * 2.4 + t * 3.0) * r * 0.8, -r * 0.6 - phase * r * 2.0)
 			draw_circle(p, 1.2 * (1.0 - phase) + 0.3, Color(col.lerp(Color(1, 0.9, 0.4), phase), 1.0 - phase))
+	if _enemy.status_time(&"bleed") > 0.0:
+		active.append(&"bleed")
+		var col: Color = STATUS_LOOKS[&"bleed"]
+		for k in 2:
+			var phase := fposmod(t * 1.3 + k * 0.5, 1.0)
+			var p := Vector2((k * 2 - 1) * r * 0.5, -r * 1.2 + phase * r * 1.4)
+			draw_rect(Rect2(p, Vector2(1, 2)), Color(col, 1.0 - phase * 0.7))
 	return active
 
 
