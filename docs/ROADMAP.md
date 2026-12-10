@@ -1043,6 +1043,10 @@ Done. See the detailed plan above. Original scope:
     `boss_dialogue` (`StoryBook.boss_dialogue`, mid-season boss floors only, validated; played by
     `Announcer._on_died`); Edmund's timesheet gives the way out (refuse the deed, lay her to rest by force);
     the finale frees Edmund. CONCEPTS' Gravemark S2 picks up from the new ending.
+  - *Outdoor buildings whose ceiling disappears when you walk in:* planned with the outdoor sets
+    (CAMPAIGN.md §4, "Enterable buildings with roofs": `FloorPlan.buildings`, a fading `Roof` layer that
+    opens while any player is inside, interiors sealed in the fog until then). It lands with C1 (`wilds`);
+    there are no outdoor sets to put it on yet.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

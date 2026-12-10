@@ -160,6 +160,17 @@ Others for later seasons: Riverside docks, the Moor, a quarry, an orchard, a rai
   (rooms keep their rects for packs, props and the Green Room) joined by wide paths, then fills the rest with
   obstacles at a density set on the biome. Green Room and vault openings stay at most `DOOR_MAX_WIDTH`.
   Extend `test_layout_styles_are_playable_and_distinct`.
+- **Enterable buildings with roofs** (Deck playtest 2026-12-10). Cottages, barns, shops and Ashgate's houses
+  are walled rooms with a door gap, drawn with a **roof** over them while nobody is inside. When any player
+  stands in the building, its roof (and the wall faces that hide the interior) fade out over ~0.25 s, and fade
+  back in when everyone has left; enemies inside stay hidden until then, so a doorway is a real threshold.
+  Data: `FloorPlan.buildings` (rect + roof style), filled by the `wilds` generator (and authored maps) from
+  room rects tagged `building`. Nodes: a `Roof` per building on a layer above the y-sorted world, whose
+  alpha follows `PlayerRegistry` positions (co-op: the roof is open while anyone is inside, so each player
+  still sees their own surroundings). Vision: a closed roof seals the interior in the fog like a hidden room
+  (`VisionGrid.set_sealed`), opened through the door rather than over the walls. Art: roof tiles per
+  biome in `art/biome_art.py` (thatch, slate, tin). The Lot's Tavern already plays the same trick at hub
+  scale (you walk in through a door); this generalises it to the world.
 - **The campaign maps** use the same legend in authored ASCII, so they come out of the same pipeline.
 
 ## 5. Continuity: the campaign format
@@ -209,7 +220,7 @@ a `PlayerCorpse` entity, pure `CorpseRules` (penalties, retrieval price), and an
 | Step | What | Size | Depends on |
 |---|---|---|---|
 | C0 | **Done.** **The Tavern**: building, interior, retirees' new home and comings and goings, barman Help Wanted, `MetaRules.TAVERN_MENU`, rumours, a scenario check (`--open=lot_tavern`) | Small to medium; can go before M7 | none |
-| C1 | **`wilds` layout style** + soft cover + ambient daylight, with **Wychwood** as the first outdoor biome on roguelike floors (it can join a season's set list) | Medium | none |
+| C1 | **`wilds` layout style** + soft cover + ambient daylight + enterable buildings with fading roofs, with **Wychwood** as the first outdoor biome on roguelike floors (it can join a season's set list) | Medium | none |
 | C2 | **Corpse-run death** as a module, prototyped behind a dev flag on normal floors | Medium | none |
 | C3 | **`CampaignMap` → `FloorPlan`** pipeline, one test map, perf check on a big outdoor map | Medium | C1 |
 | C4 | **`CampaignState`** save, Continuity Pods, towns, `QuestDefinition` v0 | Large | C2, C3 |
