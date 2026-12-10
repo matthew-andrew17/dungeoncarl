@@ -1005,7 +1005,10 @@ Done. See the detailed plan above. Original scope:
   - *Retirement:* a winner retires automatically; the run summary only asks for a stage name (prefilled,
     ROLL NAME / SIGN; Esc keeps the suggestion).
   - *Finishers:* they hit harder (32 -> 42 base), hype grows about 20% slower, and the move plays as a
-    cinematic (letterbox, title card, slow-mo). `--open=finisher` previews it.
+    cinematic (letterbox, title card, slow-mo). `--open=finisher` previews it (`--finisher=KIND` picks the move).
+    Follow-up: every finisher is redrawn as pixel art in the sprites' style (`PixelBrush`: iso 2:1 pixel rings,
+    outlined and shaded shapes, layered flame tongues, arrow and rocket sprites; its particles and blasts snap
+    to the art-pixel grid) instead of smooth vector rings, wedges and flat polygons.
   - *Monsters:* three new Sewers enemies with new attack styles, Pipe Rat (`pounce`: leaps onto a marked circle),
     Fatberg (`burst`: a ring of slow shots) and Drain Unblocker (`spin`: a travelling whirl), across 16 mixed
     Sewers packs. Rats also turn up in the Ossuary and Hollowmere Manor. The `menus` scenario checks every style's

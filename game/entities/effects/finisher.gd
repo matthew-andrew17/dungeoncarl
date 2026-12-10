@@ -96,7 +96,8 @@ func setup(p_kind: StringName, at: Vector2, p_radius: float, spec: DamageSpec, t
 		p_tier: int = 0) -> Finisher:
 	kind = p_kind if KINDS.has(p_kind) else &"confetti"
 	tier = clampi(p_tier, 0, MAX_TIER)
-	position = at
+	# On whole pixels, so PixelBrush's art grid lines up with the sprites'.
+	position = at.round()
 	radius = p_radius
 	_spec_base = spec
 	damage = spec.amount
@@ -235,8 +236,10 @@ func _ready() -> void:
 	if get_parent():
 		_glow = FxParticles.make(get_parent(), true, 3)
 		_glow.auto_free = false
+		_glow.pixel = true
 		_dust = FxParticles.make(get_parent(), false, 2)
 		_dust.auto_free = false
+		_dust.pixel = true
 	_fire_due()
 	_spawn_fx()
 
@@ -426,7 +429,7 @@ func _physics_process(delta: float) -> void:
 		_lines_age += delta
 		_lines.queue_redraw()
 	if source and is_instance_valid(source) and kind == &"slam" and _t < 0.42:
-		position = source.global_position
+		position = source.global_position.round()
 	_fire_due()
 	_spawn_fx()
 	queue_redraw()
@@ -455,6 +458,7 @@ func _fire_due() -> void:
 			# The big blasts centred on the contestant are rings, so the hero of the moment stays in view.
 			blast.ring_only = float(h.radius) >= radius * 0.5
 			blast.own_fx = kind == &"flambe"
+			blast.pixel = true
 			parent.add_child(blast)
 		if is_equal_approx(float(h.t), _impact_t) and not _fx_done.has("impact_cine"):
 			_fx_done["impact_cine"] = true
@@ -599,27 +603,25 @@ func _flash_screen(color: Color, fade: float) -> void:
 	tween.tween_property(_flash, "color:a", 0.0, fade).set_ease(Tween.EASE_OUT)
 
 
-## Manga speed lines: wedges from just outside the contestant to past the screen edge, collapsing
-## inward as they fade; two screen rings race out with them.
+## Speed lines: pixel streaks (dashes of 2 then 1 px, like a painted motion smear) rushing out of the
+## contestant as they fade, and two iso pixel rings racing out with them.
 func _draw_lines() -> void:
 	if _lines_age < 0.0 or _lines_age > LINES_TIME:
 		return
 	var k := _lines_age / LINES_TIME
-	var centre := get_global_transform_with_canvas().origin
-	var far := _lines.size.length()
-	var inner := lerpf(46.0, 110.0, k)
+	var centre := get_global_transform_with_canvas().origin.floor()
+	var far := _lines.size.length() * 0.5
 	for i in LINE_COUNT:
 		var jitter := sin(float(i) * 12.9898) * 0.5
-		var a := TAU * (float(i) + jitter) / float(LINE_COUNT)
-		var w := 0.035 + 0.02 * absf(sin(float(i) * 4.1))
-		var near := inner * (1.0 + 0.35 * absf(jitter))
-		var pts := PackedVector2Array([centre + Vector2.from_angle(a) * near,
-			centre + Vector2.from_angle(a - w) * far, centre + Vector2.from_angle(a + w) * far])
-		var c := (Color.WHITE if i % 3 else title_color)
-		_lines.draw_colored_polygon(pts, Color(c, 0.42 * (1.0 - k)))
+		var dir := Vector2.from_angle(TAU * (float(i) + jitter) / float(LINE_COUNT)) * Vector2(1.0, 0.75)
+		var start := lerpf(40.0, 150.0, k) * (1.0 + 0.4 * absf(jitter))
+		var length := (60.0 + 50.0 * absf(sin(float(i) * 4.1))) * (1.0 - k * 0.6)
+		var c := Color(Color.WHITE if i % 3 else title_color, 0.55 * (1.0 - k))
+		PixelBrush.line(_lines, centre + dir * start, centre + dir * (start + length * 0.4), c, 2)
+		PixelBrush.line(_lines, centre + dir * (start + length * 0.4), centre + dir * minf(far, start + length), Color(c, c.a * 0.6))
 	for ring in 2:
-		var r := lerpf(20.0, far * 0.6, clampf(k * (1.4 - 0.4 * ring), 0.0, 1.0))
-		_lines.draw_arc(centre, r, 0.0, TAU, 64, Color(title_color.lightened(0.3), 0.7 * (1.0 - k)), 3.0 - ring)
+		var r := lerpf(16.0, far * 0.9, clampf(k * (1.4 - 0.4 * ring), 0.0, 1.0))
+		PixelBrush.ring(_lines, centre, r, Color(title_color.lightened(0.3), 0.7 * (1.0 - k)), 2 - ring)
 
 
 ## Letterbox bar height: the bigger the sponsorship, the more widescreen the moment.
@@ -654,125 +656,172 @@ func _pan_offset() -> Vector2:
 
 
 func _draw_flambe() -> void:
-	var pan := _pan_offset()
-	var gone := _t >= 1.3
-	if not gone:
-		# The rigging cable and the skillet (cast iron, seen side-on), tipping as the brandy goes up.
-		var tip := clampf((_t - 0.3) / 0.15, 0.0, 1.0) * (1.0 - clampf((_t - 0.8) / 0.3, 0.0, 1.0))
-		draw_line(pan + Vector2(0, -6), pan + Vector2(0, -200), Color(0.25, 0.25, 0.28, 0.8), 1.0)
-		var size := 1.2 + 0.2 * tier
-		draw_set_transform(pan, -0.5 * tip, Vector2(size, size))
-		# Tier 3 brings out the good pan: copper.
-		var iron := Color(0.62, 0.32, 0.16) if tier >= 3 else Color(0.16, 0.15, 0.17)
-		draw_colored_polygon(PackedVector2Array([Vector2(-22, -4), Vector2(22, -4), Vector2(18, 4), Vector2(-18, 4)]), iron)
-		draw_line(Vector2(-22, -4), Vector2(22, -4), Color(0.45, 0.42, 0.45), 1.5)
-		draw_line(Vector2(22, -2), Vector2(44, -6), Color(0.3, 0.18, 0.1), 3.0)
-		draw_circle(Vector2(44, -6), 1.5, Color(0.55, 0.5, 0.5))
-		# Heat glow on the base, getting hotter.
-		draw_line(Vector2(-16, 4), Vector2(16, 4), Color(1.0, 0.4, 0.1, clampf(_t / FLAMBE_IGNITE, 0.0, 1.0)), 1.5)
-		if _t >= FLAMBE_IGNITE - 0.05 and _t < 1.0:
-			# Flames licking over the rim.
-			for i in 7:
-				var x := -18.0 + i * 6.0
-				var h := 8.0 + 6.0 * sin(_t * 30.0 + i * 1.7)
-				draw_colored_polygon(PackedVector2Array([Vector2(x - 3, -4), Vector2(x + 3, -4), Vector2(x + sin(_t * 20.0 + i) * 2.0, -4 - h)]),
-					Color(1.0, 0.6 + 0.05 * i, 0.15, 0.85))
-		draw_set_transform(Vector2.ZERO)
+	var pan := _pan_offset().round()
+	var phase := _t * 24.0
+	if _t < 1.3:
+		# The pan's shadow on the floor, darker as it comes down.
+		var near := clampf(1.0 - (-pan.y - 60.0) / 140.0, 0.2, 1.0)
+		PixelBrush.disc(self, Vector2(pan.x, 0.0), 15.0 * near, 7.5 * near, Color(0, 0, 0, 0.28 * near))
 	if _t < FLAMBE_IGNITE:
 		# The telegraph: a hot ring closing in on the floor.
 		var k := _t / FLAMBE_IGNITE
-		_ring(Vector2.ZERO, radius * (1.0 - 0.45 * k), Color(1.0, 0.55, 0.2, 0.2 + 0.4 * k), 1.5)
-	elif _t < FLAMBE_IGNITE + 0.25:
-		# The brandy column: a pillar of fire from the pan to the floor.
-		var k := (_t - FLAMBE_IGNITE) / 0.25
-		var w := 14.0 * (1.0 - k) + 4.0
-		draw_colored_polygon(PackedVector2Array([pan + Vector2(-w, 0), pan + Vector2(w, 0), Vector2(w * 1.4, 0), Vector2(-w * 1.4, 0)]),
-			Color(1.0, 0.7, 0.25, 0.75 * (1.0 - k)))
-	# The dishes: fireballs flung from the pan in arcs onto their marks, each with a short trail.
-	for i in _marks.size():
-		var land := _dish_land(i)
-		var start := land - 0.3
-		if _t < start or _t >= land:
-			if _t < start and _t > start - 0.25:
-				draw_arc(_marks[i], 9.0, 0.0, TAU, 12, Color(1.0, 0.5, 0.15, 0.5), 1.0)
-			continue
-		for trail in 4:
-			var k := clampf((_t - start - trail * 0.02) / 0.3, 0.0, 1.0)
-			var p := pan.lerp(_marks[i], k) + Vector2(0, -sin(k * PI) * 46.0)
-			draw_circle(p, 4.0 - trail * 0.8, Color(1.0, 0.85 - trail * 0.15, 0.3, 1.0 - trail * 0.22))
+		_ring(Vector2.ZERO, radius * (1.0 - 0.45 * k), Color(1.0, 0.55, 0.2, 0.3 + 0.5 * k), 1.0 + roundf(k))
+	elif _t < FLAMBE_IGNITE + 0.3:
+		# The brandy goes up: a pillar of fire from the pan down onto the contestant, burning out.
+		var k := (_t - FLAMBE_IGNITE) / 0.3
+		PixelBrush.disc(self, Vector2.ZERO, 30.0 * (1.0 - k) + 8.0, 15.0 * (1.0 - k) + 4.0, Color(1.0, 0.6, 0.2, 0.35 * (1.0 - k)))
+		PixelBrush.flame(self, Vector2(0, 3), 26.0 * (1.0 - k) + 10.0, (-pan.y + 14.0) * (1.0 - 0.4 * k), phase, 1.0 - 0.5 * k)
 	for flare in (2 if tier >= 2 else 1):
 		var at := FLAMBE_FLARE + FLARE_ECHO * flare
-		if _t >= at and _t < at + 0.3:
-			var k := (_t - at) / 0.3
-			_ring(Vector2.ZERO, radius * k, Color(1.0, 0.6 + 0.2 * flare, 0.2, 1.0 - k), 3.0 - flare)
+		if _t >= at and _t < at + 0.35:
+			# A grease flare: a ring of flame tongues running out along the floor.
+			var k := (_t - at) / 0.35
+			var r := radius * k
+			_ring(Vector2.ZERO, r, Color(1.0, 0.5 + 0.2 * flare, 0.15, 0.8 * (1.0 - k)), 2.0)
+			for front in 2:
+				for j in 20:
+					var a := TAU * float(j) / 20.0 + 0.15 * flare
+					if (sin(a) >= 0.0) != (front == 1):
+						continue
+					PixelBrush.flame(self, Vector2(cos(a) * r, sin(a) * r * PixelBrush.ISO), 6.0, 10.0 * (1.0 - k) + 3.0, phase + j, 1.0 - k)
 	if tier >= 3:
 		for i in _marks.size():
 			var land := _dish_land(i)
-			if _t >= land and _t < land + 0.35:
-				var k := (_t - land) / 0.35
-				var w := 5.0 * (1.0 - k) + 1.0
-				draw_colored_polygon(PackedVector2Array([_marks[i] + Vector2(-w, 0), _marks[i] + Vector2(w, 0),
-					_marks[i] + Vector2(w * 0.4, -70.0), _marks[i] + Vector2(-w * 0.4, -70.0)]), Color(1.0, 0.7, 0.2, 0.7 * (1.0 - k)))
+			if _t >= land and _t < land + 0.4:
+				# The house special: every dish goes up in its own pillar of fire.
+				var k := (_t - land) / 0.4
+				PixelBrush.flame(self, _marks[i], 12.0 * (1.0 - k) + 4.0, 64.0 * (1.0 - 0.5 * k), phase + i * 2.0, 1.0 - k)
+	if _t < 1.3:
+		_draw_skillet(pan, phase)
+	# The dishes: flaming plates flung from the pan in arcs onto their marks.
+	for i in _marks.size():
+		var land := _dish_land(i)
+		var start := land - 0.3
+		if _t < start:
+			if _t > start - 0.25:
+				_ring(_marks[i], 8.0, Color(1.0, 0.5, 0.15, 0.6), 1.0)
+			continue
+		if _t >= land:
+			continue
+		var k := (_t - start) / 0.3
+		var p := _dish_path(pan, i, k)
+		PixelBrush.disc(self, Vector2(pan.x, 0.0).lerp(_marks[i], k), 4.0, 2.0, Color(0, 0, 0, 0.3))
+		PixelBrush.fireball(self, p + Vector2(0, -3), 2.5, _dish_path(pan, i, k - 0.1) - p, phase + i)
+		PixelBrush.disc(self, p, 6.0, 2.5, Color(0.3, 0.27, 0.27))
+		PixelBrush.disc(self, p, 5.0, 1.8, Color(0.96, 0.94, 0.88))
+		PixelBrush.flame(self, p + Vector2(0, -1), 6.0, 9.0, phase * 1.5 + i)
+
+
+func _dish_path(pan: Vector2, i: int, k: float) -> Vector2:
+	var kk := clampf(k, 0.0, 1.0)
+	return pan.lerp(_marks[i], kk) + Vector2(0, -sin(kk * PI) * 46.0)
+
+
+## The skillet, painted like a prop: an outlined cast-iron pan seen from above at the iso angle (its
+## side wall, rim and inside), a wooden handle with an iron collar, the brandy heating up in it and
+## flames over the rim once it's lit. Tipping towards the camera shows more of the inside.
+func _draw_skillet(pan: Vector2, phase: float) -> void:
+	var tip := clampf((_t - 0.3) / 0.15, 0.0, 1.0) * (1.0 - clampf((_t - 0.8) / 0.3, 0.0, 1.0))
+	var rx := 13.0 + 2.0 * tier
+	var ry := roundf(rx * lerpf(0.45, 0.7, tip))
+	# Tier 3 brings out the good pan: copper.
+	var metal := Color(0.72, 0.38, 0.18) if tier >= 3 else Color(0.24, 0.23, 0.27)
+	var outline := Color(0.06, 0.04, 0.05)
+	var wall := 4.0
+	PixelBrush.line(self, pan + Vector2(0, -ry), pan + Vector2(0, -240), Color(0.32, 0.32, 0.36, 0.9))
+	var collar := pan + Vector2(rx + 3.0, -1.0 - tip)
+	var grip := pan + Vector2(rx + 19.0, -4.0 - 7.0 * tip)
+	PixelBrush.line(self, pan + Vector2(rx - 2.0, 1.0), grip, outline, 4)
+	PixelBrush.line(self, pan + Vector2(rx - 2.0, 1.0), collar, metal.lightened(0.15), 2)
+	PixelBrush.line(self, collar, grip, Color(0.45, 0.27, 0.13), 2)
+	PixelBrush.line(self, collar + Vector2(1, -1), grip + Vector2(0, -1), Color(0.62, 0.42, 0.24))
+	PixelBrush.dot(self, grip + Vector2(-1, -1), Color(0.78, 0.74, 0.7), 2)
+	PixelBrush.disc(self, pan + Vector2(0, wall), rx + 1.0, ry + 1.0, outline)
+	draw_rect(Rect2((pan + Vector2(-rx - 1.0, 0.0)).floor(), Vector2(rx * 2.0 + 2.0, wall)), outline)
+	PixelBrush.disc(self, pan + Vector2(0, wall), rx, ry, metal.darkened(0.3))
+	draw_rect(Rect2((pan + Vector2(-rx, 0.0)).floor(), Vector2(rx * 2.0, wall)), metal.darkened(0.15))
+	draw_rect(Rect2((pan + Vector2(-rx * 0.7, 1.0)).floor(), Vector2(roundf(rx * 0.5), 1.0)), metal.lightened(0.25))
+	PixelBrush.disc(self, pan, rx + 1.0, ry + 1.0, outline)
+	PixelBrush.disc(self, pan, rx, ry, metal.lightened(0.3))
+	PixelBrush.disc(self, pan + Vector2(0, 1), rx - 2.0, ry - 1.5, metal.darkened(0.45))
+	var heat := clampf(_t / FLAMBE_IGNITE, 0.0, 1.0)
+	PixelBrush.disc(self, pan + Vector2(-1, 1), (rx - 4.0) * 0.8, maxf(1.0, (ry - 3.0) * 0.8),
+		Color(0.45, 0.2, 0.07).lerp(Color(1.0, 0.55, 0.15), heat))
+	if heat > 0.3:
+		# Sizzle glints on the brandy.
+		PixelBrush.dot(self, pan + Vector2(-3, 0), Color(1.0, 0.92, 0.65, heat))
+		PixelBrush.dot(self, pan + Vector2(4, 1), Color(1.0, 0.92, 0.65, heat * 0.7))
+	if _t >= FLAMBE_IGNITE - 0.05 and _t < 1.05:
+		var fade := 1.0 - clampf((_t - 0.85) / 0.2, 0.0, 1.0)
+		for i in 5:
+			var x := -rx * 0.7 + i * rx * 0.35
+			PixelBrush.flame(self, pan + Vector2(x, 1.0), 7.0, 10.0 + 6.0 * sin(phase * 0.6 + i * 1.7) + 4.0 * tier, phase + i * 1.3, fade)
 
 
 func _draw_viral() -> void:
 	var font := ThemeDB.fallback_font
+	var ry := radius * PixelBrush.ISO
 	if _t < VIRAL_SPIKE:
-		# The scan: a scanline sweeps down the reach while the grid flickers in.
+		# The scan: a scanline sweeps down the reach, leaving a dotted floor grid behind it.
 		var k := _t / VIRAL_SPIKE
-		var y := lerpf(-radius * 0.55, radius * 0.55, k)
-		var half := sqrt(maxf(0.0, 1.0 - pow(y / (radius * 0.55), 2.0))) * radius
-		draw_line(Vector2(-half, y), Vector2(half, y), Color(VIRAL_CYAN, 0.9), 2.0)
-		draw_line(Vector2(-half, y - 3.0), Vector2(half, y - 3.0), Color(VIRAL_CYAN, 0.3), 1.0)
+		var y := roundf(lerpf(-ry, ry, k))
+		var half := roundf(sqrt(maxf(0.0, 1.0 - pow(y / ry, 2.0))) * radius)
+		draw_rect(Rect2(Vector2(-half, y), Vector2(half * 2.0, 2.0)), Color(VIRAL_CYAN, 0.85))
+		draw_rect(Rect2(Vector2(-half, y - 3.0), Vector2(half * 2.0, 1.0)), Color(VIRAL_CYAN, 0.3))
 		for gx in range(-4, 5):
-			var x := gx * radius / 4.0
-			draw_line(Vector2(x, -radius * 0.55), Vector2(x, y), Color(VIRAL_CYAN, 0.08), 1.0)
-		_ring(Vector2.ZERO, radius, Color(VIRAL_CYAN, 0.25 + 0.3 * k), 1.0)
-	# Reticles lock on (corner brackets closing in) with a view counter, until the spike lands.
+			var x := roundf(gx * radius / 4.0)
+			var yy := roundf(-sqrt(maxf(0.0, 1.0 - pow(x / radius, 2.0))) * ry)
+			while yy < y:
+				PixelBrush.dot(self, Vector2(x, yy), Color(VIRAL_CYAN, 0.35))
+				yy += 3.0
+		_ring(Vector2.ZERO, radius, Color(VIRAL_CYAN, 0.3 + 0.4 * k), 1.0)
+	# Reticles lock on (pixel corner brackets closing in) with a view counter, until the spike lands.
 	for i in _marks.size():
 		var hit := _spike_at(i)
 		var lock := 0.12 + 0.04 * i
 		if _t < lock or _t > hit + 0.08:
 			continue
 		var k := clampf((_t - lock) / 0.18, 0.0, 1.0)
-		var r := lerpf(18.0, 8.0, k)
+		var r := roundf(lerpf(18.0, 8.0, k))
 		var c := VIRAL_PINK if i % 2 == 0 else VIRAL_CYAN
+		var m := _marks[i].round()
 		for corner in 4:
 			var sx := -1.0 if corner % 2 == 0 else 1.0
 			var sy := -1.0 if corner < 2 else 1.0
-			var at := _marks[i] + Vector2(sx * r, sy * r * 0.6)
-			draw_line(at, at - Vector2(sx * 4.0, 0), c, 1.0)
-			draw_line(at, at - Vector2(0, sy * 3.0), c, 1.0)
+			var at := m + Vector2(sx * r, roundf(sy * r * 0.6))
+			PixelBrush.line(self, at, at - Vector2(sx * 4.0, 0), c)
+			PixelBrush.line(self, at, at - Vector2(0, sy * 3.0), c)
 		var views := int(pow(10.0, 2.0 + 4.0 * clampf((_t - lock) / (hit - lock), 0.0, 1.0)) * (1.0 + 0.3 * i))
-		draw_string(font, _marks[i] + Vector2(r + 2.0, -r * 0.6), _views(views), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, c)
+		draw_string(font, m + Vector2(r + 2.0, -roundf(r * 0.6)), _views(views), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, c)
 		if _t >= hit - 0.12 and _t < hit:
-			# The spike coming down out of the sky.
+			# The spike coming down out of the sky: a white-hot bar with coloured edges.
 			var d := (_t - (hit - 0.12)) / 0.12
-			draw_line(_marks[i] + Vector2(0, -160.0 * (1.0 - d) - 30.0), _marks[i] + Vector2(0, -160.0 * (1.0 - d)), Color(1, 1, 1), 3.0)
+			var bottom := (m + Vector2(0, -160.0 * (1.0 - d))).round()
+			draw_rect(Rect2(bottom + Vector2(-2, -30), Vector2(4, 30)), c)
+			draw_rect(Rect2(bottom + Vector2(-1, -30), Vector2(2, 30)), Color.WHITE)
 	for i in _marks.size():
 		var hit := _spike_at(i)
 		if _t >= hit and _t < hit + 0.25:
-			# The column it leaves, glitching out in blocks.
+			# The column it leaves, glitching out in pixel blocks.
 			var k := (_t - hit) / 0.25
 			var c := VIRAL_PINK if i % 2 == 0 else VIRAL_CYAN
-			draw_rect(Rect2(_marks[i] + Vector2(-3.0 * (1.0 - k) - 1.0, -150.0), Vector2(6.0 * (1.0 - k) + 2.0, 150.0)), Color(c, 0.8 * (1.0 - k)))
+			var m := _marks[i].round()
+			var w := roundf(6.0 * (1.0 - k)) + 2.0
+			draw_rect(Rect2(m + Vector2(-roundf(w * 0.5), -150.0), Vector2(w, 150.0)), Color(c, 0.8 * (1.0 - k)))
+			PixelBrush.ring(self, m, 6.0 + 10.0 * k, Color(c, 1.0 - k), 2)
 			for b in 4:
 				var off := Vector2(float((i * 13 + b * 7) % 11) - 5.0, -float((i * 17 + b * 29) % 120))
-				draw_rect(Rect2(_marks[i] + off, Vector2(4, 2)), Color(1, 1, 1, 1.0 - k))
+				draw_rect(Rect2(m + off, Vector2(4, 2)), Color(1, 1, 1, 1.0 - k))
 	for wave in (2 if tier >= 2 else 1):
 		var start := VIRAL_WAVE + FLARE_ECHO * wave
 		if _t >= start and _t < start + 0.35:
-			# The share-wave: a stepped, pixel ring (a second, pink-first, at tier 2+).
+			# The share-wave: three stepped pixel rings (a second wave, pink-first, at tier 2+).
 			var k := (_t - start) / 0.35
 			for step in 3:
 				var kk := clampf(k * 1.3 - step * 0.15, 0.0, 1.0)
 				if kk > 0.0 and kk < 1.0:
-					var pts := PackedVector2Array()
-					for j in 13:
-						var a := TAU * float(j) / 12.0 + 0.26 * wave
-						pts.append(Vector2.from_angle(a) * radius * kk * Vector2(1.0, 0.6))
 					var pink := (step == 1) != (wave == 1)
-					draw_polyline(pts, Color(VIRAL_PINK if pink else VIRAL_CYAN, 1.0 - kk), 3.0 - step)
+					_ring(Vector2.ZERO, radius * kk, Color(VIRAL_PINK if pink else VIRAL_CYAN, 1.0 - kk), 3.0 - step)
 	if _t >= VIRAL_SPIKE:
 		# The verdict over the contestant: the total, ticking up.
 		var k := clampf((_t - VIRAL_SPIKE) / (VIRAL_WAVE - VIRAL_SPIKE), 0.0, 1.0)
@@ -790,78 +839,88 @@ static func _views(n: int) -> String:
 
 func _draw_slam() -> void:
 	if _t < 0.42:
-		# Wind-up: dust kicked up at the take-off spot and a target ring closing in.
+		# Wind-up: a target ring closing in on the landing spot.
 		var k := _t / 0.42
-		_ring(Vector2.ZERO, radius * (1.0 - 0.6 * k), Color(1.0, 0.8, 0.4, 0.25 + 0.35 * k), 1.5)
+		_ring(Vector2.ZERO, radius * (1.0 - 0.6 * k), Color(1.0, 0.8, 0.4, 0.3 + 0.4 * k), 1.0 + roundf(k))
 		return
 	var k := clampf((_t - 0.42) / 0.55, 0.0, 1.0)
+	var fade := 1.0 - clampf((_t - 0.8) / 0.2, 0.0, 1.0)
+	# The crater: a dark dip in the floor with a lit, broken rim.
+	PixelBrush.disc(self, Vector2.ZERO, 18.0, 9.0, Color(0.1, 0.07, 0.06, 0.6 * fade))
+	PixelBrush.disc(self, Vector2(0, 1), 12.0, 5.0, Color(0.04, 0.03, 0.03, 0.6 * fade))
+	PixelBrush.ring(self, Vector2(0, -1), 18.0, Color(0.78, 0.68, 0.56, 0.55 * fade))
+	# Cracks: jagged pixel fissures squashed onto the floor, each with a lit lower lip.
+	for i in 9:
+		var a := TAU * float(i) / 9.0 + 0.3
+		var p := (Vector2.from_angle(a) * Vector2(16.0, 8.0)).round()
+		var length := radius * (0.35 + 0.25 * float((i * 7) % 5) / 4.0) * minf(1.0, k * 4.0)
+		for seg in 4:
+			var q := (p + Vector2.from_angle(a + (0.35 if seg % 2 == 0 else -0.35)) * Vector2(1.0, PixelBrush.ISO) * length / 4.0).round()
+			PixelBrush.line(self, p + Vector2(0, 1), q + Vector2(0, 1), Color(0.72, 0.62, 0.5, 0.5 * fade))
+			PixelBrush.line(self, p, q, Color(0.07, 0.05, 0.04, 0.9 * fade), 2 if seg < 2 else 1)
+			p = q
+	# Shockwaves: dusty bands rolling out, each with a bright leading edge.
 	for i in 3:
 		var kk := clampf(k * 1.4 - i * 0.2, 0.0, 1.0)
 		if kk > 0.0 and kk < 1.0:
-			_ring(Vector2.ZERO, radius * kk * (1.0 + i * 0.15), Color(1.0, 0.85 - i * 0.15, 0.5, 1.0 - kk), 3.0 - i)
-	# Cracks radiating out of the impact, fading.
-	var crack := Color(0.15, 0.1, 0.08, 0.85 * (1.0 - k))
-	for i in 9:
-		var a := TAU * float(i) / 9.0 + 0.3
-		var p := Vector2.ZERO
-		var length := radius * (0.35 + 0.25 * float((i * 7) % 5) / 4.0) * minf(1.0, k * 4.0)
-		for s in 4:
-			var q := p + Vector2.from_angle(a + (0.35 if s % 2 == 0 else -0.35)) * length / 4.0
-			draw_line((p), (q), crack, 2.0)
-			p = q
-	# Debris thrown up and falling back.
+			var r := radius * kk * (1.0 + i * 0.15)
+			_ring(Vector2.ZERO, r, Color(0.85, 0.74, 0.58, 0.7 * (1.0 - kk)), 3.0 - i)
+			_ring(Vector2(0, -1), r, Color(1.0, 0.95, 0.85, 0.8 * (1.0 - kk)), 1.0)
+	# Rubble thrown up and falling back: shaded chunks with shadows on the floor.
 	for i in 14:
 		var a := TAU * float(i) / 14.0
 		var d := radius * 0.5 * k * (0.6 + 0.4 * float(i % 3) / 2.0)
+		var ground := Vector2.from_angle(a) * Vector2(1.0, PixelBrush.ISO) * d
 		var up := sin(k * PI) * (18.0 + float(i % 4) * 6.0)
-		draw_rect(Rect2((Vector2.from_angle(a) * d) - Vector2(1.5, 1.5 + up), Vector2(3, 3)), Color(0.55, 0.45, 0.35, 1.0 - k))
+		var rock := Color(0.56, 0.47, 0.37).lerp(Color(0.38, 0.33, 0.3), float(i % 3) / 2.0)
+		PixelBrush.disc(self, ground, 2.0, 1.0, Color(0, 0, 0, 0.3 * (1.0 - k)))
+		PixelBrush.blob(self, ground - Vector2(0, up), 1.0 + float(i % 2), Color(rock, 1.0 - k * k))
 
 
 func _draw_arrows() -> void:
-	# Shots fired skyward from the bow.
 	if _t < 0.35:
+		# The volley leaving the bow, climbing out of shot.
 		for i in 7:
-			var x := -12.0 + i * 4.0
-			var h := (_t / 0.35) * 160.0 + i * 6.0
-			draw_line(Vector2(x * 0.3, -14.0 - h), Vector2(x * 0.3, -6.0 - h), Color(1, 1, 1, 0.9), 1.0)
+			var x := -9.0 + i * 3.0
+			var h := (_t / 0.35) * 170.0 + i * 7.0
+			PixelBrush.arrow(self, Vector2(x * 0.4, -20.0 - h), Vector2(x * 0.03, -1.0), 10.0)
 	for i in _marks.size():
 		var land := 0.4 + 0.045 * i
-		var p := (_marks[i])
+		var p := _marks[i]
+		# Each comes down at a slant, the way it was loosed.
+		var lean := Vector2(0.25 + 0.05 * float(i % 3), 1.0)
 		if _t < land:
-			# Telegraph: a shrinking target on the ground, then the arrow coming down.
+			# Telegraph: a shrinking target on the floor, the arrow dropping onto it.
 			var k := clampf((_t - (land - 0.4)) / 0.4, 0.0, 1.0)
 			if k > 0.0:
-				draw_arc(p, 10.0 - 6.0 * k, 0.0, TAU, 12, Color(1.0, 0.9, 0.6, 0.6 * k), 1.0)
-				var top := p + Vector2(-8.0, -90.0) * (1.0 - k)
-				draw_line(top, top + Vector2(2.0, 12.0), Color(0.9, 0.85, 0.75), 1.5)
+				_ring(p, 9.0 - 5.0 * k, Color(1.0, 0.9, 0.6, 0.7 * k), 1.0)
+				PixelBrush.disc(self, p, 2.0, 1.0, Color(0, 0, 0, 0.3 * k))
+				PixelBrush.arrow(self, p - lean * 110.0 * (1.0 - k), lean, 11.0)
 		else:
-			# Stuck in the floor for a moment.
+			# Stuck in the floor at the angle it came in, quivering for a beat.
 			var fade := 1.0 - clampf((_t - land) / 0.5, 0.0, 1.0)
-			draw_line(p, p + Vector2(-2.0, -8.0), Color(0.75, 0.6, 0.4, fade), 1.5)
-			draw_line(p + Vector2(-2.0, -8.0), p + Vector2(-3.0, -10.0), Color(1, 1, 1, fade), 2.0)
+			var quiver := sin((_t - land) * 60.0) * 0.15 * maxf(0.0, 1.0 - (_t - land) / 0.15)
+			PixelBrush.disc(self, p + Vector2(-2, 0), 3.0, 1.0, Color(0, 0, 0, 0.3 * fade))
+			PixelBrush.arrow(self, p, lean + Vector2(quiver, 0.0), 9.0, fade)
 
 
 func _draw_fireworks() -> void:
-	# The spiral, bursts and sparks are particles; drawn here: each rocket's bright head as it climbs.
+	# The spiral, bursts and sparks are particles; drawn here: each rocket climbing on its stick.
 	for i in _marks.size():
 		var burst := 0.55 + 0.08 * i
 		if _t < burst - 0.25 or _t >= burst:
 			continue
 		var k := (_t - (burst - 0.25)) / 0.25
-		var p := _marks[i] + Vector2(0, -60.0 * k)
-		draw_line(p, p + Vector2(0, 7.0), Color(1, 0.75, 0.4, 0.7), 2.0)
-		draw_circle(p, 1.8, Color(1, 1, 0.85))
+		PixelBrush.disc(self, _marks[i], 2.0, 1.0, Color(0, 0, 0, 0.3 * (1.0 - k)))
+		PixelBrush.rocket(self, _marks[i] + Vector2(0, -60.0 * k), SHOW_COLORS[i % SHOW_COLORS.size()], _t + i)
 
 
 func _draw_confetti() -> void:
-	# The confetti is particles (FxParticles flakes); a quick ring marks the reach.
+	# The confetti is particles (pixel flakes); a quick ring marks the reach.
 	var k := clampf(_t / 0.3, 0.0, 1.0)
 	if k < 1.0:
-		_ring(Vector2.ZERO, radius * k, Color(1.0, 0.6, 0.9, 0.6 * (1.0 - k)), 2.0)
+		_ring(Vector2.ZERO, radius * k, Color(1.0, 0.6, 0.9, 0.7 * (1.0 - k)), 2.0)
+
 
 func _ring(center: Vector2, r: float, color: Color, width: float) -> void:
-	var points := PackedVector2Array()
-	for i in 33:
-		var a := TAU * float(i) / 32.0
-		points.append((center + Vector2.from_angle(a) * r))
-	draw_polyline(points, color, width)
+	PixelBrush.ring(self, center, r, color, maxi(1, roundi(width)))

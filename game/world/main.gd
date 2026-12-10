@@ -36,7 +36,7 @@ extends Node2D
 ##   --demo-profile    automated runs use a sample career (Residuals, retirees, keys) instead of an empty one
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
 ##   --open=WHAT       with --screenshot: 30 frames before the shot open "inventory", "character",
-##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker), "summary_death" / "summary_win" (ends the run: the Broadcast run summary), "finisher" (top-tier patron, full hype: fires the finisher; --open-lead=N sets how many frames before the shot an --open fires, default 30),
+##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker), "summary_death" / "summary_win" (ends the run: the Broadcast run summary), "finisher" (top-tier patron, full hype: fires the finisher; --finisher=KIND swaps in any Finisher.KINDS style for art checks; --open-lead=N sets how many frames before the shot an --open fires, default 30),
 ##                     "guild" (teleports P1 to the floor's Guild Hall coach and opens it; needs depth >= 2),
 ##                     "green_room" / "guild_room" (teleports P1 into the Green Room / Guild Hall, no menu)
 ##                     or, in The Lot, "lot_stage" / "lot_tour" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_craft" / "lot_tavern" /
@@ -556,6 +556,8 @@ func _on_frame() -> void:
 				if pc and director and RunState.current:
 					RunState.current.depth = maxi(RunState.current.depth, HypeMeter.FINISHER_FLOOR)
 					var sponsor: PatronDefinition = GameContent.patron_list()[0]
+					if _options.has("finisher"):
+						sponsor.finisher_kind = StringName(str(_options.finisher))
 					director.sign_patron(pc, sponsor.id)
 					var guard := 0
 					while sponsor.tier_for(pc.favour) < sponsor.tier_thresholds.size() and guard < 500:

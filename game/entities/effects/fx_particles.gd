@@ -24,6 +24,9 @@ const DUST: Array[Color] = [Color(0.62, 0.55, 0.45, 0.0), Color(0.6, 0.53, 0.44,
 
 var additive := false
 var auto_free := false
+## Pixel mode (finishers): every particle is snapped to the art grid and drawn as pixel blocks and
+## isometric pixel rings, so it sits with the painted sprites.
+var pixel := false
 ## Particles: {pos, vel, z, vz, gravity, drag, life, age, delay, s0, s1, ramp, shape, spin, angle, shadow}
 var _parts: Array[Dictionary] = []
 
@@ -113,6 +116,9 @@ func _draw() -> void:
 		var c := sample(p.ramp, t)
 		var s := lerpf(float(p.s0), float(p.s1), t)
 		var at: Vector2 = (p.pos as Vector2) - Vector2(0, float(p.z))
+		if pixel:
+			_draw_pixel(p, at, c, s)
+			continue
 		if bool(p.shadow) and float(p.z) > 0.5:
 			draw_set_transform(p.pos, 0.0, Vector2(1.0, 0.5))
 			draw_circle(Vector2.ZERO, maxf(1.0, s * 0.7), Color(0, 0, 0, 0.25 * c.a))
@@ -145,3 +151,36 @@ func _draw() -> void:
 				# A soft puff: a dim rim and a brighter, smaller core.
 				draw_circle(at, s, Color(c, c.a * 0.45))
 				draw_circle(at, s * 0.66, c)
+
+
+## One particle in pixel mode: snapped blocks, a pixel shadow on the floor, iso pixel rings.
+func _draw_pixel(p: Dictionary, at: Vector2, c: Color, s: float) -> void:
+	if bool(p.shadow) and float(p.z) > 0.5:
+		PixelBrush.disc(self, p.pos, maxf(1.0, s * 0.7), maxf(0.5, s * 0.35), Color(0, 0, 0, 0.3 * c.a))
+	match int(p.shape):
+		Shape.SQUARE:
+			# Debris: a chunk with a dark underside, tumbling between two footprints.
+			var n := maxf(1.0, roundf(s))
+			var wide := n + (1.0 if int(float(p.angle) * 2.0) % 2 == 0 else 0.0)
+			draw_rect(Rect2(at.floor() - Vector2(wide, n) * 0.5, Vector2(wide, n)), c)
+			if n >= 2.0:
+				draw_rect(Rect2(at.floor() + Vector2(-wide * 0.5, n * 0.5 - 1.0), Vector2(wide, 1.0)), Color(c.darkened(0.45), c.a))
+		Shape.STREAK:
+			var v: Vector2 = (p.vel as Vector2) - Vector2(0, float(p.vz))
+			var tail := v.normalized() * maxf(s, v.length() * 0.03)
+			PixelBrush.line(self, at - tail, at, Color(c, c.a * 0.55))
+			PixelBrush.dot(self, at, c, 2 if s >= 2.0 else 1)
+		Shape.FLAKE:
+			# Confetti: a 2-3 px slip flipping between its face and its edge.
+			var face := absf(cos(float(p.angle))) > 0.4
+			var w := maxf(1.0, roundf(s if face else 1.0))
+			draw_rect(Rect2(at.floor(), Vector2(w, maxf(1.0, roundf(s * 0.5)))), c if face else c.darkened(0.3))
+		Shape.RING:
+			PixelBrush.ring(self, at, s, c, maxi(1, int(float(p.spin) * 0.5)))
+		Shape.SCORCH:
+			PixelBrush.disc(self, at, s, s * 0.5, Color(c, c.a * 0.5))
+			PixelBrush.disc(self, at, s * 0.65, s * 0.33, c)
+		_:
+			# A puff: a pixel disc with a brighter core, slightly squashed like smoke on the floor.
+			PixelBrush.disc(self, at, s, s * 0.85, Color(c, c.a * 0.5))
+			PixelBrush.disc(self, at - Vector2(s, s) * 0.15, s * 0.62, s * 0.55, c)

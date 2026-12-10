@@ -20,16 +20,21 @@ var own_fx: bool = false
 ## Fire and blast damage burst into flame, smoke and sparks (FxParticles) instead of a flat disc.
 const FIERY: Array[StringName] = [&"fire", &"blast"]
 var fiery := false
+## Drawn as isometric pixel rings (finishers: matches their PixelBrush art).
+var pixel := false
 
 
 ## A fireball going off at `at` (world, under `parent`): a white flash, billowing flame that rises
 ## and darkens to smoke, sparks thrown out on arcs, and a scorch mark left on the floor. ring: the
-## flame runs round the edge (finishers centred on a contestant keep the middle clear).
-static func burst(parent: Node, at: Vector2, r: float, ring: bool, seed_value: int) -> void:
+## flame runs round the edge (finishers centred on a contestant keep the middle clear). pixel: the
+## particles snap to the art-pixel grid (finishers).
+static func burst(parent: Node, at: Vector2, r: float, ring: bool, seed_value: int, pixel: bool = false) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var fire := FxParticles.make(parent, true)
 	var smoke := FxParticles.make(parent, false, 1)
+	fire.pixel = pixel
+	smoke.pixel = pixel
 	var flames := clampi(int(r / 3.0), 8, 26)
 	for i in flames:
 		var a := rng.randf() * TAU
@@ -51,7 +56,9 @@ static func burst(parent: Node, at: Vector2, r: float, ring: bool, seed_value: i
 	if not ring:
 		# The core flash, gone in a blink.
 		fire.emit(at, Vector2.ZERO, 0.12, r * 0.55, r * 0.95, FxParticles.FLASH, {"z": 4.0})
-		FxParticles.ground(parent).emit(at, Vector2.ZERO, 2.5, r * 0.55, r * 0.6,
+		var scorch := FxParticles.ground(parent)
+		scorch.pixel = pixel
+		scorch.emit(at, Vector2.ZERO, 2.5, r * 0.55, r * 0.6,
 			FxParticles.SCORCH_RAMP, {"shape": FxParticles.Shape.SCORCH})
 
 
@@ -76,7 +83,7 @@ func _ready() -> void:
 	if _spec and FIERY.has(_spec.damage_type) and get_parent():
 		fiery = true
 		if not own_fx:
-			burst(get_parent(), global_position, radius, ring_only, hash(Vector2i(global_position)))
+			burst(get_parent(), global_position, radius, ring_only, hash(Vector2i(global_position)), pixel)
 
 
 func _physics_process(delta: float) -> void:
@@ -90,6 +97,13 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var k := clampf(_t / LIFETIME, 0.0, 1.0)
+	if pixel:
+		# A floor shockwave in pixels: a faint iso wash, a thick coloured band and a white leading edge.
+		if not ring_only and not fiery:
+			PixelBrush.disc(self, Vector2.ZERO, radius * (0.6 + 0.4 * k), radius * (0.6 + 0.4 * k) * PixelBrush.ISO, Color(color, 0.35 * (1.0 - k)))
+		PixelBrush.ring(self, Vector2.ZERO, radius * (0.55 + 0.45 * k), Color(color, 0.9 * (1.0 - k)), 3 if k < 0.5 else 2)
+		PixelBrush.ring(self, Vector2.ZERO, radius * (0.8 + 0.2 * k), Color(1, 1, 1, 0.9 * (1.0 - k)))
+		return
 	if fiery:
 		# The flames are particles; this is only a faint heat ring so the reach stays readable.
 		draw_arc(Vector2.ZERO, radius * (0.85 + 0.15 * k), 0.0, TAU, 40, Color(1.0, 0.7, 0.4, 0.45 * (1.0 - k)), 1.5)
