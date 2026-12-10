@@ -155,9 +155,13 @@ func _build_cards() -> void:
 	var grouped := _grouped()
 	var base := ROW_CARD_SIZE if grouped else CARD_SIZE
 	var size := base
-	var hint := ("1-%d / A-D: pick" + ("  W/S: row" if grouped else "") + "   E/Enter: choose   (pad: D-pad, A)") \
-		+ ("   Esc / B: later" if closable else "")
-	_hint_label.text = hint % mini(9, maxi(1, cards.size()))
+	var hint := ""
+	if uses_pad():
+		hint = "D-pad: pick   [A] Choose" + ("   [B] Later" if closable else "")
+	else:
+		hint = ("1-%d / A-D: pick" % mini(9, maxi(1, cards.size()))) + ("  W/S: row" if grouped else "") \
+			+ "   [E / Enter] Choose" + ("   [Esc] Later" if closable else "")
+	_hint_label.text = hint
 	var line: HBoxContainer = null
 	var group := "-"
 	for i in cards.size():
@@ -289,6 +293,12 @@ func _on_card_input(event: InputEvent, index: int) -> void:
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		_choose(index)
+
+
+## True when this picker's prompts should name pad buttons (its player's device, or the setting).
+func uses_pad() -> bool:
+	var input: PlayerInput = player.input if is_instance_valid(player) else null
+	return Keybinds.pad_prompts_for(input)
 
 
 func _accepts(event: InputEvent) -> bool:

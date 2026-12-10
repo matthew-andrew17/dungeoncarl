@@ -178,7 +178,7 @@ func open_level_up(player: PlayerCharacter) -> void:
 	picker.extras_fn = func() -> Dictionary:
 		if b.picks <= 0:
 			return {}
-		var pad := player.input.source == PlayerInput.Source.GAMEPAD
+		var pad := picker.uses_pad()
 		return {"reroll": "[%s] Reroll all (%d left)" % ["Y" if pad else "R", b.rerolls_left] if b.rerolls_left > 0 else "",
 			"banish": "[X] Banish this card (%d left)" % b.banishes_left if b.banishes_left > 0 else ""}
 	add_child(picker)

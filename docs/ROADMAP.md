@@ -1023,6 +1023,9 @@ Done. See the detailed plan above. Original scope:
     (the field stays reachable with the d-pad and doesn't pop the keyboard by itself). Pad buttons are read before
     the GUI, and the hints name pad buttons. A death says why there's no paperwork (survivors only). The `lot`
     scenario signs with real pad presses.
+  - *Card picker prompts:* P1 plays as an ANY-device player, so the level-up picker showed `[R] Reroll` and
+    keyboard hints on a pad. Pickers now follow that player's device (or the Prompts setting) through
+    `Keybinds.pad_prompts_for`: `[Y] Reroll`, `D-pad: pick [A] Choose [B] Later`.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

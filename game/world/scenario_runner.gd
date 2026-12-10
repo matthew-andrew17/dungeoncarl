@@ -206,8 +206,17 @@ func _menus() -> void:
 		await _frames(2)
 	while pc.build.picks == 0:
 		pc.gain_xp(50)
+	# Steam Deck playtest: P1 is an ANY-device player, so a pad in use must give pad prompts.
+	pc.build.rerolls_left = 1
+	var was_pad: bool = pc.input.get("_using_gamepad")
+	pc.input.set("_using_gamepad", true)
 	EventBus.level_up_requested.emit(pc)
 	await _frames(2)
+	var first := get_tree().get_first_node_in_group("card_pickers") as CardPicker
+	if first != null:
+		_expect(str(first._extra_labels().get("reroll", "")).begins_with("[Y]"), "on a pad the reroll prompt names Y")
+		_expect((first.get("_hint_label") as Label).text.contains("[A]"), "on a pad the picker hint names pad buttons")
+	pc.input.set("_using_gamepad", was_pad)
 	var guard := 0
 	while get_tree().get_first_node_in_group("card_pickers") != null and guard < 20:
 		var picker := get_tree().get_first_node_in_group("card_pickers") as CardPicker

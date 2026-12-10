@@ -245,6 +245,17 @@ static func pad_prompts() -> bool:
 	return last_input_pad
 
 
+## pad_prompts for one player's menu: the setting wins, then that player's device (P1 is an
+## ANY-device player, so its source alone doesn't say whether a pad is in use).
+static func pad_prompts_for(input: Object) -> bool:
+	match String(Settings.get_value("prompts")):
+		"controller": return true
+		"keyboard": return false
+	if input == null:
+		return last_input_pad
+	return bool(input.call(&"is_using_gamepad"))
+
+
 ## Short HUD names for actions that live on the d-pad by default.
 const DPAD_NAMES := {&"potion": "Potion", &"mana_potion": "Mana", &"level_up": "Lvl up", &"ammo": "Ammo",
 	&"finisher": "Finisher", &"interact": "Use", &"dodge": "Dodge", &"sneak": "Sneak", &"character": "Bag", &"guide": "Guide", &"map": "Map"}
