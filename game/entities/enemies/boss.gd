@@ -6,10 +6,12 @@ extends EnemyBase
 ##  - charge: a long lane.           - barrage: lobs scattered around the target.
 ##  - line: a thin marked lane, then a fast piercing shot down it.
 ## Phase 2 (half health): faster, summons minions and follows every slam with a ring of lobs.
-## Every move is telegraphed, like layoffs, and each boss shouts its moves in its show's voice.
+## The big moves are telegraphed, like layoffs, and each boss shouts them in its show's voice.
+## Every boss also has a quick, light, unannounced swipe for anyone hugging it (not in boss_moves).
 
-enum Move { SLAM, CHARGE, CLEAVE, BARRAGE, LINE }
-const MOVE_IDS := {Move.SLAM: &"slam", Move.CHARGE: &"charge", Move.CLEAVE: &"cleave", Move.BARRAGE: &"barrage", Move.LINE: &"line"}
+enum Move { SLAM, CHARGE, CLEAVE, BARRAGE, LINE, SWIPE }
+const MOVE_IDS := {Move.SLAM: &"slam", Move.CHARGE: &"charge", Move.CLEAVE: &"cleave", Move.BARRAGE: &"barrage", Move.LINE: &"line",
+	Move.SWIPE: &"swipe"}
 ## Per-boss shout per move (show voice). Bosses without an entry stay quiet.
 const SHOUTS := {
 	&"regional_manager": {&"slam": "PERFORMANCE REVIEW!", &"charge": "DEADLINE!", &"line": "CC: EVERYONE!"},
@@ -51,6 +53,13 @@ const LINE_MAX := 230.0
 const LINE_SPEED := 420.0
 const LINE_WIDTH := 5.0
 const LINE_DAMAGE := 0.8
+## The swipe: reach past the body, wind-up, share of a hit, how often, and its short recovery.
+const SWIPE_REACH := 14.0
+const SWIPE_RADIUS := 16.0
+const SWIPE_TELEGRAPH := 0.12
+const SWIPE_DAMAGE := 0.4
+const SWIPE_COOLDOWN := 2.5
+const SWIPE_RECOVER := 0.35
 
 var phase: int = 1
 ## Summoned in phase 2 (set by FloorBuilder), with the floor's depth scaling (x health, y damage).
@@ -63,6 +72,7 @@ var _charge_reach := CHARGE_SPEED * CHARGE_TIME
 ## Barrage: where the lobs will land (picked at the wind-up so the markers are honest).
 var _barrage_spots: PackedVector2Array = []
 var _summon_timer := 0.0
+var _swipe_timer := 0.0
 var _minions: Array[EnemyBase] = []
 
 
@@ -79,6 +89,7 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	if ai == AI.DEAD or target == null or is_stunned():
 		return
+	_swipe_timer -= delta
 	if phase == 1 and health.current <= health.max_health * PHASE_TWO_AT:
 		_enter_phase_two()
 	if phase == 2 and minion_def:
@@ -106,6 +117,12 @@ func _chase(delta: float) -> Vector2:
 	var to_target := target.global_position - global_position
 	var dist := to_target.length()
 	facing = to_target.normalized()
+	if _swipe_timer <= 0.0 and dist <= body_radius + SWIPE_REACH:
+		_swipe_timer = SWIPE_COOLDOWN
+		_move = Move.SWIPE
+		_charge_dir = facing
+		_set_ai(AI.TELEGRAPH)
+		return Vector2.ZERO
 	if _attack_cooldown <= 0.0:
 		var picks := move_candidates(dist, map.has_line_of_sight(global_position, target.global_position, body_radius))
 		if not picks.is_empty():
@@ -142,13 +159,16 @@ func move_candidates(dist: float, sight: bool) -> Array[Move]:
 
 
 func _telegraph_duration() -> float:
+	if _move == Move.SWIPE:
+		return SWIPE_TELEGRAPH
 	var base: float = {Move.SLAM: SLAM_TELEGRAPH, Move.CHARGE: CHARGE_TELEGRAPH, Move.CLEAVE: CLEAVE_TELEGRAPH,
 		Move.BARRAGE: BARRAGE_TELEGRAPH, Move.LINE: LINE_TELEGRAPH}[_move]
 	return base * (PHASE_TWO_TELEGRAPH if phase == 2 else 1.0)
 
 
 func _begin_telegraph() -> void:
-	_shout()
+	if _move != Move.SWIPE:
+		_shout()
 	match _move:
 		Move.CHARGE:
 			_charge_reach = _reach(CHARGE_SPEED * CHARGE_TIME)
@@ -201,6 +221,10 @@ func _begin_attack() -> void:
 			spec.shake = 3.0
 			attack_hitbox.position = _charge_dir * CLEAVE_REACH + Vector2(0, -6)
 			attack_hitbox.set_radius(CLEAVE_RADIUS)
+		Move.SWIPE:
+			spec.amount *= SWIPE_DAMAGE
+			attack_hitbox.position = _charge_dir * (body_radius + SWIPE_REACH * 0.5) + Vector2(0, -6)
+			attack_hitbox.set_radius(SWIPE_RADIUS)
 		Move.CHARGE:
 			attack_hitbox.position = Vector2(0, -8)
 			attack_hitbox.set_radius(body_radius + 4.0)
@@ -225,6 +249,15 @@ func _barrage(spec: DamageSpec) -> void:
 
 func _attack_update(_delta: float) -> Vector2:
 	return _charge_dir * CHARGE_SPEED if _move == Move.CHARGE else Vector2.ZERO
+
+
+func _recover_duration() -> float:
+	return SWIPE_RECOVER if _move == Move.SWIPE else super()
+
+
+## A swipe doesn't hold back the big moves.
+func _cooldown_after_attack() -> float:
+	return _attack_cooldown if _move == Move.SWIPE else super()
 
 
 func _end_attack() -> void:
@@ -282,6 +315,8 @@ func danger_zone() -> Dictionary:
 			return {"position": global_position, "radius": SLAM_RADIUS}
 		Move.CLEAVE:
 			return {"position": global_position + _charge_dir * CLEAVE_REACH, "radius": CLEAVE_RADIUS}
+		Move.SWIPE:
+			return {"position": global_position + _charge_dir * (body_radius + SWIPE_REACH * 0.5), "radius": SWIPE_RADIUS}
 		Move.BARRAGE:
 			# The lobs show their own markers once thrown; until then, warn around the target spot.
 			var center: Vector2 = _barrage_spots[0] if not _barrage_spots.is_empty() else global_position
@@ -302,6 +337,9 @@ func _draw() -> void:
 			draw_circle(c, r, Color(1.0, 0.15, 0.1, 0.12 + 0.2 * k))
 			draw_circle(c, r * k, Color(1.0, 0.2, 0.1, 0.25))
 			draw_arc(c, r, 0.0, TAU, 40, Color(1.0, 0.3, 0.2, 0.9), 1.5)
+		elif _move == Move.SWIPE:
+			var a := _charge_dir.angle()
+			draw_arc(_charge_dir * body_radius * 0.5, body_radius + SWIPE_REACH, a - 0.9, a + 0.9, 10, Color(1.0, 0.85, 0.7, 0.4 + 0.5 * k), 2.0)
 		elif _move == Move.BARRAGE:
 			for spot in _barrage_spots:
 				var local := spot - global_position

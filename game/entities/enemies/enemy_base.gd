@@ -63,6 +63,11 @@ var target: Node2D = null
 ## within EnemyBase.AMBUSH_GRACE of being seen still count as ambushes, so a melee sneak-in gets
 ## its free swings even though the blow itself woke them.
 var _aware_for: float = 999.0
+## How long the current wind-up lasts (fixed when it starts, so an opener stays short).
+var _wind_up: float = 0.5
+## An opener (definition.opener_telegraph) is only an ambush this soon after noticing someone.
+const OPENER_WINDOW := 1.5
+var _opener_used := false
 var attack_hitbox: Hitbox
 ## 0..1, driven by the fog of war; enemies outside the players' vision fade out.
 var fog_visibility: float = 1.0
@@ -241,6 +246,7 @@ func alert(propagate: bool = true) -> void:
 		return
 	ever_alerted = true
 	_aware_for = 0.0
+	_opener_used = false
 	add_child(AlertMark.new())
 	EventBus.enemy_alerted.emit(self, target)
 	if propagate and pack_id >= 0:
@@ -304,7 +310,7 @@ func is_telegraphing() -> bool:
 
 
 func telegraph_progress() -> float:
-	return clampf(_state_time / _telegraph_duration(), 0.0, 1.0) if ai == AI.TELEGRAPH else 0.0
+	return clampf(_state_time / maxf(_wind_up, 0.001), 0.0, 1.0) if ai == AI.TELEGRAPH else 0.0
 
 
 ## Area this enemy's pending attack will cover: {position, radius} or {} (used by bots and UI).
@@ -369,16 +375,16 @@ func _physics_process(delta: float) -> void:
 			else:
 				desired = _chase(delta)
 		AI.TELEGRAPH:
-			if _state_time >= _telegraph_duration():
+			if _state_time >= _wind_up:
 				_set_ai(AI.ATTACK)
 		AI.ATTACK:
 			desired = _attack_update(delta)
 			if _state_time >= _attack_duration():
 				_end_attack()
-				_attack_cooldown = definition.attack_cooldown
+				_attack_cooldown = _cooldown_after_attack()
 				_set_ai(AI.RECOVER)
 		AI.RECOVER:
-			if _state_time >= definition.recover_time:
+			if _state_time >= _recover_duration():
 				_set_ai(AI.CHASE)
 		AI.FLEE:
 			desired = _flee()
@@ -515,6 +521,10 @@ func _set_ai(new_state: AI) -> void:
 	_state_time = 0.0
 	match new_state:
 		AI.TELEGRAPH:
+			_wind_up = _telegraph_duration()
+			if definition and definition.opener_telegraph >= 0.0 and not _opener_used and _aware_for <= OPENER_WINDOW:
+				_wind_up = minf(_wind_up, definition.opener_telegraph)
+			_opener_used = true
 			_begin_telegraph()
 		AI.ATTACK:
 			_begin_attack()
@@ -605,6 +615,14 @@ func _telegraph_duration() -> float:
 
 func _attack_duration() -> float:
 	return definition.attack_time
+
+
+func _cooldown_after_attack() -> float:
+	return definition.attack_cooldown
+
+
+func _recover_duration() -> float:
+	return definition.recover_time
 
 
 func _chase(_delta: float) -> Vector2:

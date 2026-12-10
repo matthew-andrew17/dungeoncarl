@@ -8,6 +8,8 @@ extends EnemyBase
 ##  - slam: a ground-pound around itself after a longer wind-up (Middle Manager).
 ##  - pounce: marks a landing circle where you stand, then leaps onto it (Pipe Rat).
 ##  - spin: winds up, then whirls after you for a second, hitting all around (Drain Unblocker).
+##  - flurry: three short, light jabs, re-aiming before each (Seasonal Temp).
+## A buried grunt (definition.buried) lies in the floor as a mound until it notices someone.
 
 const LUNGE_SPEED := 230.0
 ## Each half of a double lunge covers this share of a full lunge's time.
@@ -28,6 +30,11 @@ const SPIN_TIME := 1.1
 const SPIN_TICK := 0.35
 const SPIN_DAMAGE := 0.5
 const SPIN_SPEED := 0.55
+## Each flurry jab: this share of attack_time, of a hit's damage, and of a lunge's speed.
+const FLURRY_SHARE := 0.55
+const FLURRY_DAMAGE := 0.6
+const FLURRY_SPEED := 0.6
+const RISE_TIME := 0.3
 
 var _lunge_dir := Vector2.RIGHT
 ## Double lunge: which half we're in (0, 1).
@@ -36,6 +43,8 @@ var _landing := Vector2.ZERO
 var _jump_from := Vector2.ZERO
 var _landed := false
 var _spin_tick := 0.0
+var _risen := false
+var _rise := 0.0
 
 
 func style() -> StringName:
@@ -63,9 +72,28 @@ func _telegraph_duration() -> float:
 	return definition.telegraph_time * (PLANTED_TELEGRAPH if style() in [&"slam", &"cleave", &"spin"] else 1.0)
 
 
+## Lunges per attack (double, flurry) and the time each one takes.
+func _hits() -> int:
+	match style():
+		&"double": return 2
+		&"flurry": return 3
+	return 1
+
+
+func _segment() -> float:
+	match style():
+		&"double": return definition.attack_time * DOUBLE_SHARE
+		&"flurry": return definition.attack_time * FLURRY_SHARE
+	return definition.attack_time
+
+
+func _lunge_speed() -> float:
+	return LUNGE_SPEED * (FLURRY_SPEED if style() == &"flurry" else 1.0)
+
+
 func _attack_duration() -> float:
 	match style():
-		&"double": return definition.attack_time * DOUBLE_SHARE * 2.0
+		&"double", &"flurry": return _segment() * _hits()
 		&"slam", &"cleave": return 0.15
 		&"pounce": return definition.attack_time + POUNCE_LAND
 		&"spin": return SPIN_TIME
@@ -107,6 +135,8 @@ func _begin_attack() -> void:
 			spec.amount *= SPIN_DAMAGE
 		_:
 			attack_hitbox.position = _lunge_dir * 6.0 + Vector2(0, -5)
+			if style() == &"flurry":
+				spec.amount *= FLURRY_DAMAGE
 	attack_hitbox.activate(spec)
 
 
@@ -118,15 +148,19 @@ func _attack_update(_delta: float) -> Vector2:
 			return _pounce_update()
 		&"spin":
 			return _spin_update()
-		&"double":
-			if _half == 0 and _state_time >= definition.attack_time * DOUBLE_SHARE:
-				_half = 1
+		&"double", &"flurry":
+			var segment := mini(int(_state_time / _segment()), _hits() - 1)
+			if segment > _half:
+				_half = segment
 				if is_instance_valid(target):
 					_lunge_dir = (target.global_position - global_position).normalized()
 					facing = _lunge_dir
 				attack_hitbox.position = _lunge_dir * 6.0 + Vector2(0, -5)
-				attack_hitbox.activate(_make_spec())
-	return _lunge_dir * LUNGE_SPEED
+				var spec := _make_spec()
+				if style() == &"flurry":
+					spec.amount *= FLURRY_DAMAGE
+				attack_hitbox.activate(spec)
+	return _lunge_dir * _lunge_speed()
 
 
 func _end_attack() -> void:
@@ -174,8 +208,7 @@ func _spin_update() -> Vector2:
 
 
 func lunge_length() -> float:
-	var time := definition.attack_time * (DOUBLE_SHARE if style() == &"double" else 1.0)
-	return LUNGE_SPEED * time + 10.0
+	return _lunge_speed() * _segment() + 10.0
 
 
 func danger_zone() -> Dictionary:
@@ -188,8 +221,8 @@ func danger_zone() -> Dictionary:
 			return {"position": global_position, "radius": SPIN_RADIUS + 12.0}
 		&"cleave":
 			return {"position": global_position + _lunge_dir * CLEAVE_REACH, "radius": CLEAVE_RADIUS + 4.0}
-		&"double":
-			# The second half re-aims, so warn about everything within two lunges.
+		&"double", &"flurry":
+			# Later jabs re-aim, so warn about everything within two lunges.
 			return {"position": global_position + _lunge_dir * lunge_length() * 0.5, "radius": lunge_length() + 6.0}
 	return {"position": global_position + _lunge_dir * lunge_length() * 0.5, "radius": lunge_length() * 0.5 + 6.0}
 
@@ -209,6 +242,28 @@ var _slam_radius := 0.0
 func _physics_process(delta: float) -> void:
 	super(delta)
 	_slam_flash = maxf(0.0, _slam_flash - delta)
+	if definition and definition.buried:
+		_update_burial(delta)
+
+
+func is_buried() -> bool:
+	return definition != null and definition.buried and not _risen
+
+
+## Climbs out of the floor the moment it notices someone (or gets hit), and stays up.
+func _update_burial(delta: float) -> void:
+	if not _risen and (target != null or ever_alerted):
+		_risen = true
+		_rise = RISE_TIME
+		_dust(body_radius + 6.0)
+	_rise = maxf(0.0, _rise - delta)
+	if sprite:
+		sprite.visible = _risen
+		sprite.position.y = 10.0 * _rise / RISE_TIME
+
+
+func _wander(delta: float) -> Vector2:
+	return Vector2.ZERO if is_buried() else super(delta)
 
 
 func _draw() -> void:
@@ -218,7 +273,7 @@ func _draw() -> void:
 			&"cleave": _draw_cleave_marker(telegraph_progress())
 			&"pounce": _draw_pounce_marker(_landing - global_position, telegraph_progress())
 			&"spin": _draw_spin_marker(telegraph_progress())
-			&"double":
+			&"double", &"flurry":
 				_draw_lunge_marker(telegraph_progress())
 				_draw_chevrons()
 			_: _draw_lunge_marker(telegraph_progress())
@@ -236,6 +291,9 @@ func _draw() -> void:
 		draw_arc(Vector2(0, -4), SPIN_RADIUS, 0.0, TAU, 28, Color(1.0, 0.3, 0.2, 0.35), 1.0)
 	if _slam_flash > 0.0:
 		draw_arc(Vector2.ZERO, _slam_radius * (1.2 - _slam_flash), 0.0, TAU, 28, Color(0.9, 0.8, 0.6, _slam_flash * 3.0), 2.0)
+	if is_buried():
+		_draw_mound()
+		return
 	_draw_shadow(body_radius + 1.0)
 	if sprite:
 		return
@@ -304,10 +362,25 @@ func _draw_spin_marker(progress: float) -> void:
 		draw_arc(Vector2(0, -4), SPIN_RADIUS + 3.0, a + PI * i, a + PI * i + 0.9, 8, Color(1.0, 0.85, 0.4, 0.4 + 0.5 * progress), 1.0)
 
 
-## Two arrowheads on a double lunge's lane: "it comes twice".
+## A disturbed patch of floor with a hand sticking out: something is down there.
+func _draw_mound() -> void:
+	var dirt := _body_color(Color(0.32, 0.26, 0.2))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+	draw_circle(Vector2.ZERO, body_radius + 4.0, dirt)
+	draw_circle(Vector2(-2, -2), body_radius, dirt.lightened(0.12))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var hand := _body_color(definition.color.lightened(0.2))
+	var twitch := sin(_state_time * 3.0) * 0.6
+	draw_line(Vector2(2, -1), Vector2(3 + twitch, -6), hand, 2.0)
+	for i in 3:
+		draw_line(Vector2(3 + twitch, -6), Vector2(2 + i + twitch * 1.5, -8.5), hand, 1.0)
+
+
+## Arrowheads on a double lunge's or flurry's lane: one per hit.
 func _draw_chevrons() -> void:
 	var side := _lunge_dir.orthogonal() * 4.0
-	for i in 2:
-		var tip := _lunge_dir * (lunge_length() * (0.45 + 0.4 * i))
+	var count := _hits()
+	for i in count:
+		var tip := _lunge_dir * (lunge_length() * (0.45 + 0.8 * i / float(count)))
 		var back := tip - _lunge_dir * 5.0
 		draw_polyline(PackedVector2Array([back + side, tip, back - side]), Color(1.0, 0.85, 0.4, 0.9), 1.0)

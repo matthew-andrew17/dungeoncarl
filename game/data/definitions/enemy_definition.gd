@@ -24,10 +24,11 @@ const FAMILIES := {
 	&"household": ["The Household", "Hollowmere Manor's family and staff, all in period costume, all in mourning, all in your way."],
 }
 ## How a non-boss attacks. Grunts: lunge (dash in), double (two lunges), cleave (wide arc in front),
-## slam (ring around itself), pounce (leaps onto a marked landing spot), spin (a travelling whirl).
+## slam (ring around itself), pounce (leaps onto a marked landing spot), spin (a travelling whirl),
+## flurry (three quick, re-aimed jabs).
 ## Spitters and generators: lob (arcing glob), fan (three straight shots), bolt (one fast straight
 ## shot), puddle (a lob that leaves a lingering pool), burst (a ring of slow shots in every direction).
-const MELEE_STYLES: Array[StringName] = [&"lunge", &"double", &"cleave", &"slam", &"pounce", &"spin"]
+const MELEE_STYLES: Array[StringName] = [&"lunge", &"double", &"cleave", &"slam", &"pounce", &"spin", &"flurry"]
 const RANGED_STYLES: Array[StringName] = [&"lob", &"fan", &"bolt", &"puddle", &"burst"]
 ## Boss moves: slam (ring), charge (lane), cleave (arc), barrage (a scatter of lobs), line (a marching
 ## row of blasts towards you).
@@ -43,6 +44,7 @@ const STYLE_TEXT := {
 	&"pounce": "Leaps onto the marked circle. Be somewhere else when it lands.",
 	&"spin": "Spins up, then whirls after you for a second. Back off; it gets dizzy.",
 	&"burst": "Bursts a ring of slow shots in every direction. Slip through a gap.",
+	&"flurry": "Jabs three times, re-aiming each time. Don't stand there and count.",
 	&"charge": "charges down a lane", &"barrage": "rains marked shots around you", &"line": "sends a marching line of blasts at you",
 }
 
@@ -73,6 +75,10 @@ const STYLE_TEXT := {
 @export var attack_time: float = 0.2
 @export var recover_time: float = 0.6
 @export var attack_cooldown: float = 0.5
+## Wind-up of its first strike shortly after it notices someone (an ambush); -1 = telegraph_time.
+@export var opener_telegraph: float = -1.0
+## Lies hidden in the floor until it notices someone, then climbs out (grunts only).
+@export var buried: bool = false
 
 @export_group("Drops")
 @export var gold_min: int = 1
@@ -125,6 +131,10 @@ func attack_text() -> String:
 	var text: String = STYLE_TEXT.get(style(), "")
 	if behavior == &"generator":
 		text += " Raises corpses as ghouls."
+	if buried:
+		text += " Lies buried until you're close enough to regret it."
+	if opener_telegraph >= 0.0 and opener_telegraph < telegraph_time:
+		text += " The first strike comes fast."
 	return text
 
 
@@ -154,6 +164,10 @@ func validate() -> PackedStringArray:
 			errors.append("%s: %s must be > 0" % [who, field])
 	if telegraph_time < 0.0:
 		errors.append("%s: telegraph_time can't be negative" % who)
+	if opener_telegraph < -1.0 or (opener_telegraph >= 0.0 and behavior == &"boss"):
+		errors.append("%s: opener_telegraph must be -1 (off) or >= 0, and bosses don't ambush" % who)
+	if buried and behavior != &"grunt":
+		errors.append("%s: only grunts can be buried" % who)
 	if damage < 0.0 or armor < 0.0 or attack_cooldown < 0.0:
 		errors.append("%s: damage, armor and attack_cooldown can't be negative" % who)
 	if aggro_radius < attack_range:

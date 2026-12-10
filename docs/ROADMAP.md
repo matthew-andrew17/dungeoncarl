@@ -1065,6 +1065,30 @@ Done. See the detailed plan above. Original scope:
     flame tongues that starts at the caster's feet and rolls out to the radius in 0.38 s, throwing embers and
     smoke and leaving a scorched ring. The hitbox grows with the front, so enemies burn when the fire reaches
     them. Damage, burn and radius are unchanged.
+- **Enemy attack variety (2026-12-10), after "fun and accessible, not easy" replaced "every attack is
+  telegraphed" (AGENTS.md rule 9):** wind-ups were a uniform 0.35-0.8 s whatever the hit weighed, recovery was
+  flat and several mobs were clones. Now the wind-up matches the weight:
+  - *Light and fast:* Unpaid Intern jabs with a 0.25 s wind-up for 5 (was 0.5 s / 10) and recovers in 0.55 s:
+    chip damage you can't really dodge, so it has to stay light (a first pass at 0.2 s / 7 doubled floor 2's
+    damage, since interns are the commonest mob).
+    The ranged mobs (Sewer Spitter, Candle Acolyte, Reply-All Slinger: 0.2 s; HR Rep, Script Doctor: 0.25 s) lose
+    the double warning: the projectile or the lob's landing marker is the tell.
+  - *Heavy and slow:* Middle Manager (0.7 s, 21), Brooding Heir (0.65 s, 23), Method Actor (22) and Drain
+    Unblocker (12) hit harder but stay open longer afterwards (recover 1.0-1.3 s); the Shift Supervisor's
+    double lunge recovers in 0.9 s. Heavy hits are punishable instead of just slow.
+  - *New patterns:* the Seasonal Temp is no longer an Intern clone: a new `flurry` style, three light jabs
+    (0.35 s wind-up, 7 x 0.6 each) that re-aim between them. The Background Extra is `buried` (a dirt mound with a twitching
+    hand, aggro 56 px) and climbs out on an **opener**: `EnemyDefinition.opener_telegraph` shortens the first
+    wind-up within 1.5 s of noticing you (0 for the Extra; 0.25 s for the Pipe Rat's first pounce, in every
+    show). The bestiary text says so.
+  - *Bosses:* every boss has an unannounced **swipe** (0.12 s wind-up, 40% damage, 2.5 s cooldown, short
+    recovery) for anyone hugging it; it isn't one of the shouted `boss_moves` and doesn't delay them. The
+    `show` scenario forces it on every boss.
+  - Kept as they were: the Governess's bolt, the Fatberg, ghouls and the big boss moves. The validator rejects
+    openers on bosses and burial on non-grunts (`test_data_validation`).
+  - `dev.gd -- bench 3` (Velocorp, bot seasons): before 1/3 won, damage taken by depth 155 / 65 / 92 / 153;
+    after 2/3 won, 90 / 101 / 200 / 213. Floor 1 is gentler, the heavy hitters deeper in cost more. Smoke seeds
+    unchanged.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that
@@ -1093,6 +1117,20 @@ Done. See the detailed plan above. Original scope:
   - C1, the **`wilds` outdoor layout** (soft cover, daylight) with Wychwood as the first outdoor biome, and C2, **corpse-run death**, can run alongside M7.
   - C3, the **hand-built `CampaignMap` -> `FloorPlan`** pipeline with a perf check on a big outdoor map.
   - C4, the `CampaignState` save with Pods, towns and quests, then C5, the Prologue + Act 1 *Wychwood*, are the campaign's vertical slice; C6 is Acts 2-4 (Lowfield, Ashgate streets, the Root).
+- **Enemy variety follow-ups** (from the 2026-12-10 enemy review; the first pass is under M7 above):
+  - *Secondary quick attacks:* an optional `quick_attack` on `EnemyDefinition` (a light, near-instant move
+    used at point-blank range, like the bosses' swipe): Shift Supervisor shove (knockback, no damage),
+    Period Footman jab, Method Actor slap; the Fatberg's burst as a 3-shot volley.
+  - *De-clone the rest:* the Method Actor charges down a line instead of cleaving like the Heir; the Candle
+    Acolyte lays a short fire line instead of the Spitter's puddle; the Script Doctor buffs nearby mobs
+    (rewrites: faster, tougher) instead of raising ghouls like the HR Rep; the HR Rep's raiser stays unique.
+  - *Fill the Cubicle Farm:* one ranged area-denial mob (a printer that jams the floor with paper) and one
+    fast, fragile melee mob, so the set doesn't lean on Sewers reskins.
+  - *Per-show tuning:* the Pipe Rat's fast opener applies on every show; a per-org override (Gravemark's
+    stealth showing it off, Velocorp's not) needs `OrgDefinition` enemy overrides.
+  - *Caveats:* bots dodge from `telegraph_progress()` / `danger_zone()`, so near-instant attacks land on them
+    more often; smoke seeds can tip after any attack change (bisect, then re-seed), and check `dev.gd -- bench`
+    damage per depth before and after.
 - **Crafting** (idea backlog) for the classical-RPG series (and Hungering Deep Media): salvage materials,
   recipes as data, a Workshop facility. Kept out of fast roguelike seasons unless an org opts in.
 - **Stealth** (design §7 "Vision, cover & stealth"):

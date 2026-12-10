@@ -701,6 +701,7 @@ func _attack_styles(pc: PlayerCharacter) -> void:
 		var moves: Array = [null]
 		if enemy is Boss:
 			moves = def.boss_moves.map(func(m: StringName) -> int: return Boss.MOVE_IDS.find_key(m))
+			moves.append(Boss.Move.SWIPE)
 		for move: Variant in moves:
 			if enemy is Boss:
 				var boss := enemy as Boss

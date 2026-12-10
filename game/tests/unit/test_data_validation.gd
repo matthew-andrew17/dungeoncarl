@@ -88,6 +88,18 @@ func test_enemy_validator_reports_problems() -> void:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 
 
+func test_enemy_validator_checks_openers_and_burial() -> void:
+	var boss: EnemyDefinition = load("res://data/enemies/regional_manager.tres").duplicate()
+	boss.opener_telegraph = 0.1
+	boss.buried = true
+	var text := " | ".join(boss.validate())
+	assert_true(text.contains("bosses don't ambush"), text)
+	assert_true(text.contains("only grunts can be buried"), text)
+	var extra: EnemyDefinition = load("res://data/enemies/background_extra.tres")
+	assert_true(extra.attack_text().contains("buried"), extra.attack_text())
+	assert_true(extra.attack_text().contains("first strike comes fast"), extra.attack_text())
+
+
 func test_biome_validator_reports_problems() -> void:
 	var huge := RoomPrefab.new()
 	huge.id = &"ballroom"
