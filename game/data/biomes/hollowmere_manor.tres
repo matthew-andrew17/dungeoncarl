@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://data/definitions/biome_definition.gd" id="1_biome"]
 [ext_resource type="Script" path="res://data/definitions/room_prefab.gd" id="2_room"]
@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://data/enemies/ossuary_curator.tres" id="e2_ossuary_curator"]
 [ext_resource type="Resource" path="res://data/enemies/period_footman.tres" id="e3_period_footman"]
 [ext_resource type="Resource" path="res://data/enemies/script_doctor.tres" id="e4_script_doctor"]
+
+[ext_resource type="Resource" path="res://data/enemies/pipe_rat.tres" id="e9_pipe_rat"]
 
 [sub_resource type="Resource" id="start_foyer"]
 script = ExtResource("2_room")
@@ -109,7 +111,8 @@ enemies = {
 &"grunt": ExtResource("e3_period_footman"),
 &"spitter": ExtResource("e1_grieving_governess"),
 &"supervisor": ExtResource("e0_brooding_heir"),
-&"hr_rep": ExtResource("e4_script_doctor")
+&"hr_rep": ExtResource("e4_script_doctor"),
+&"rat": ExtResource("e9_pipe_rat")
 }
 boss = ExtResource("e2_ossuary_curator")
 packs = Array[Dictionary]([{
@@ -188,6 +191,19 @@ packs = Array[Dictionary]([{
 },
 "min_depth": 4,
 "weight": 1.0
+}, {
+"enemies": {
+&"rat": 3
+},
+"min_depth": 1,
+"weight": 1.0
+}, {
+"enemies": {
+&"grunt": 2,
+&"rat": 2
+},
+"min_depth": 1,
+"weight": 1.2
 }])
 floor_colors = PackedColorArray(0.2902, 0.2039, 0.1569, 1, 0.2588, 0.1882, 0.1647, 1, 0.3529, 0.1647, 0.1961, 1)
 wall_colors = PackedColorArray(0.3647, 0.2980, 0.4392, 1, 0.2549, 0.2078, 0.3216, 1, 0.1882, 0.1569, 0.2510, 1)

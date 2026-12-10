@@ -24,10 +24,11 @@ const FAMILIES := {
 	&"household": ["The Household", "Hollowmere Manor's family and staff, all in period costume, all in mourning, all in your way."],
 }
 ## How a non-boss attacks. Grunts: lunge (dash in), double (two lunges), cleave (wide arc in front),
-## slam (ring around itself). Spitters and generators: lob (arcing glob), fan (three straight shots),
-## bolt (one fast straight shot), puddle (a lob that leaves a lingering pool).
-const MELEE_STYLES: Array[StringName] = [&"lunge", &"double", &"cleave", &"slam"]
-const RANGED_STYLES: Array[StringName] = [&"lob", &"fan", &"bolt", &"puddle"]
+## slam (ring around itself), pounce (leaps onto a marked landing spot), spin (a travelling whirl).
+## Spitters and generators: lob (arcing glob), fan (three straight shots), bolt (one fast straight
+## shot), puddle (a lob that leaves a lingering pool), burst (a ring of slow shots in every direction).
+const MELEE_STYLES: Array[StringName] = [&"lunge", &"double", &"cleave", &"slam", &"pounce", &"spin"]
+const RANGED_STYLES: Array[StringName] = [&"lob", &"fan", &"bolt", &"puddle", &"burst"]
 ## Boss moves: slam (ring), charge (lane), cleave (arc), barrage (a scatter of lobs), line (a marching
 ## row of blasts towards you).
 const BOSS_MOVES: Array[StringName] = [&"slam", &"charge", &"cleave", &"barrage", &"line"]
@@ -39,6 +40,9 @@ const STYLE_TEXT := {
 	&"cleave": "Swings a wide arc in front of itself. Get behind it.", &"slam": "Slams the ground; the ring around it hurts.",
 	&"lob": "Lobs arcing shots; the landing spot is marked.", &"fan": "Fires a fan of three straight shots. Stand between them, or close.",
 	&"bolt": "Fires one fast, straight shot. Sidestep when it stops to aim.", &"puddle": "Lobs a glob that leaves a lingering pool. Don't stand in it.",
+	&"pounce": "Leaps onto the marked circle. Be somewhere else when it lands.",
+	&"spin": "Spins up, then whirls after you for a second. Back off; it gets dizzy.",
+	&"burst": "Bursts a ring of slow shots in every direction. Slip through a gap.",
 	&"charge": "charges down a lane", &"barrage": "rains marked shots around you", &"line": "sends a marching line of blasts at you",
 }
 

@@ -6,6 +6,8 @@ extends EnemyBase
 ##  - double: two shorter lunges, re-aiming between them (Shift Supervisor, Period Footman).
 ##  - cleave: plants its feet and sweeps a wide area in front (Method Actor, Brooding Heir).
 ##  - slam: a ground-pound around itself after a longer wind-up (Middle Manager).
+##  - pounce: marks a landing circle where you stand, then leaps onto it (Pipe Rat).
+##  - spin: winds up, then whirls after you for a second, hitting all around (Drain Unblocker).
 
 const LUNGE_SPEED := 230.0
 ## Each half of a double lunge covers this share of a full lunge's time.
@@ -15,10 +17,25 @@ const CLEAVE_RADIUS := 22.0
 const SLAM_RADIUS := 30.0
 ## Slams and cleaves stand still, so they get a longer, fairer wind-up.
 const PLANTED_TELEGRAPH := 1.3
+const POUNCE_RANGE := 120.0
+const POUNCE_RADIUS := 18.0
+const POUNCE_HEIGHT := 16.0
+## Time spent on the ground after landing (the hit window).
+const POUNCE_LAND := 0.14
+const SPIN_RADIUS := 18.0
+const SPIN_TIME := 1.1
+## The whirl re-arms its hitbox this often, for this share of a hit each time.
+const SPIN_TICK := 0.35
+const SPIN_DAMAGE := 0.5
+const SPIN_SPEED := 0.55
 
 var _lunge_dir := Vector2.RIGHT
 ## Double lunge: which half we're in (0, 1).
 var _half := 0
+var _landing := Vector2.ZERO
+var _jump_from := Vector2.ZERO
+var _landed := false
+var _spin_tick := 0.0
 
 
 func style() -> StringName:
@@ -33,6 +50,8 @@ func _chase(delta: float) -> Vector2:
 		reach = minf(reach, SLAM_RADIUS * 0.8)
 	elif style() == &"cleave":
 		reach = minf(reach, CLEAVE_REACH + CLEAVE_RADIUS * 0.6)
+	elif style() == &"spin":
+		reach = minf(reach, SPIN_RADIUS + 14.0)
 	if to_target.length() <= reach and _attack_cooldown <= 0.0 \
 			and map.has_line_of_sight(global_position, target.global_position, 0.0):
 		_set_ai(AI.TELEGRAPH)
@@ -41,13 +60,15 @@ func _chase(delta: float) -> Vector2:
 
 
 func _telegraph_duration() -> float:
-	return definition.telegraph_time * (PLANTED_TELEGRAPH if style() in [&"slam", &"cleave"] else 1.0)
+	return definition.telegraph_time * (PLANTED_TELEGRAPH if style() in [&"slam", &"cleave", &"spin"] else 1.0)
 
 
 func _attack_duration() -> float:
 	match style():
 		&"double": return definition.attack_time * DOUBLE_SHARE * 2.0
 		&"slam", &"cleave": return 0.15
+		&"pounce": return definition.attack_time + POUNCE_LAND
+		&"spin": return SPIN_TIME
 	return definition.attack_time
 
 
@@ -55,10 +76,17 @@ func _begin_telegraph() -> void:
 	if target:
 		_lunge_dir = (target.global_position - global_position).normalized()
 		facing = _lunge_dir
+		if style() == &"pounce":
+			_landing = global_position + (target.global_position - global_position).limit_length(POUNCE_RANGE)
+			if not map.layout.is_walkable(map.world_to_cell(_landing)):
+				_landing = target.global_position
 
 
 func _begin_attack() -> void:
 	_half = 0
+	_landed = false
+	_spin_tick = 0.0
+	_jump_from = global_position
 	attack_hitbox.set_radius(9.0)
 	var spec := _make_spec()
 	match style():
@@ -71,6 +99,12 @@ func _begin_attack() -> void:
 			attack_hitbox.position = _lunge_dir * CLEAVE_REACH + Vector2(0, -5)
 			attack_hitbox.set_radius(CLEAVE_RADIUS)
 			spec.shake = 2.0
+		&"pounce":
+			return
+		&"spin":
+			attack_hitbox.position = Vector2(0, -3)
+			attack_hitbox.set_radius(SPIN_RADIUS)
+			spec.amount *= SPIN_DAMAGE
 		_:
 			attack_hitbox.position = _lunge_dir * 6.0 + Vector2(0, -5)
 	attack_hitbox.activate(spec)
@@ -80,6 +114,10 @@ func _attack_update(_delta: float) -> Vector2:
 	match style():
 		&"slam", &"cleave":
 			return Vector2.ZERO
+		&"pounce":
+			return _pounce_update()
+		&"spin":
+			return _spin_update()
 		&"double":
 			if _half == 0 and _state_time >= definition.attack_time * DOUBLE_SHARE:
 				_half = 1
@@ -94,6 +132,45 @@ func _attack_update(_delta: float) -> Vector2:
 func _end_attack() -> void:
 	super()
 	attack_hitbox.set_radius(9.0)
+	if sprite:
+		sprite.position.y = 0.0
+
+
+## In the air until attack_time, then a landing hit around the marked spot.
+func _pounce_update() -> Vector2:
+	var air := definition.attack_time
+	if _state_time < air:
+		var k := _state_time / air
+		if sprite:
+			sprite.position.y = -sin(k * PI) * POUNCE_HEIGHT
+		var v := (_landing - _jump_from) / air
+		return Vector2(v.x, v.y / Tuning.vertical_speed_factor)
+	if not _landed:
+		_landed = true
+		if sprite:
+			sprite.position.y = 0.0
+		var spec := _make_spec()
+		spec.shake = 3.0
+		attack_hitbox.position = Vector2(0, -3)
+		attack_hitbox.set_radius(POUNCE_RADIUS)
+		attack_hitbox.activate(spec)
+		_dust(POUNCE_RADIUS)
+	return Vector2.ZERO
+
+
+## A slow, travelling whirl that re-arms its hitbox every SPIN_TICK.
+func _spin_update() -> Vector2:
+	_spin_tick += get_physics_process_delta_time()
+	if _spin_tick >= SPIN_TICK:
+		_spin_tick -= SPIN_TICK
+		var spec := _make_spec()
+		spec.amount *= SPIN_DAMAGE
+		attack_hitbox.activate(spec)
+	facing = Vector2.from_angle(_state_time * 18.0)
+	if not is_instance_valid(target):
+		return Vector2.ZERO
+	var to_target := target.global_position - global_position
+	return to_target.normalized() * stats.get_value(StatBlock.MOVE_SPEED) * SPIN_SPEED
 
 
 func lunge_length() -> float:
@@ -105,6 +182,10 @@ func danger_zone() -> Dictionary:
 	match style():
 		&"slam":
 			return {"position": global_position, "radius": SLAM_RADIUS + 4.0}
+		&"pounce":
+			return {"position": _landing, "radius": POUNCE_RADIUS + 4.0}
+		&"spin":
+			return {"position": global_position, "radius": SPIN_RADIUS + 12.0}
 		&"cleave":
 			return {"position": global_position + _lunge_dir * CLEAVE_REACH, "radius": CLEAVE_RADIUS + 4.0}
 		&"double":
@@ -135,6 +216,8 @@ func _draw() -> void:
 		match style():
 			&"slam": _draw_ring_marker(Vector2.ZERO, SLAM_RADIUS, telegraph_progress())
 			&"cleave": _draw_cleave_marker(telegraph_progress())
+			&"pounce": _draw_pounce_marker(_landing - global_position, telegraph_progress())
+			&"spin": _draw_spin_marker(telegraph_progress())
 			&"double":
 				_draw_lunge_marker(telegraph_progress())
 				_draw_chevrons()
@@ -143,6 +226,14 @@ func _draw() -> void:
 		var k := clampf(_state_time / 0.15, 0.0, 1.0)
 		var base := _lunge_dir.angle()
 		draw_arc(_lunge_dir * CLEAVE_REACH * 0.6, CLEAVE_RADIUS, base - 1.2 + 2.4 * k - 0.6, base - 1.2 + 2.4 * k + 0.6, 10, Color(1, 1, 1, 0.8), 2.0)
+	elif ai == AI.ATTACK and style() == &"pounce" and not _landed:
+		_draw_ring_marker(_landing - global_position, POUNCE_RADIUS, 1.0)
+	elif ai == AI.ATTACK and style() == &"spin":
+		var a := _state_time * 18.0
+		for i in 3:
+			var start := a + TAU * i / 3.0
+			draw_arc(Vector2(0, -4), SPIN_RADIUS, start, start + 1.3, 10, Color(1, 1, 1, 0.75), 2.0)
+		draw_arc(Vector2(0, -4), SPIN_RADIUS, 0.0, TAU, 28, Color(1.0, 0.3, 0.2, 0.35), 1.0)
 	if _slam_flash > 0.0:
 		draw_arc(Vector2.ZERO, _slam_radius * (1.2 - _slam_flash), 0.0, TAU, 28, Color(0.9, 0.8, 0.6, _slam_flash * 3.0), 2.0)
 	_draw_shadow(body_radius + 1.0)
@@ -189,6 +280,28 @@ func _draw_cleave_marker(progress: float) -> void:
 	_draw_ring_marker(center, CLEAVE_RADIUS, progress)
 	var base := _lunge_dir.angle()
 	draw_arc(Vector2.ZERO, CLEAVE_REACH + CLEAVE_RADIUS * 0.5, base - 1.0, base + 1.0, 12, Color(1.0, 0.5, 0.3, 0.5 + 0.4 * progress), 1.0)
+
+
+## The landing circle, with a dashed arc from here to there showing the leap.
+func _draw_pounce_marker(at: Vector2, progress: float) -> void:
+	_draw_ring_marker(at, POUNCE_RADIUS, progress)
+	var steps := 8
+	for i in steps:
+		if i % 2 == 1:
+			continue
+		var k0 := float(i) / steps
+		var k1 := float(i + 1) / steps
+		var p0 := at * k0 + Vector2(0, -sin(k0 * PI) * POUNCE_HEIGHT)
+		var p1 := at * k1 + Vector2(0, -sin(k1 * PI) * POUNCE_HEIGHT)
+		draw_line(p0, p1, Color(1.0, 0.85, 0.4, 0.5 + 0.4 * progress), 1.0)
+
+
+## The whirl's ring, with arcs that speed up as it winds up.
+func _draw_spin_marker(progress: float) -> void:
+	_draw_ring_marker(Vector2.ZERO, SPIN_RADIUS, progress)
+	var a := _state_time * (4.0 + 14.0 * progress)
+	for i in 2:
+		draw_arc(Vector2(0, -4), SPIN_RADIUS + 3.0, a + PI * i, a + PI * i + 0.9, 8, Color(1.0, 0.85, 0.4, 0.4 + 0.5 * progress), 1.0)
 
 
 ## Two arrowheads on a double lunge's lane: "it comes twice".

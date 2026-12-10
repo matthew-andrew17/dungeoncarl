@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=22 format=3]
+[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://data/definitions/biome_definition.gd" id="1_biome"]
 [ext_resource type="Script" path="res://data/definitions/room_prefab.gd" id="2_room"]
@@ -7,6 +7,9 @@
 [ext_resource type="Resource" path="res://data/enemies/shift_supervisor.tres" id="5_supervisor"]
 [ext_resource type="Resource" path="res://data/enemies/regional_manager.tres" id="6_boss"]
 [ext_resource type="Resource" path="res://data/enemies/hr_rep.tres" id="7_hr"]
+[ext_resource type="Resource" path="res://data/enemies/pipe_rat.tres" id="8_rat"]
+[ext_resource type="Resource" path="res://data/enemies/fatberg.tres" id="9_fatberg"]
+[ext_resource type="Resource" path="res://data/enemies/drain_unblocker.tres" id="10_unblocker"]
 
 [sub_resource type="Resource" id="start_drop_zone"]
 script = ExtResource("2_room")
@@ -118,7 +121,10 @@ enemies = {
 &"grunt": ExtResource("3_grunt"),
 &"spitter": ExtResource("4_spitter"),
 &"supervisor": ExtResource("5_supervisor"),
-&"hr_rep": ExtResource("7_hr")
+&"hr_rep": ExtResource("7_hr"),
+&"rat": ExtResource("8_rat"),
+&"fatberg": ExtResource("9_fatberg"),
+&"unblocker": ExtResource("10_unblocker")
 }
 boss = ExtResource("6_boss")
 packs = Array[Dictionary]([{
@@ -126,20 +132,41 @@ packs = Array[Dictionary]([{
 &"grunt": 3
 },
 "min_depth": 1,
-"weight": 3.0
+"weight": 2.0
 }, {
 "enemies": {
 &"grunt": 2,
 &"spitter": 1
 },
 "min_depth": 1,
-"weight": 3.0
+"weight": 2.5
 }, {
 "enemies": {
-&"grunt": 4
+&"rat": 3
+},
+"min_depth": 1,
+"weight": 1.5
+}, {
+"enemies": {
+&"grunt": 2,
+&"rat": 2
 },
 "min_depth": 1,
 "weight": 2.0
+}, {
+"enemies": {
+&"grunt": 2,
+&"unblocker": 1
+},
+"min_depth": 1,
+"weight": 1.5
+}, {
+"enemies": {
+&"grunt": 2,
+&"fatberg": 1
+},
+"min_depth": 2,
+"weight": 1.5
 }, {
 "enemies": {
 &"spitter": 2
@@ -162,11 +189,12 @@ packs = Array[Dictionary]([{
 "weight": 1.2
 }, {
 "enemies": {
-&"grunt": 5,
+&"rat": 2,
+&"fatberg": 1,
 &"spitter": 1
 },
 "min_depth": 3,
-"weight": 1.0
+"weight": 1.2
 }, {
 "enemies": {
 &"grunt": 3,
@@ -174,6 +202,13 @@ packs = Array[Dictionary]([{
 },
 "min_depth": 3,
 "weight": 1.5
+}, {
+"enemies": {
+&"unblocker": 2,
+&"rat": 2
+},
+"min_depth": 3,
+"weight": 1.0
 }, {
 "enemies": {
 &"grunt": 1,
@@ -197,6 +232,13 @@ packs = Array[Dictionary]([{
 },
 "min_depth": 4,
 "weight": 1.0
+}, {
+"enemies": {
+&"fatberg": 2,
+&"rat": 2
+},
+"min_depth": 4,
+"weight": 0.8
 }])
 exit_styles = PackedStringArray("ladder")
 elevation = -1

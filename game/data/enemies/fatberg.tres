@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fatberg"
+display_name = "Fatberg"
+description = "Forty tonnes of grease, wet wipes and poor decisions, congealed into something with opinions and a rubber duck. Quivers, then bursts in every direction. Slow. Very slow. Do not hug it."
+color = Color(0.78, 0.7, 0.48, 1)
+body_radius = 8.0
+sprite = &"fatberg"
+max_health = 52.0
+move_speed = 34.0
+armor = 1.0
+damage = 12.0
+knockback = 90.0
+aggro_radius = 150.0
+attack_range = 110.0
+telegraph_time = 0.6
+attack_time = 0.05
+recover_time = 0.8
+attack_cooldown = 2.4
+gold_min = 1
+gold_max = 3
+health_orb_chance = 0.2
+xp_value = 6
+budget_cost = 2
+behavior = &"spitter"
+family = &"wildlife"
+creature_type = &"ooze"
+attack_style = &"burst"

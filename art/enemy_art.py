@@ -1504,6 +1504,154 @@ def concierge():
                 shoes=hexc("100c10"), shoe_glint=GOLD, torso=torso, head=head, attack="overhead", rest=rest)
 
 
+# ===================================================================================================
+# The Sewers: more of the locals
+# ===================================================================================================
+
+def pipe_rat():
+    """A sewer rat the size of a dog, on its hind legs, in a hi-vis sash someone put on it as a joke.
+    It crouches, then pounces."""
+    fur, fur_hi, fur_lo = hexc("7a6a5c"), hexc("9c8a78"), hexc("54483e")
+    pink, vis = hexc("e89aa0"), hexc("d8f040")
+
+    def torso(c, b, f):
+        cx = (b.x0 + b.x1) / 2 + 0.5
+        c.disc(cx, b.y1 - 3, 5.5, fur_lo, 6)                                       # a pear of a body
+        c.disc(cx + 0.5, b.y1 - 3.4, 4.8, fur, 5.3)
+        c.disc(cx + 1.6, b.y1 - 1.5, 2.6, fur_hi, 3.0)                              # pale belly
+        if f:
+            c.line((cx - 4, b.y0 + 2), (cx + 4, b.y1 - 2), vis, 1.0)                 # the sash
+            c.px(cx, b.y0 + 5.5, hexc("f4f4f4"))
+
+    def head(c, b, f):
+        cx, cy = b.head
+        cy += 2
+        c.disc(cx - 2.5, cy - 4, 1.8, fur_lo)                                       # ears
+        c.disc(cx - 2.5, cy - 4, 1.0, pink)
+        c.disc(cx, cy, 3.6, fur_lo, 3.2)
+        c.disc(cx + 0.4, cy - 0.3, 3.1, fur, 2.7)
+        if f:
+            c.disc(cx + 1.5, cy - 4.2, 1.8, fur_lo)
+            c.disc(cx + 1.5, cy - 4.2, 1.0, pink)
+            c.poly([(cx + 2, cy - 1.5), (cx + 7.5, cy + 0.8), (cx + 2, cy + 2)], fur)  # the snout
+            c.disc(cx + 7.3, cy + 0.7, 0.8, pink)
+            c.px(cx + 3, cy + 2.6, WHITE)                                            # buck teeth
+            c.px(cx + 3.5, cy + 2.6, WHITE)
+            eye = hexc("ff4a3a") if b.mood == "angry" else EYE
+            if b.mood == "dead":
+                c.line((cx + 1, cy - 1), (cx + 2.5, cy - 1), EYE, 0.4)
+            else:
+                c.disc(cx + 1.8, cy - 1, 0.8, eye)
+            for dy in (-0.4, 0.8):
+                c.line((cx + 5, cy + 1), (cx + 8.5, cy + 1 + dy * 2), lo(fur, 0.5), 0.3)  # whiskers
+        else:
+            c.disc(cx + 1.5, cy - 4.2, 1.8, fur_lo)
+
+    def back_prop(c, b, f):
+        x, y = b.x0 + 1, b.y1 - 1
+        pts = [(x, y), (x - 3, y + 2), (x - 6, y + 1), (x - 8, y - 2), (x - 9, y - 5)]
+        for p0, p1 in zip(pts, pts[1:]):
+            c.line(p0, p1, pink, 0.9)                                                 # the tail
+
+    rest = dict(hand=(21, 17), back_hand=(11, 17))
+    return dict(k=5 / 6, sleeve=fur, skin=fur, hand_col=pink, arm_w=1.4, legs=("trousers", fur_lo),
+                shoes=pink, torso=torso, head=head, back_prop=back_prop, attack="lunge", rest=rest)
+
+
+def fatberg():
+    """A congealed mass of grease, wet wipes and regret, wearing a lost rubber duck. It quivers, then
+    bursts sludge in every direction."""
+    fat, fat_hi, fat_lo, fat_dk = hexc("c8b47a"), hexc("ece0a8"), hexc("94844e"), hexc("5e5230")
+    wipe, duck, beak = hexc("f2f0e8"), hexc("f4d02a"), hexc("f0802a")
+
+    def torso(c, b, f):
+        cx = (b.x0 + b.x1) / 2 + 0.5
+        swell = 1.5 if b.mood == "swell" else 0.0
+        c.disc(cx, b.y1 - 2, 8 + swell, fat_dk, 6.5 + swell)
+        c.disc(cx + 0.6, b.y1 - 2.8, 7.2 + swell, fat_lo, 5.8 + swell)
+        c.disc(cx + 1.2, b.y1 - 3.6, 6.0 + swell, fat, 4.8 + swell)
+        c.disc(cx + 3, b.y0 + 4, 1.6, fat_hi, 1.1)
+        for (x, y) in ((cx - 5, b.y1 - 3), (cx + 2, b.y1), (cx - 1, b.y0 + 5)):
+            c.rect(x, y, x + 2, y + 1, wipe)                                          # wet wipes, embedded
+            c.px(x + 1, y + 1, PAPER_LO)
+        c.disc(cx - 3, b.y1 + 1, 0.9, hexc("6a8fd0"))                                 # a bottle cap
+        c.rect(cx - 6, b.y1 + 2, cx - 5, b.y1 + 5, fat_dk)                            # drips
+        c.rect(cx + 5, b.y1 + 2, cx + 5.5, b.y1 + 4.5, fat_dk)
+
+    def head(c, b, f):
+        cx, cy = b.head
+        cy += 3
+        c.disc(cx, cy, 5.0, fat_lo, 4.2)
+        c.disc(cx + 0.5, cy - 0.4, 4.3, fat, 3.6)
+        dx = -2 if b.mood == "swell" else 0
+        c.disc(cx - 1 + dx, cy - 5, 2.0, duck, 1.6)                                    # the duck, perched
+        c.disc(cx + 0.6 + dx, cy - 6.5, 1.3, duck)
+        c.rect(cx + 1.6 + dx, cy - 6.5, cx + 2.6 + dx, cy - 6, beak)
+        c.px(cx + 1 + dx, cy - 7, EYE)
+        if not f:
+            return
+        for (ex, r) in ((cx + 0.5, 1.2), (cx + 3.2, 1.4)):
+            c.disc(ex, cy - 0.6, r, hexc("fff8d8"))
+            if b.mood == "dead":
+                c.line((ex - r, cy - 0.6), (ex + r, cy - 0.6), EYE, 0.4)
+            elif b.mood != "hurt":
+                c.disc(ex + 0.4, cy - 0.4, r * 0.5, EYE)
+        if b.mood in ("swell", "spit"):
+            c.disc(cx + 2, cy + 2, 1.6, fat_dk, 1.3)
+            if b.mood == "spit":
+                c.disc(cx + 5, cy + 1.6, 1.2, fat_hi)
+        else:
+            c.rect(cx + 0.5, cy + 2, cx + 3, cy + 2.4, fat_dk)
+
+    return dict(k=8 / 6, sleeve=fat, skin=fat, hand_col=fat_lo, arm_w=1.8, legs=("skirt", fat_lo, 3),
+                shoes=None, wide=1, torso=torso, head=head, attack="spit")
+
+
+def drain_unblocker():
+    """A contractor from the lowest bidder: blue overalls, a backwards cap, a plunger the length of an
+    arm. Winds up, then spins with it like a discus thrower who has given up."""
+    skin, hair = hexc("d6a27c"), hexc("3a2a20")
+    overall, overall_lo, shirt = hexc("3b5ea8"), hexc("2a4278"), hexc("d8d2c0")
+    cap, wood, rubber = hexc("d0482e"), hexc("a8783e"), hexc("b0262a")
+
+    def torso(c, b, f):
+        coat(c, b, shirt)
+        c.rect(b.x0 + 1, b.y0 + 3, b.x1 - 1, b.y1, overall)                          # the bib
+        c.rect(b.x0 + 1, b.y0 + 3, b.x0 + 2, b.y1, overall_lo)
+        if f:
+            cx = (b.x0 + b.x1) // 2 + 1
+            c.line((cx - 3, b.y0), (cx - 3, b.y0 + 3), overall, 0.8)                 # straps
+            c.line((cx + 3, b.y0), (cx + 3, b.y0 + 3), overall, 0.8)
+            c.dot(cx - 3, b.y0 + 3, GOLD)
+            c.dot(cx + 3, b.y0 + 3, GOLD)
+            c.rect(cx - 1, b.y0 + 5, cx + 1, b.y0 + 7, overall_lo)                   # pocket, with a wrench
+            c.line((cx, b.y0 + 4), (cx, b.y0 + 6), STEEL, 0.5)
+
+    def head(c, b, f):
+        cx, cy = b.head
+        face(c, b, skin, front=f)
+        c.disc(cx - 0.5, cy - 3, 4.2, cap, 2.2)                                       # backwards cap
+        c.rect(cx - 6, cy - 3, cx - 3, cy - 2, lo(cap, 0.75))                         # the peak, behind
+        if f:
+            c.rect(cx - 4, cy - 1, cx - 3, cy + 2, hair)
+            c.rect(cx, cy + 3, cx + 3, cy + 3.5, lo(hair, 0.9))                       # stubble
+        else:
+            c.disc(cx, cy, 4.0, hair)
+            c.disc(cx - 0.5, cy - 3, 4.2, cap, 2.2)
+
+    def prop(c, b, f):
+        tip = held_line(c, b, 9, wood, w=0.9)                                         # the plunger
+        ax, ay = b.aim
+        n = math.hypot(ax, ay) or 1.0
+        c.disc(tip[0] + ax / n, tip[1] + ay / n, 2.2, rubber, 1.6)
+        c.disc(tip[0] + ax / n * 1.4, tip[1] + ay / n * 1.4, 1.4, lo(rubber, 0.7), 1.0)
+
+    rest = dict(hand=(22, 17), back_hand=(10, 18), aim=(0.4, -1.0))
+    return dict(k=7 / 6, sleeve=shirt, skin=skin, legs=("trousers", overall), shoes=hexc("3a2a1a"),
+                torso=torso, head=head, prop=prop, attack="cleave", rest=rest)
+
+
+
 NPCS = {"concierge": concierge}
 
 
@@ -1516,6 +1664,7 @@ ENEMIES = {
     "ossuary_curator": ossuary_curator, "script_doctor": script_doctor,
     "background_extra": background_extra, "candle_acolyte": candle_acolyte, "method_actor": method_actor,
     "lady_hollowmere": lady_hollowmere,
+    "pipe_rat": pipe_rat, "fatberg": fatberg, "drain_unblocker": drain_unblocker,
 }
 
 

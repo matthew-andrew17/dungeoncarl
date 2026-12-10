@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"drain_unblocker"
+display_name = "Drain Unblocker"
+description = "The lowest bidder, sent to clear the main drain with one plunger and no supervision. Winds up and whirls after you like a discus thrower who has stopped caring about the discus. Gets dizzy after. Hit it then."
+color = Color(0.23, 0.37, 0.66, 1)
+body_radius = 7.0
+sprite = &"drain_unblocker"
+max_health = 46.0
+move_speed = 62.0
+armor = 1.0
+damage = 10.0
+knockback = 110.0
+aggro_radius = 120.0
+attack_range = 32.0
+telegraph_time = 0.6
+attack_time = 0.2
+recover_time = 1.1
+attack_cooldown = 1.5
+gold_min = 1
+gold_max = 3
+health_orb_chance = 0.15
+xp_value = 5
+budget_cost = 2
+behavior = &"grunt"
+family = &"workforce"
+attack_style = &"spin"

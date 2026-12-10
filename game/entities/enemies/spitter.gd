@@ -6,6 +6,7 @@ extends EnemyBase
 ##  - fan: three straight shots in a spread (Reply-All Slinger).
 ##  - bolt: one fast straight shot down a lane marked during the wind-up (Grieving Governess).
 ##  - puddle: a lob that leaves a lingering pool (Sewer Spitter, Candle Acolyte).
+##  - burst: a ring of slow shots in every direction, one aimed at you (Fatberg).
 
 const PREFERRED_MIN := 80.0
 const PREFERRED_MAX := 140.0
@@ -25,7 +26,9 @@ var _shot_dir := Vector2.RIGHT
 
 const FAN_SPREAD := 0.32
 const FAN_DAMAGE := 0.6
-const SHOT_SPEED := {&"fan": 170.0, &"bolt": 260.0}
+const SHOT_SPEED := {&"fan": 170.0, &"bolt": 260.0, &"burst": 105.0}
+const BURST_SHOTS := 8
+const BURST_DAMAGE := 0.5
 const PUDDLE_TIME := 2.5
 const PUDDLE_TICK := 0.6
 const PUDDLE_DAMAGE := 0.25
@@ -100,6 +103,11 @@ func _begin_attack() -> void:
 				_shoot(_shot_dir.rotated(FAN_SPREAD * (i - 1)), spec, SHOT_SPEED[&"fan"])
 		&"bolt":
 			_shoot(_shot_dir, _make_spec(), SHOT_SPEED[&"bolt"])
+		&"burst":
+			for i in BURST_SHOTS:
+				var spec := _make_spec()
+				spec.amount *= BURST_DAMAGE
+				_shoot(_shot_dir.rotated(TAU * i / BURST_SHOTS), spec, SHOT_SPEED[&"burst"])
 		_:
 			var glob := LobbedProjectile.new().setup(Faction.ENEMY, global_position + Vector2(0, -1), target.global_position,
 				GLOB_FLIGHT, GLOB_RADIUS, _make_spec(), definition.color.lightened(0.2))
@@ -125,7 +133,7 @@ func shot_range() -> float:
 ## Straight shots mark their lane during the wind-up (a lane carries a direction: dodge sideways).
 func danger_zone() -> Dictionary:
 	match style():
-		&"fan", &"bolt":
+		&"fan", &"bolt", &"burst":
 			var half := shot_range() * 0.5
 			return {"position": global_position + _shot_dir * half, "radius": half, "dir": _shot_dir}
 	return {}
@@ -148,6 +156,11 @@ func _draw() -> void:
 				for i in 3:
 					var d := _shot_dir.rotated(FAN_SPREAD * (i - 1))
 					draw_line(d * 10.0, d * shot_range() * 0.6, Color(1.0, 0.3, 0.2, 0.25 + 0.4 * telegraph_progress()), 1.0)
+			&"burst":
+				var k := telegraph_progress()
+				for i in BURST_SHOTS:
+					var d := _shot_dir.rotated(TAU * i / BURST_SHOTS)
+					draw_line(d * 8.0, d * (8.0 + 30.0 * k), Color(1.0, 0.3, 0.2, 0.3 + 0.5 * k), 1.0)
 			&"bolt":
 				var k := telegraph_progress()
 				var side := _shot_dir.orthogonal() * 3.0
