@@ -32,6 +32,7 @@ extends Node2D
 ##                     or on winning the season; exit 1 if the run is lost. Arena: exit 0 when every
 ##                     wave is cleared. Exit 1 on timeout.
 ##   --screenshot=PATH save a screenshot after --screenshot-frames=N frames, then quit (works while paused)
+##   --screenshot-burst=N  save N shots (PATH_000.png ...) every --screenshot-step=S frames (default 2), for animation captures
 ##   --lot             go to The Lot, the walkable hub between seasons (M5)
 ##   --demo-profile    automated runs use a sample career (Residuals, retirees, keys) instead of an empty one
 ##   --title           go to the title screen (with --screenshot=PATH: shoots it after 60 frames)
@@ -558,7 +559,18 @@ func _on_frame() -> void:
 					RunState.current.depth = maxi(RunState.current.depth, HypeMeter.FINISHER_FLOOR)
 					var sponsor: PatronDefinition = GameContent.patron_list()[0]
 					if _options.has("finisher"):
-						sponsor.finisher_kind = StringName(str(_options.finisher))
+						# The sponsor who owns that style; a style nobody has signed yet airs unbilled.
+						var want := StringName(str(_options.finisher))
+						var owner: PatronDefinition = null
+						for p: PatronDefinition in GameContent.patron_list():
+							if p.finisher_kind == want:
+								owner = p
+						if owner:
+							sponsor = owner
+						else:
+							sponsor.finisher_kind = want
+							sponsor.finisher_name = String(want).capitalize()
+							sponsor.finisher_billing = ""
 					director.sign_patron(pc, sponsor.id)
 					var guard := 0
 					while sponsor.tier_for(pc.favour) < sponsor.tier_thresholds.size() and guard < 500:
@@ -575,11 +587,17 @@ func _on_frame() -> void:
 					while pc.build.picks == 0:
 						pc.gain_xp(50)
 					EventBus.level_up_requested.emit(pc)
-	if _shot_frames == at:
+	var burst := int(_options.get("screenshot-burst", 1))
+	var step := maxi(1, int(_options.get("screenshot-step", 2)))
+	if _shot_frames >= at and (_shot_frames - at) % step == 0:
+		var shot := (_shot_frames - at) / step
 		var path := String(_options["screenshot"])
+		if burst > 1:
+			path = "%s_%03d.%s" % [path.get_basename(), shot, path.get_extension()]
 		get_viewport().get_texture().get_image().save_png(path)
 		print("[game] screenshot saved: %s" % path)
-		get_tree().quit(0)
+		if shot >= burst - 1:
+			get_tree().quit(0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
