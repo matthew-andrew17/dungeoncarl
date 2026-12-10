@@ -7,6 +7,10 @@ extends CanvasLayer
 
 const MIN_AGE := 0.6
 const CARD_WIDTH := 116.0
+## Everything stays inside this width (the 640 px screen less a safe margin; the cast cards narrow to
+## fit a big cast: the Steam Deck playtest found the page spilling off the edges).
+const PAGE_WIDTH := 596.0
+const CARD_GAP := 6
 ## The cast portrait on each card (CastPortrait).
 const PORTRAIT := Vector2(36, 42)
 
@@ -14,6 +18,7 @@ var org: OrgDefinition
 var story: StoryBook
 var _age := 0.0
 var _closing := false
+var _card_width := CARD_WIDTH
 
 
 func setup(p_org: OrgDefinition, p_story: StoryBook) -> SeasonPremiere:
@@ -43,8 +48,8 @@ func _ready() -> void:
 	add_child(root)
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 5)
-	page.position = Vector2(14, 10)
-	page.custom_minimum_size.x = 612
+	page.position = Vector2((640.0 - PAGE_WIDTH) * 0.5, 12)
+	page.custom_minimum_size.x = PAGE_WIDTH
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(page)
 
@@ -54,22 +59,23 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	top.add_child(Broadcast.label(org.showrunner_name.to_upper() + " PRESENTS", 14, Color(1, 1, 1, 0.45), &"head"))
+	top.add_child(Broadcast.label(org.showrunner_name.to_upper() + " PRESENTS", 12, Color(1, 1, 1, 0.45), &"head"))
 
-	var chyron := Broadcast.chyron(org.display_name.to_upper(), "SEASON %d%s" % [story.written, "  (RERUN %d)" % story.rerun if story.is_rerun() else ""], org.accent, 30)
+	var chyron := Broadcast.chyron(org.display_name.to_upper(), "SEASON %d%s" % [story.written, "  (RERUN %d)" % story.rerun if story.is_rerun() else ""], org.accent, 26)
 	page.add_child(chyron)
-	page.add_child(Broadcast.label(story.title.to_upper(), 30, Color.WHITE, &"head"))
-	page.add_child(Broadcast.wrapped(story.blurb, 9, Color(0.86, 0.9, 1.0), 600))
+	page.add_child(Broadcast.label(story.title.to_upper(), 26, Color.WHITE, &"head"))
+	page.add_child(Broadcast.wrapped(story.blurb, 9, Color(0.86, 0.9, 1.0), PAGE_WIDTH))
 	if story.premise != "":
-		page.add_child(Broadcast.wrapped(story.premise, 7, Color(0.72, 0.77, 0.9), 600))
+		page.add_child(Broadcast.wrapped(story.premise, 7, Color(0.72, 0.77, 0.9), PAGE_WIDTH))
 	page.add_child(_route_row())
 	if story.is_rerun():
 		page.add_child(Broadcast.wrapped("Encore presentation #%d. Same story; the monsters have been told to try harder. XP and Residuals x%.2f." % [
-			story.rerun, story.reward_mult()], 7, Broadcast.ORANGE, 600))
+			story.rerun, story.reward_mult()], 7, Broadcast.ORANGE, PAGE_WIDTH))
 	page.add_child(Broadcast.label("STARRING", 12, org.accent, &"head"))
 	var cast_row := HBoxContainer.new()
-	cast_row.add_theme_constant_override("separation", 6)
+	cast_row.add_theme_constant_override("separation", CARD_GAP)
 	page.add_child(cast_row)
+	_card_width = cast_card_width(story.cast.size())
 	for c: Dictionary in story.cast:
 		cast_row.add_child(_cast_card(c))
 
@@ -89,13 +95,18 @@ func _ready() -> void:
 	tween.tween_property(chyron, "modulate:a", 1.0, 0.25)
 
 
+static func cast_card_width(count: int) -> float:
+	var n := maxi(1, count)
+	return minf(CARD_WIDTH, floorf((PAGE_WIDTH - (n - 1) * CARD_GAP) / n))
+
+
 func _cast_card(c: Dictionary) -> PanelContainer:
 	var card := PanelContainer.new()
 	var style := Broadcast.box(Color(0.03, 0.05, 0.13, 0.92), Vector4(6, 3, 6, 5))
 	style.border_color = org.accent
 	style.border_width_top = 2
 	card.add_theme_stylebox_override("panel", style)
-	card.custom_minimum_size.x = CARD_WIDTH
+	card.custom_minimum_size.x = _card_width
 	card.size_flags_vertical = Control.SIZE_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := VBoxContainer.new()
@@ -109,9 +120,9 @@ func _cast_card(c: Dictionary) -> PanelContainer:
 	name_col.add_theme_constant_override("separation", 0)
 	name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_col)
-	name_col.add_child(Broadcast.wrapped(str(c.get("name", "")).to_upper(), 13, Color.WHITE, CARD_WIDTH - 16 - PORTRAIT.x, &"head"))
-	name_col.add_child(Broadcast.wrapped(str(c.get("role", "")).to_upper(), 6, org.accent, CARD_WIDTH - 16 - PORTRAIT.x, &"bold"))
-	col.add_child(Broadcast.wrapped(str(c.get("line", "")), 6, Color(0.82, 0.86, 0.96), CARD_WIDTH - 12))
+	name_col.add_child(Broadcast.wrapped(str(c.get("name", "")).to_upper(), 11, Color.WHITE, _card_width - 16 - PORTRAIT.x, &"head"))
+	name_col.add_child(Broadcast.wrapped(str(c.get("role", "")).to_upper(), 6, org.accent, _card_width - 16 - PORTRAIT.x, &"bold"))
+	col.add_child(Broadcast.wrapped(str(c.get("line", "")), 6, Color(0.82, 0.86, 0.96), _card_width - 12))
 	return card
 
 
