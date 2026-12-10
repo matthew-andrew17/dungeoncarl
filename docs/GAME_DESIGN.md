@@ -412,7 +412,7 @@ Rules of thumb:
   Velocorp: *Hostile Takeover* (Velocorp rents its sets from Dungeon Management, the middle managers who run
   the floors for the System AI; Chad decides to buy the dungeon instead, on camera, with the contestant as
   the "hostile" part; the VP of Synergy is the last vote against).
-  Gravemark: *The Hollowmere Inheritance* (the missing heir hid as the intern who winds the Curator).
+  Gravemark: *The Hollowmere Inheritance* (the missing heir hid as the intern who winds the Curator; the Curator bars the crypt stair, and the finale lays Lady Hollowmere to rest unsigned).
   Each run opens with a **season premiere** (the show, the season, a premise paragraph that says who
   everyone is, and the cast with portraits; the pause menu's The Show > Cast tab keeps it). Seasons are
   **persistent per show**: win season 1 and the next run is season 2, with a new plot (or the next part of

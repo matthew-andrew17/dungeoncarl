@@ -104,8 +104,17 @@ func _on_died(entity: Node, _killer: Node) -> void:
 	if enemy == null:
 		return
 	if enemy.definition.behavior == &"boss":
-		if story.finale != "" and RunState.current != null and RunState.current.is_final_floor():
+		var run := RunState.current
+		if story.finale != "" and run != null and run.is_final_floor():
 			_story(story.finale_lines(), story.finale, 1.0, "Finale")
+		elif run != null and not story.boss_dialogue(run.depth).is_empty():
+			var lines := story.boss_dialogue(run.depth)
+			var banner := str(lines[0].get("text", ""))
+			for l in lines:
+				if str(l.get("speaker", "")) == story.host:
+					banner = str(l.get("text", ""))
+					break
+			_story(lines, banner, 1.0)
 		else:
 			_showrunner("boss_kill")
 	elif enemy.is_leader:

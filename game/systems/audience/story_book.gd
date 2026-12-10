@@ -68,6 +68,8 @@ var biome_ids: Array[String] = []
 ## dialogue / found_dialogue ([{speaker, text}], speaker a cast name or SYSTEM_AI) are the floor's plot
 ## beat and the prop reaction as played in the pop-up dialogue box (StoryDialogue); intro / found +
 ## cliffhanger are the same beats as one ON AIR banner line (automated runs) and the Quests tab.
+## Optional boss_dialogue: the exchange when a set's boss falls on that (non-final) floor, so a mid-season
+## boss is part of the plot; the finale covers the last floor.
 var chapters: Array[Dictionary] = []
 
 
@@ -337,6 +339,13 @@ func found_item(depth: int) -> Dictionary:
 		"chapter": str(chapter(depth).get("title", ""))}
 
 
+## The fall of a set's boss on a mid-season floor as a dialogue: the chapter's `boss_dialogue` (may be empty).
+func boss_dialogue(depth: int) -> Array[Dictionary]:
+	if not has_chapter(depth):
+		return []
+	return _lines(chapter(depth).get("boss_dialogue", []))
+
+
 ## The boss's fall on the last floor as a dialogue.
 func finale_lines() -> Array[Dictionary]:
 	if not finale_dialogue.is_empty():
@@ -426,6 +435,13 @@ func validate(season_floors: int = -1, p_org: OrgDefinition = null) -> PackedStr
 			errors.append("%s: missing dialogue (the floor's beat, played in the dialogue box)" % at)
 		errors.append_array(_validate_lines(said, "%s dialogue" % at))
 		errors.append_array(_validate_lines(_lines(c.get("found_dialogue", [])), "%s found_dialogue" % at))
+		var boss_said := _lines(c.get("boss_dialogue", []))
+		errors.append_array(_validate_lines(boss_said, "%s boss_dialogue" % at))
+		if not boss_said.is_empty():
+			if i == chapters.size() - 1:
+				errors.append("%s: the last floor's boss plays the finale_dialogue, not a boss_dialogue" % at)
+			elif p_org and not is_boss_floor(p_org, i + 1):
+				errors.append("%s: boss_dialogue on floor %d, which has no boss" % [at, i + 1])
 		for key: String in ["title", "set", "objective", "intro", "found"]:
 			if str(c.get(key, "")) == "":
 				errors.append("%s: missing %s" % [at, key])

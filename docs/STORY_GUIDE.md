@@ -49,6 +49,11 @@ December 2026 playtests. Where it disagrees with an older doc, this guide wins. 
   `cliffhanger`). Don't add extra recaps or banners on top.
 - **Boss and finale.** The last chapter sets up the season's boss, and the `finale` line pays the story off
   when the boss dies.
+- **Every boss is in the story.** Each set ends with its boss, so a mid-season boss (Hollowmere's Curator on
+  floor 3) needs a reason to be there in that chapter, and its fall gets a short `boss_dialogue` (only on a
+  mid-season boss floor; the validator checks). Matt's Deck note (2026-12-10) "story telling is unclear" came
+  from a season whose bosses contradicted it: the Curator died on floor 3 and the next floors talked about
+  him winding down. Check the sets' `boss` before writing, and close every named thread in the finale.
 
 ## Dialogue (the plot beats)
 Matt's note (2026-12-08): the story read as one long voice line on the ON AIR banner, and it wasn't snarky

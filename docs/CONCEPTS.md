@@ -131,12 +131,14 @@ liquidation, not workers: the temps are the system's victims and Temp #212 is on
 **Format.** A gothic country-house murder mystery: the will reading, the storm, the relatives
 vanishing one by one. Played straight, by candlelight.
 
-**Where Season 1 left off.** Lady Hollowmere died out of spite rather than accept a signature; Edmund,
-the heir who hid for twenty years as the house's intern, is "off the clock for good"; the gravy boat
+**Where Season 1 left off.** The contestant refused the deed and laid Lady Hollowmere to rest by force,
+which by the old clause should have ended the curse with her; Edmund, the heir who hid for twenty years
+as the house's intern and winder of the Curator, walked out of the gate a free man; the gravy boat
 remains unwashed.
 
-**Premise.** Lady Hollowmere died without an heir, and now her ghost haunts the estate, furious about
-being dead. Her will leaves the house, its debts and the curse to whichever relative is holding the
+**Premise.** Lady Hollowmere was laid to rest without an heir, and she didn't stay there: her ghost
+haunts the estate, furious about being dead (the curse, it turns out, was never in the signature). Her
+will leaves the house, its debts and the curse to whichever relative is holding the
 family gravy boat at dawn, so the relatives have gathered for the reading at midnight, and they are
 vanishing one by one. The will names you executor, as "the only person who has ever refused to sign
 anything", so it's your job to get through the night, find out who is taking the relatives, and see the
@@ -149,7 +151,7 @@ will carried out.
 | Lady Hollowmere | The Late Matriarch | Dead at last, and furious about it. Haunts her own will. Means to make sure the house goes to nobody she likes, which is everybody. | `lady_hollowmere` sprite with a ghost tint (new variant) |
 | Mr. Thrushwood | The Family Solicitor | Has handled Hollowmere affairs for forty years and billed for every minute. Reads the will at midnight. Charges extra for screaming. | new look `solicitor`: black coat, pince-nez, pocket watch |
 | Cousin Percival | The Heir Apparent | A distant cousin who wants the house so he can knock it down and build flats. Brought a surveyor. The surveyor is missing. | new look `cousin`: tweed, hunting cap, measuring tape |
-| Edmund Hollowmere | The Late Heir | Lady Hollowmere's son, who hid as the house's intern for twenty years. Now a ghost. Still clocks in. Knows where everything is kept, including the gravy boat. | `missing_poster` with a ghost tint |
+| Edmund Hollowmere | The Heir Who Walked Out | Lady Hollowmere's son, who hid as the house's intern for twenty years and left a free man. Back for the reading because the solicitor billed him for the invitation. Still clocks in out of habit. Knows where everything is kept, including the gravy boat. | `missing_poster` (existing) |
 | You | The Executor | Named in the will for never signing anything. Must see it carried out by dawn. Still shouldn't sign anything. | `contestant` |
 
 **Sets** (6 floors: 2 + 2 + 2). The route goes **in and down**: across the grounds at nightfall, into the
@@ -213,8 +215,9 @@ house for the reading, then below stairs to the kitchens, where the gravy boat a
 - Edmund Hollowmere: That's me off the clock, then. Properly, this time.
 - The System AI: The house now belongs to the holder of the gravy boat. Its debts fall due at nine. Congratulations, executor.
 
-**Why it fits.** It picks up every Season 1 thread: she died without a signature, so there's a will;
-Edmund is gone, so he comes back as a ghost; the gravy boat nobody washed turns out to hold the curse.
+**Why it fits.** It picks up every Season 1 thread: she was laid to rest without a signature, so there's
+a will; Edmund walked out free, so he comes back for the reading and still clocks in; the gravy boat
+nobody washed turns out to hold the curse, which is why laying her to rest didn't end it.
 The format is a straight country-house mystery with three plausible suspects (the solicitor bills by
 the hour, the cousin wants fewer claimants, the ghost wants spite), and the answer is silly but fair:
 the gravy. The sets walk the estate in the order the night happens: grounds, house, kitchens.

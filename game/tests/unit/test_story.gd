@@ -145,6 +145,26 @@ func test_the_next_season_follows_wins() -> void:
 	assert_false(legacy.premiered)
 
 
+func test_boss_dialogue_only_on_mid_season_boss_floors() -> void:
+	# Deck playtest 2026-12-10: Hollowmere's story was unclear; the Curator fell on floor 3 without a word.
+	var org := GameContent.org(&"gravemark")
+	var book := StoryBook.load_for(&"gravemark")
+	assert_false(book.boss_dialogue(3).is_empty(), "the Curator's fall is a story beat")
+	var data := {"org": "gravemark", "title": "T", "finale": "F", "premise": "P", "host": "h",
+		"cast": [{"name": "h", "role": "r", "line": "l", "look": "auteur"}], "chapters": []}
+	for d in range(1, org.season_floors + 1):
+		var c := {"title": "t", "set": String(book.biome_for(org, d).id), "objective": "o", "intro": "i", "found": "f",
+			"dialogue": [{"speaker": "h", "text": "x"}], "prop": {"kind": "memo", "title": "m", "text": "t"},
+			"boss_dialogue": [{"speaker": "h", "text": "down"}]}
+		if d < org.season_floors:
+			c["cliffhanger"] = "c"
+		data.chapters.append(c)
+	var errors := " ".join(StoryBook.from_dict(data).validate(org.season_floors, org))
+	assert_true(errors.contains("chapter 1: boss_dialogue on floor 1, which has no boss"), errors)
+	assert_false(errors.contains("chapter 3: boss_dialogue"), errors)
+	assert_true(errors.contains("chapter %d: the last floor's boss plays the finale_dialogue" % org.season_floors), errors)
+
+
 func test_validator_catches_broken_stories() -> void:
 	var book := StoryBook.from_dict({"org": "x", "title": "T", "finale": "F", "cast": [{"name": "n", "role": "r", "line": "l"},
 		{"name": "m", "role": "r", "line": "l", "look": "mime"}, {"name": "o", "role": "r", "line": "l", "sprite": "nobody"}], "chapters": [
