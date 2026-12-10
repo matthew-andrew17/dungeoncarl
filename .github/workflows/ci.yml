@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# Public repo: runs from fork pull requests get a token that can only read.
+permissions:
+  contents: read
+
 env:
   GODOT_VERSION: 4.7.2
 
