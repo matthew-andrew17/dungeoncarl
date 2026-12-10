@@ -209,6 +209,12 @@ func is_boss_floor(p_org: OrgDefinition, depth: int) -> bool:
 	return depth >= p_org.season_floors or biome_for(p_org, depth + 1) != biome_for(p_org, depth)
 
 
+## Whether a floor has a Green Room: every OrgDefinition.green_room_every floors from floor 1 (2: floors
+## 1, 3, 5), so the first floor's gold is spent before floor 2 and a shop is never more than a floor back.
+func has_green_room(p_org: OrgDefinition, depth: int) -> bool:
+	return (depth - 1) % maxi(1, p_org.green_room_every) == 0
+
+
 ## Whether a floor has a Guild Hall: one per set, on its first floor from the Casting Call on that
 ## isn't a boss floor (playtest 2026-12-07: one on every floor was too many). Depends only on the
 ## show and the season, so a seed still gives the same floor whatever the career has unlocked.

@@ -37,6 +37,9 @@ const DEFAULT_BIOME := "res://data/biomes/sewers.tres"
 @export var shop_price_mult: float = 1.0
 ## Floor where unclassed contestants get the Casting Call (pick a class).
 @export var casting_call_floor: int = 1
+## A Green Room (shop + save point) on every Nth floor (StoryBook.has_green_room);
+## 1 = every floor. Playtest 2026-12-10: one on every floor was too many.
+@export var green_room_every: int = 2
 ## 0 = fully lit floors. Above 0, unlit floor is this dark: it shrinks contestant vision and enemy
 ## notice range (LightMap). Lamps light rooms, the start, the Green Room and the stairs.
 @export_range(0.0, 0.9) var darkness: float = 0.0
@@ -150,6 +153,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: season_floors must be at least 1" % who)
 	if bailouts < 0:
 		errors.append("%s: bailouts can't be negative" % who)
+	if green_room_every < 1:
+		errors.append("%s: green_room_every must be at least 1" % who)
 	if casting_call_floor < 1:
 		errors.append("%s: casting_call_floor must be at least 1" % who)
 	for field: String in ["floor_size_mult", "budget_mult", "loot_mult", "xp_mult", "shop_price_mult",

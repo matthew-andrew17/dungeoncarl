@@ -62,7 +62,8 @@ var boss_floor := false
 ## Whether the boss floor is the season's final one (its exit wins the run) rather than the last
 ## floor of an earlier set (its exit leads on to the next set).
 var finale := true
-## Most floors get a Green Room (safe room with the shop and a save point).
+## Whether the floor gets a Green Room (safe room with the shop and a save point; the run sets it from
+## StoryBook.has_green_room).
 var with_green_room := true
 ## A class Guild Hall (safe room with a coach who sells skill ranks for gold; it opens for a class
 ## once a contestant of that class has retired). The run turns it on from the Casting Call floor.

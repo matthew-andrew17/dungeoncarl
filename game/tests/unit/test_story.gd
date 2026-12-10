@@ -222,6 +222,20 @@ func test_route_lists_the_levels_in_order() -> void:
 	assert_eq(int(legs[1].from), int(legs[0].to) + 1, "legs are contiguous")
 
 
+func test_green_rooms_come_every_other_floor() -> void:
+	# Playtest 2026-12-10: a Green Room on every floor was too many.
+	for org: OrgDefinition in GameContent.org_list():
+		var book := StoryBook.load_for(org.id)
+		var rooms := 0
+		for d in range(1, org.season_floors + 1):
+			if book.has_green_room(org, d):
+				rooms += 1
+			elif d > 1:
+				assert_true(book.has_green_room(org, d - 1), "%s floor %d: a shop at most a floor back" % [org.id, d])
+		assert_true(book.has_green_room(org, 1), "%s: one on floor 1 (its gold is spent before floor 2)" % org.id)
+		assert_true(rooms > 0 and rooms < org.season_floors, "%s: some floors, not all (%d)" % [org.id, rooms])
+
+
 func test_every_set_ends_with_its_boss_and_has_one_guild_hall() -> void:
 	# Playtest 2026-12-07: the first set's boss never appeared, and a Guild Hall on every floor was too many.
 	for org: OrgDefinition in GameContent.org_list():

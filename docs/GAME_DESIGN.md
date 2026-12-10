@@ -69,7 +69,7 @@ Meta loop (hours)            earn Residuals → unlock content → retire a cham
   it exists to keep runs moving, not to stress players. *(M2: at zero the floor goes into **overtime**:
   telegraphed lighting rigs start dropping near contestants, more often over time. A Contractual Extension
   from the shop ends it.)*
-- A **Green Room** (safe room) on most floors: shop, heal, change skills, open loot boxes. Union rules: no
+- A **Green Room** (safe room) on every other floor (`OrgDefinition.green_room_every`, floors 1, 3, 5): shop, heal, change skills, open loot boxes. Union rules: no
   violence inside. Contestants can't attack or be hurt there. Its **doors** keep enemies out and block sight
   both ways: a pack that saw you go in waits at that door for a while, but can't tell which door you leave by.
 - **Hidden rooms:** some vaults sit behind cracked, destructible walls (subtle cracks; smash them with melee
@@ -728,6 +728,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-09 | Steam Deck playtest response: a calm title (still tableau, flickering lamps); the class is picked on **floor 1**; pickers and the premiere fit a safe area; the Concierge gets a wide two-pane layout and every weapon shows hits/DPS; **Cleave** is a full spin that causes **bleed**; dashes travel 10% further per rank; winners **retire automatically** and only choose a stage name; **finishers** hit harder (42), hype builds about 20% slower, and the move is a cinematic; the Sewers get three new enemies with new attack styles (**pounce, burst, spin**) for variety; the **Tavern** is an enterable timber room with its own art. |
 | 2026-12-09 | Enemy rosters (Matt): planned enemies **come from their set** (would it be there if the cameras left?) and from **all of fantasy**, with Dungeon Crawl Stone Soup as a source: at most two people-shaped enemies per set and at least five attack styles. Every Season 2, Bureau and campaign roster was redrawn (crate mimics and kobolds on the Docks, toads and marsh wisps on the Grounds, silverfish and paper golems in the Archive, boars and spriggans in Wychwood). [CONCEPTS.md](CONCEPTS.md) has the rosters and a Season 1 backlog; the concept painters are `art/fantasy_bestiary.py`. |
 | 2026-12-09 | **Code-drawn effects are pixel art** (Matt: finishers should look less abstract and angular, more like the sprites): finishers draw with `PixelBrush` (whole-pixel positions, iso 2:1 rings plotted per pixel, outlined and shaded shapes, layered flames, small arrow/rocket sprites), and their `FxParticles` / `Explosion` run in an opt-in pixel mode. New code-drawn effects should follow suit. |
+| 2026-12-10 | Steam Deck playtest 2: **Green Rooms every other floor** (floors 1, 3, 5; `OrgDefinition.green_room_every`), not every floor: floor 1's gold is spent before floor 2 (a floors-2/4/6 cadence cost the bot benchmark runs on floor 2), and a shop is never more than a floor back. Floors without one save only at the stairs. Found quest items are shown **inside the story dialogue**; buffs and statuses get timers on the player panel. |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.

@@ -1033,6 +1033,10 @@ Done. See the detailed plan above. Original scope:
     behind it, so the item and the talk about it never shared the screen. The found exchange now holds the
     document up above the speech box (tagged FOUND) for as long as it's discussed; the HUD card only shows when
     there's no dialogue (automated runs). The `show` scenario checks the item is held up.
+  - *Fewer Green Rooms:* one every other floor (floors 1, 3, 5) instead of every floor, set per show by
+    `OrgDefinition.green_room_every` and read through `StoryBook.has_green_room`. Floor 1 keeps one so its gold
+    is spent before floor 2 (floors 2/4/6 made `floors3` bots die on floor 2), and a shop is never more than a
+    floor back. `--open=green_room` still forces one for screenshots.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

@@ -183,6 +183,7 @@ func _ready() -> void:
 		gen.boss_floor = run.is_final_floor() or story.is_boss_floor(org, depth)
 		gen.finale = run.is_final_floor()
 		gen.with_guild = story.has_guild(org, depth)
+		gen.with_green_room = story.has_green_room(org, depth) or str(_options.get("open", "")) == "green_room"
 		plan = gen.generate(depth, run_seed)
 		map.build(world, Array(plan.rows), biome)
 	effects_root = Node2D.new()

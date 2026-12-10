@@ -24,7 +24,7 @@ use any weapon; classes add signature attacks), a class dodge skill, banked leve
 and affixes, 7 equipment slots and a 12-slot bag, compared, worn or sold on the pause menu's Inventory page, plus a
 three-tab Green Room Concierge (services and skill licenses, rolled gear, selling). Everyone starts with melee only:
 the contestant swings a folding chair, and each class brings its own weapon. All of it runs on the M2
-loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms (safe room,
+loop: a 5-floor **Velocorp mini-season** of procedural Sewers floors with a strike timer, Green Rooms every other floor (safe room,
 shop, save point), Sponsor Bailouts (none to start; insurance is sold in the Green Room), enemy packs with levels around the floor's depth ("Lv 3 Unpaid Intern"), a two-phase boss, and suspend/resume. The M0 wave arena is still there (`--arena`).
 M4 (the show) and five M4 playtests are worked in. **M5 meta progression** adds a profile with Residuals and Fame, an unlock
 pool, **The Lot** hub (a space deck: buildings, retirees hired at Help Wanted signs, the Network Door), retirement after a win, the Merch Store and Craft Services, the **Tavern** (the Holding Pen: unhired retirees wait there, a hired barman serves one Residuals dish a season), and class **Guild Halls** in runs (opened by retirees) where gold buys skill ranks. Classes past the Fighter are unlocked.
