@@ -34,6 +34,10 @@ var _closing := false
 var _row: HBoxContainer
 var _text: Label
 var _hint: Label
+var _root: Control
+## The story item held up while the lines about it play (a line's "item"), and which one it is.
+var _doc: StoryDocument
+var _doc_key := ""
 
 
 func setup(p_story: StoryBook, p_lines: Array, p_heading: String = "", p_goal: String = "", p_accent: Color = Broadcast.ORANGE) -> StoryDialogue:
@@ -73,6 +77,7 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_root = root
 
 	if heading != "" or goal != "":
 		var top := VBoxContainer.new()
@@ -126,6 +131,34 @@ func current_speaker() -> Dictionary:
 	return story.speaker(str(current().get("speaker", ""))) if story else {}
 
 
+## The document a found-item exchange is about, above the speech row (Steam Deck playtest: the item
+## card used to sit in the HUD behind the dialogue's dimmer).
+func _show_item(item: Variant) -> void:
+	var key := ""
+	if item is Dictionary and str((item as Dictionary).get("title", "")) != "":
+		key = "%s|%s" % [item.get("chapter", ""), item.title]
+	if key == _doc_key:
+		return
+	_doc_key = key
+	if is_instance_valid(_doc):
+		_doc.queue_free()
+	_doc = null
+	if key == "" or _root == null:
+		return
+	_doc = StoryDocument.new().setup(str(item.get("kind", "memo")), str(item.title), str(item.get("text", "")),
+		str(item.get("chapter", "")), "FOUND")
+	_doc.stays = true
+	_doc.remove_from_group("story_documents")
+	_doc.add_to_group("story_dialogue_items")
+	_doc.position = Vector2(320.0 - StoryDocument.WIDTH * 0.5, 34.0)
+	_root.add_child(_doc)
+
+
+## The item card on screen now ({} = none).
+func item_title() -> String:
+	return _doc_key.get_slice("|", 1) if _doc_key != "" else ""
+
+
 func is_typing() -> bool:
 	return _text != null and _text.visible_characters >= 0 and _text.visible_characters < _text.get_total_character_count()
 
@@ -133,6 +166,7 @@ func is_typing() -> bool:
 func _show_line() -> void:
 	UiUtil.clear(_row)
 	var line := current()
+	_show_item(line.get("item", {}))
 	var who := current_speaker()
 	if who.is_empty():
 		who = {"name": str(line.get("speaker", "")), "look": "system_ai"}

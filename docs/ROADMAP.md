@@ -1029,6 +1029,10 @@ Done. See the detailed plan above. Original scope:
   - *Buff timers:* the player panel grows a timed-effects strip while one is running: a chip per buff
     (War Cry, Hydration Break; boxed in the skill colour) and per status on the player (burn, bleed, slow, root, stun),
     each with the seconds left and a draining bar (`PlayerCharacter.timed_effects`).
+  - *Quest items in the conversation:* finding a story prop opened the dialogue while the document card sat
+    behind it, so the item and the talk about it never shared the screen. The found exchange now holds the
+    document up above the speech box (tagged FOUND) for as long as it's discussed; the HUD card only shows when
+    there's no dialogue (automated runs). The `show` scenario checks the item is held up.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

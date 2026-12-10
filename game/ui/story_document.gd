@@ -13,9 +13,11 @@ const STRIP := {"memo": Color(0.8, 0.22, 0.22), "script": Color(0.75, 0.6, 0.15)
 	"timesheet": Color(0.25, 0.45, 0.75), "deed": Color(0.55, 0.12, 0.14)}
 
 var hold := 6.0
+## Held by a dialogue box: fades in and stays until the box takes it down.
+var stays := false
 
 
-func setup(kind: String, title: String, text: String, chapter_title: String) -> StoryDocument:
+func setup(kind: String, title: String, text: String, chapter_title: String, tag := "STORY ITEM") -> StoryDocument:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("story_documents")
 	var style := StyleBoxFlat.new()
@@ -34,7 +36,7 @@ func setup(kind: String, title: String, text: String, chapter_title: String) -> 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	add_child(col)
-	col.add_child(Broadcast.wrapped(("%s  -  STORY ITEM" % chapter_title).to_upper(), 6, Color(style.border_color, 0.9), WIDTH - 18, &"bold"))
+	col.add_child(Broadcast.wrapped(("%s  -  %s" % [chapter_title, tag]).to_upper(), 6, Color(style.border_color, 0.9), WIDTH - 18, &"bold"))
 	col.add_child(Broadcast.wrapped(title.to_upper(), 16, INK, WIDTH - 18, &"head"))
 	var rule := ColorRect.new()
 	rule.color = Color(INK, 0.35)
@@ -53,6 +55,8 @@ func _ready() -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 1.0, 0.2)
 	tween.parallel().tween_property(self, "position:x", position.x, 0.25).from(position.x + 40.0)
+	if stays:
+		return
 	tween.tween_interval(hold)
 	tween.tween_property(self, "modulate:a", 0.0, 0.5)
 	tween.tween_callback(queue_free)

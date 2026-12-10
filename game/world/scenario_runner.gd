@@ -505,11 +505,15 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 	box.advance()
 	await _frames(1)
 	_expect(not box.is_typing() and box.index == 0, "the first press finishes typing the line")
+	var held := false
+	var item_title := str(story.found_item(depth).get("title", ""))
 	for i in total * 2 + 2:
 		await _frames(15)
 		if is_instance_valid(box) and not box.is_queued_for_deletion():
+			held = held or (item_title != "" and box.item_title() == item_title)
 			box.advance()
 	await _frames(3)
+	_expect(item_title == "" or held, "the found item is held up inside the dialogue while it's discussed")
 	_expect(not is_instance_valid(box) and not get_tree().paused, "after the last line the dialogue closes and play resumes")
 
 

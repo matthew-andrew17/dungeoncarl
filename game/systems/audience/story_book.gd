@@ -311,7 +311,24 @@ func found_dialogue(depth: int) -> Array[Dictionary]:
 	var lines := _lines(chapter(depth).get("found_dialogue", []))
 	if lines.is_empty():
 		lines.append({"speaker": host, "text": found_beat(depth)})
+	# Each line carries the item, so the dialogue box holds the document up beside the talk about it.
+	var item := found_item(depth)
+	if not item.is_empty():
+		for i in lines.size():
+			lines[i] = lines[i].duplicate()
+			lines[i]["item"] = item
 	return lines
+
+
+## The floor's story prop as the dialogue box shows it: {kind, title, text, chapter}; {} without one.
+func found_item(depth: int) -> Dictionary:
+	if not has_chapter(depth):
+		return {}
+	var prop: Dictionary = chapter(depth).get("prop", {})
+	if str(prop.get("title", "")) == "":
+		return {}
+	return {"kind": str(prop.get("kind", "memo")), "title": str(prop.title), "text": str(prop.get("text", "")),
+		"chapter": str(chapter(depth).get("title", ""))}
 
 
 ## The boss's fall on the last floor as a dialogue.

@@ -290,6 +290,8 @@ func _on_story_found(_p: Node, org_id: StringName, depth: int) -> void:
 		_story = StoryBook.for_run(RunState.current) if RunState.current else StoryBook.load_for(org_id)
 	if not _story.has_chapter(depth):
 		return
+	if StoryDialogue.enabled:
+		return  # the dialogue box holds the document up beside the lines about it
 	var chapter := _story.chapter(depth)
 	var prop: Dictionary = chapter.get("prop", {})
 	for old in get_tree().get_nodes_in_group("story_documents"):
