@@ -56,6 +56,8 @@ Meta loop (hours)            earn Residuals → unlock content → retire a cham
     stats, passive, look), and the **class** at the Casting Call, a card picker at the start of the org's
     `casting_call_floor` (Velocorp: 2). All selectable classes are offered for now; a rolled, play-style
     weighted offer comes when there are more than three classes (M8).
+  - *Changed (Steam Deck playtest, 2026-12-09):* the class is chosen at the **start of the run**; every org
+    holds the Casting Call on floor 1.
 - **Acts:** floors are grouped into acts of 3. Each act ends with a showcase boss floor and a bigger
   shop/upgrade stop.
 - **Season Finale:** the last floor is a handcrafted arena boss. Clearing it is the main "win".
@@ -723,6 +725,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-08 | Playtest: **finishers make you untouchable and stun the room**: no damage for the whole move (plus a beat), and every enemy within reach is stunned when it airs, about 1 s, set per sponsor (`PatronDefinition.finisher_stun`) and longer per sponsorship tier; bosses take half. **Loot must read on dark sets**: crates look like crates everywhere (no scenery skins for loot), and dark floors light vault chests and cracked walls. |
 | 2026-12-09 | Matt's meta idea, written up as a proposal in [CAMPAIGN.md](CAMPAIGN.md): a **Tavern** on the Lot for unemployed retirees, with a hired barman and Residuals power-ups; the long-term story is the **System AI recruiting you to burn the Dungeon down**; a mad scientist's **resurrection prototype**, shelved by the Board as too expensive, enables a persistent **campaign** with **corpse-run death** (Diablo II) and large hand-built levels. Follow-up: the central thread is **not meta** (played straight in Marrowfield, the county above the Dungeon), and sets can be **outdoors** (woods, fields, city) through a `wilds` layout style. |
 | 2026-12-09 | Campaign decisions (Matt): the ending is **the player's choice**; retired contestants **can** start a campaign; the Tavern serves **one item per season**; campaign difficulty **scales by zone**, not by level. The **Tavern was built** before M7 (CAMPAIGN.md C0). |
+| 2026-12-09 | Steam Deck playtest response: a calm title (still tableau, flickering lamps); the class is picked on **floor 1**; pickers and the premiere fit a safe area; the Concierge gets a wide two-pane layout and every weapon shows hits/DPS; **Cleave** is a full spin that causes **bleed**; dashes travel 10% further per rank; winners **retire automatically** and only choose a stage name; **finishers** hit harder (42), hype builds about 20% slower, and the move is a cinematic; the Sewers get three new enemies with new attack styles (**pounce, burst, spin**) for variety; the **Tavern** is an enterable timber room with its own art. |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.

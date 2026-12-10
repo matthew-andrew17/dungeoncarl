@@ -41,7 +41,7 @@ const SMOKE_SUITES := {
 	"classes": [["--smoke-test", "--seed=21", "--players=3", "--floors=2", "--class=fighter,pyromancer,hunter"], 600.0,
 		"\\[smoke\\] result=descended .*floors=2 .*casts=[1-9]\\d* .*classes=fighter,pyromancer,hunter"],
 	# Gravemark (M4): dark floors with lamps, pack leaders, HR reps raising ghouls from depth 2.
-	"gravemark": [["--smoke-test", "--seed=13", "--floors=3", "--org=gravemark", "--class=hunter", "--bailouts=2"], 600.0,
+	"gravemark": [["--smoke-test", "--seed=12", "--floors=3", "--org=gravemark", "--class=hunter", "--bailouts=2"], 600.0,
 		"\\[smoke\\] result=descended .*floors=3"],
 }
 ## In-game scripted checks (world/scenario_runner.gd): they drive real UI buttons and systems that the

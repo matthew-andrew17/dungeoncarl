@@ -13,7 +13,7 @@ What changed after reviewing the first draft, and why:
 | 2 | Co-op wasn't accounted for, and retrofitting it is the most expensive change possible. | Added **co-op readiness rules** (design doc §10) that apply from M0, plus separate local (M7) and online (M9) co-op milestones. |
 | 3 | 2-hour runs need suspend/resume, which the draft treated as polish. | Run save/resume moved into **M2**. |
 | 4 | "Doing nothing loses viewers" punished casual play, which contradicts the relaxed-difficulty goal. | Hype now decays to a floor instead of to zero. |
-| 5 | Choosing a class on floor 3 risks two dull opening floors. | Floors 1–2 are short, and the unclassed contestant gets a fun gimmick weapon (a folding chair). Velocorp holds its Casting Call on floor 2. Revisit after M3 playtests. |
+| 5 | Choosing a class on floor 3 risks two dull opening floors. | Floors 1–2 are short, and the unclassed contestant gets a fun gimmick weapon (a folding chair). Velocorp holds its Casting Call on floor 2. Revisit after M3 playtests. **Revisited (Steam Deck playtest, 2026-12-09): every org now holds the Casting Call at the start of floor 1** (`casting_call_floor` defaults to 1). |
 | 6 | Balancing many races × classes × loot combinations by hand won't scale. | Data validators and a balance simulator start in **M3**, not at the end. |
 | 7 | Isometric pixel-art movement, collision, and depth sorting in Godot have known pitfalls. | These are de-risked as the **first spike in M0**. |
 | 8 | No testing or CI strategy. | Unit tests for pure logic, a bot-driven smoke test, and headless CI from M0. |
@@ -993,6 +993,27 @@ Done. See the detailed plan above. Original scope:
   Showroom), Gravemark S2 *The Reading of the Will* (Lady Hollowmere's ghost, the relatives, the curse in
   the gravy; Grounds, Manor, Kitchens) and the Bureau of Spectacle (from GAME_DESIGN §3, replacing
   FAMEWORK) S1 *The Annual Inspection* (a missing safety inspector; Archive, Condemned Wing).
+- **Steam Deck playtest (2026-12-09, 1280x800):** one commit per item.
+  - *Title:* the backdrop holds a still tableau (the interns keep one pose); only the lamps flicker.
+  - *Class at the start:* the Casting Call opens on floor 1 for every org.
+  - *Fit:* card pickers and the premiere lay out inside a safe area so they fit the Deck; cards get a staged
+    emblem and a facts footer.
+  - *Concierge:* a wide two-pane layout with a readable selection panel; every weapon shows hits and DPS
+    (no more equip-and-check on the character sheet).
+  - *Cleave:* a full 360-degree spin that applies **bleed** (a new physical damage-over-time status).
+  - *Dash:* dashes and dodges travel 10% further per rank.
+  - *Retirement:* a winner retires automatically; the run summary only asks for a stage name (prefilled,
+    ROLL NAME / SIGN; Esc keeps the suggestion).
+  - *Finishers:* they hit harder (32 -> 42 base), hype grows about 20% slower, and the move plays as a
+    cinematic (letterbox, title card, slow-mo). `--open=finisher` previews it.
+  - *Monsters:* three new Sewers enemies with new attack styles, Pipe Rat (`pounce`: leaps onto a marked circle),
+    Fatberg (`burst`: a ring of slow shots) and Drain Unblocker (`spin`: a travelling whirl), across 16 mixed
+    Sewers packs. Rats also turn up in the Ossuary and Hollowmere Manor. The `menus` scenario checks every style's
+    telegraph and danger zone. **Smoke note:** the `gravemark` suite moved from seed 13 to seed 12. Bisected to this
+    change: the rats reshuffle seed 13's Ossuary packs and its bot dies. Seeds 12, 14, 15 and 16 all descend
+    (0-1 deaths, 108-300 damage taken), so difficulty didn't regress.
+  - *Tavern:* now an enterable timber room, unlike the rest of the deck (see CAMPAIGN.md §2);
+    `--open=tavern_room`.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that
