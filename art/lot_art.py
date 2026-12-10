@@ -40,6 +40,11 @@ SP = hx({
     "cushion": "7a3f8f", "cushion_hi": "9a58b0",
     "wood": "7a4a2c", "wood_hi": "9c6238", "wood_lo": "53321f", "wood_dk": "3a2216", "neon": "ff9e5e",
     "bottle_g": "4fa86a", "bottle_b": "4f7fc9", "bottle_r": "c94f5a",
+    # The Tavern: old timber, brass, hearth stone, lamplight.
+    "plank": "8a5a36", "plank_hi": "a36c42", "plank_lo": "6d4429", "plank_dk": "40271a",
+    "oak": "5e3a22", "oak_hi": "7d4f2e", "oak_lo": "45291a", "stone": "7b7268", "stone_hi": "988f83",
+    "stone_lo": "564f48", "soot": "2a2420", "fire": "ffb347", "fire_hi": "fff1b0", "fire_lo": "e0522d",
+    "lamp": "ffd27a", "green_felt": "2f6b45", "rug": "8f2f2f", "rug_hi": "c9a24a", "chalk": "1f2a24",
 })
 
 # --- Tiles ---------------------------------------------------------------------------------------------
@@ -393,61 +398,253 @@ def craft_services():
 
 
 def tavern():
-    """The Holding Pen: a wood-panelled bar module bolted to the deck, a counter with taps and bottles
-    under a striped awning, and a warm neon sign. Where retirees wait for work."""
+    """The Holding Pen's bar: a long oak counter with a brass rail and taps, and behind it a tall back bar
+    of bottle shelves, a mirror and a chalkboard of the day's one dish, under two hanging lamps."""
     b = Building()
-    p = b.box(15, 9, 22, SP["wood_hi"], SP["wood"], SP["wood_lo"])
-    b.box(16, 10, 2, SP["wood_lo"], SP["wood_dk"], SP["wood_dk"], z0=22)
-    for z in (5, 10, 15):  # plank seams on both faces
-        b.line([p(-15, 9, z), p(15, 9, z)], SP["wood_lo"])
-        b.line([p(15, -9, z), p(15, 9, z)], SP["wood_dk"])
-    # The back bar: a lit opening on the front-left face with shelves of bottles.
-    b.poly([p(-12, 9, 7), p(10, 9, 7), p(10, 9, 19), p(-12, 9, 19)], SP["wood_dk"])
-    b.poly([p(-11, 9, 8), p(9, 9, 8), p(9, 9, 18), p(-11, 9, 18)], SP["amber"])
-    for z in (11, 15):
-        b.line([p(-11, 9, z), p(9, 9, z)], SP["wood_lo"])
-        for i in range(8):
-            x, y = p(-10 + i * 2.6, 9, z + 0.5)
-            c = (SP["bottle_g"], SP["bottle_b"], SP["bottle_r"], SP["cream"])[i % 4]
-            b.rect(x, y - 3, x + 1, y - 1, c)
-            b.dot(x, y - 4, scale(c, 0.7))
-    # The counter in front, with three brass taps.
-    b.box(13, 2, 4, SP["wood_hi"], SP["wood"], SP["wood_lo"], oy=11)
-    b.box(13.5, 2.5, 1, SP["brass"], SP["wood_lo"], SP["wood_dk"], oy=11, z0=4)
+    # The back bar against the wall (behind the counter).
+    p = b.box(17, 2, 30, SP["oak_hi"], SP["oak"], SP["oak_lo"], oy=-7)
+    for z in (9, 16, 23):  # three shelves of bottles
+        b.line([p(-16, 2, z), p(16, 2, z)], SP["oak_lo"])
+        for i in range(12):
+            x, y = p(-15 + i * 2.6, 2, z + 0.5)
+            c = (SP["bottle_g"], SP["bottle_b"], SP["bottle_r"], SP["cream"], SP["amber"])[(i + z) % 5]
+            b.rect(x, y - 4, x + 1, y - 1, c)
+            b.dot(x, y - 5, scale(c, 0.7))
+    # A mirror and the chalkboard between the shelves.
+    b.poly([p(-5, 2, 24.5), p(5, 2, 24.5), p(5, 2, 29), p(-5, 2, 29)], SP["glass_hi"])
+    b.poly([p(7, 2, 2), p(15, 2, 2), p(15, 2, 8), p(7, 2, 8)], SP["chalk"])
+    for i, z in enumerate((6.5, 5, 3.5)):
+        b.line([p(8, 2, z), p(13 - i * 1.5, 2, z)], SP["cream"])
+    # The counter: oak with a brass foot rail, a darker top, and three taps.
+    b.box(17, 3.5, 9, SP["oak_hi"], SP["oak"], SP["oak_lo"], oy=6)
+    b.box(17.5, 4, 1.2, SP["plank_hi"], SP["oak_lo"], SP["oak_lo"], oy=6, z0=9)
+    q = lambda ix, iy, z: P(b.ax, b.ay, ix, iy, z)
+    for i in range(9):  # raised panels on the counter's front
+        a = -15 + i * 3.4
+        b.poly([q(a, 9.6, 2), q(a + 2.6, 9.6, 2), q(a + 2.6, 9.6, 7), q(a, 9.6, 7)], SP["oak_lo"])
+    b.line([q(-17, 10, 1.2), q(17, 10, 1.2)], SP["brass"])
     for i in range(3):
-        x, y = P(b.ax, b.ay, -6 + i * 5, 11, 5)
-        b.rect(x, y - 3, x, y, SP["brass"])
-        b.dot(x + 1, y - 3, SP["brass"])
-    # A striped awning over the opening.
-    for i in range(12):
-        c = SP["red_lo"] if i % 2 == 0 else SP["cream"]
-        a = -13 + i * 2
-        b.poly([p(a, 9, 21), p(a + 2, 9, 21), p(a + 2, 11, 19.5), p(a, 11, 19.5)], c)
-    # A round porthole on the right face, warm inside.
-    x, y = p(15, 0, 12)
-    disc(b.img, x, y, 3.2, SP["wood_dk"])
-    disc(b.img, x, y, 2.2, SP["amber"])
-    x, y = p(-1, 9, 13)
+        x, y = q(-6 + i * 5, 6, 10.2)
+        b.rect(x, y - 4, x, y, SP["brass"])
+        b.dot(x + 1, y - 4, SP["brass"])
+    for i, (ix, c) in enumerate(((-12, SP["amber"]), (9, SP["cream"]), (13, SP["amber"]))):  # glasses
+        x, y = q(ix, 6, 10.2)
+        b.rect(x, y - 2, x + 1, y, c)
+    # Stools in front of the counter.
+    for ix in (-11, -2, 7):
+        b.box(0.6, 0.6, 6, SP["oak_lo"], SP["oak_lo"], SP["oak_lo"], ox=ix, oy=14)
+        b.box(2, 2, 1.2, SP["rug"], SP["oak"], SP["oak_lo"], ox=ix, oy=14, z0=6)
+    # Two lamps hanging from the ceiling on chains.
+    for ix in (-9, 9):
+        x, y = q(ix, 4, 40)
+        b.line([(x, y - 14), (x, y)], SP["oak_lo"])
+        b.poly([(x - 3, y), (x + 3, y), (x + 2, y + 3), (x - 2, y + 3)], SP["brass"])
+        b.rect(x - 1, y + 3, x + 1, y + 4, SP["lamp"])
+        b.light(x, y + 4, "lamp")
+    x, y = q(0, -5, 18)
     b.light(x, y, "amber")
-    sx, sy = P(b.ax, b.ay, 0, 0, 34)
-    b.sign("HOLDING PEN", sx, int(sy) - 6, SP["haz_k"], SP["neon"], SP["orange_lo"])
-    b.light(sx, sy - 3, "neon")
     return b.done()
+
+
+def tavern_sign():
+    """A timber post by the Tavern's door with a painted board on chains: a foaming mug, HOLDING PEN,
+    and a lantern. The only wood on the deck that isn't a crate."""
+    b = Building()
+    b.box(1, 1, 34, SP["oak_hi"], SP["oak"], SP["oak_lo"])
+    b.box(9, 0.8, 1, SP["oak_hi"], SP["oak"], SP["oak_lo"], z0=33, ox=8)
+    bx, by = P(b.ax, b.ay, 0, 0, 33)
+    x0, x1, y0, y1 = int(bx + 1), int(bx + 33), int(by + 6), int(by + 24)
+    for cx in (x0 + 4, x1 - 4):
+        b.line([(cx, by + 4), (cx, y0)], SP["pipe_lo"])
+    b.rect(x0 - 1, y0 - 1, x1 + 1, y1 + 1, SP["oak_lo"])
+    b.rect(x0, y0, x1, y1, SP["plank"])
+    for yy in range(y0 + 4, y1, 5):
+        b.line([(x0, yy), (x1, yy)], SP["plank_lo"])
+    # The mug.
+    mx, my = (x0 + x1) // 2, y0 + 3
+    b.rect(mx - 3, my + 2, mx + 2, my + 7, SP["amber"])
+    b.rect(mx - 3, my, mx + 2, my + 2, SP["cream"])
+    b.rect(mx + 3, my + 3, mx + 4, my + 6, SP["amber"])
+    w = text_width("HOLDING PEN")
+    x = int((x0 + x1) / 2 - w / 2) + 1
+    for ch in "HOLDING PEN":
+        for gy, row in enumerate(FONT[ch]):
+            for gx, px in enumerate(row):
+                if px == "#":
+                    b.dot(x + gx, y1 - 6 + gy, SP["cream"])
+        x += len(FONT[ch][0]) + 1
+    # A lantern hung on the post.
+    lx, ly = P(b.ax, b.ay, -2, 2, 22)
+    b.rect(lx - 2, ly, lx + 2, ly + 5, SP["oak_lo"])
+    b.rect(lx - 1, ly + 1, lx + 1, ly + 4, SP["lamp"])
+    b.light(lx, ly + 2, "lamp")
+    b.light((x0 + x1) / 2, (y0 + y1) / 2, "neon")
+    return b.done()
+
+
+def door_frame():
+    """The Tavern's doorway seen from inside: two oak posts and a lintel across a two-cell opening, with
+    a lantern on each post and a painted mug hung from the beam. Feet at the middle of the opening."""
+    b = Building()
+    for oy in (-15, 15):
+        p = b.box(1.5, 1.5, 30, SP["oak_hi"], SP["oak"], SP["oak_lo"], oy=oy)
+        x, y = p(1.5, 0, 20)
+        b.rect(x, y, x + 3, y + 4, SP["oak_lo"])
+        b.rect(x + 1, y + 1, x + 2, y + 3, SP["lamp"])
+        b.light(x + 1, y + 2, "lamp")
+    q = b.box(2, 17, 4, SP["oak_hi"], SP["oak"], SP["oak_lo"], z0=30)
+    for a in (-12, -4, 4, 12):
+        b.line([q(2, a, 0.5), q(2, a + 2, 3.5)], SP["oak_lo"])
+    x, y = P(b.ax, b.ay, 2, 0, 30)
+    b.line([(x - 3, y), (x - 3, y + 3)], SP["pipe_lo"])
+    b.line([(x + 3, y), (x + 3, y + 3)], SP["pipe_lo"])
+    b.rect(x - 6, y + 3, x + 6, y + 11, SP["oak_lo"])
+    b.rect(x - 5, y + 4, x + 5, y + 10, SP["plank"])
+    b.rect(x - 2, y + 6, x + 1, y + 9, SP["amber"])
+    b.rect(x - 2, y + 5, x + 1, y + 6, SP["cream"])
+    b.rect(x + 2, y + 6, x + 2, y + 8, SP["amber"])
+    return b.done()
+
+
+def fireplace():
+    """A stone hearth against the back wall with a fire that has never once gone out, a mantel, a
+    mounted antler rack and two pewter mugs."""
+    b = Building()
+    p = b.box(11, 3, 30, SP["stone_hi"], SP["stone"], SP["stone_lo"], oy=3)
+    for z in range(3, 30, 4):  # courses of stone
+        b.line([p(-11, 3, z), p(11, 3, z)], SP["stone_lo"])
+        off = 3 if (z // 4) % 2 else 0
+        for ix in range(-10 + off, 11, 6):
+            b.line([p(ix, 3, z), p(ix, 3, z + 4)], SP["stone_lo"])
+    # The firebox, the fire and its embers.
+    b.poly([p(-6, 3, 0), p(6, 3, 0), p(6, 3, 11), p(4, 3, 13), p(-4, 3, 13), p(-6, 3, 11)], SP["soot"])
+    for (ix, h, c) in ((-3, 8, SP["fire_lo"]), (0, 10, SP["fire"]), (3, 7, SP["fire_lo"]), (-1, 6, SP["fire_hi"]), (1.5, 5, SP["fire_hi"])):
+        x0, y0 = p(ix - 1.5, 3, 0.5)
+        x1, y1 = p(ix + 1.5, 3, 0.5)
+        tx, ty = p(ix, 3, h)
+        b.poly([(x0, y0), (x1, y1), (tx, ty)], c)
+    b.box(5, 1, 1, SP["oak"], SP["oak_lo"], SP["oak_lo"], oy=7, z0=0)
+    # The mantel, mugs and antlers.
+    b.box(12.5, 4.5, 1.5, SP["oak_hi"], SP["oak"], SP["oak_lo"], oy=4, z0=16)
+    for ix in (-8, 7):
+        x, y = P(b.ax, b.ay, ix, 8, 17.5)
+        b.rect(x, y - 3, x + 2, y, SP["steel"])
+    x, y = p(0, 3, 24)
+    for s in (-1, 1):
+        b.line([(x, y), (x + s * 4, y - 3), (x + s * 7, y - 2)], SP["cream_lo"])
+        b.line([(x + s * 4, y - 3), (x + s * 5, y - 6)], SP["cream_lo"])
+    x, y = p(0, 3, 5)
+    b.light(x, y, "fire")
+    b.light(x, y - 5, "fire")
+    return b.done()
+
+
+def booth():
+    """A high-backed wooden booth for two, a table between them, a candle in a bottle."""
+    b = Building()
+    for oy in (-6, 6):
+        b.box(9, 1.5, 4, SP["rug"], SP["oak"], SP["oak_lo"], oy=oy)
+        back = -8 if oy < 0 else 8
+        b.box(9, 1, 13, SP["oak_hi"], SP["oak"], SP["oak_lo"], oy=back)
+    b.box(1, 1, 7, SP["oak_lo"], SP["oak_lo"], SP["oak_lo"])
+    b.box(7, 3.5, 1.2, SP["plank_hi"], SP["oak"], SP["oak_lo"], z0=7)
+    x, y = P(b.ax, b.ay, 0, 0, 8.2)
+    b.rect(x - 1, y - 4, x, y, SP["bottle_g"])
+    b.dot(x, y - 5, SP["fire_hi"])
+    b.light(x, y - 5, "lamp")
+    b.rect(x + 3, y - 2, x + 4, y, SP["amber"])
+    return b.done()
+
+
+def barrels():
+    """Three barrels, two down and one on top, chalked with what used to be in them."""
+    b = Building()
+    for (ox, oy, z) in ((-5, 3, 0), (5, -3, 0), (0, 0, 10)):
+        p = b.box(4, 4, 10, SP["oak_hi"], SP["oak"], SP["oak_lo"], ox=ox, oy=oy, z0=z)
+        for zz in (2, 8):
+            b.line([p(-4, 4, zz), p(4, 4, zz)], SP["steel"])
+            b.line([p(4, -4, zz), p(4, 4, zz)], SP["pipe_lo"])
+        x, y = p(0, 4, 5)
+        b.dot(x, y, SP["brass"])
+    return b.done()
+
+
+def _panel(side, variant):
+    """A length of wood wainscot against the Tavern's back wall (side "ne": along the row behind it,
+    "nw": along the column), so the bulkhead behind doesn't show. Variants: plain, a bottle shelf, a
+    framed portrait of a retiree, a lantern sconce."""
+    def make():
+        b = Building()
+        if side == "ne":
+            p = b.box(8.2, 1, 27, SP["oak_hi"], SP["oak"], SP["oak_lo"], oy=1)
+            f = lambda a, z: p(a, 1, z)
+        else:
+            p = b.box(1, 8.2, 27, SP["oak_hi"], SP["oak_lo"], SP["oak"], ox=1)
+            f = lambda a, z: p(1, -a, z)
+        for a in (-6, -2, 2, 6):  # vertical boards
+            b.line([f(a, 0), f(a, 27)], SP["oak_lo"])
+        b.poly([f(-8.2, 9), f(8.2, 9), f(8.2, 10.5), f(-8.2, 10.5)], SP["oak_hi"])  # chair rail
+        b.poly([f(-8.2, 0), f(8.2, 0), f(8.2, 1.5), f(-8.2, 1.5)], SP["oak_lo"])
+        if variant == 1:
+            for z in (14, 20):
+                b.poly([f(-7, z - 0.8), f(7, z - 0.8), f(7, z), f(-7, z)], SP["plank_hi"])
+                for i in range(5):
+                    x, y = f(-6 + i * 3, z)
+                    c = (SP["bottle_g"], SP["bottle_r"], SP["cream"], SP["bottle_b"], SP["amber"])[(i + z) % 5]
+                    b.rect(x, y - 4, x + 1, y - 1, c)
+        elif variant == 2:
+            b.poly([f(-4.5, 13), f(4.5, 13), f(4.5, 24), f(-4.5, 24)], SP["brass"])
+            b.poly([f(-3.5, 14), f(3.5, 14), f(3.5, 23), f(-3.5, 23)], SP["neb_b"])
+            x, y = f(0, 18.5)
+            disc(b.img, x, y - 1, 2.2, SP["cream"])
+            b.rect(x - 2, y + 2, x + 2, y + 4, SP["red_lo"])
+        elif variant == 3:
+            x, y = f(0, 17)
+            b.rect(x - 1, y, x + 1, y + 2, SP["brass"])
+            b.rect(x - 2, y - 5, x + 2, y, SP["oak_lo"])
+            b.rect(x - 1, y - 4, x + 1, y - 1, SP["lamp"])
+            b.light(x, y - 2, "lamp")
+        return b.done()
+    return make
 
 
 def bar_table():
-    """A round bar table with two stools."""
+    """A round oak table with two stools and a candle."""
     b = Building()
     for ox, oy in ((-7, 3), (6, -4)):
-        b.box(0.6, 0.6, 5, SP["pipe"], SP["pipe_lo"], SP["pipe_lo"], ox=ox, oy=oy)
-        b.box(2, 2, 1.2, SP["cushion_hi"], SP["cushion"], SP["cushion"], ox=ox, oy=oy, z0=5)
-    b.box(0.8, 0.8, 8, SP["pipe"], SP["pipe_lo"], SP["pipe_lo"])
+        b.box(0.6, 0.6, 5, SP["oak_lo"], SP["oak_lo"], SP["oak_lo"], ox=ox, oy=oy)
+        b.box(2, 2, 1.2, SP["oak_hi"], SP["oak"], SP["oak_lo"], ox=ox, oy=oy, z0=5)
+    b.box(0.8, 0.8, 8, SP["oak"], SP["oak_lo"], SP["oak_lo"])
     x, y = P(b.ax, b.ay, 0, 0, 8)
-    b.d.ellipse((x - 8, y - 4, x + 8, y + 4), fill=A(SP["wood_lo"]))
-    b.d.ellipse((x - 8, y - 5, x + 8, y + 3), fill=A(SP["wood_hi"]))
-    b.rect(x - 3, y - 4, x - 2, y - 2, SP["amber"])  # a glass
-    b.rect(x + 2, y - 3, x + 3, y - 1, SP["bottle_g"])
+    b.d.ellipse((x - 8, y - 4, x + 8, y + 4), fill=A(SP["oak_lo"]))
+    b.d.ellipse((x - 8, y - 5, x + 8, y + 3), fill=A(SP["plank_hi"]))
+    b.rect(x - 4, y - 4, x - 3, y - 2, SP["amber"])  # a glass
+    b.rect(x + 3, y - 3, x + 4, y - 1, SP["bottle_g"])
+    b.rect(x, y - 4, x, y - 2, SP["cream"])  # a candle
+    b.dot(x, y - 5, SP["fire_hi"])
+    b.light(x, y - 5, "lamp")
     return b.done()
+
+
+def tavern_floor(variant):
+    """Old timber floorboards for the Tavern, laid over the deck plates: planks along one axis with
+    staggered butt joints, grain and the odd knot or stain."""
+    def fn(x, y, u, v):
+        k = int(v * 4)
+        if abs(v * 4 - round(v * 4)) < 0.07:
+            return SP["plank_dk"]
+        joint = ((k * 0.37 + variant * 0.21) % 1.0)
+        if abs(u - joint) < 0.03:
+            return SP["plank_dk"]
+        tone = (SP["plank"], SP["plank_hi"], SP["plank_lo"], SP["plank"])[(k + variant) % 4]
+        if h32(int(u * 40), k, 31 + variant) % 7 == 0:
+            tone = scale(tone, 0.9)
+        if variant == 3 and (u - 0.6) ** 2 + (v - 0.4) ** 2 < 0.004:
+            return SP["plank_dk"]  # a knot
+        if variant == 2 and (u - 0.35) ** 2 + (v - 0.65) ** 2 < 0.02:
+            return mix(tone, SP["plank_dk"], 0.35)  # a stain nobody owns
+        return tone
+    return diamond(fn)
 
 
 def keg():
@@ -618,10 +815,12 @@ BUILDINGS = {"stage_door": stage_door, "accounts_payable": accounts_payable, "wa
              "prop_master": prop_master, "network_door": network_door, "help_wanted": help_wanted,
              "construction": construction, "crate": crate, "lamp_pylon": lamp_pylon, "bench": bench,
              "planter": planter, "camera": camera, "tavern": tavern, "bar_table": bar_table, "keg": keg,
-             "jukebox": jukebox}
+             "jukebox": jukebox, "tavern_sign": tavern_sign, "door_frame": door_frame, "fireplace": fireplace, "booth": booth,
+             "barrels": barrels}
+BUILDINGS.update({"panel_%s_%d" % (side, v): _panel(side, v) for side in ("ne", "nw") for v in range(4)})
 
 LIGHT_COLOURS = {"amber": SP["amber"], "red": SP["red"], "holo": SP["holo"], "purple": SP["purple"],
-                 "pink": SP["pink"], "neon": SP["neon"]}
+                 "pink": SP["pink"], "neon": SP["neon"], "lamp": SP["lamp"], "fire": SP["fire"]}
 
 
 def gd(v):
@@ -637,6 +836,10 @@ def gd(v):
 def build(tiles_dir: str, sprites_dir: str) -> dict:
     """Writes the tileset and the building sheet with its meta. Returns {tileset: regions}."""
     regions = save_sheet(lot_tiles(), os.path.join(tiles_dir, "space_lot.png"))
+    floor = blank(TW * 4, TH)
+    for i in range(4):
+        floor.alpha_composite(tavern_floor(i), (i * TW, 0))
+    floor.save(os.path.join(tiles_dir, "tavern_floor.png"))
     sheet = blank(BW * len(BUILDINGS), BH)
     lines = [
         "class_name LotArtMeta",

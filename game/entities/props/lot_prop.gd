@@ -12,6 +12,7 @@ const FOOTPRINTS := {
 	&"prop_master": Vector2(24, 12), &"network_door": Vector2(20, 10), &"construction": Vector2(24, 12),
 	&"crate": Vector2(12, 6), &"bench": Vector2(12, 6), &"planter": Vector2(12, 6),
 	&"tavern": Vector2(26, 13), &"bar_table": Vector2(10, 5), &"keg": Vector2(8, 4), &"jukebox": Vector2(8, 4),
+	&"booth": Vector2(12, 6), &"barrels": Vector2(10, 5),
 }
 
 static var _texture: Texture2D
@@ -42,12 +43,18 @@ func set_dark(on: bool) -> void:
 		_glow.queue_redraw()
 
 
+## Wood panels and the hearth stand on a wall line (their feet are on the wall, not a cell): no shadow.
+static func wall_mounted(p_art: StringName) -> bool:
+	return String(p_art).begins_with("panel_") or p_art == &"fireplace" or p_art == &"door_frame"
+
+
 ## The sprite's height above its feet (where a sign or prompt goes), in pixels.
 static func top_of(p_art: StringName) -> float:
 	match p_art:
-		&"crate", &"bench", &"planter", &"bar_table", &"keg": return 14.0
+		&"crate", &"bench", &"planter", &"bar_table", &"keg", &"booth": return 14.0
+		&"barrels": return 22.0
 		&"jukebox": return 22.0
-		&"help_wanted", &"camera", &"lamp_pylon": return 36.0
+		&"help_wanted", &"camera", &"lamp_pylon", &"fireplace", &"tavern_sign": return 36.0
 		&"construction": return 46.0
 	return 62.0
 
@@ -92,6 +99,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if wall_mounted(art):
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 	var r := 24.0 if FOOTPRINTS.has(art) and FOOTPRINTS[art].x >= 18.0 else 9.0
 	draw_circle(Vector2(0, -2), r, Color(0, 0, 0, 0.25))

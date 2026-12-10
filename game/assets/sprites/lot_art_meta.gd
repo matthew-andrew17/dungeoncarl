@@ -6,7 +6,7 @@ class_name LotArtMeta
 const PATH := "res://assets/sprites/lot_art.png"
 const FRAME := Vector2i(96, 112)
 const ANCHOR := Vector2i(48, 100)
-const LIGHT_COLORS := {&"amber": Color8(255, 179, 71), &"red": Color8(255, 79, 94), &"holo": Color8(122, 247, 255), &"purple": Color8(185, 140, 255), &"pink": Color8(255, 111, 181), &"neon": Color8(255, 158, 94)}
+const LIGHT_COLORS := {&"amber": Color8(255, 179, 71), &"red": Color8(255, 79, 94), &"holo": Color8(122, 247, 255), &"purple": Color8(185, 140, 255), &"pink": Color8(255, 111, 181), &"neon": Color8(255, 158, 94), &"lamp": Color8(255, 210, 122), &"fire": Color8(255, 179, 71)}
 const SPRITES := {
 	&"stage_door": {"rect": Rect2i(0, 0, 96, 112), "lights": [[Vector2i(-9, -11), &"amber"], [Vector2i(0, -44), &"red"]]},
 	&"accounts_payable": {"rect": Rect2i(96, 0, 96, 112), "lights": [[Vector2i(-10, -12), &"holo"]]},
@@ -23,8 +23,21 @@ const SPRITES := {
 	&"bench": {"rect": Rect2i(1152, 0, 96, 112), "lights": []},
 	&"planter": {"rect": Rect2i(1248, 0, 96, 112), "lights": []},
 	&"camera": {"rect": Rect2i(1344, 0, 96, 112), "lights": [[Vector2i(-1, -23), &"red"]]},
-	&"tavern": {"rect": Rect2i(1440, 0, 96, 112), "lights": [[Vector2i(-10, -9), &"amber"], [Vector2i(0, -37), &"neon"]]},
-	&"bar_table": {"rect": Rect2i(1536, 0, 96, 112), "lights": []},
+	&"tavern": {"rect": Rect2i(1440, 0, 96, 112), "lights": [[Vector2i(-13, -39), &"lamp"], [Vector2i(5, -30), &"lamp"], [Vector2i(5, -21), &"amber"]]},
+	&"bar_table": {"rect": Rect2i(1536, 0, 96, 112), "lights": [[Vector2i(0, -13), &"lamp"]]},
 	&"keg": {"rect": Rect2i(1632, 0, 96, 112), "lights": []},
 	&"jukebox": {"rect": Rect2i(1728, 0, 96, 112), "lights": [[Vector2i(-3, -9), &"pink"]]},
+	&"tavern_sign": {"rect": Rect2i(1824, 0, 96, 112), "lights": [[Vector2i(-4, -20), &"lamp"], [Vector2i(17, -18), &"neon"]]},
+	&"door_frame": {"rect": Rect2i(1920, 0, 96, 112), "lights": [[Vector2i(17, -25), &"lamp"], [Vector2i(-13, -10), &"lamp"]]},
+	&"fireplace": {"rect": Rect2i(2016, 0, 96, 112), "lights": [[Vector2i(-6, -2), &"fire"], [Vector2i(-6, -7), &"fire"]]},
+	&"booth": {"rect": Rect2i(2112, 0, 96, 112), "lights": [[Vector2i(0, -14), &"lamp"]]},
+	&"barrels": {"rect": Rect2i(2208, 0, 96, 112), "lights": []},
+	&"panel_ne_0": {"rect": Rect2i(2304, 0, 96, 112), "lights": []},
+	&"panel_ne_1": {"rect": Rect2i(2400, 0, 96, 112), "lights": []},
+	&"panel_ne_2": {"rect": Rect2i(2496, 0, 96, 112), "lights": []},
+	&"panel_ne_3": {"rect": Rect2i(2592, 0, 96, 112), "lights": [[Vector2i(-2, -18), &"lamp"]]},
+	&"panel_nw_0": {"rect": Rect2i(2688, 0, 96, 112), "lights": []},
+	&"panel_nw_1": {"rect": Rect2i(2784, 0, 96, 112), "lights": []},
+	&"panel_nw_2": {"rect": Rect2i(2880, 0, 96, 112), "lights": []},
+	&"panel_nw_3": {"rect": Rect2i(2976, 0, 96, 112), "lights": [[Vector2i(2, -18), &"lamp"]]},
 }

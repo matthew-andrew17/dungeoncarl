@@ -22,8 +22,13 @@ back and **recover your corpse**, as in Diablo II.
 
 ## 2. The Tavern (a Lot facility)
 **Status: built (C0, 2026-12-09).** **The Holding Pen** (bar and grill) is a room east of the Commissary, through
-an opening in its east wall (`LotLayout.TAVERN_ROOM`). Retirees "looking for work" now wait here
-(`LotLayout.LOUNGE`) instead of on the Plaza.
+a two-cell doorway in its east wall (`LotLayout.TAVERN_ROOM`, `TAVERN_DOOR`). Retirees "looking for work" now wait here
+(`LotLayout.LOUNGE`) instead of on the Plaza. After the Steam Deck playtest ("should look like a tavern, different
+from the rest of the Lot") it became its own room: timber floorboards and a rug over the deck plates
+(`LotHub.TavernFloor`, `tavern_floor.png`), oak wainscot on its back walls (`LotLayout.TAVERN_WALL`), a long oak
+bar with a bottle-lined back bar, a stone hearth, booths, barrels, candlelit tables, a timber door frame inside
+and a hanging HOLDING PEN sign outside (all `art/lot_art.py`), warm light pools, and a System AI line as you
+walk in. `--lot --open=tavern_room` stands you inside.
 
 - **The unemployed live here.** Unhired retirees walk in and out, sit at tables, lean on the bar, and wander off
   to the Plaza for a while (`LotLayout.OUTINGS`, at most half of them at once, seeded by `Rng.stream(&"lot_tavern")`).

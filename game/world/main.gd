@@ -40,7 +40,7 @@ extends Node2D
 ##                     "guild" (teleports P1 to the floor's Guild Hall coach and opens it; needs depth >= 2),
 ##                     "green_room" / "guild_room" (teleports P1 into the Green Room / Guild Hall, no menu)
 ##                     or, in The Lot, "lot_stage" / "lot_tour" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_craft" / "lot_tavern" /
-##                     "lot_help_merch" / "lot_help_craft" / "lot_help_tavern" / "lot_prop" (or its construction plot) / "lot_network"
+##                     "lot_help_merch" / "lot_help_craft" / "lot_help_tavern" / "lot_prop" (or its construction plot) / "lot_network" / "tavern_room" (stand in the Tavern)
 ##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
 ##   --story-season=N  play season N of the show's storyline (default: automated runs 1, players their career's next)
 ##   --rerun=N         air that season as rerun N (harder, pays more; default: automated runs 0, players their career's)
@@ -542,6 +542,11 @@ func _on_frame() -> void:
 					pc.global_position = hall.coach.global_position + Vector2(0, 14)
 					camera.global_position = pc.global_position
 					hall.open_for(pc)
+			"tavern_room":
+				# The Lot with player 1 standing inside the Tavern, by its doorway.
+				if pc and get_tree().get_first_node_in_group("lot_hub"):
+					pc.global_position = map.cell_to_world(Vector2i(46, 19))
+					camera.global_position = map.cell_to_world(Vector2i(48, 17))
 			"lot_stage", "lot_tour", "lot_accounts", "lot_fame", "lot_merch", "lot_craft", "lot_tavern", "lot_help_merch", "lot_help_craft", "lot_help_tavern", "lot_prop", "lot_network":
 				var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
 				if hub:

@@ -971,7 +971,8 @@ Done. See the detailed plan above. Original scope:
   `Rng.stream(&"lot_tavern")`). It is the fourth staffed facility (`MetaRules.STAFFED`): a hired barman opens
   `MetaRules.TAVERN_MENU`, six dishes over three tiers (R30-90), **one per season**, which player 1 carries for
   the whole next season (`Profile.tavern_order` -> `CharacterBuild.boons`, a stat source saved with the run;
-  Hair of the Dog adds a Bailout instead). Art: `tavern`, `bar_table`, `keg`, `jukebox` in `art/lot_art.py`.
+  Hair of the Dog adds a Bailout instead). Art: `tavern`, `bar_table`, `keg`, `jukebox` in `art/lot_art.py` (redone as a real tavern room after the
+  Steam Deck playtest: see "Steam Deck playtest" below).
   Tests: `test_meta` (menu validator, barman, tiers, one order a season, outfit, save), `test_lot_layout`
   (lounge in the Tavern, outings on the Plaza, off the lanes) and the `lot` scenario (hire a barman, order,
   refuse a second order). Campaign decisions recorded the same day: the player chooses the ending, retirees can

@@ -42,6 +42,13 @@ const PA_LINES := [
 	"The Network Door is staff only. Every badge you collect makes that sentence less true.",
 	"The Holding Pen reminds patrons that one dish per season is a rule, not a dare.",
 ]
+## The System AI, as you step into the Tavern (one per visit, in turn).
+const TAVERN_LINES := [
+	"The Holding Pen. Real wood, real fire, real people with nowhere else to be. Wipe your feet.",
+	"Welcome back to the Holding Pen. The fire is load-bearing. Do not ask what it burns.",
+	"The Holding Pen: where careers come to sit down. Mind the floorboards; they remember everyone.",
+	"You are in the Tavern. Everyone here was somebody once. Some of them still insist on it.",
+]
 const TOUR_COLOR := Color(0.55, 0.95, 1.0)
 const STAGE_COLOR := Color(1.0, 0.85, 0.3)
 const ACCOUNTS_COLOR := Color(0.55, 0.9, 1.0)
@@ -75,6 +82,8 @@ var _pa_index := 0
 var _outing_left := OUTING_EVERY.x
 ## Retiree index -> seconds left on their stroll round the Plaza (then they walk back to the Tavern).
 var _away: Dictionary = {}
+var _in_tavern := false
+var _tavern_line := 0
 
 
 ## The deck's look, made in code (no floor generator runs here): the space_lot tiles.
@@ -101,6 +110,7 @@ func _ready() -> void:
 	add_child(Starfield.new())
 	var profile := Profile.active
 	var L := LotLayout
+	_build_tavern()
 	_building(&"studio_tour", L.TOUR, "Studio Tour", &"studio_tour", TOUR_COLOR, _open_tour)
 	_building(&"stage_door", L.STAGE_DOOR, "Stage Door", &"stage_door", STAGE_COLOR, _open_stage)
 	_building(&"wall_of_fame", L.FAME_WALL, "Wall of Fame", &"wall_of_fame", FAME_COLOR, _open_fame)
@@ -114,7 +124,7 @@ func _ready() -> void:
 		# A closed facility's door is its Help Wanted menu (the menu itself checks; see _facility_menu).
 		var help := func(_pc: PlayerCharacter) -> LotMenu: return _open_help(facility)
 		var store := _building(facility, cell, MetaRules.facility_name(facility), facility, colors[facility], openers[facility])
-		var sign := _building(StringName("help_" + facility), cell + L.HELP_OFFSET, "Help Wanted: " + MetaRules.facility_name(facility),
+		var sign := _building(StringName("help_" + facility), L.help_cell(facility), "Help Wanted: " + MetaRules.facility_name(facility),
 			&"help_wanted", HELP_COLOR, help)
 		facilities[facility] = [store, sign]
 	if profile.prop_master_open():
@@ -154,6 +164,34 @@ func _process(delta: float) -> void:
 		_pa_index = (_pa_index + 1 + rng.randi_range(0, PA_LINES.size() - 2)) % PA_LINES.size()
 		EventBus.announcer_line.emit("DECK PA: " + str(PA_LINES[_pa_index]))
 	_tick_outings(delta)
+	_tick_tavern_door()
+
+
+## Stepping into the Tavern: the System AI says where you are (once per visit).
+func _tick_tavern_door() -> void:
+	var inside := false
+	for player: Node2D in PlayerRegistry.get_players():
+		if LotLayout.TAVERN_ROOM.has_point(map.world_to_cell(player.global_position)):
+			inside = true
+	if inside and not _in_tavern:
+		EventBus.announcer_line.emit(str(TAVERN_LINES[_tavern_line % TAVERN_LINES.size()]))
+		_tavern_line += 1
+	_in_tavern = inside
+
+
+## The Tavern is its own room: timber floorboards, a rug and warm lamplight laid over the deck plates
+## (on the floor decal layer), wood wainscot and a hearth against its back walls.
+func _build_tavern() -> void:
+	var decals: Node = game.get("decals") if game else null
+	(decals if decals else world).add_child(TavernFloor.new().setup(map))
+	for w: Array in LotLayout.TAVERN_WALL:
+		var art: StringName = w[0]
+		var cell: Vector2i = w[1]
+		# Half a cell back toward the wall the piece stands against: (x, y - 1/2) or (x - 1/2, y).
+		var back := Vector2(8, -4) if String(art).begins_with("panel_ne") or art == &"fireplace" else Vector2(-8, -4)
+		world.add_child(LotProp.new().setup(map.cell_to_world(cell) + back, art))
+	# The door frame stands on the room side of the doorway, between its two cells.
+	world.add_child(LotProp.new().setup(map.cell_to_world(LotLayout.TAVERN_DOOR[0]) + Vector2(0, 8), &"door_frame"))
 
 
 ## Comings and goings: now and then a retiree looking for work leaves the Tavern for a stroll round the
@@ -391,7 +429,7 @@ func _tour_rows() -> Array:
 			else ("temp desk" if MetaRules.TEMP_DESK.has(facility) else "closed")])
 	return [
 		{"header": "1. START HERE", "color": TOUR_COLOR},
-		{"text": "Getting around", "color": TOUR_COLOR, "detail": "You are on the Plaza. A corridor leads off each side to a district, signposted at its mouth, and a lit lane on the floor runs to every building: the Soundstages (Stage Door), the Front Office (Accounts Payable, Wall of Fame), the Commissary (Merch Store, Craft Services, and the Tavern through its far wall) and the Backlot (Prop Master, Network Door). The yellow arrow marks your next step; %s opens the map." % Keybinds.short_label(&"map")},
+		{"text": "Getting around", "color": TOUR_COLOR, "detail": "You are on the Plaza. A corridor leads off each side to a district, signposted at its mouth, and a lit lane on the floor runs to every building: the Soundstages (Stage Door), the Front Office (Accounts Payable, Wall of Fame), the Commissary (Merch Store, Craft Services, and the Tavern through the doorway under its timber sign) and the Backlot (Prop Master, Network Door). The yellow arrow marks your next step; %s opens the map." % Keybinds.short_label(&"map")},
 		{"text": "Seasons and shows", "color": STAGE_COLOR, "detail": "Where: the Stage Door (Soundstages).\nA season is one run: floors down to a boss, against the strike timer. Each show has its own rules, sets and pay rate. Pick the show, species and airing, then start or resume. You have filmed %d." % p.seasons},
 		{"text": "Classes", "color": Color(1.0, 0.75, 0.5), "detail": "Where: the Casting Call, on floor %d of a season.\nEvery contestant starts unclassed. Basic classes are bought at Accounts Payable; advanced ones are earned by challenges. On your books: %s." % [casting, ", ".join(classes)]},
 		{"header": "2. GETTING PAID", "color": ACCOUNTS_COLOR},
@@ -959,6 +997,72 @@ class Drone extends Node2D:
 		var eye := Color(0.48, 0.97, 1.0) if fmod(_t, 2.4) > 0.15 else Color(0.2, 0.3, 0.35)
 		draw_rect(Rect2(c + Vector2(1 if _facing > 0 else -3, -1), Vector2(2, 2)), eye)
 		draw_line(c + Vector2(0, 3), c + Vector2(0, 6), Color("6b7588"), 1.0)
+
+
+## The Tavern's floor: painted floorboards (art/lot_art.py's tavern_floor.png) on every cell of the room
+## and its doorway, a rug in the middle, and pools of warm light by the hearth and the bar.
+class TavernFloor extends Node2D:
+	const TILES := "res://assets/tiles/tavern_floor.png"
+	var map: ArenaMap
+	var _cells: Array[Vector2i] = []
+	var _texture: Texture2D
+	var _t := 0.0
+
+	func setup(p_map: ArenaMap) -> TavernFloor:
+		map = p_map
+		var room := LotLayout.TAVERN_ROOM
+		for x in range(room.position.x, room.end.x):
+			for y in range(room.position.y, room.end.y):
+				if map.layout.is_walkable(Vector2i(x, y)):
+					_cells.append(Vector2i(x, y))
+		_cells.append_array(LotLayout.TAVERN_DOOR)
+		_texture = load(TILES) as Texture2D
+		return self
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _corner(cell: Vector2i, corner: Vector2) -> Vector2:
+		return map.cell_to_world(cell) + corner
+
+	func _draw() -> void:
+		if _texture:
+			for cell in _cells:
+				var v := posmod(cell.x * 7 + cell.y * 13, 4)
+				draw_texture_rect_region(_texture, Rect2(map.cell_to_world(cell) - Vector2(16, 8), Vector2(32, 16)), Rect2(v * 32, 0, 32, 16))
+		# The rug: a gold border, red field and a diamond in the middle.
+		var r := LotLayout.TAVERN_RUG
+		var top := _corner(r.position, Vector2(0, -8))
+		var right := _corner(Vector2i(r.end.x - 1, r.position.y), Vector2(16, 0))
+		var bottom := _corner(r.end - Vector2i.ONE, Vector2(0, 8))
+		var left := _corner(Vector2i(r.position.x, r.end.y - 1), Vector2(-16, 0))
+		var mid := (top + bottom) * 0.5
+		var outer := PackedVector2Array([top, right, bottom, left])
+		draw_colored_polygon(outer, Color("c9a24a"))
+		var inner := PackedVector2Array()
+		for p in outer:
+			inner.append(mid + (p - mid) * 0.88)
+		draw_colored_polygon(inner, Color("8f2f2f"))
+		var core := PackedVector2Array()
+		for p in outer:
+			core.append(mid + (p - mid) * 0.38)
+		draw_colored_polygon(core, Color("c9a24a"))
+		var heart := PackedVector2Array()
+		for p in outer:
+			heart.append(mid + (p - mid) * 0.26)
+		draw_colored_polygon(heart, Color("5c1d24"))
+		# Warm light: the hearth flickers, the bar glows steadily.
+		var flicker := 0.85 + 0.15 * sin(_t * 7.3) * sin(_t * 3.1 + 1.0)
+		_pool(map.cell_to_world(Vector2i(52, 12)) + Vector2(8, -4), 70.0, Color(1.0, 0.55, 0.2, 0.16 * flicker))
+		_pool(map.cell_to_world(LotLayout.TAVERN) + Vector2(0, 8), 80.0, Color(1.0, 0.75, 0.35, 0.10))
+		_pool(map.cell_to_world(LotLayout.TAVERN_RUG.get_center()), 90.0, Color(1.0, 0.7, 0.4, 0.06))
+
+	func _pool(at: Vector2, radius: float, color: Color) -> void:
+		draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
+		for i in 4:
+			draw_circle(Vector2.ZERO, radius * (1.0 - i * 0.22), Color(color, color.a * (0.5 + i * 0.25)))
+		draw_set_transform(Vector2.ZERO)
 
 
 ## The floor lanes: rows of chevrons from the Plaza to each building, in the district's colour, with a
