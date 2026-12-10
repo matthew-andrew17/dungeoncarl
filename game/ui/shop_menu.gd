@@ -10,14 +10,18 @@ extends CanvasLayer
 ## row it jumps to Buy), B steps back (Buy -> row) or leaves. Lists and details scroll inside fixed
 ## boxes, so the window never changes size while you browse.
 
-const WIDTH := 440.0
+const WIDTH := 584.0
+## List tabs are two panes: rows on the left, the Buy button and the full text on the right.
+const LIST_WIDTH := 300.0
+const PANE_GAP := 8.0
+const DETAIL_PANE := WIDTH - LIST_WIDTH - PANE_GAP
 const BODY_HEIGHT := 196.0
 const LIST_HEIGHT := 112.0
 const DETAIL_HEIGHT := 82.0
 const STATUS_HEIGHT := 22.0
-const ROW_WIDTH := WIDTH - 12.0
+const ROW_WIDTH := LIST_WIDTH - 12.0
 ## Detail text width: inside the detail box's reserved scrollbar, so text never widens the window.
-const DETAIL_WIDTH := ROW_WIDTH - 12.0
+const DETAIL_WIDTH := DETAIL_PANE - 12.0
 const GOLD := Term.AMBER
 const DIM := Term.DIM
 const ACCENT := Color(0.5, 1.0, 0.65)
@@ -162,30 +166,40 @@ func _body_h() -> float:
 	return maxf(60.0, get_viewport().get_visible_rect().size.y - 190.0)
 
 
-func _build_frame(with_buy: bool, list_height: float = -1.0) -> void:
+func _build_frame(with_buy: bool, _list_height: float = -1.0) -> void:
+	var height := _body_h()
+	var panes := HBoxContainer.new()
+	panes.add_theme_constant_override("separation", int(PANE_GAP))
+	_body.add_child(panes)
 	var list := ScrollContainer.new()
-	var normal := LIST_HEIGHT if with_buy else LIST_HEIGHT + 24.0
-	var list_h := normal if list_height < 0.0 else list_height
-	# Never taller than the room left under the title, tabs and wallet (see _ready).
-	list.custom_minimum_size = Vector2(WIDTH, minf(list_h, _body_h()))
+	list.custom_minimum_size = Vector2(LIST_WIDTH, height)
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	list.follow_focus = true
-	_body.add_child(list)
+	panes.add_child(list)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 2)
 	list.add_child(_rows)
+	var side := PanelContainer.new()
+	var side_style := Term.inset(4.0)
+	side_style.border_color = Color(ACCENT, 0.35)
+	side_style.border_width_left = 1
+	side.add_theme_stylebox_override("panel", side_style)
+	panes.add_child(side)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 3)
+	side.add_child(column)
 	if with_buy:
 		_buy_row = HBoxContainer.new()
 		_buy_row.custom_minimum_size.y = 15
 		_buy_row.add_theme_constant_override("separation", 6)
-		_body.add_child(_buy_row)
+		column.add_child(_buy_row)
 	var detail_scroll := ScrollContainer.new()
-	detail_scroll.custom_minimum_size = Vector2(WIDTH, minf(DETAIL_HEIGHT - (17.0 if with_buy else 24.0) + normal - list_h, 60.0))
+	detail_scroll.custom_minimum_size = Vector2(DETAIL_PANE - 8.0, height - 8.0 - (18.0 if with_buy else 0.0))
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	detail_scroll.add_to_group(UiUtil.STICK_SCROLL_GROUP)
-	_body.add_child(detail_scroll)
+	column.add_child(detail_scroll)
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 1)
 	detail_scroll.add_child(_detail)
@@ -271,6 +285,8 @@ func _show_gear_detail() -> void:
 				6, worn.color() if worn else DIM, DETAIL_WIDTH))
 		return
 	_detail.add_child(InventoryPanel.detail_label(", ".join(item.describe_lines()), 7, Color.WHITE, DETAIL_WIDTH))
+	if item.slot == &"weapon":
+		_detail.add_child(InventoryPanel.weapon_line(player, item, DETAIL_WIDTH))
 	var current := player.build.equipped(item.slot)
 	if current:
 		_detail.add_child(InventoryPanel.detail_label("WORN: %s  (%s)" % [current.name, current.rarity_name()], 7, current.color(), DETAIL_WIDTH))
@@ -303,6 +319,8 @@ func _show_gear_detail() -> void:
 
 func _build_sell() -> void:
 	var panel := InventoryPanel.new().setup(player, 1.0, true)
+	panel.side_width = WIDTH - InventoryPanel.SLOT_WIDTH - InventoryPanel.CELL.x * 3 - 6.0 - 16.0 - 4.0
+	panel.side_height = _body_h()
 	panel.changed.connect(_refresh_gold)
 	panel.status.connect(func(text: String) -> void: _status.text = text)
 	_body.add_child(panel)
@@ -336,7 +354,7 @@ func _fill_box_rows() -> void:
 		var count := player.boxes.count(tier)
 		if count == 0:
 			continue
-		var b := _button("Open: %s  (x%d)" % [LootBox.name_of(tier), count], LootBox.color_of(tier), Vector2(ROW_WIDTH, 16))
+		var b := _button("Open: %s  (x%d)" % [LootBox.name_of(tier), count], LootBox.color_of(tier), Vector2(WIDTH - 12.0, 16))
 		b.icon = LootBoxReveal.icon(tier, false)
 		b.expand_icon = true
 		_hover_text(b, "%s\n%s" % [LootBox.name_of(tier), LootBox.BLURBS[tier]])
@@ -518,5 +536,5 @@ func _label(text: String, font_size: int, color: Color, align := HORIZONTAL_ALIG
 func _wrapped(text: String, font_size: int, color: Color) -> Label:
 	var label := _label(text, font_size, color)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(ROW_WIDTH, 0)
+	label.custom_minimum_size = Vector2(WIDTH - 12.0, 0)
 	return label

@@ -33,6 +33,10 @@ var player: PlayerCharacter
 ## remote buyback takes a cut).
 var sell_rate := 1.0
 var allow_equip := true
+## Above zero: the detail pane sits beside a three-column bag at this width and the panel's full
+## height (the shop's Sell tab), instead of a short strip under everything.
+var side_width := 0.0
+var side_height := 0.0
 ## {"kind": "bag"/"equip", "key": bag index or slot}; empty when nothing is selected.
 var _selected := {}
 var _preview := {}
@@ -89,7 +93,7 @@ func rebuild() -> void:
 	row.add_child(bag_box)
 	bag_box.add_child(_text("BAG  %d/%d" % [b.bag.size(), CharacterBuild.BAG_SIZE], 9, GOLD))
 	var grid := GridContainer.new()
-	grid.columns = BAG_COLUMNS
+	grid.columns = _bag_columns()
 	grid.add_theme_constant_override("h_separation", 3)
 	grid.add_theme_constant_override("v_separation", 3)
 	bag_box.add_child(grid)
@@ -123,12 +127,17 @@ func rebuild() -> void:
 	style.set_border_width_all(1)
 	style.set_content_margin_all(4)
 	panel.add_theme_stylebox_override("panel", style)
-	add_child(panel)
+	if side_width > 0.0:
+		panel.custom_minimum_size = Vector2(side_width, side_height)
+		row.add_child(panel)
+	else:
+		add_child(panel)
 	var detail_box := VBoxContainer.new()
 	detail_box.add_theme_constant_override("separation", 2)
 	panel.add_child(detail_box)
 	_detail_scroll = ScrollContainer.new()
-	_detail_scroll.custom_minimum_size = Vector2(0, DETAIL_HEIGHT)
+	_detail_scroll.custom_minimum_size = Vector2(0, maxf(DETAIL_HEIGHT, side_height - ACTION_HEIGHT - 12.0) if side_width > 0.0 else DETAIL_HEIGHT)
+	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	_detail_scroll.add_to_group(UiUtil.STICK_SCROLL_GROUP)
@@ -155,7 +164,7 @@ func _quiver() -> Control:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 2)
 	row.add_theme_constant_override("v_separation", 2)
-	row.custom_minimum_size.x = CELL.x * BAG_COLUMNS + 9
+	row.custom_minimum_size.x = CELL.x * _bag_columns() + 9
 	row.add_child(_text("QUIVER [%s]" % Keybinds.short_label(&"ammo"), 7, GOLD))
 	var choices: Array = [[&"", "Plain", Color(0.85, 0.8, 0.7)]]
 	for def: AmmoDefinition in GameContent.ammo_list():
@@ -299,6 +308,8 @@ func _show_detail() -> void:
 		header += "  -  class weapon (+10% damage)"
 	_detail.add_child(detail_label(header, 6, Color(0.75, 0.75, 0.85), _detail_width()))
 	_detail.add_child(detail_label(", ".join(item.describe_lines()), 7, Color.WHITE, _detail_width()))
+	if item.slot == &"weapon":
+		_detail.add_child(weapon_line(player, item, _detail_width()))
 	_detail.add_child(detail_label(item.flavor_text(b.class_def()), 6, Color(0.75, 0.75, 0.8), _detail_width()))
 	if sel.kind == "bag":
 		_detail.add_child(compare_row(item, worn))
@@ -350,7 +361,31 @@ func _show_ammo(id: StringName) -> void:
 
 
 func _detail_width() -> float:
+	if side_width > 0.0:
+		return side_width - 16.0
 	return SLOT_WIDTH + CELL.x * BAG_COLUMNS + 3
+
+
+func _bag_columns() -> int:
+	return 3 if side_width > 0.0 else BAG_COLUMNS
+
+
+## A weapon's numbers in your hands: damage per hit, DPS, and the DPS change against the worn
+## weapon ("YOUR HITS 9 / 9 / 14   DPS 21  (+4 vs worn)").
+static func weapon_line(who: PlayerCharacter, item: Item, width: float) -> Control:
+	var r := who.weapon_report(item)
+	var hits := PackedStringArray()
+	for h: int in r.hits:
+		hits.append(str(h))
+	var text := "YOUR HITS %s %s   DPS %.0f" % [" / ".join(hits), String(r.type), float(r.dps)]
+	var color := Term.AMBER
+	var worn := who.build.equipped(&"weapon")
+	if item != worn:
+		var delta := float(r.dps) - float(who.basic_attack_report().dps)
+		if absf(delta) >= 0.5:
+			text += "  (%+.0f vs worn)" % delta
+			color = GAIN if delta > 0.0 else LOSS
+	return detail_label(text, 7, color, width)
 
 
 ## Wrapped, tightly spaced detail text of a fixed width (also used by the shop).

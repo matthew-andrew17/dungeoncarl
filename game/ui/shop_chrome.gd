@@ -110,7 +110,9 @@ static func make_tab_button(text: String, on: bool, accent: Color) -> Button:
 	b.add_theme_stylebox_override("normal", _tab_style(accent if on else Term.MID.darkened(0.5), on))
 	b.add_theme_stylebox_override("hover", _tab_style(accent.darkened(0.3), true))
 	b.add_theme_stylebox_override("pressed", _tab_style(accent.darkened(0.1), true))
-	b.add_theme_color_override("font_color", Term.BG if on else Term.MID)
+	b.add_theme_color_override("font_color", Term.tint(accent).lightened(0.3) if on else Term.MID)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
 	return b
 
 
@@ -165,6 +167,11 @@ static func row_button(name: String, price: int, color: Color, width: float, gol
 	b.add_theme_stylebox_override("hover", _tab_style(color, true))
 	b.add_theme_stylebox_override("focus", _tab_style(color, true))
 	b.add_theme_stylebox_override("pressed", _tab_style(color, true))
+	var lit := Term.tint(color).lightened(0.35) if affordable else Term.tint(color).darkened(0.2)
+	b.add_theme_color_override("font_focus_color", lit)
+	b.add_theme_color_override("font_hover_color", lit)
+	b.add_theme_color_override("font_pressed_color", lit)
+	b.add_theme_color_override("font_hover_pressed_color", lit)
 	b.text = "%s  -  $%d" % [name, price] if price > 0 else name
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true

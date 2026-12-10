@@ -948,6 +948,26 @@ func basic_attack_report() -> Dictionary:
 		"type": String(def.damage_type_in(p)), "mana": def.mana_cost, "combo": def.delivery == &"melee_combo"}
 
 
+## basic_attack_report as if `item` were the worn weapon (null = bare fists): the bag, shop and
+## Sell tab show it, so comparing weapons doesn't mean wearing each one and opening the Character page.
+func weapon_report(item: Item) -> Dictionary:
+	var worn := build.equipped(&"weapon")
+	if item == worn:
+		return basic_attack_report()
+	if item:
+		build.equipment[&"weapon"] = item
+	else:
+		build.equipment.erase(&"weapon")
+	build.apply_to(stats, experience.level)
+	var report := basic_attack_report()
+	if worn:
+		build.equipment[&"weapon"] = worn
+	else:
+		build.equipment.erase(&"weapon")
+	build.apply_to(stats, experience.level)
+	return report
+
+
 func _process_draw() -> Vector2:
 	if input.aim.length() > 0.1:
 		facing = input.aim
