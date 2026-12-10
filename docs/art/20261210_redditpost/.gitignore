@@ -1,0 +1,4 @@
+# Large clips: regenerate with py art\reddit_capture.py clip_
+*.mp4
+*.gif
+!clip_finisher.gif
