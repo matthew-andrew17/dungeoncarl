@@ -20,6 +20,19 @@ everything below.
 - **The game's rules hold:** every enemy attack is telegraphed and nothing hits from outside your
   vision (rule 9). Enemies reuse existing behaviours (`grunt`, `spitter`, `generator`, `boss`, pack
   leaders and morale) unless a row says **new code**.
+- **Enemies come from the set** (playtest note, 2026-12-09). Each roster is what would actually live,
+  grow, nest or be built in that place: spiders in the high racks, a lamprey in the sink, silverfish in
+  the Archive, gargoyles on Ashgate's roofs. Ask: "would this be here if the cameras left?" The joke is
+  in the name, the costume and the System AI's description, not in making everything an employee.
+- **All of fantasy, not a workforce.** Draw from the whole fantasy bestiary, with Dungeon Crawl Stone
+  Soup as the reference for range: beasts and vermin, giant insects and spiders, oozes and jellies,
+  mimics, golems and animated objects, plants, wisps and spirits, undead beyond the shambling corpse,
+  small folk (kobolds, imps, spriggans, gnolls, hobgoblins, ogres). At most **two people-shaped enemies
+  per set**, usually the pack leader and anyone the story needs; human enemies are for places where
+  people would be (Ashgate's evacuation, the Warden's men).
+- **Vary the attack.** Every set uses at least five different `attack_style`s (the Sewers fix), one per
+  creature, and the attack suits the creature: things that hide pounce, swarms jab twice, golems slam,
+  spinning things spin.
 
 ---
 
@@ -66,17 +79,21 @@ the Showroom at the bottom of the freight line.
   warehouse. *Genre:* every model room is a bright arena, and display stock is loot (Velocorp's +loot).
 
 **Enemies**
-| Set | Enemy | Kind | Behaviour | The gag |
-|---|---|---|---|---|
-| Docks | **Pallet Pusher** | grunt | grunt | A walking hand truck in hi-vis; shoves you hard (wide, telegraphed swing) |
-| Docks | **Shrink-Wrap Spectre** | spitter | spitter | A worker mummified in cling film; spits film globs that slow you. *Small new code* if spitter shots can't carry a slow yet |
-| Docks | **Dock Foreman** | supervisor | grunt, pack leader | Whistle and clipboard; his crew breaks and runs when he falls (existing morale) |
-| Docks | **The Packing Station** | hr_rep | generator | Packs fallen workers into crates that burst open as **Crate Mimics** (a ghoul reskin) |
-| Showroom | **Flat-Pack Brute** | grunt | grunt | Assembled from the wrong instructions: two left arms, one of them a shelf |
-| Showroom | **Canteen Server** | spitter | spitter | Lobs meatballs from behind the hot counter; the drop shadow is the telegraph |
-| Showroom | **Showroom Guide** | supervisor | grunt, pack leader | Insists you follow the arrows; his pack follows the arrows too |
-| Showroom | **The Returns Desk** | hr_rep | generator | Re-assembles fallen Flat-Pack Brutes, slightly wrong each time |
-| Showroom | **GORDON ON THE REACH TRUCK** | boss | boss | Gordon drives the warehouse's biggest forklift with the boardroom table on its forks: telegraphed charges down the aisles, racks dropping flat-pack crates (they summon Brutes) |
+| Set | Enemy | Kind | Attack (`attack_style`) | Creature | What it is |
+|---|---|---|---|---|---|
+| Docks | **Crate Mimic** | grunt | pounce | construct | A shipping crate that sat in the dark long enough to grow teeth. Waits in the stacks, then leaps onto a marked spot |
+| Docks | **Pallet Golem** | grunt | slam | construct | Stacked pallets held together by banding straps and spite; stamps a ring around itself |
+| Docks | **Kobold Dockhands** | grunt | double | flesh | The Docks' unofficial night shift: small, quick, in gangs of four, two jabs each |
+| Docks | **Rack Spider** | spitter | puddle | flesh | Nests in the top racks and spits shrink-wrap webbing that leaves a sticky pool. *Small new code:* the pool slows you |
+| Docks | **Hobgoblin Foreman** | supervisor | cleave | flesh | Whistle, clipboard, a wide swing. His kobolds break and run when he falls (existing morale) |
+| Docks | **The Packing Station** | hr_rep | generator, lob | construct | Packs the fallen into crates that burst open as Crate Mimics |
+| Showroom | **Flat-Pack Golem** | grunt | spin | construct | Assembled from the wrong instructions; its loose shelf-arms whirl after you |
+| Showroom | **Rug Lurker** | grunt | pounce | flesh | Lies flat in the model rooms pretending to be a rug. Not a very convincing rug |
+| Showroom | **Display Moths** | spitter | fan | flesh | Huge moths drawn to the display lamps; beat out a fan of choking dust |
+| Showroom | **Meatball Jelly** | spitter | lob | ooze | Lives in the canteen's hot counter and lobs pieces of itself; the drop shadow is the telegraph |
+| Showroom | **Assembly Imp** | supervisor | lunge | flesh | Holds the instructions. The golems it leads stand around confused once it's gone |
+| Showroom | **The Returns Desk** | hr_rep | generator, burst | construct | Rebuilds fallen Flat-Pack Golems, slightly wrong each time, spraying spare screws in a ring |
+| Showroom | **GORDON ON THE REACH TRUCK** | boss | charge, barrage | flesh | Gordon drives the warehouse's biggest forklift with the boardroom table on its forks: telegraphed charges down the aisles, racks dropping flat-pack crates (they summon Golems) |
 
 **Chapters**
 | # | Title | `set` | `objective` | Prop (`kind`): text gist | Beat (`found` → `cliffhanger`) |
@@ -148,7 +165,9 @@ house for the reading, then below stairs to the kitchens, where the gravy boat a
   ground at night is its own dread: you can see a long way, and so can everything in the dark.
 - **Hollowmere Manor** (existing; floors 3-4). The house again, now with dust sheets, twelve places laid
   for dinner and relatives in every room. Reusing the set suits the story: the reading happens where
-  Season 1 began.
+  Season 1 began. The house's own things wake up for the reading: an **Animated Armour** (grunt, slam,
+  construct) from the hall and a **Dust-Sheet Phantom** (spitter, fan, undead) in the shrouded rooms join
+  the Season 1 roster and its Pipe Rats.
 - **The Kitchens** (new; floors 5-6). The old kitchens and sculleries beneath the house: black-and-white
   tile, copper pans, the cold range, the dumbwaiter shaft and the great stone sink, ankle-deep in
   two-hundred-year-old dishwater. `dungeon` layout; greasy brown, copper, tallow-candle yellow.
@@ -156,17 +175,21 @@ house for the reading, then below stairs to the kitchens, where the gravy boat a
   always goes below stairs. *Genre:* the darkest, wettest set: things move in the water.
 
 **Enemies**
-| Set | Enemy | Kind | Behaviour | The gag |
-|---|---|---|---|---|
-| Grounds | **Topiary Hound** | grunt | grunt | A yew hedge clipped into a hound; rustles before it lunges. *Optional new code:* freezes while lit, like a statue game |
-| Grounds | **The Scarecrow** | spitter | spitter | Throws rotten windfall apples; the windup creaks |
-| Grounds | **The Groundskeeper** | supervisor | grunt, pack leader | Unpaid since 1806 and still trimming; shears, and a pack of hounds he clipped himself |
-| Grounds | **The Ornamental Fountain** | hr_rep | generator | Raises drowned garden-party guests from the corpses around it (a straight ghoul reskin) |
-| Kitchens | **Scullery Ghoul** | grunt | grunt | Still holding a dishcloth; wrings it at you |
-| Kitchens | **Copper-Pan Poltergeist** | spitter | spitter | Throws saucepans; they clang off the wall, telegraphed by the rattle |
-| Kitchens | **The Head Cook** | supervisor | grunt, pack leader | Cleaver, apron, standards. The scullery staff scatter when she falls |
-| Kitchens | **The Dumbwaiter** | hr_rep | generator | Sends up ghouls from somewhere below the kitchens, one tray at a time |
-| Kitchens | **THE GRAVY** | boss | boss | Two hundred and twenty years of unwashed gravy, risen out of the great sink, wearing Cousin Percival's hat. `ooze`. Telegraphed slaps and pools; splits off gravy blobs (its summoned grunts); the missing relatives are stuck inside it |
+| Set | Enemy | Kind | Attack (`attack_style`) | Creature | What it is |
+|---|---|---|---|---|---|
+| Grounds | **Topiary Hound** | grunt | lunge | construct | A yew hedge clipped into a hound; rustles before it lunges. *Optional new code:* freezes while lit, like a statue game |
+| Grounds | **Lake Toad** | grunt | pounce | flesh | Waist-high, from the black lake; you hear it gulp before it jumps |
+| Grounds | **The Scarecrow** | spitter | lob | construct | Throws rotten windfall apples from the orchard; the windup creaks |
+| Grounds | **Marsh Wisp** | spitter | bolt | undead | A cold light over the lake that leads walkers into the water and throws a bolt of it when they won't come. On a dark set you see it before anything else |
+| Grounds | **The Groundskeeper** | supervisor | cleave | undead | Unpaid since 1806 and still trimming; shears, and a pack of hounds he clipped himself |
+| Grounds | **The Chapel Bell** | hr_rep | generator, burst | construct | In the ruined chapel: its toll sends out a ring of slow notes, and the dead it calls get up as Bone Hounds |
+| Kitchens | **Giant Cockroach** | grunt | double | flesh | Two hundred years of crumbs made them this size |
+| Kitchens | **Sink Lamprey** | grunt | lunge | flesh | Lives in the great stone sink's dishwater and lunges out of it |
+| Kitchens | **Copper-Pan Poltergeist** | spitter | fan | undead | Throws three saucepans at once, telegraphed by the rattle |
+| Kitchens | **Range Salamander** | spitter | puddle | flesh | Moved into the cold range when the fire went out, and has kept it warm since; spits burning grease |
+| Kitchens | **The Ogre Cook** | supervisor | cleave | flesh | The house's last cook, who was an ogre; nobody in the family ever mentioned it. Cleaver, apron, standards |
+| Kitchens | **The Dumbwaiter** | hr_rep | generator, lob | construct | Sends up the cellar's dead one tray at a time |
+| Kitchens | **THE GRAVY** | boss | slam, barrage | ooze | Two hundred and twenty years of unwashed gravy, risen out of the great sink, wearing Cousin Percival's hat. Telegraphed slaps and pools; splits off gravy blobs (its summoned grunts); the missing relatives are stuck inside it |
 
 **Chapters**
 | # | Title | `set` | `objective` | Prop (`kind`): text gist | Beat (`found` → `cliffhanger`) |
@@ -248,17 +271,22 @@ the door behind it.
   `FallingRig` / `SkillZone` pieces.
 
 **Enemies**
-| Set | Enemy | Kind | Behaviour | The gag |
-|---|---|---|---|---|
-| Archive | **Filing Clerk** | grunt | grunt | Green visor, sleeve garters; files you with a heavy ledger. *Optional new code:* a short grab |
-| Archive | **Notary** | spitter | spitter | Fires red-wax seals; each one "certifies" you with a brief slow (same spitter-status hook as the Shrink-Wrap Spectre) |
-| Archive | **Records Supervisor** | supervisor | grunt, pack leader | Keeps the clerks in alphabetical order; they lose it when she falls |
-| Archive | **The Shredder** | hr_rep | generator | Turns fallen clerks into paper-cut swarms (a ghoul reskin) |
-| Condemned | **Wet Floor Sign** | grunt | grunt | The yellow sign, walking. It was right about the floor |
-| Condemned | **Exposed Wiring** | spitter | spitter | A live cable coil that arcs sparks across a telegraphed line |
-| Condemned | **The 1712 Foreman** | supervisor | grunt, pack leader | The ghost of the original foreman: "two more weeks", for three hundred years |
-| Condemned | **The Scaffold** | hr_rep | generator | Drops pending hazards into the room (summons Wet Floor Signs) |
-| Condemned | **THE CLERK OF RECORDS** | boss | boss | Swings the Great Stamp: telegraphed circular slams that leave APPROVED marks on the floor (slowing zones); summons Filing Clerks from the files |
+| Set | Enemy | Kind | Attack (`attack_style`) | Creature | What it is |
+|---|---|---|---|---|---|
+| Archive | **Silverfish Swarm** | grunt | double | flesh | They eat paper, and the Archive is all paper. Dog-sized |
+| Archive | **Paper Golem** | grunt | slam | construct | Folded out of three centuries of forms nobody read |
+| Archive | **Bookend Gargoyle** | grunt | pounce | construct | Perches on top of the stacks and drops on whoever is reading |
+| Archive | **Inkblot Ooze** | spitter | puddle | ooze | A spilled inkwell that never dried; leaves pools of ink. *Small new code:* the pool slows you (the Rack Spider's hook) |
+| Archive | **The Red-Tape Mummy** | supervisor | cleave | undead | A clerk filed in 1790 and wrapped in red tape ever since; the silverfish follow it |
+| Archive | **The Shredder** | hr_rep | generator, burst | construct | Turns the fallen into paper-cut swarms and sprays confetti in a ring |
+| Condemned | **Wet Floor Sign** | grunt | lunge | construct | The yellow sign, walking. It skids at you. It was right about the floor |
+| Condemned | **Cement Golem** | grunt | slam | construct | Poured in 1712 and never set |
+| Condemned | **Dust Devil** | grunt | spin | construct | Three hundred years of plaster dust in a whirlwind |
+| Condemned | **Loose Nail Gun** | spitter | fan | construct | Pending since 1712 and fully loaded |
+| Condemned | **Live-Wire Serpent** | spitter | bolt | construct | A coil of live cable that rears and arcs a spark down a telegraphed line |
+| Condemned | **The 1712 Foreman** | supervisor | double | undead | The ghost of the original foreman: "two more weeks", for three hundred years |
+| Condemned | **The Scaffold** | hr_rep | generator, lob | construct | Drops pending hazards into the room (summons Wet Floor Signs) |
+| Condemned | **THE CLERK OF RECORDS** | boss | slam, line | undead | Swings the Great Stamp: telegraphed circular slams that leave APPROVED marks on the floor (slowing zones); summons Paper Golems from the files |
 
 **Chapters**
 | # | Title | `set` | `objective` | Prop (`kind`): text gist | Beat (`found` → `cliffhanger`) |
@@ -343,7 +371,21 @@ Build one season at a time, smallest piece first (see [MODEL_GUIDE.md](MODEL_GUI
    Bureau `archive.tres`, `condemned_wing.tres`), each with prefabs, enemies (incl. a `grunt`), packs,
    a boss, palette, layout style, elevation and System AI `blurb`. Tile art in `art/biome_art.py`.
 3. **Enemies.** One `.tres` per enemy above, costumes in `art/enemy_art.py`. New code only where a row
-   says so: a slow on spitter shots (Spectre, Notary) and the optional freeze-when-lit and grab.
+   says so: a slowing pool for `puddle` shots (Rack Spider, Inkblot Ooze) and the optional
+   freeze-when-lit. Beasts, insects, oozes and wisps mostly belong in the existing `wildlife` bestiary
+   family; animated objects and golems may need a new one (e.g. `fixtures`) in
+   `EnemyDefinition.FAMILIES`.
+
+### Backlog: the Season 1 sets already built
+The same rules applied to the four built sets. Their rosters are mostly people (the Velocorp S1 office
+satire and the Hollowmere household), which suited the first seasons but plays samey. Add, don't replace:
+| Set | Add | Kind / attack | Why it lives there |
+|---|---|---|---|
+| Sewers | (done in the Steam Deck pass) Pipe Rat, Fatberg, Drain Unblocker | pounce, burst, spin | Rats and fatbergs are what sewers have |
+| Sewers | **Sewer Gator** | grunt, lunge | The legend is true; the System AI has its pay stub |
+| Cubicle Farm | **Copier Mimic**, **Toner Ooze**, **Cable Serpent** | grunt pounce, spitter puddle, spitter bolt | Office equipment with opinions, under the desks and in the ceiling tiles |
+| Hollowmere Manor | **Animated Armour**, **Dust-Sheet Phantom** | grunt slam, spitter fan | A haunted house's furniture (see Season 2) |
+| The Ossuary | **Crypt Bats**, **Bone Golem** | grunt double, grunt slam | Bats roost in crypts; the bones are right there
 4. **The Bureau.** `game/data/orgs/bureau.tres`, `game/data/barks/bureau.json` (Vellum's voice),
    `game/data/stories/bureau.json`, the Form 7B contract quest through `ShowObjectives`, a smoke suite
    in `tools/dev.gd`.

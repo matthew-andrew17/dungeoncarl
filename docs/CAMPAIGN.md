@@ -132,13 +132,15 @@ roguelike floors too: Gravemark S2's Grounds (the estate at night) is the first.
 that runs past the screen edge, bounded by tree lines, water and buildings, not a hedge maze, which is a set
 of rooms with the roof off. Concept mockups of all four are in
 [outdoor_sets.png](art/20261209_seasoncontent/outdoor_sets.png). The three below are drawn from the central
-thread; others that fit later seasons are listed under them.
+thread; others that fit later seasons are listed under them. The rosters follow CONCEPTS.md's enemy rules:
+the creatures come from the place (woods have boars and spriggans, fields have moles and crows, the city
+has gargoyles on its roofs and the Board's men on its streets), at most two of them people-shaped.
 
-| Set | Look | Grunt | Spitter | Pack leader | Generator |
-|---|---|---|---|---|---|
-| **Wychwood** (woods) | Old oaks, clearings, a stream, mossy ruins; dappled light | Board Hound | Poacher (crossbow) | The Warden's Huntsman | Wasp Nest (spawns wasps) |
-| **Lowfield** (fields) | Wheat, hedgerows, farmyards, sinkholes, a windmill | Bailiff | Crow Flock (dive) | Land Surveyor (marks you, buffing others) | Haystack Scarecrow Pile (raises scarecrows) |
-| **Ashgate streets** (city) | Cobbles, market squares, alleys, canal quays, evacuation barricades | Relocation Officer | Rooftop Bowman | Watch Sergeant | Press-Gang Wagon (unloads officers) |
+| Set | Look | Enemies (kind, attack) |
+|---|---|---|
+| **Wychwood** (woods) | Old oaks, clearings, a stream, mossy ruins; dappled light | Board Hound (grunt, lunge: the Warden's hounds), Tusked Boar (grunt, double), Bramble Shambler (grunt, slam: a walking thicket), Spriggan (spitter, fan: thorn darts from the undergrowth), The Warden's Huntsman (pack leader, cleave), Wasp Nest (generator, burst: spawns wasps). Boss: Warden Ashby and his hounds |
+| **Lowfield** (fields) | Wheat, hedgerows, farmyards, sinkholes, a windmill | Giant Mole (grunt, pounce: up through the soil), Gnoll Reaper (grunt, spin: a scythe through the wheat), Crow Flock (grunt, lunge: a diving line), Sinkhole Ooze (spitter, puddle: the Dungeon leaking up), Land Surveyor (pack leader, slam: drives a survey stake; marks you, buffing others), Haystack Scarecrow Pile (generator, lob: raises scarecrows) |
+| **Ashgate streets** (city) | Cobbles, market squares, alleys, canal quays, evacuation barricades | Relocation Officer (grunt, lunge: the Board's evacuation men), Cobble Golem (grunt, slam: the street pulled up by the Dungeon's roots), Rooftop Gargoyle (grunt, pounce), Canal Naga (spitter, fan: up from the quays), Watch Sergeant (pack leader, cleave), The Breach (generator, burst: a crack in the cobbles; the dead it takes come back root-bound) |
 
 Others for later seasons: Riverside docks, the Moor, a quarry, an orchard, a rail yard.
 
