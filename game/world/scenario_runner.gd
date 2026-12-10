@@ -1051,6 +1051,7 @@ func _lot() -> void:
 	_expect(summary != null and summary.can_retire(), "the summary offers Retire after a win")
 	if summary == null:
 		return
+	_expect(summary.retiree_name_text() != "", "a win opens the retirement paperwork by itself")
 	summary.start_retire()
 	summary.reroll_name()
 	var rolled: String = summary.retiree_name_text()

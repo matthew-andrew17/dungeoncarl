@@ -3,7 +3,8 @@ extends CanvasLayer
 ## End-of-run screen. The notice and the stats are the System AI's (it administers the game); the
 ## stamp is the show-runners' (the season's org: "CANCELLED" on death, "RENEWED" on victory), the
 ## first small show-runner component (GAME_DESIGN §6 "Voices"). M5: the Residuals the season paid,
-## Fame and any new key, and after a win the option to retire player 1 into an NPC for The Lot.
+## Fame and any new key. A win retires player 1 into an NPC for The Lot automatically; the player
+## only picks the stage name.
 ## Enter / A: The Lot. Esc / B: title screen. After a win the RETIRE TO THE LOT button opens a
 ## naming dialog: type a stage name, Enter signs it, Tab moves between the buttons, Esc cancels.
 
@@ -138,6 +139,9 @@ func _ready() -> void:
 	root.add_child(bar)
 	_build_name_dialog()
 	_refresh_retire()
+	# Steam Deck playtest: winners retire automatically; the only choice is the stage name.
+	if can_retire():
+		start_retire()
 
 	# The chyron lands like a stamp.
 	chyron.modulate.a = 0.0
@@ -171,7 +175,7 @@ func _payout_text() -> String:
 func _hint_text() -> String:
 	match _retire_state:
 		"naming":
-			return "[Enter / A] Sign   [Tab] Next button   [Esc / B] Cancel"
+			return "[Enter / A] Sign   [X] Roll a name   [Esc / B] Suggested name"
 	return "[Enter / A] The Lot     [Esc / B] Title screen"
 
 
@@ -187,7 +191,7 @@ func _refresh_retire() -> void:
 	_hint.text = _hint_text()
 	match _retire_state:
 		"":
-			_retire_label.text = "Retirement is optional, and permanent: your level, gold and potions do not carry over; your record does." if can_retire() else ""
+			_retire_label.text = ""
 		"done":
 			_retire_label.text = "%s has retired to The Lot. Hire them at a Help Wanted sign in The Lot to open a facility. Their residuals are a rounding error; yours just went up." % retired.get("name", "?")
 		_:
@@ -213,11 +217,11 @@ func _build_name_dialog() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 5)
 	_name_dialog.add_child(box)
-	box.add_child(Broadcast.label("RETIRE AS A LEGEND", 9, Color(1.0, 0.8, 0.2), &"head"))
+	box.add_child(Broadcast.label("RETIREMENT PAPERWORK", 9, Color(1.0, 0.8, 0.2), &"head"))
 	var stars := MetaRules.retirement_stars(org, int(run.stats.bailouts_used))
 	var build := CharacterBuild.from_dict(run.player(0).get("build", {}))
 	var hall := build.class_def().guild_name if build.class_def() else ""
-	box.add_child(Broadcast.wrapped("Your contestant leaves the dungeon: %d star%s, looking for work in The Lot%s. What is their stage name?" % [
+	box.add_child(Broadcast.wrapped("Survivors retire. It is in the contract, clause 9. %d star%s, looking for work in The Lot%s. Sign with a stage name." % [
 		stars, "" if stars == 1 else "s", " coaching at the %s" % hall if hall != "" and not hall.begins_with("The ") else (" at %s" % hall if hall != "" else "")], 7, Color(0.85, 0.9, 1.0), 262))
 	_name_field = LineEdit.new()
 	_name_field.max_length = 32
@@ -228,14 +232,14 @@ func _build_name_dialog() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	box.add_child(row)
-	_dialog_button("ROLL NAME", Color(0.7, 0.75, 0.85)).pressed.connect(reroll_name)
-	_dialog_button("SIGN", Color(0.5, 1.0, 0.6)).pressed.connect(func() -> void: confirm_retire())
-	_dialog_button("SKIP", Color(0.55, 0.55, 0.6)).pressed.connect(_skip_retire)
+	_dialog_button(row, "ROLL NAME", Color(0.7, 0.75, 0.85)).pressed.connect(reroll_name)
+	_dialog_button(row, "SIGN", Color(0.5, 1.0, 0.6)).pressed.connect(func() -> void: confirm_retire())
 	_retire_label.get_parent().add_child(_name_dialog)
 
 
-func _dialog_button(text: String, color: Color) -> Button:
+func _dialog_button(row: HBoxContainer, text: String, color: Color) -> Button:
 	var b := Button.new()
+	row.add_child(b)
 	b.text = text
 	b.add_theme_font_size_override("font_size", UiUtil.font_size(7))
 	b.add_theme_color_override("font_color", color)
@@ -267,9 +271,11 @@ func reroll_name() -> void:
 		_name_field.text = _stage_name()
 
 
-func _skip_retire() -> void:
-	_retire_state = ""
-	_refresh_retire()
+## Esc / B while naming: back to the suggested name (there is no opting out).
+func _reset_name() -> void:
+	if _name_field != null:
+		_name_field.text = _stage_name()
+		UiUtil.focus_later(_name_field)
 
 
 func confirm_retire() -> Dictionary:
@@ -295,6 +301,9 @@ func _exit_tree() -> void:
 	# Headless exit tears the render dummy down before the TextServer, and text RIDs still alive
 	# at exit log as leaks (checked_run.gd ignores those lines; they are shutdown noise, not a game
 	# bug). Free the dialog now so a real session doesn't keep it either.
+	# Leaving without signing still retires the winner, under the name in the field.
+	if _retire_state == "naming" and Profile.active != null:
+		confirm_retire()
 	_name_field = null
 	if _name_dialog != null:
 		_name_dialog.free()
@@ -319,16 +328,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		match pad.button_index:
 			JOY_BUTTON_A, JOY_BUTTON_START: action = "lot"
 			JOY_BUTTON_B: action = "cancel"
+			JOY_BUTTON_X: action = "roll"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
 	if _retire_state == "naming":
-		if action == "cancel":
-			_skip_retire()
+		match action:
+			"lot": confirm_retire()
+			"cancel": _reset_name()
+			"roll": reroll_name()
 		return
-	if action == "cancel":
-		_retire_state = ""
-		_refresh_retire()
+	if action == "roll":
 		return
 	var scene := get_tree().current_scene
 	if action == "lot" and scene.has_method("go_to_lot"):
