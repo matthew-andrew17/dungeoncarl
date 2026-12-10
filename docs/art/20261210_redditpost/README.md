@@ -42,10 +42,10 @@ or second post with 01, 05, 10, 11, 12, 06, 04, 13.
 - **Check each subreddit's self-promotion rules first.** Good fits: r/playmygame, r/roguelites,
   r/IndieGaming (video), r/SteamDeck (the Deck angle), r/godot (the dev angle; use the variant
   below), r/IndieDev. Fan subs like r/DungeonCrawlerCarl usually forbid promotion: ask the mods.
-- **Make the repo public and replace `[SOURCE LINK]`.** `matthew-andrew17/dungeoncarl` is private
-  today, and an open-source pitch without a source link reads as empty. Before flipping it, check that
-  the history has no secrets or work files, and that you're happy for the art in `game/assets` to be
-  GPL too (everything in the repo is covered by `LICENSE`; DCSS uses CC0 tiles, so a separate,
+- **The repo is public** at https://github.com/matthew-andrew17/dungeoncrawler (renamed from
+  `dungeoncarl`; the history was scanned for secrets on 2026-12-10). Only you can push; outsiders fork
+  and open pull requests, and CI runs on those with a read-only token. Decide whether you're happy for
+  the art in `game/assets` to be GPL too (everything in the repo is covered by `LICENSE`; DCSS uses CC0 tiles, so a separate,
   more permissive art license is an option).
 - **Lead with free and open source.** It's the main difference from the usual "wishlist my game" post,
   and it opens up r/opensourcegames and r/linux_gaming. Expect a Linux question; Godot exports
@@ -70,7 +70,7 @@ Stone Soup's lore, you're who I'm making this for. It's meant to be fun, not pun
 attack is telegraphed and the difficulty curve is gentle.
 
 **It's free and open source, and it always will be.** The code is GPL-3.0 and lives on GitHub:
-[SOURCE LINK]. This isn't a commercial project: no price, no Steam page, no wishlist ask. The goal is
+https://github.com/matthew-andrew17/dungeoncrawler. This isn't a commercial project: no price, no Steam page, no wishlist ask. The goal is
 to make a cool game that's fun to play, built with and for the community, the way Dungeon Crawl Stone
 Soup has been for years. If you want to suggest a class, write a cursed item description, draw a
 monster or send a pull request, you're welcome.
@@ -126,7 +126,7 @@ Swap the first two paragraphs for this, and keep the "What's playable" and "What
 > deterministic, so bot smoke runs replay frame-exactly in CI. The finishers and flame effects are
 > pixel-snapped particles drawn in code. The game is a contestant fighting through a satirical dungeon
 > game show. It's free and GPL-3.0, a community project in the spirit of DCSS rather than a commercial
-> one, so all of the above is there to read and borrow: [SOURCE LINK]. I'm now looking for
+> one, so all of the above is there to read and borrow: https://github.com/matthew-andrew17/dungeoncrawler. I'm now looking for
 > playtesters, and contributors are welcome.
 
 ## Short version (comment or Discord)
@@ -134,5 +134,5 @@ Swap the first two paragraphs for this, and keep the "What's playable" and "What
 > Free, open-source (GPL) isometric pixel-art hack-and-slash roguelite on a satirical dungeon game
 > show: a community project like DCSS, not a commercial one. Two shows with story
 > seasons, sponsored finishers, loot with affixes, and winners who retire as NPCs that staff your hub.
-> Windows and Steam Deck, gamepad-first. No audio yet. Source: [SOURCE LINK]. Looking for
+> Windows and Steam Deck, gamepad-first. No audio yet. Source: https://github.com/matthew-andrew17/dungeoncrawler. Looking for
 > playtesters: [SIGNUP LINK]
