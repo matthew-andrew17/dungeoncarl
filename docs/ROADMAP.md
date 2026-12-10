@@ -1047,6 +1047,13 @@ Done. See the detailed plan above. Original scope:
     (CAMPAIGN.md §4, "Enterable buildings with roofs": `FloorPlan.buildings`, a fading `Roof` layer that
     opens while any player is inside, interiors sealed in the fog until then). It lands with C1 (`wilds`);
     there are no outdoor sets to put it on yet.
+  - *A real object in every finisher* (Matt: the skillet was fine, the cartoony art wasn't; add something
+    unusual per sponsor): each style now has one prop painted like the skillet (outlined, shaded, lit from the
+    upper left, with a floor shadow). The Algorithm's broadcast camera lowers on a cable, projects the scan,
+    flashes with each spike and blinks its tally light. Slam's stage light lights the leap, is shaken loose by
+    the landing and comes down as the aftershock. Arrow rain drops a straw archery butt that takes three strays.
+    Fireworks launch from a pyro rack whose tubes cough smoke. Confetti fires from a brass cannon swung in on a
+    rope. Timings and damage are unchanged. The captures in `docs/art/20261210_finishers` are refreshed.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that
