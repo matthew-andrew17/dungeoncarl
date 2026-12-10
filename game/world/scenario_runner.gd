@@ -1053,10 +1053,26 @@ func _lot() -> void:
 	if summary == null:
 		return
 	_expect(summary.retiree_name_text() != "", "a win opens the retirement paperwork by itself")
+	# Steam Deck playtest: on a pad the paperwork focuses SIGN (a focused name field opened the Deck's
+	# on-screen keyboard and the pad could no longer sign), and A / X still work.
+	var was_pad := Keybinds.last_input_pad
+	Keybinds.last_input_pad = true
 	summary.start_retire()
-	summary.reroll_name()
+	var wait := 0
+	while summary._age < 0.7 and wait < 600:
+		await _frames(1)
+		wait += 1
+	var focus := get_viewport().gui_get_focus_owner()
+	_expect(focus is Button and not summary._name_field.is_editing(), "on a pad the paperwork focuses SIGN, not the name field")
+	var suggested: String = summary.retiree_name_text()
+	_pad_press(JOY_BUTTON_X)
+	await _frames(2)
 	var rolled: String = summary.retiree_name_text()
-	var retiree := summary.confirm_retire()
+	_expect(rolled != suggested, "pad X rolls a new stage name")
+	_pad_press(JOY_BUTTON_A)
+	await _frames(2)
+	var retiree: Dictionary = summary.retired
+	Keybinds.last_input_pad = was_pad
 	_expect(not retiree.is_empty() and p.retirees.size() == 5, "Retire adds an NPC")
 	_expect(rolled != "", "the naming dialog suggests a stage name")
 	_expect(not summary.can_retire(), "a contestant retires once")
@@ -1096,3 +1112,12 @@ func _expect(ok: bool, what: String) -> void:
 func _fail(what: String) -> void:
 	_failures.append(what)
 	push_error("[scenario] %s: FAILED %s" % [scenario, what])
+
+
+## A real gamepad button press and release through the viewport (GUI focus sees it like a pad would).
+func _pad_press(button: JoyButton) -> void:
+	for down in [true, false]:
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = button
+		ev.pressed = down
+		get_viewport().push_input(ev)

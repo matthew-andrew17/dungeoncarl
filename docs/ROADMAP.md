@@ -1017,6 +1017,12 @@ Done. See the detailed plan above. Original scope:
     (0-1 deaths, 108-300 damage taken), so difficulty didn't regress.
   - *Tavern:* now an enterable timber room, unlike the rest of the deck (see CAMPAIGN.md §2);
     `--open=tavern_room`.
+- **Steam Deck playtest 2 (2026-12-10):** one commit per item.
+  - *Retirement on a pad:* the paperwork couldn't be signed on the Deck. The focused stage-name field went
+    straight into editing, and the Deck's on-screen keyboard took the pad. On a pad the dialog now focuses SIGN
+    (the field stays reachable with the d-pad and doesn't pop the keyboard by itself). Pad buttons are read before
+    the GUI, and the hints name pad buttons. A death says why there's no paperwork (survivors only). The `lot`
+    scenario signs with real pad presses.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

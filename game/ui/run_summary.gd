@@ -29,6 +29,7 @@ var retired: Dictionary = {}
 ## The naming dialog and its stage-name field (built in _ready; freed in _exit_tree).
 var _name_dialog: PanelContainer
 var _name_field: LineEdit
+var _sign_button: Button
 
 
 func setup(p_run: RunState, p_org: OrgDefinition, p_victory: bool, p_cause: String, p_level: int, p_payout: Dictionary = {}) -> RunSummary:
@@ -175,8 +176,12 @@ func _payout_text() -> String:
 func _hint_text() -> String:
 	match _retire_state:
 		"naming":
-			return "[Enter / A] Sign   [X] Roll a name   [Esc / B] Suggested name"
-	return "[Enter / A] The Lot     [Esc / B] Title screen"
+			if Keybinds.pad_prompts():
+				return "[A] Sign   [X] Roll a name   [B] Suggested name"
+			return "[Enter] Sign   [Esc] Suggested name"
+	if Keybinds.pad_prompts():
+		return "[A] The Lot     [B] Title screen"
+	return "[Enter] The Lot     [Esc] Title screen"
 
 
 func _stage_name() -> String:
@@ -199,7 +204,7 @@ func _refresh_retire() -> void:
 	if _name_dialog:
 		_name_dialog.visible = _retire_state == "naming"
 		if _retire_state == "naming":
-			UiUtil.focus_later(_name_field)
+			_focus_name()
 
 
 ## The naming dialog: what a retiree is, a stage-name field and its buttons. Built once; hidden
@@ -233,7 +238,8 @@ func _build_name_dialog() -> void:
 	row.add_theme_constant_override("separation", 4)
 	box.add_child(row)
 	_dialog_button(row, "ROLL NAME", Color(0.7, 0.75, 0.85)).pressed.connect(reroll_name)
-	_dialog_button(row, "SIGN", Color(0.5, 1.0, 0.6)).pressed.connect(func() -> void: confirm_retire())
+	_sign_button = _dialog_button(row, "SIGN", Color(0.5, 1.0, 0.6))
+	_sign_button.pressed.connect(func() -> void: confirm_retire())
 	_retire_label.get_parent().add_child(_name_dialog)
 
 
@@ -260,7 +266,20 @@ func start_retire() -> void:
 	if _name_field != null:
 		_name_field.text = _stage_name()
 	_refresh_retire()
-	if _name_field != null:
+	_focus_name()
+
+
+## Keyboard: the name field, ready to type over. Pad: the SIGN button. A focused field enters
+## editing and opens the Steam Deck's on-screen keyboard, which took the pad and left the paperwork
+## unsignable (Steam Deck playtest); the field is still there to pick with the d-pad.
+func _focus_name() -> void:
+	if _name_field == null:
+		return
+	var pad := Keybinds.pad_prompts()
+	_name_field.virtual_keyboard_enabled = not pad
+	if pad and _sign_button != null:
+		UiUtil.focus_later(_sign_button)
+	else:
 		UiUtil.focus_later(_name_field)
 		_name_field.select_all.call_deferred()
 
@@ -275,7 +294,7 @@ func reroll_name() -> void:
 func _reset_name() -> void:
 	if _name_field != null:
 		_name_field.text = _stage_name()
-		UiUtil.focus_later(_name_field)
+		_focus_name()
 
 
 func confirm_retire() -> Dictionary:
@@ -294,7 +313,7 @@ func confirm_retire() -> Dictionary:
 func _sign_off() -> String:
 	if victory:
 		return "Your gold, levels and potions do not carry over. Nothing does. That's the format."
-	return "Your gold, levels and potions have been confiscated. Please collect your dignity at the exit; it wasn't found."
+	return "Your gold, levels and potions have been confiscated. Retirement is for survivors (clause 9); the deceased are not eligible for The Lot. Please collect your dignity at the exit; it wasn't found."
 
 
 func _exit_tree() -> void:
@@ -314,24 +333,41 @@ func _process(delta: float) -> void:
 	_age += delta
 
 
+## Pad buttons are read before the GUI: the focused stage-name LineEdit takes A (ui_accept) to start
+## editing, so on a pad the paperwork could never be signed (Steam Deck playtest).
+func _input(event: InputEvent) -> void:
+	var pad := event as InputEventJoypadButton
+	if pad == null or not pad.pressed:
+		return
+	var action := ""
+	match pad.button_index:
+		JOY_BUTTON_A, JOY_BUTTON_START: action = "lot"
+		JOY_BUTTON_B: action = "cancel"
+		JOY_BUTTON_X: action = "roll"
+	if action == "":
+		return
+	get_viewport().set_input_as_handled()
+	if _age >= 0.6:
+		_act(action)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _age < 0.6:
 		return
 	var key := event as InputEventKey
-	var pad := event as InputEventJoypadButton
 	var action := ""
 	if key and key.pressed and not key.echo:
 		match key.keycode:
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: action = "lot"
 			KEY_ESCAPE: action = "cancel"
-	elif pad and pad.pressed:
-		match pad.button_index:
-			JOY_BUTTON_A, JOY_BUTTON_START: action = "lot"
-			JOY_BUTTON_B: action = "cancel"
-			JOY_BUTTON_X: action = "roll"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
+	_act(action)
+
+
+## One summary action ("lot", "cancel", "roll") from a key or a pad button.
+func _act(action: String) -> void:
 	if _retire_state == "naming":
 		match action:
 			"lot": confirm_retire()
