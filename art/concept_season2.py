@@ -253,7 +253,7 @@ def biome_loading_docks():
     props = [((3, 3), ld_crate()), ((8, 3), ld_crate()), ((3, 8), ld_crate()), ((8, 8), ld_crate()),
              ((5, 6), ld_pallet()), ((5, 7), ld_pallet()), ((1, 1), ld_lamp()), ((14, 9), ld_lamp())]
     actors = [((10.5, 5.4), actor_spr(sheet_frame("contestant", 0, 0), flip=True)),
-              ((6.2, 5.0), _wrap(pallet_pusher())), ((11.2, 8.4), _wrap(pallet_pusher(True)))]
+              ((6.2, 5.0), _wrap(_rig_enemy("pallet_golem", False))), ((11.2, 8.4), _wrap(_rig_enemy("crate_mimic", True)))]
     lights = [iso(cx, cy, 0, 0) + (95, (1.0, 0.72, 0.4), 0.2) for (cx, cy) in ((4, 4.5), (9, 4.5), (4, 8.5), (9, 8.5), (13, 6))]
     return dict(
         id="loading_docks", name="THE LOADING DOCKS", org="Velocorp Productions (Season 2 concept)",
@@ -279,11 +279,11 @@ def biome_loading_docks():
                "Walls: concrete with a hazard chevron base band; variants cargo-stacked, roller shutter, pipe chase.",
                "Pit: the conveyor void, belts and rollers, sodium glints.",
                "Props: crates (labelled), pallets, sodium lamps.",
-               "Cast: Pallet Pusher (grunt charge), Shrink-Wrap Spectre (slow spit), Logistics Coordinator (off-screen drops), Compliance Officer (paperwork generator)."],
+               "Cast (set-native): Crate Mimic (pounce), Pallet Golem (slam), Kobold Dockhands (double), Rack Spider (web puddle), Hobgoblin Foreman (cleave leader)."],
         prop_list=[("Crate", ld_crate()), ("Pallet", ld_pallet()), ("Sodium lamp", ld_lamp())],
-        cast=[("Pallet Pusher", _wrap(pallet_pusher())), ("wind-up", _wrap(pallet_pusher(True))),
-              ("Shrink-Wrap Spectre", _wrap(shrink_wrap_spectre())), ("Logistics Coordinator", _wrap(logistics_coordinator())),
-              ("Compliance Officer", _wrap(compliance_officer()))],
+        cast=[("Crate Mimic", _wrap(_rig_enemy("crate_mimic", False))), ("wind-up", _wrap(_rig_enemy("crate_mimic", True))),
+              ("Pallet Golem", _wrap(_rig_enemy("pallet_golem", False))), ("Rack Spider", _wrap(_rig_enemy("rack_spider", False))),
+              ("Hobgoblin Foreman", _wrap(_rig_enemy("hobgoblin_foreman", False)))],
         impact=impact(hexc("ffd34d"), hexc("fff3b0"), [("splinter", hexc("9a7448")), ("wrap", hexc("b8ccd8"))]),
         tile_names=["Concrete A", "Concrete B (aisle)", "Oil stain", "Conveyor pit", "Wall", "Cargo", "Shutter", "Pipe", "Front edge"],
         blurb="The dungeon's freight level. Everything arrives here eventually. So do you.",

@@ -15,6 +15,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import concept_biomes as cb
 from make_slice import hexc, LOW_H, WALL_H, disc
 from PIL import Image, ImageDraw
+import fantasy_bestiary as fb
 
 OUT = os.path.join(cb.ms.ROOT, "docs", "art", "season2")
 os.makedirs(OUT, exist_ok=True)
@@ -536,34 +537,49 @@ def clerk_of_records(windup=False):
 ROSTERS = [
     ("VELOCORP S2: ASSET RECOVERY", hexc("ff5a58"), [
         ("The Loading Docks", hexc("e8b52a"), [
-            ("Pallet Pusher", "grunt", pallet_pusher), ("Shrink-Wrap Spectre", "spitter", shrink_wrap_spectre),
-            ("Dock Foreman", "supervisor", dock_foreman), ("The Packing Station", "hr_rep / generator", packing_station)]),
+            ("Crate Mimic", "grunt", fb.crate_mimic), ("Pallet Golem", "grunt", fb.pallet_golem),
+            ("Kobold Dockhands", "grunt", fb.kobold_dockhand), ("Rack Spider", "spitter", fb.rack_spider),
+            ("Hobgoblin Foreman", "supervisor", fb.hobgoblin_foreman),
+            ("The Packing Station", "hr_rep / generator", packing_station)]),
         ("The Showroom", hexc("2f6fd0"), [
-            ("Flat-Pack Brute", "grunt", flatpack_brute), ("Canteen Server", "spitter", canteen_server),
-            ("Showroom Guide", "supervisor", showroom_guide), ("The Returns Desk", "hr_rep / generator", returns_desk),
+            ("Flat-Pack Golem", "grunt", fb.flatpack_golem), ("Rug Lurker", "grunt", fb.rug_lurker),
+            ("Display Moths", "spitter", fb.display_moths), ("Meatball Jelly", "spitter", fb.meatball_jelly),
+            ("Assembly Imp", "supervisor", fb.assembly_imp), ("The Returns Desk", "hr_rep / generator", returns_desk),
             ("GORDON ON THE REACH TRUCK", "boss", gordon_reach_truck)]),
     ]),
     ("GRAVEMARK S2: THE READING OF THE WILL", hexc("9e8cff"), [
         ("The Grounds", hexc("3c7a3a"), [
-            ("Topiary Hound", "grunt", topiary_hound), ("The Scarecrow", "spitter", scarecrow),
-            ("The Groundskeeper", "supervisor", groundskeeper), ("Ornamental Fountain", "hr_rep / generator", ornamental_fountain)]),
+            ("Topiary Hound", "grunt", topiary_hound), ("Lake Toad", "grunt", fb.lake_toad),
+            ("The Scarecrow", "spitter", scarecrow), ("Marsh Wisp", "spitter", fb.marsh_wisp),
+            ("The Groundskeeper", "supervisor", groundskeeper),
+            ("The Chapel Bell", "hr_rep / generator", fb.chapel_bell)]),
         ("The Kitchens", hexc("b06a2c"), [
-            ("Scullery Ghoul", "grunt", scullery_ghoul), ("Copper-Pan Poltergeist", "spitter", pan_poltergeist),
-            ("The Head Cook", "supervisor", head_cook), ("The Dumbwaiter", "hr_rep / generator", dumbwaiter),
+            ("Giant Cockroach", "grunt", fb.giant_cockroach), ("Sink Lamprey", "grunt", fb.sink_lamprey),
+            ("Copper-Pan Poltergeist", "spitter", pan_poltergeist), ("Range Salamander", "spitter", fb.range_salamander),
+            ("The Ogre Cook", "supervisor", fb.ogre_cook), ("The Dumbwaiter", "hr_rep / generator", dumbwaiter),
             ("THE GRAVY", "boss", the_gravy)]),
+        ("The Manor, re-dressed", hexc("6a5a8a"), [
+            ("Animated Armour", "grunt", fb.animated_armour), ("Dust-Sheet Phantom", "spitter", fb.dust_sheet_phantom)]),
     ]),
     ("THE BUREAU OF SPECTACLE S1: THE ANNUAL INSPECTION", hexc("5fd08a"), [
         ("The Archive", hexc("3f6a52"), [
-            ("Filing Clerk", "grunt", filing_clerk), ("Notary", "spitter", notary),
-            ("Records Supervisor", "supervisor", records_supervisor), ("The Shredder", "hr_rep / generator", shredder)]),
+            ("Silverfish Swarm", "grunt", fb.silverfish_swarm), ("Paper Golem", "grunt", fb.paper_golem),
+            ("Bookend Gargoyle", "grunt", fb.bookend_gargoyle), ("Inkblot Ooze", "spitter", fb.inkblot_ooze),
+            ("The Red-Tape Mummy", "supervisor", fb.red_tape_mummy), ("The Shredder", "hr_rep / generator", shredder)]),
         ("The Condemned Wing", hexc("d9c23a"), [
-            ("Wet Floor Sign", "grunt", wet_floor_sign), ("Exposed Wiring", "spitter", exposed_wiring),
-            ("The 1712 Foreman", "supervisor", foreman_1712), ("The Scaffold", "hr_rep / generator", scaffold),
-            ("THE CLERK OF RECORDS", "boss", clerk_of_records)]),
+            ("Wet Floor Sign", "grunt", wet_floor_sign), ("Cement Golem", "grunt", fb.cement_golem),
+            ("Dust Devil", "grunt", fb.dust_devil), ("Loose Nail Gun", "spitter", fb.loose_nail_gun),
+            ("Live-Wire Serpent", "spitter", fb.live_wire_serpent), ("The 1712 Foreman", "supervisor", foreman_1712),
+            ("The Scaffold", "hr_rep / generator", scaffold), ("THE CLERK OF RECORDS", "boss", clerk_of_records)]),
     ]),
 ]
 
+# Older humanoid costumes the rosters replaced; kept so storyboards and _rig_enemy can still find them.
+RETIRED = [pallet_pusher, shrink_wrap_spectre, filing_clerk, notary, dock_foreman, flatpack_brute, canteen_server,
+           showroom_guide, scullery_ghoul, head_cook, records_supervisor, exposed_wiring, ornamental_fountain]
+
 ENEMY_CONCEPTS = {make.__name__: make for _, _, sets in ROSTERS for _, _, es in sets for _, _, make in es}
+ENEMY_CONCEPTS.update({make.__name__: make for make in RETIRED})
 
 SCALE = 3
 
@@ -573,14 +589,15 @@ def _big(spr):
 
 
 def main():
-    W, LABEL_W, CELL_W, BOSS_W = 1500, 170, 232, 320
+    LABEL_W, CELL_W, BOSS_W = 170, 232, 320
+    W = 60 + LABEL_W + max(sum(BOSS_W if k == "boss" else CELL_W for _, k, _ in es) for _, _, sets in ROSTERS for _, _, es in sets)
     ROW_H, HEAD_H = 186, 44
     rows = sum(len(sets) for _, _, sets in ROSTERS)
     H = 80 + len(ROSTERS) * HEAD_H + rows * ROW_H + 30
     sheet = Image.new("RGBA", (W, H), (10, 11, 16, 255))
     d = ImageDraw.Draw(sheet)
     ft, fh, fn, fk = cb.font("bahnschrift.ttf", 28), cb.font("bahnschrift.ttf", 20), cb.font("bahnschrift.ttf", 15), cb.font("segoeui.ttf", 13)
-    d.text((30, 22), "SEASON 2 ENEMY ROSTERS (concept): idle and wind-up, on the one enemy rig", font=ft, fill=(240, 240, 245))
+    d.text((30, 22), "SEASON 2 ENEMY ROSTERS (concept): idle and wind-up; creatures native to each set", font=ft, fill=(240, 240, 245))
     y = 80
     for show, accent, sets in ROSTERS:
         d.rectangle((30, y + 6, W - 30, y + 8), fill=accent)

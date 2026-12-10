@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import concept_biomes as cb  # noqa: E402
 import concept_season2_enemies as ce  # noqa: E402
 import season_sets as ss  # noqa: E402
+import fantasy_bestiary as fb  # noqa: E402
 from make_slice import WALL_H, h32, hexc, mix  # noqa: E402
 
 Spr, diamond, block, iso, hx, disc = cb.Spr, cb.diamond, cb.block, cb.iso, cb.hx, cb.disc
@@ -342,7 +343,7 @@ def biome_grounds():
 
     actors = [((C + 1.6, C + 4.4), contestant(7, 0)), ((C + 4.2, C + 6.2), ce.topiary_hound(True)),
               ((C - 1.6, C + 6.8), ce.topiary_hound()), ((C - 6.2, C + 4.6), ce.scarecrow()),
-              ((C + 4.4, C - 3.4), ce.groundskeeper()), ((C + 7.2, C + 1.6), ce.topiary_hound())]
+              ((C + 4.4, C - 3.4), ce.groundskeeper()), ((C + 7.2, C + 1.6), fb.lake_toad(True))]
     lights = [light(-1, -14, 90, (1.0, 0.8, 0.5), 0.5), light(4, -14, 90, (1.0, 0.8, 0.5), 0.5),
               light(-9.5, -4, 120, (0.4, 0.55, 0.9), 0.35)]
     return base(dict(
@@ -543,7 +544,8 @@ def biome_wychwood():
     place(props, -2.2, 7.6, corpse_marker())
     actors = [((C + 0.6, C + 4.8), contestant(0, 0, flip=True)), ((C + 4.0, C + 0.2), board_hound(True)),
               ((C - 3.2, C + 1.6), board_hound()), ((C + 7.4, C + 3.4), huntsman()),
-              ((C + 11.0, C - 2.0), poacher(True)), ((C - 5.0, C - 0.8), poacher()),
+              ((C + 11.0, C - 2.0), fb.tusked_boar(True)), ((C - 5.0, C - 0.8), fb.spriggan()),
+              ((C - 1.0, C - 4.0), fb.bramble_shambler()),
               ((C + 3.6, C + 10.2), wasp_nest())]
     sun = (1.0, 0.7, 0.4)
     lights = [light(2, 2, 200, sun, 0.35), light(-8, 10, 110, sun, 0.3), light(10, -4, 120, sun, 0.3)]
@@ -756,8 +758,8 @@ def biome_lowfield():
     place(props, 6.5, -6, cart())
     for k in range(3):  # a broken fence running into the sinkhole
         place(props, -7.5 + k * 0.9, -6.8 - k * 0.4, fence(LF["wood"], LF["wood_lo"], along_x=False))
-    actors = [((C + 1.0, C + 2.6), contestant(0, 0, flip=True)), ((C + 3.8, C + 0.4), bailiff(True)),
-              ((C - 2.6, C + 1.2), bailiff()), ((C + 0.4, C - 3.6), crow_flock(True)),
+    actors = [((C + 1.0, C + 2.6), contestant(0, 0, flip=True)), ((C + 3.8, C + 0.4), fb.gnoll_reaper(True)),
+              ((C - 2.6, C + 1.2), fb.giant_mole()), ((C + 0.4, C - 3.6), crow_flock(True)),
               ((C + 6.4, C - 0.8), land_surveyor()), ((C - 4.0, C + 8.6), scarecrow_pile())]
     lights = [light(-6, -9, 70, (0.3, 0.2, 0.15), -0.4)]  # the sinkhole drinks the light
     return base(dict(
@@ -963,8 +965,8 @@ def biome_ashgate():
     cross.rect(5, 16, 15, 18, AG["slab"])
     place(props, -1, 1, cross.done())
     actors = [((C + 0.8, C + 3.6), contestant(0, 0, flip=True)), ((C + 3.8, C + 1.2), relocation_officer(True)),
-              ((C - 3.4, C + 0.6), relocation_officer()), ((C + 2.0, C - 3.8), watch_sergeant()),
-              ((C - 7.0, C - 3.2), rooftop_bowman(True)), ((C + 9.6, C + 1.6), press_gang_wagon())]
+              ((C - 3.4, C + 0.6), fb.cobble_golem()), ((C + 2.0, C - 3.8), watch_sergeant()),
+              ((C - 7.0, C - 3.2), fb.rooftop_gargoyle(True)), ((C + 9.6, C + 1.6), fb.the_breach())]
     lights = [light(-6, -9.6, 50, WARM, 0.5), light(6, -9.6, 50, WARM, 0.5), light(13.6, 0, 50, WARM, 0.5)]
     return base(dict(
         id="ashgate", name="ASHGATE", tiles=t, rows=rows, props=props, actors=actors, decals=[ground], lights=lights,
@@ -984,16 +986,20 @@ OUTDOOR_SETS = {"grounds": biome_grounds, "wychwood": biome_wychwood, "lowfield"
                 "ashgate": biome_ashgate}
 
 CAMPAIGN_ROSTER = ("LAST CALL (CAMPAIGN): THE OUTDOOR SETS", hexc("ffb347"), [
-    ("Wychwood", hexc("3e5a2e"), [("Board Hound", "grunt", board_hound), ("Poacher", "spitter", poacher),
+    ("Wychwood", hexc("3e5a2e"), [("Board Hound", "grunt", board_hound), ("Tusked Boar", "grunt", fb.tusked_boar),
+                                   ("Bramble Shambler", "grunt", fb.bramble_shambler), ("Spriggan", "spitter", fb.spriggan),
                                    ("The Warden's Huntsman", "supervisor", huntsman), ("Wasp Nest", "generator", wasp_nest),
                                    ("Warden Ashby", "boss", warden_ashby)]),
-    ("Lowfield", hexc("c8a44a"), [("Bailiff", "grunt", bailiff), ("Crow Flock", "spitter", crow_flock),
+    ("Lowfield", hexc("c8a44a"), [("Giant Mole", "grunt", fb.giant_mole), ("Gnoll Reaper", "grunt", fb.gnoll_reaper),
+                                   ("Crow Flock", "grunt", crow_flock), ("Sinkhole Ooze", "spitter", fb.sinkhole_ooze),
                                    ("Land Surveyor", "supervisor", land_surveyor),
                                    ("Haystack Scarecrow Pile", "generator", scarecrow_pile)]),
     ("Ashgate streets", hexc("6a3a30"), [("Relocation Officer", "grunt", relocation_officer),
-                                          ("Rooftop Bowman", "spitter", rooftop_bowman),
+                                          ("Cobble Golem", "grunt", fb.cobble_golem),
+                                          ("Rooftop Gargoyle", "grunt", fb.rooftop_gargoyle),
+                                          ("Canal Naga", "spitter", fb.canal_naga),
                                           ("Watch Sergeant", "supervisor", watch_sergeant),
-                                          ("Press-Gang Wagon", "generator", press_gang_wagon)]),
+                                          ("The Breach", "generator", fb.the_breach)]),
 ])
 
 

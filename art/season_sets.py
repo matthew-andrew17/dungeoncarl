@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import concept_biomes as cb  # noqa: E402
 import concept_season2 as cs  # noqa: E402
 import concept_season2_enemies as ce  # noqa: E402
+import fantasy_bestiary as fb  # noqa: E402
 from make_slice import LOW_H, WALL_H, h32, hexc, mix  # noqa: E402
 
 Spr, diamond, block, noise_cap, iso, hx = cb.Spr, cb.diamond, cb.block, cb.noise_cap, cb.iso, cb.hx
@@ -83,9 +84,9 @@ def base(b, **kw):
 def biome_loading_docks():
     b = cs.biome_loading_docks()
     b["rows"] = [r.replace("C", ".") for r in b["rows"]]  # 'C' was never a terrain char: crates are props
-    b["actors"] = [((10.5, 5.4), contestant(flip=True)), ((6.2, 5.0), ce.pallet_pusher()),
-                   ((11.2, 8.4), ce.pallet_pusher(True)), ((3.0, 6.2), ce.shrink_wrap_spectre()),
-                   ((12.6, 2.2), ce.dock_foreman())]
+    b["actors"] = [((10.5, 5.4), contestant(flip=True)), ((6.2, 5.0), fb.pallet_golem()),
+                   ((11.2, 8.4), fb.crate_mimic(True)), ((3.0, 6.2), fb.rack_spider()),
+                   ((8.4, 7.6), fb.kobold_dockhand(True)), ((12.6, 2.2), fb.hobgoblin_foreman())]
     b["chyron"] = lambda f: cb.chyron_live(f, "Chad, Executive Producer",
                                            "Velocorp owns every chair in this dungeon! Somebody crated them. Follow the crates, champ!",
                                            (255, 90, 88))
@@ -225,9 +226,9 @@ def biome_showroom():
     props = [((2, 2), sh_sofa()), ((5, 1), sh_shelf()), ((6, 3), sh_lamp()), ((11, 1), sh_boxes()),
              ((15, 1), sh_boxes()), ((16, 2), sh_shelf()), ((3, 10), sh_sofa()), ((1, 9), sh_lamp()),
              ((10, 10), sh_boxes()), ((13, 4), sh_lamp())]
-    actors = [((8.6, 6.4), contestant(0, 0, True)), ((5.4, 6.0), ce.flatpack_brute(True)),
-              ((12.0, 6.8), ce.flatpack_brute()), ((10.2, 2.4), ce.canteen_server()),
-              ((15.0, 5.6), ce.showroom_guide())]
+    actors = [((8.6, 6.4), contestant(0, 0, True)), ((5.4, 6.0), fb.flatpack_golem(True)),
+              ((12.0, 6.8), fb.rug_lurker()), ((10.2, 2.4), fb.display_moths(True)),
+              ((7.0, 3.6), fb.meatball_jelly()), ((15.0, 5.6), fb.assembly_imp())]
     lights = [light(x, y, 110, (1.0, 1.0, 0.96), 0.25) for (x, y) in ((4, 4), (11, 4), (4, 9), (12, 9))]
     return base(dict(
         id="showroom", name="THE SHOWROOM", tiles=t, rows=rows, props=props, actors=actors,
@@ -401,8 +402,8 @@ def biome_kitchens():
     ]
     props = [((6, 2), ki_block()), ((9, 2), ki_block()), ((13, 8), ki_sink()), ((2, 1), ki_candle()),
              ((10, 1), ki_candle()), ((1, 8), ki_candle()), ((7, 7), ki_pot()), ((5, 2), ki_pot())]
-    actors = [((7.6, 5.0), contestant(1, 2)), ((10.2, 6.6), ce.scullery_ghoul(True)), ((4.6, 7.0), ce.scullery_ghoul()),
-              ((8.4, 3.2), ce.pan_poltergeist()), ((17.0, 8.0), ce.head_cook())]
+    actors = [((7.6, 5.0), contestant(1, 2)), ((10.2, 6.6), fb.giant_cockroach(True)), ((4.6, 7.0), fb.sink_lamprey()),
+              ((8.4, 3.2), ce.pan_poltergeist()), ((12.6, 4.0), fb.range_salamander(True)), ((17.0, 8.0), fb.ogre_cook())]
     lights = [light(13, 4.6, 60, (0.55, 0.6, 0.35), 0.35)]
     return base(dict(
         id="kitchens", name="THE KITCHENS", tiles=t, rows=rows, props=props, actors=actors,
@@ -531,8 +532,8 @@ def biome_archive():
     ]
     props = [((15, 6), ar_desk()), ((15, 2), ar_ledgers()), ((7, 1), ar_ladder()), ((1, 7), ar_ledgers()),
              ((2, 1), ar_desk())]
-    actors = [((8.0, 5.0), contestant(0, 0)), ((10.6, 5.2), ce.filing_clerk(True)), ((5.0, 3.2), ce.filing_clerk()),
-              ((11.6, 7.2), ce.notary()), ((14.6, 4.2), ce.records_supervisor())]
+    actors = [((8.0, 5.0), contestant(0, 0)), ((10.6, 5.2), fb.paper_golem(True)), ((5.0, 3.2), fb.silverfish_swarm()),
+              ((11.6, 7.2), fb.inkblot_ooze()), ((6.6, 7.0), fb.bookend_gargoyle()), ((14.6, 4.2), fb.red_tape_mummy())]
     lights = [light(x, y, 90, (0.95, 0.92, 0.75), 0.22) for (x, y) in ((5, 3), (11, 5), (5, 7))]
     return base(dict(
         id="archive", name="THE ARCHIVE", tiles=t, rows=rows, props=props, actors=actors,
@@ -677,7 +678,8 @@ def biome_condemned_wing():
     props = [((1, 1), cw_scaffold()), ((12, 1), cw_scaffold()), ((7, 5), cw_worklamp()), ((15, 7), cw_worklamp()),
              ((6, 1), cw_drum()), ((2, 7), cw_sign()), ((16, 1), cw_drum())]
     actors = [((9.0, 5.6), contestant(0, 0, True)), ((11.6, 5.2), ce.wet_floor_sign(True)),
-              ((5.0, 5.0), ce.wet_floor_sign()), ((12.6, 8.0), ce.exposed_wiring()), ((4.0, 8.2), ce.foreman_1712())]
+              ((5.0, 5.0), fb.cement_golem()), ((12.6, 8.0), fb.live_wire_serpent()), ((7.4, 3.0), fb.dust_devil(True)),
+              ((4.0, 8.2), ce.foreman_1712())]
     return base(dict(
         id="condemned_wing", name="THE CONDEMNED WING", tiles=t, rows=rows, props=props, actors=actors,
         wall_var={(3, 0): 1, (4, 0): 1, (11, 0): 2, (12, 0): 2, (15, 0): 3, (0, 4): 3, (0, 6): 1},
