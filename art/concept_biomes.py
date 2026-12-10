@@ -1002,27 +1002,30 @@ def render_world(tiles, rows, props, actors, wall_var, ambient, void, decals=(),
                     v = 0 if n < 7 else 1 + n % 3
                 img, hgt = tiles["wall"][v], WALL_H
             sx, sy = iso(cx, cy, ox, oy)
-            items.append(((cx + cy, 0, cx), img, None, (sx - 16, sy - 8 - hgt), 0, []))
+            items.append(((cx + cy, 0, cx), img, None, (sx - 16, sy - 8 - hgt), 0, [], None))
     for (cx, cy), spr in props:
         sx, sy = iso(cx, cy, ox, oy)
         items.append(((cx + cy, 1, cx), spr.img, spr.em, (round(sx - spr.ax), round(sy - spr.ay)), 0,
-                      [(sx + l[0], sy + l[1]) + tuple(l[2:]) for l in spr.lights]))
+                      [(sx + l[0], sy + l[1]) + tuple(l[2:]) for l in spr.lights],
+                      getattr(spr, "shadow", None) and (sx, sy) + tuple(spr.shadow)))
     for (cx, cy), spr in actors:
         sx, sy = iso(cx, cy, ox, oy)
         items.append(((cx + cy, 2, cx), spr.img, spr.em, (round(sx - spr.ax), round(sy - spr.ay)), 1,
-                      [(sx + l[0], sy + l[1]) + tuple(l[2:]) for l in spr.lights]))
+                      [(sx + l[0], sy + l[1]) + tuple(l[2:]) for l in spr.lights], None))
     items.sort(key=lambda it: it[0])
 
     all_lights = list(lights)
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
-    for key, img, eimg, pos, k, ls in items:
-        if key[1] > 0:  # a soft contact shadow under props and actors
+    for key, img, eimg, pos, k, ls, sh in items:
+        if sh:  # an explicit shadow (x, y, half-width, alpha): tall props like trees
+            sd.ellipse((sh[0] - sh[2], sh[1] - sh[2] / 2.4, sh[0] + sh[2], sh[1] + sh[2] / 2.4), fill=(0, 0, 0, sh[3]))
+        elif key[1] > 0:  # a soft contact shadow under props and actors
             w = img.width * 0.32 if key[1] == 2 else img.width * 0.3
             cx, cy = pos[0] + img.width // 2, pos[1] + (29 if key[1] == 2 else 56)
             sd.ellipse((cx - w, cy - w / 3, cx + w, cy + w / 3), fill=(0, 0, 0, 90))
     world.alpha_composite(shadow)
-    for key, img, eimg, pos, k, ls in items:
+    for key, img, eimg, pos, k, ls, sh in items:
         world.alpha_composite(img, pos)
         a = img.getchannel("A")
         kind.paste(k, pos, a)
@@ -1109,6 +1112,25 @@ def particles(img, cover, kind, seed, lights=()):
                 put(img, x, y, (190, 170, 255))
                 if rnd.random() < 0.5:
                     put(img, x + 1, y - 1, (140, 120, 230))
+    elif kind in ("leaves", "chaff"):
+        cols = [(196, 120, 52), (160, 150, 60), (120, 140, 60)] if kind == "leaves" else [(240, 222, 160), (255, 240, 200)]
+        for _ in range(34 if kind == "leaves" else 60):
+            x, y = rnd.randint(10, W - 10), rnd.randint(10, H - 10)
+            c = rnd.choice(cols)
+            put(img, x, y, c)
+            if kind == "leaves" and rnd.random() < 0.6:
+                put(img, x + 1, y + (1 if rnd.random() < 0.5 else 0), scale(c, 0.8))
+    elif kind == "fireflies":
+        for _ in range(26):
+            x, y = rnd.randint(20, W - 20), rnd.randint(40, H - 20)
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                put(img, x + dx, y + dy, mix(px[x + dx, y + dy], (200, 230, 120), 0.45))
+            put(img, x, y, (236, 255, 170))
+    elif kind == "rain":
+        d = ImageDraw.Draw(img, "RGBA")
+        for _ in range(170):
+            x, y = rnd.randint(-20, W), rnd.randint(-10, H)
+            d.line([(x, y), (x + 3, y + 7)], fill=(170, 190, 220, 90))
     elif kind == "flies":
         for _ in range(18):
             x, y = rnd.randint(150, 500), rnd.randint(100, 260)

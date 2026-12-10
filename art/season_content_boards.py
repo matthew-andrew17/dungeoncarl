@@ -53,7 +53,7 @@ ARCS = {
     ],
     "gravemark": [
         ("S1", ["E1 The Letter (Manor)", "E2 Portrait No. 14 (Manor)", "E3 The Staff Ledger (Manor)", "E4 The Family Crypt (Ossuary)", "E5 Final Timesheet (Ossuary)", "E6 The Deed (Ossuary)"], "manor"),
-        ("S2", ["E1 The Gates (Hedge Maze)", "E2 The Empty Grave (Hedge Maze)", "E3 The Reading (Manor)", "E4 Eleven Relatives (Manor)", "E5 Below Stairs (Kitchens)", "E6 The Washing Up (Kitchens)"], "hedge"),
+        ("S2", ["E1 The Gates (The Grounds)", "E2 The Empty Grave (The Grounds)", "E3 The Reading (Manor)", "E4 Eleven Relatives (Manor)", "E5 Below Stairs (Kitchens)", "E6 The Washing Up (Kitchens)"], "hedge"),
     ],
     "bureau": [
         ("S1", ["E1 Form 7B (Archive)", "E2 Pre-Approved (Archive)", "E3 The Clerk's Desk (Archive)", "E4 Not On Any Map (Condemned Wing)", "E5 Shelf 9 (Condemned Wing)"], "archive"),
@@ -132,7 +132,7 @@ SHOWS = [
                  why="Candle-lit dread; the story walks the estate from letter to deed."),
             dict(num=2, title="THE READING OF THE WILL", status="concept",
                  premise="Lady Hollowmere is dead, and furious about it. Her will leaves the house and the curse to whoever holds the gravy boat at dawn. The relatives gather at midnight and vanish one by one. You are the executor.",
-                 sets=["The Hedge Maze (new: her maze between gate and house)", "Hollowmere Manor (returns: the reading)", "The Kitchens (new: below stairs, the great sink)"],
+                 sets=["The Grounds (new: open night lawns, lake and her grave)", "Hollowmere Manor (returns: the reading)", "The Kitchens (new: below stairs, the great sink)"],
                  why="A straight country-house mystery that picks up every S1 thread: no signature means a will, Edmund returns as a ghost, and the unwashed gravy holds the curse. Grounds, house, kitchens: the night in order. Boss: The Gravy."),
         ],
     ),

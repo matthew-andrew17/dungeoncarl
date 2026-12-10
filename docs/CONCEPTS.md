@@ -137,12 +137,15 @@ will carried out.
 
 **Sets** (6 floors: 2 + 2 + 2). The route goes **in and down**: across the grounds at nightfall, into the
 house for the reading, then below stairs to the kitchens, where the gravy boat always ends up.
-- **The Hedge Maze** (new; floors 1-2). Lady Hollowmere's own maze between the gates and the house:
-  clipped yew walls, topiary, a dry fountain, her empty grave at the centre, mist and garden lanterns.
-  `caverns` layout (organic hedge walls); deep green, wet slate, lantern amber; Gravemark darkness with
-  a lantern `lamp_style`. Elevation 0. *Story:* the drive is overgrown and the gates lock at
-  nightfall, so the maze is the only way to the house; her grave is at its centre. *Genre:* a maze in the
-  dark is pure dread: short sightlines, shapes that might be topiary.
+- **The Grounds** (new; floors 1-2). The Hollowmere estate at night, genuinely open ground rather than
+  a walled maze: forty acres of lawn running past the screen edge, a black lake, the gravel drive, the
+  woods' edge, a ruined chapel, the lit house a long walk off, garden lamps and statues. Lady
+  Hollowmere's small knot garden of clipped yew sits in the open by the lake, her empty grave at its
+  centre. The new `wilds` layout (see [CAMPAIGN.md](CAMPAIGN.md) §4: tree lines and water as edges,
+  trees and statues as cover, long grass as soft cover); deep green, wet slate, lantern amber;
+  Gravemark darkness with a lantern `lamp_style`. Elevation 0. *Story:* the gates lock behind the
+  executor at nightfall and the house is across the grounds; her grave is on the way. *Genre:* open
+  ground at night is its own dread: you can see a long way, and so can everything in the dark.
 - **Hollowmere Manor** (existing; floors 3-4). The house again, now with dust sheets, twelve places laid
   for dinner and relatives in every room. Reusing the set suits the story: the reading happens where
   Season 1 began.
@@ -155,10 +158,10 @@ house for the reading, then below stairs to the kitchens, where the gravy boat a
 **Enemies**
 | Set | Enemy | Kind | Behaviour | The gag |
 |---|---|---|---|---|
-| Maze | **Topiary Hound** | grunt | grunt | A yew hedge clipped into a hound; rustles before it lunges. *Optional new code:* freezes while lit, like a statue game |
-| Maze | **The Scarecrow** | spitter | spitter | Throws rotten windfall apples; the windup creaks |
-| Maze | **The Groundskeeper** | supervisor | grunt, pack leader | Unpaid since 1806 and still trimming; shears, and a pack of hounds he clipped himself |
-| Maze | **The Ornamental Fountain** | hr_rep | generator | Raises drowned garden-party guests from the corpses around it (a straight ghoul reskin) |
+| Grounds | **Topiary Hound** | grunt | grunt | A yew hedge clipped into a hound; rustles before it lunges. *Optional new code:* freezes while lit, like a statue game |
+| Grounds | **The Scarecrow** | spitter | spitter | Throws rotten windfall apples; the windup creaks |
+| Grounds | **The Groundskeeper** | supervisor | grunt, pack leader | Unpaid since 1806 and still trimming; shears, and a pack of hounds he clipped himself |
+| Grounds | **The Ornamental Fountain** | hr_rep | generator | Raises drowned garden-party guests from the corpses around it (a straight ghoul reskin) |
 | Kitchens | **Scullery Ghoul** | grunt | grunt | Still holding a dishcloth; wrings it at you |
 | Kitchens | **Copper-Pan Poltergeist** | spitter | spitter | Throws saucepans; they clang off the wall, telegraphed by the rattle |
 | Kitchens | **The Head Cook** | supervisor | grunt, pack leader | Cleaver, apron, standards. The scullery staff scatter when she falls |
@@ -168,18 +171,18 @@ house for the reading, then below stairs to the kitchens, where the gravy boat a
 **Chapters**
 | # | Title | `set` | `objective` | Prop (`kind`): text gist | Beat (`found` → `cliffhanger`) |
 |---|---|---|---|---|---|
-| 1 | The Gates | Maze | Get through the overgrown Hedge Maze toward the house, and find the solicitor's summons. | **Summons to the Reading of the Will** (letter), Thrushwood: "You are named executor. Attendance compulsory. Billing commences at the gate." | Executor. She chose the one person who never signed. That isn't trust; it's revenge. → The maze has a groundskeeper. He hasn't been paid since 1806, and he still trims the hedges. Into shapes. |
-| 2 | The Empty Grave | Maze | Find the centre of the maze and Lady Hollowmere's grave. | **A Note Pinned to the Headstone** (letter): "Back in five minutes. — E.H." | The grave is empty. Of course it is; she was never going to stay in it. → The lights are on in the house, and someone is laying twelve places for dinner. |
+| 1 | The Gates | Grounds | Cross the estate grounds from the locked gates toward the house, and find the solicitor's summons. | **Summons to the Reading of the Will** (letter), Thrushwood: "You are named executor. Attendance compulsory. Billing commences at the gate." | Executor. She chose the one person who never signed. That isn't trust; it's revenge. → The grounds have a groundskeeper. He hasn't been paid since 1806, and he still trims the hedges. Into shapes. |
+| 2 | The Empty Grave | Grounds | Find the knot garden by the lake and Lady Hollowmere's grave at its centre. | **A Note Pinned to the Headstone** (letter): "Back in five minutes. — E.H." | The grave is empty. Of course it is; she was never going to stay in it. → The lights are on in the house, and someone is laying twelve places for dinner. |
 | 3 | The Reading | Manor | Join the relatives in the manor's dining room and find the will before midnight. | **The Last Will and Testament of Elspeth Hollowmere** (deed): "To whoever holds the gravy boat at dawn: the house, its debts, its ghosts and my curse. I hope it hurts." | Twelve relatives, one gravy boat. Somebody has just picked it up. → The candles went out at midnight. When they came back, Percival's surveyor was gone. So was the gravy boat. |
 | 4 | Eleven Relatives | Manor | Search the upstairs rooms for the missing relatives and find the solicitor's bill. | **Thrushwood & Thrushwood: Invoice** (ledger): "Reading of will: 1 hour. Disappearances, attendance at (x4): 4 hours. Screaming, listening to: ½ hour." | He's billing for each disappearance. He doesn't care who's taking them; he's just pleased. → Edmund has clocked in. Every missing relative, he says, was holding the gravy boat, and it always goes below stairs. |
 | 5 | Below Stairs | Kitchens | Go down to the old kitchens and find the scullery's instructions for the gravy boat. | **Scullery Instructions, 1806** (memo): "Do NOT wash the gravy boat. Do not look at it. If it moves it is not hungry, only restless. Top it up on Sundays." | It isn't the gravy boat. It's the gravy. → Something in the great sink is breathing, and it's wearing Cousin Percival's hat. |
 | 6 | The Washing Up | Kitchens | Reach the great sink, free the missing relatives and wash the gravy boat before dawn. | **The Scullery Maid's Resignation, 1806** (letter): "I will not wash it. Nobody can wash it. It would not let me." | Everyone who claimed the house went into the gravy. Do the washing up, and do it properly. (boss) |
 
 **Sample exchange, floor 1 (`dialogue`)**
-- Viktor Gravemark: Night. A locked gate. A maze that a dead woman planted to keep her relatives out. Walk softly.
+- Viktor Gravemark: Night on the estate. The gates locked behind us. The house is lit, a long walk off. Walk softly.
 - Mr. Thrushwood: Executor! Splendid. The reading is at midnight, in the house. I bill from the gate, so do hurry.
 - Lady Hollowmere: I am DEAD, and still nobody wipes their feet. Get off my gravel.
-- The System AI: The hedges are not load-bearing. Neither is your sense of direction.
+- The System AI: Forty acres of lawn, one lake, one grave. Only one of those is empty.
 
 **`finale_dialogue`**
 - Viktor Gravemark: Dawn. The gravy boat is clean, the relatives are sticky but alive, and the curse has gone down the drain.
@@ -289,11 +292,12 @@ Nobody buys anything, and nothing is about television.
 
 ## Visual concepts
 
-Rendered by [art/season_content_boards.py](../art/season_content_boards.py) into
-`docs/art/20261209_seasoncontent/` (one poster per show with every season, and one arc strip per show
-with a tile per floor, coloured by its set), and by
-[art/concept_season2_enemies.py](../art/concept_season2_enemies.py) into `docs/art/season2/` (the new
-rosters on the one enemy rig, idle and wind-up, at 4x).
+Everything is in [docs/art/20261209_seasoncontent/](art/20261209_seasoncontent/README.md), rendered by
+`py art\season_content_visuals.py`: a painted in-game mockup of every set (the four Season 1 sets, the six
+new ones and the open outdoor sets), enemy rosters per show, a storyboard per season (cast portraits and a
+panel per floor) plus the campaign's *Last Call*, an overview contact sheet, and the posters and arc strips
+from [art/season_content_boards.py](../art/season_content_boards.py). Start with
+[overview.png](art/20261209_seasoncontent/overview.png).
 
 | Show | Poster | Season arcs |
 |---|---|---|
@@ -306,13 +310,18 @@ rosters on the one enemy rig, idle and wind-up, at 4x).
 | New enemy rosters (all three shows) | [art/season2/enemy_concepts.png](art/season2/enemy_concepts.png) |
 | Loading Docks board and mockup (still current) | [loading_docks_board.png](art/season2/loading_docks_board.png), [loading_docks_mockup.png](art/season2/loading_docks_mockup.png) |
 
-Tile boards for the Showroom, Hedge Maze, Kitchens, Archive and Condemned Wing come when each biome is
+| Every season at a glance | [overview.png](art/20261209_seasoncontent/overview.png) |
+| The six new sets / the open outdoor sets | [sets_overview.png](art/20261209_seasoncontent/sets_overview.png), [outdoor_sets.png](art/20261209_seasoncontent/outdoor_sets.png) |
+| Storyboards | [story_velocorp_s2.png](art/20261209_seasoncontent/story_velocorp_s2.png), [story_gravemark_s2.png](art/20261209_seasoncontent/story_gravemark_s2.png), [story_bureau_s1.png](art/20261209_seasoncontent/story_bureau_s1.png), [story_campaign_last_call.png](art/20261209_seasoncontent/story_campaign_last_call.png) |
+| Enemy rosters | [enemies_velocorp.png](art/20261209_seasoncontent/enemies_velocorp.png), [enemies_gravemark.png](art/20261209_seasoncontent/enemies_gravemark.png), [enemies_bureau.png](art/20261209_seasoncontent/enemies_bureau.png), [enemies_campaign.png](art/20261209_seasoncontent/enemies_campaign.png) |
+
+Tile boards for the Showroom, Grounds, Kitchens, Archive and Condemned Wing come when each biome is
 built (the `concept_season2.py` painters).
 
 ## Open questions for Matt
 1. **Two new sets per season, or one?** The concepts give Velocorp S2 two new sets (Docks, Showroom) and
-   Gravemark S2 two (Hedge Maze, Kitchens) plus the returning Manor. If scope is tight, build one first
-   (Docks; Hedge Maze) and borrow an existing set for the rest.
+   Gravemark S2 two (Grounds, Kitchens) plus the returning Manor. If scope is tight, build one first
+   (Docks; Grounds, which needs the `wilds` layout) and borrow an existing set for the rest.
 2. **The Bureau or Hungering Deep?** The Bureau reuses the contracts idea; Hungering Deep (a nature
    documentary narrator whispering about you as wildlife) would be the other straight-format choice.
 3. **The Topiary Hound "freezes while lit"** would be the first enemy that reads the LightMap. Worth the
@@ -330,7 +339,7 @@ Build one season at a time, smallest piece first (see [MODEL_GUIDE.md](MODEL_GUI
    `prop`, `dialogue` and `found_dialogue`, plus `host` and `finale_dialogue`. New portrait looks
    (`temp`, `solicitor`, `cousin`, `commissioner`, `inspector`) go in `StoryBook.PORTRAIT_LOOKS` and
    `CastPortrait`; ghost tints are a `CastPortrait` option. `test_story.gd` validates it.
-2. **Biomes.** `loading_docks.tres`, `showroom.tres`, `hedge_maze.tres`, `kitchens.tres` (and for the
+2. **Biomes.** `loading_docks.tres`, `showroom.tres`, `grounds.tres` (`wilds` layout), `kitchens.tres` (and for the
    Bureau `archive.tres`, `condemned_wing.tres`), each with prefabs, enemies (incl. a `grunt`), packs,
    a boss, palette, layout style, elevation and System AI `blurb`. Tile art in `art/biome_art.py`.
 3. **Enemies.** One `.tres` per enemy above, costumes in `art/enemy_art.py`. New code only where a row

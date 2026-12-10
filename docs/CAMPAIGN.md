@@ -123,7 +123,10 @@ under new management: yours). The System AI disapproves of the second ending in 
 
 ## 4. Outdoor sets
 Not every set has to be underground. The surface makes the campaign feel expansive, and the same sets can host
-roguelike floors too: Gravemark S2's Hedge Maze is already outdoors. The three below are drawn from the central
+roguelike floors too: Gravemark S2's Grounds (the estate at night) is the first. Outdoor means open: ground
+that runs past the screen edge, bounded by tree lines, water and buildings, not a hedge maze, which is a set
+of rooms with the roof off. Concept mockups of all four are in
+[outdoor_sets.png](art/20261209_seasoncontent/outdoor_sets.png). The three below are drawn from the central
 thread; others that fit later seasons are listed under them.
 
 | Set | Look | Grunt | Spitter | Pack leader | Generator |

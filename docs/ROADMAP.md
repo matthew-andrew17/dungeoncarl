@@ -981,12 +981,16 @@ Done. See the detailed plan above. Original scope:
 - **Season-content visuals (2026-12-09):** every show-runner's seasons now have a poster and a
   season-arc strip in `docs/art/20261209_seasoncontent/` (`art/season_content_boards.py`), and
   CONCEPTS.md carries the level-design rule: a season's biomes must serve the show-runner's genre
-  (Velocorp action, Gravemark horror) *and* that season's specific story.
+  (Velocorp action, Gravemark horror) *and* that season's specific story. Then `art/season_content_visuals.py`
+  added painted mockups of every set, enemy rosters, a storyboard per season and for the *Last Call*
+  campaign, and an overview. The outdoor sets (`art/outdoor_sets.py`: Wychwood, Lowfield, Ashgate streets
+  and Gravemark S2's Grounds, which replaced the Hedge Maze) are drawn as genuinely open ground, not
+  enclosed mazes.
 - **Season 2 concepts rewritten (2026-12-09):** the first drafts drifted back to meta (a production, a
   network acquiring the dungeon), against STORY_GUIDE. CONCEPTS.md now has three straight stories:
   Velocorp S2 *Asset Recovery* (repossess the furniture Velocorp bought from Facilities; Loading Docks,
   Showroom), Gravemark S2 *The Reading of the Will* (Lady Hollowmere's ghost, the relatives, the curse in
-  the gravy; Hedge Maze, Manor, Kitchens) and the Bureau of Spectacle (from GAME_DESIGN §3, replacing
+  the gravy; Grounds, Manor, Kitchens) and the Bureau of Spectacle (from GAME_DESIGN §3, replacing
   FAMEWORK) S1 *The Annual Inspection* (a missing safety inspector; Archive, Condemned Wing).
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item

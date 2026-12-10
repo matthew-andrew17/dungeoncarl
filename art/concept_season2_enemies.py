@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Concept enemy costumes + biome boards for the Season 2 content run (docs/CONCEPTS.md): Velocorp S2
-"Asset Recovery" (Loading Docks, Showroom), Gravemark S2 "The Reading of the Will" (Hedge Maze,
+"Asset Recovery" (Loading Docks, Showroom), Gravemark S2 "The Reading of the Will" (The Grounds,
 Kitchens) and the Bureau of Spectacle S1 "The Annual Inspection" (Archive, Condemned Wing). Costumes are painted on the same parametric rig as concept_biomes.py's cast;
 promote one into enemy_art.py (with its real palette) when its biome is made for real.
 
@@ -267,7 +267,7 @@ def gordon_reach_truck(windup=False):
     return s.done(rim=hexc("ffb35a"))
 
 
-# --- Gravemark S2: The Hedge Maze ----------------------------------------------------------------------
+# --- Gravemark S2: The Grounds ------------------------------------------------------------------------
 
 def topiary_hound(windup=False):
     s = Spr(32, 32, 16, 29)
@@ -544,7 +544,7 @@ ROSTERS = [
             ("GORDON ON THE REACH TRUCK", "boss", gordon_reach_truck)]),
     ]),
     ("GRAVEMARK S2: THE READING OF THE WILL", hexc("9e8cff"), [
-        ("The Hedge Maze", hexc("3c7a3a"), [
+        ("The Grounds", hexc("3c7a3a"), [
             ("Topiary Hound", "grunt", topiary_hound), ("The Scarecrow", "spitter", scarecrow),
             ("The Groundskeeper", "supervisor", groundskeeper), ("Ornamental Fountain", "hr_rep / generator", ornamental_fountain)]),
         ("The Kitchens", hexc("b06a2c"), [
