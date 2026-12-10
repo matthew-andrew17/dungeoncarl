@@ -6,7 +6,7 @@ class_name LotArtMeta
 const PATH := "res://assets/sprites/lot_art.png"
 const FRAME := Vector2i(96, 112)
 const ANCHOR := Vector2i(48, 100)
-const LIGHT_COLORS := {&"amber": Color8(255, 179, 71), &"red": Color8(255, 79, 94), &"holo": Color8(122, 247, 255), &"purple": Color8(185, 140, 255), &"pink": Color8(255, 111, 181)}
+const LIGHT_COLORS := {&"amber": Color8(255, 179, 71), &"red": Color8(255, 79, 94), &"holo": Color8(122, 247, 255), &"purple": Color8(185, 140, 255), &"pink": Color8(255, 111, 181), &"neon": Color8(255, 158, 94)}
 const SPRITES := {
 	&"stage_door": {"rect": Rect2i(0, 0, 96, 112), "lights": [[Vector2i(-9, -11), &"amber"], [Vector2i(0, -44), &"red"]]},
 	&"accounts_payable": {"rect": Rect2i(96, 0, 96, 112), "lights": [[Vector2i(-10, -12), &"holo"]]},
@@ -23,4 +23,8 @@ const SPRITES := {
 	&"bench": {"rect": Rect2i(1152, 0, 96, 112), "lights": []},
 	&"planter": {"rect": Rect2i(1248, 0, 96, 112), "lights": []},
 	&"camera": {"rect": Rect2i(1344, 0, 96, 112), "lights": [[Vector2i(-1, -23), &"red"]]},
+	&"tavern": {"rect": Rect2i(1440, 0, 96, 112), "lights": [[Vector2i(-10, -9), &"amber"], [Vector2i(0, -37), &"neon"]]},
+	&"bar_table": {"rect": Rect2i(1536, 0, 96, 112), "lights": []},
+	&"keg": {"rect": Rect2i(1632, 0, 96, 112), "lights": []},
+	&"jukebox": {"rect": Rect2i(1728, 0, 96, 112), "lights": [[Vector2i(-3, -9), &"pink"]]},
 }

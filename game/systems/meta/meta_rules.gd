@@ -13,12 +13,14 @@ const FACILITIES := {
 	&"accounts_payable": {"name": "Accounts Payable", "blurb": "Sells unlocks for Residuals. Unstaffed, a temp kiosk sells only species and classes; staff open the rest of the catalogue, and more stars open the pricier lines."},
 	&"merch_store": {"name": "Merch Store", "blurb": "Pre-order replicas of retired contestants' signature gear, and prop arrows for your next season."},
 	&"craft_services": {"name": "Craft Services", "blurb": "The catering shuttle: health and mana potions for your next season's starting kit."},
+	&"tavern": {"name": "Holding Pen", "blurb": "The Tavern: the deck's bar, where retirees with no job wait for one. A hired barman serves one dish a season: a buff that lasts your next contestant's whole season."},
 }
 ## Lot facilities staffed by retired contestants hired at their Help Wanted signs, in the order the guide
 ## suggests filling them (Accounts Payable first). The Merch Store and Craft Services stay closed until
 ## staffed; Accounts Payable runs a temp kiosk (TEMP_DESK) instead. The Wall of Fame and the Studio Tour
 ## need nobody; the Stage Door and the Network Door are the studio's, and the Prop Master is his own man.
-const STAFFED: Array[StringName] = [&"accounts_payable", &"merch_store", &"craft_services"]
+## The Tavern (CAMPAIGN.md C0) is staffed the same way: its barman.
+const STAFFED: Array[StringName] = [&"accounts_payable", &"merch_store", &"craft_services", &"tavern"]
 ## Facilities that stay open (at tier 0) with nobody hired.
 const TEMP_DESK: Array[StringName] = [&"accounts_payable"]
 ## Most staff one facility takes.
@@ -45,6 +47,23 @@ const LOADOUT := {
 	&"potion": {"name": "Health Potion", "cost": 15, "max": 3, "facility": &"craft_services", "tier": 1},
 	&"mana_potion": {"name": "Mana Potion", "cost": 15, "max": 3, "facility": &"craft_services", "tier": 1},
 	&"flaming_arrows": {"name": "10 Flaming Arrows", "cost": 20, "max": 2, "facility": &"merch_store", "tier": 2, "rounds": 10},
+}
+## The Holding Pen's menu (CAMPAIGN.md C0): one dish per season, bought with Residuals, eaten by player 1's
+## next contestant. mods (ModifierText strings) last that whole season; bailouts are extra lives.
+## tier = the Tavern tier it needs (its barman's stars). The System AI writes the menu.
+const TAVERN_MENU := {
+	&"house_red": {"name": "The House Red", "cost": 30, "tier": 1, "mods": ["max_health +20"],
+		"text": "A wine of no particular region. It thickens the blood, which is the most anyone has said for it."},
+	&"staff_meal": {"name": "Staff Meal", "cost": 30, "tier": 1, "mods": ["damage +5%"],
+		"text": "Whatever was left over, eaten standing up. You will hit things slightly harder out of spite."},
+	&"bottomless_coffee": {"name": "Bottomless Coffee", "cost": 35, "tier": 1, "mods": ["cooldown_rate +0.1"],
+		"text": "The bottom exists. Nobody has reached it. Your skills come back faster while you try."},
+	&"hair_of_the_dog": {"name": "Hair of the Dog", "cost": 60, "tier": 2, "mods": [], "bailouts": 1,
+		"text": "Drunk before a season, it buys one extra Bailout. Do not ask what is in it. It was a dog."},
+	&"the_regular": {"name": "The Regular", "cost": 50, "tier": 2, "mods": ["gold_find +15%"],
+		"text": "The barman pours it before you ask. Regulars tip, and somehow the dungeon tips back."},
+	&"chefs_special": {"name": "Chef's Special", "cost": 90, "tier": 3, "mods": ["armor +6", "damage +8%"],
+		"text": "There is no chef. There is a special. It comes on a shield, and you keep the shield's attitude."},
 }
 
 ## Guild Halls (in-run class safe rooms, which replaced The Lot's Training Guild booth): a skill rank
@@ -91,6 +110,10 @@ const BARKS := {
 		"Every Residual you spend here keeps a light on somewhere. Probably mine."],
 	&"craft_services": ["Potions! Freeze-dried, rehydrated, regretted.", "The coffee is synthetic. So was my contract.",
 		"Eat something. You look like a floor three death."],
+	&"tavern": ["One dish a season. House rules. I wrote them on a napkin and the napkin is law.",
+		"Sit anywhere. Everyone here is between engagements, same as the chairs.",
+		"Heard the Board wants the dungeon bigger. Heard it from a drunk. The drunk was a Board member.",
+		"I pour, they talk. Last week a man swore the System AI sends messages in the static. He tipped well."],
 	&"": ["They gave me a parking space. It's an airlock.", "Retirement is great. The residuals are a rounding error.",
 		"Don't look the producers in the eye.", "I'm between engagements. Check the Help Wanted signs. For me. Please."],
 }
@@ -187,6 +210,36 @@ static func retiree_name(race: StringName, name_seed: int) -> String:
 	rng.seed = name_seed
 	var firsts: Array = FIRST_NAMES.get(race, FIRST_NAMES[&"human"])
 	return "%s %s" % [firsts[rng.randi_range(0, firsts.size() - 1)], EPITHETS[rng.randi_range(0, EPITHETS.size() - 1)]]
+
+
+## Problems with the Tavern menu (unit test): costs, tiers, modifier strings, and something on every plate.
+static func validate_tavern_menu() -> PackedStringArray:
+	var errors := PackedStringArray()
+	for id: StringName in TAVERN_MENU:
+		var dish: Dictionary = TAVERN_MENU[id]
+		if str(dish.get("name", "")) == "" or str(dish.get("text", "")) == "":
+			errors.append("%s: needs a name and text" % id)
+		if int(dish.get("cost", 0)) <= 0:
+			errors.append("%s: cost must be positive" % id)
+		if int(dish.get("tier", 0)) < 1 or int(dish.get("tier", 0)) > MAX_TIER:
+			errors.append("%s: tier must be 1..%d" % [id, MAX_TIER])
+		var mods := PackedStringArray(dish.get("mods", []))
+		for bad in ModifierText.invalid(mods):
+			errors.append("%s: bad modifier '%s'" % [id, bad])
+		if mods.is_empty() and int(dish.get("bailouts", 0)) <= 0:
+			errors.append("%s: does nothing" % id)
+	return errors
+
+
+## What a dish does, in player-facing words ("+20 max health, +1 Bailout").
+static func tavern_effect(id: StringName) -> String:
+	var dish: Dictionary = TAVERN_MENU.get(id, {})
+	var bits := PackedStringArray()
+	for m: String in dish.get("mods", []):
+		bits.append(ModifierText.describe_text(m))
+	if int(dish.get("bailouts", 0)) > 0:
+		bits.append("+%d Bailout" % int(dish.bailouts))
+	return ", ".join(bits)
 
 
 static func bark(facility: StringName, index: int) -> String:

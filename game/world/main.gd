@@ -39,8 +39,8 @@ extends Node2D
 ##                     "controls", "guide", "guide_tree" (unlocked for the shot), "guide_armory" or "guide_bestiary" (pause menu pages), "exit" (teleports P1 next to the floor exit), "shop" / "shop_gear" / "shop_sell" / "shop_boxes" / "shop_sponsors" / "shop_unbox" (opens a Gold box) (the Concierge, +$400, +3 boxes, +60 hype), "level_up" (grants XP, opens the picker), "summary_death" / "summary_win" (ends the run: the Broadcast run summary),
 ##                     "guild" (teleports P1 to the floor's Guild Hall coach and opens it; needs depth >= 2),
 ##                     "green_room" / "guild_room" (teleports P1 into the Green Room / Guild Hall, no menu)
-##                     or, in The Lot, "lot_stage" / "lot_tour" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_craft" /
-##                     "lot_help_merch" / "lot_help_craft" / "lot_prop" (or its construction plot) / "lot_network"
+##                     or, in The Lot, "lot_stage" / "lot_tour" / "lot_accounts" / "lot_fame" / "lot_merch" / "lot_craft" / "lot_tavern" /
+##                     "lot_help_merch" / "lot_help_craft" / "lot_help_tavern" / "lot_prop" (or its construction plot) / "lot_network"
 ##   --scenario=NAME   scripted in-game checks (ScenarioRunner: menus, show, title, lot, dev); exit 0 on pass
 ##   --story-season=N  play season N of the show's storyline (default: automated runs 1, players their career's next)
 ##   --rerun=N         air that season as rerun N (harder, pays more; default: automated runs 0, players their career's)
@@ -542,7 +542,7 @@ func _on_frame() -> void:
 					pc.global_position = hall.coach.global_position + Vector2(0, 14)
 					camera.global_position = pc.global_position
 					hall.open_for(pc)
-			"lot_stage", "lot_tour", "lot_accounts", "lot_fame", "lot_merch", "lot_craft", "lot_help_merch", "lot_help_craft", "lot_prop", "lot_network":
+			"lot_stage", "lot_tour", "lot_accounts", "lot_fame", "lot_merch", "lot_craft", "lot_tavern", "lot_help_merch", "lot_help_craft", "lot_help_tavern", "lot_prop", "lot_network":
 				var hub := get_tree().get_first_node_in_group("lot_hub") as LotHub
 				if hub:
 					hub.open_booth(str(_options.open).trim_prefix("lot_"))

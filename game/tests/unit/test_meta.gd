@@ -250,6 +250,38 @@ func test_outfit_applies_drills_perks_and_uses_up_p1_orders() -> void:
 	assert_true(p.preorder.is_empty() and p.loadout.is_empty(), "orders are used up")
 
 
+func test_tavern_needs_a_barman_and_serves_one_dish_a_season() -> void:
+	assert_eq(MetaRules.validate_tavern_menu(), PackedStringArray(), "Tavern menu problems")
+	var p := _fresh()
+	p.residuals = 1000
+	assert_true(p.tavern_blocker(&"staff_meal").contains("barman"), "closed without a barman")
+	_retiree(p, &"fighter")
+	assert_true(p.hire(0, &"tavern"))
+	assert_eq(p.facility_tier(&"tavern"), 2, "the barman's stars set the tier")
+	assert_true(p.tavern_blocker(&"chefs_special") != "", "tier 3 dishes need more stars")
+	assert_true(p.tavern_blocker(&"no_such_dish") != "")
+	assert_true(p.buy_tavern(&"hair_of_the_dog"))
+	assert_eq(p.residuals, 1000 - int(MetaRules.TAVERN_MENU[&"hair_of_the_dog"].cost))
+	assert_false(p.buy_tavern(&"staff_meal"), "one dish per season")
+	var other := CharacterBuild.new()
+	assert_eq(int(p.outfit(other, false).bailouts), 0, "only player 1 eats it")
+	assert_eq(p.tavern_order, "hair_of_the_dog", "and player 2's outfit doesn't use it up")
+	var first := CharacterBuild.new()
+	assert_eq(int(p.outfit(first, true).bailouts), 1, "Hair of the Dog is an extra Bailout")
+	assert_eq(p.tavern_order, "", "the order is eaten")
+	assert_true(p.buy_tavern(&"staff_meal"), "a new season, a new order")
+	var eater := CharacterBuild.new()
+	p.outfit(eater, true)
+	assert_eq(eater.boons, PackedStringArray(["damage +5%"]), "the dish goes on the build for the season")
+	var plain := StatBlock.new(BalanceSim.CHARACTER.to_stats())
+	var fed := StatBlock.new(BalanceSim.CHARACTER.to_stats())
+	CharacterBuild.new().apply_to(plain, 1)
+	eater.apply_to(fed, 1)
+	assert_true(fed.get_value(StatBlock.DAMAGE) > plain.get_value(StatBlock.DAMAGE), "the boon raises damage")
+	var copy := CharacterBuild.from_dict(JSON.parse_string(JSON.stringify(eater.to_dict())))
+	assert_eq(copy.boons, eater.boons, "boons survive the run save")
+
+
 func test_network_door_needs_every_key_and_pays_once() -> void:
 	var p := _fresh()
 	assert_false(p.open_network())
@@ -275,6 +307,7 @@ func test_profile_round_trips_through_a_file() -> void:
 	p.training["might"] = 2
 	p.starting_skill = String(GameContent.generic_skills()[0])
 	p.loadout["potion"] = 2
+	p.tavern_order = "the_regular"
 	_retiree(p, &"hunter")
 	p.notes.record_kill(&"unpaid_intern", "Unpaid Intern")
 	assert_true(p.notes.save(), "saving the notes saves the profile they live in")
@@ -285,6 +318,7 @@ func test_profile_round_trips_through_a_file() -> void:
 	assert_eq(loaded.drill_level(&"might"), 2)
 	assert_eq(loaded.starting_skill, p.starting_skill)
 	assert_eq(int(loaded.loadout.potion), 2)
+	assert_eq(loaded.tavern_order, "the_regular")
 	assert_eq(loaded.retirees.size(), 1)
 	assert_eq(loaded.notes.kills_of(&"unpaid_intern"), 1)
 	assert_eq(loaded.fame(), p.fame())

@@ -4,7 +4,8 @@ plates, bulkheads with viewports and light strips, hazard-striped railings over 
 Lot's buildings and furniture: the airlock Stage Door with its ON AIR sign, the Accounts Payable teller
 module, the Wall of Fame billboard, the Studio Tour holo-pylon, the Merch Store pod, the Craft Services
 catering shuttle, the Prop Master's cargo container, the Network Door's blast door, Help Wanted boards,
-construction scaffolding and deck clutter.
+the Tavern (The Holding Pen: a wood-panelled bar module with a neon sign, its tables, kegs and a
+jukebox), construction scaffolding and deck clutter.
 
 make_slice.py calls build() from its main(); this module is not run on its own. It writes
 game/assets/tiles/space_lot.png (ArenaTiles source order, like art/biome_art.py), the building sheet
@@ -37,6 +38,8 @@ SP = hx({
     "crate": "5c6b52", "crate_hi": "718265", "crate_lo": "47533f", "steel": "8a94a3",
     "cream": "e8dcc0", "cream_lo": "bfb293", "leaf": "4fbf6a", "leaf_hi": "8bf08a", "leaf_lo": "2d7a45",
     "cushion": "7a3f8f", "cushion_hi": "9a58b0",
+    "wood": "7a4a2c", "wood_hi": "9c6238", "wood_lo": "53321f", "wood_dk": "3a2216", "neon": "ff9e5e",
+    "bottle_g": "4fa86a", "bottle_b": "4f7fc9", "bottle_r": "c94f5a",
 })
 
 # --- Tiles ---------------------------------------------------------------------------------------------
@@ -389,6 +392,88 @@ def craft_services():
     return b.done()
 
 
+def tavern():
+    """The Holding Pen: a wood-panelled bar module bolted to the deck, a counter with taps and bottles
+    under a striped awning, and a warm neon sign. Where retirees wait for work."""
+    b = Building()
+    p = b.box(15, 9, 22, SP["wood_hi"], SP["wood"], SP["wood_lo"])
+    b.box(16, 10, 2, SP["wood_lo"], SP["wood_dk"], SP["wood_dk"], z0=22)
+    for z in (5, 10, 15):  # plank seams on both faces
+        b.line([p(-15, 9, z), p(15, 9, z)], SP["wood_lo"])
+        b.line([p(15, -9, z), p(15, 9, z)], SP["wood_dk"])
+    # The back bar: a lit opening on the front-left face with shelves of bottles.
+    b.poly([p(-12, 9, 7), p(10, 9, 7), p(10, 9, 19), p(-12, 9, 19)], SP["wood_dk"])
+    b.poly([p(-11, 9, 8), p(9, 9, 8), p(9, 9, 18), p(-11, 9, 18)], SP["amber"])
+    for z in (11, 15):
+        b.line([p(-11, 9, z), p(9, 9, z)], SP["wood_lo"])
+        for i in range(8):
+            x, y = p(-10 + i * 2.6, 9, z + 0.5)
+            c = (SP["bottle_g"], SP["bottle_b"], SP["bottle_r"], SP["cream"])[i % 4]
+            b.rect(x, y - 3, x + 1, y - 1, c)
+            b.dot(x, y - 4, scale(c, 0.7))
+    # The counter in front, with three brass taps.
+    b.box(13, 2, 4, SP["wood_hi"], SP["wood"], SP["wood_lo"], oy=11)
+    b.box(13.5, 2.5, 1, SP["brass"], SP["wood_lo"], SP["wood_dk"], oy=11, z0=4)
+    for i in range(3):
+        x, y = P(b.ax, b.ay, -6 + i * 5, 11, 5)
+        b.rect(x, y - 3, x, y, SP["brass"])
+        b.dot(x + 1, y - 3, SP["brass"])
+    # A striped awning over the opening.
+    for i in range(12):
+        c = SP["red_lo"] if i % 2 == 0 else SP["cream"]
+        a = -13 + i * 2
+        b.poly([p(a, 9, 21), p(a + 2, 9, 21), p(a + 2, 11, 19.5), p(a, 11, 19.5)], c)
+    # A round porthole on the right face, warm inside.
+    x, y = p(15, 0, 12)
+    disc(b.img, x, y, 3.2, SP["wood_dk"])
+    disc(b.img, x, y, 2.2, SP["amber"])
+    x, y = p(-1, 9, 13)
+    b.light(x, y, "amber")
+    sx, sy = P(b.ax, b.ay, 0, 0, 34)
+    b.sign("HOLDING PEN", sx, int(sy) - 6, SP["haz_k"], SP["neon"], SP["orange_lo"])
+    b.light(sx, sy - 3, "neon")
+    return b.done()
+
+
+def bar_table():
+    """A round bar table with two stools."""
+    b = Building()
+    for ox, oy in ((-7, 3), (6, -4)):
+        b.box(0.6, 0.6, 5, SP["pipe"], SP["pipe_lo"], SP["pipe_lo"], ox=ox, oy=oy)
+        b.box(2, 2, 1.2, SP["cushion_hi"], SP["cushion"], SP["cushion"], ox=ox, oy=oy, z0=5)
+    b.box(0.8, 0.8, 8, SP["pipe"], SP["pipe_lo"], SP["pipe_lo"])
+    x, y = P(b.ax, b.ay, 0, 0, 8)
+    b.d.ellipse((x - 8, y - 4, x + 8, y + 4), fill=A(SP["wood_lo"]))
+    b.d.ellipse((x - 8, y - 5, x + 8, y + 3), fill=A(SP["wood_hi"]))
+    b.rect(x - 3, y - 4, x - 2, y - 2, SP["amber"])  # a glass
+    b.rect(x + 2, y - 3, x + 3, y - 1, SP["bottle_g"])
+    return b.done()
+
+
+def keg():
+    b = Building()
+    p = b.box(3.5, 3.5, 9, SP["wood_hi"], SP["wood"], SP["wood_lo"])
+    for z in (2, 7):
+        b.line([p(-3.5, 3.5, z), p(3.5, 3.5, z)], SP["steel"])
+        b.line([p(3.5, -3.5, z), p(3.5, 3.5, z)], SP["pipe_lo"])
+    x, y = p(0, 3.5, 4.5)
+    b.dot(x, y, SP["brass"])
+    return b.done()
+
+
+def jukebox():
+    """A jukebox that plays one song. Nobody remembers choosing it."""
+    b = Building()
+    p = b.box(4, 3, 13, SP["wood_hi"], SP["wood"], SP["wood_lo"])
+    b.poly([p(-3, 3, 7), p(3, 3, 7), p(3, 3, 12), p(-3, 3, 12)], SP["pink"])
+    b.poly([p(-2, 3, 8), p(2, 3, 8), p(2, 3, 11), p(-2, 3, 11)], SP["purple_lo"])
+    for z in (2, 4):
+        b.line([p(-3, 3, z), p(3, 3, z)], SP["brass"])
+    x, y = p(0, 3, 10)
+    b.light(x, y, "pink")
+    return b.done()
+
+
 def prop_master():
     """A cargo container, doors open, props spilling out: a skull, a sword, a fake plant."""
     b = Building()
@@ -532,10 +617,11 @@ BUILDINGS = {"stage_door": stage_door, "accounts_payable": accounts_payable, "wa
              "studio_tour": studio_tour, "merch_store": merch_store, "craft_services": craft_services,
              "prop_master": prop_master, "network_door": network_door, "help_wanted": help_wanted,
              "construction": construction, "crate": crate, "lamp_pylon": lamp_pylon, "bench": bench,
-             "planter": planter, "camera": camera}
+             "planter": planter, "camera": camera, "tavern": tavern, "bar_table": bar_table, "keg": keg,
+             "jukebox": jukebox}
 
 LIGHT_COLOURS = {"amber": SP["amber"], "red": SP["red"], "holo": SP["holo"], "purple": SP["purple"],
-                 "pink": SP["pink"]}
+                 "pink": SP["pink"], "neon": SP["neon"]}
 
 
 def gd(v):

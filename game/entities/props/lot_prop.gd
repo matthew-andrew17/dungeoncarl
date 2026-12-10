@@ -11,6 +11,7 @@ const FOOTPRINTS := {
 	&"studio_tour": Vector2(9, 5), &"merch_store": Vector2(24, 12), &"craft_services": Vector2(24, 12),
 	&"prop_master": Vector2(24, 12), &"network_door": Vector2(20, 10), &"construction": Vector2(24, 12),
 	&"crate": Vector2(12, 6), &"bench": Vector2(12, 6), &"planter": Vector2(12, 6),
+	&"tavern": Vector2(26, 13), &"bar_table": Vector2(10, 5), &"keg": Vector2(8, 4), &"jukebox": Vector2(8, 4),
 }
 
 static var _texture: Texture2D
@@ -44,7 +45,8 @@ func set_dark(on: bool) -> void:
 ## The sprite's height above its feet (where a sign or prompt goes), in pixels.
 static func top_of(p_art: StringName) -> float:
 	match p_art:
-		&"crate", &"bench", &"planter": return 14.0
+		&"crate", &"bench", &"planter", &"bar_table", &"keg": return 14.0
+		&"jukebox": return 22.0
 		&"help_wanted", &"camera", &"lamp_pylon": return 36.0
 		&"construction": return 46.0
 	return 62.0

@@ -536,9 +536,11 @@ them at a facility's **Help Wanted** sign (up to 3 staff; tier = their stars). T
 and **Craft Services** (potions) stay closed until staffed. The Lot itself is Station Deck 7, a sci-fi space deck: a central Plaza with four signposted districts off it
 (Soundstages, Front Office, Commissary, Backlot), lit floor lanes to every building and a minimap (`LotLayout`).
 
-**Proposal (2026-12-09, [CAMPAIGN.md](CAMPAIGN.md) §2):** a **Tavern** (The Holding Pen) in the Commissary becomes the home
-of unhired retirees, who come and go and sit at its tables. It is a Help Wanted facility: a hired barman opens a
-menu of one-season power-ups bought with Residuals, and its ordering terminal is where the System AI first contacts you.
+**Built (2026-12-09, [CAMPAIGN.md](CAMPAIGN.md) §2):** the **Tavern** (The Holding Pen), a room off the Commissary, is the
+home of unhired retirees, who sit at its tables and wander out to the Plaza and back. It is a Help Wanted facility:
+a hired barman opens a menu (`MetaRules.TAVERN_MENU`) of power-ups bought with Residuals, **one per season**,
+which player 1 carries for the whole next season (`CharacterBuild.boons`). Later, its ordering terminal is where
+the System AI first contacts you.
 
 ### Other unlocks
 New races/classes in the Casting Call pool, new orgs, new biomes/special floors, Green Room upgrades,
@@ -718,6 +720,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-07 | Playtest (night): **every set ends with its boss** (the last floor of each set, not only the finale: the Regional Manager in the Sewers, the Ossuary Curator in the manor; `StoryBook.is_boss_floor`), **one Guild Hall per set** on its first eligible floor (`StoryBook.has_guild`). A **finisher contract is live on signing** (`finisher_tier` 0; the full meter said NO SPONSOR until favour tier 1) and the move **grows with the sponsorship tier** (more dishes / marks, a second flare / share-wave at tier 2, copper pan / higher lift at tier 3, wider letterbox); tiers at 20/50/100. Hydration Break: 50 s cooldown, down to 27.5 s at rank 5 (`cooldown_scale` breakpoints). Strike timers ~25% shorter; packs panic only after 75% losses (50% with the leader dead). Difficulty up (enemy health +10%, damage +15%, budget +10%); XP curve growth 1.55 -> 1.4 and the next class-tree skill is always dealt, so a run reaches the top of its tree. Run length (~20 min) is fine for M6; longer seasons later. |
 | 2026-12-08 | Playtest: **finishers make you untouchable and stun the room**: no damage for the whole move (plus a beat), and every enemy within reach is stunned when it airs, about 1 s, set per sponsor (`PatronDefinition.finisher_stun`) and longer per sponsorship tier; bosses take half. **Loot must read on dark sets**: crates look like crates everywhere (no scenery skins for loot), and dark floors light vault chests and cracked walls. |
 | 2026-12-09 | Matt's meta idea, written up as a proposal in [CAMPAIGN.md](CAMPAIGN.md): a **Tavern** on the Lot for unemployed retirees, with a hired barman and Residuals power-ups; the long-term story is the **System AI recruiting you to burn the Dungeon down**; a mad scientist's **resurrection prototype**, shelved by the Board as too expensive, enables a persistent **campaign** with **corpse-run death** (Diablo II) and large hand-built levels. Follow-up: the central thread is **not meta** (played straight in Marrowfield, the county above the Dungeon), and sets can be **outdoors** (woods, fields, city) through a `wilds` layout style. |
+| 2026-12-09 | Campaign decisions (Matt): the ending is **the player's choice**; retired contestants **can** start a campaign; the Tavern serves **one item per season**; campaign difficulty **scales by zone**, not by level. The **Tavern was built** before M7 (CAMPAIGN.md C0). |
 
 ### Still open
 - Multi-series structure (§3): launch formats, character carry-over between series, co-op campaign saves.

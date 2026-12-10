@@ -999,7 +999,7 @@ Done. See the detailed plan above. Original scope:
 - More series formats and show-runners for the central thread; more ghoul variants; skill and weapon rank
   breakpoints for the whole roster.
 - **Campaign format and the central thread** (proposal: [CAMPAIGN.md](CAMPAIGN.md)): steps C0-C6.
-  - C0, the Lot's **Tavern** (unemployed retirees, hired barman, Residuals menu), can land before M7.
+  - ✅ C0, the Lot's **Tavern** (The Holding Pen: unemployed retirees, hired barman, a one-per-season Residuals menu) landed on 2026-12-09, before M7. Decisions: the player chooses the ending, retirees can start a campaign, campaign difficulty scales by zone.
   - C1, the **`wilds` outdoor layout** (soft cover, daylight) with Wychwood as the first outdoor biome, and C2, **corpse-run death**, can run alongside M7.
   - C3, the **hand-built `CampaignMap` -> `FloorPlan`** pipeline with a perf check on a big outdoor map.
   - C4, the `CampaignState` save with Pods, towns and quests, then C5, the Prologue + Act 1 *Wychwood*, are the campaign's vertical slice; C6 is Acts 2-4 (Lowfield, Ashgate streets, the Root).

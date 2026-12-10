@@ -20,35 +20,39 @@ woods, fields and a city, as well as the existing dungeon biomes. A death there 
 back and **recover your corpse**, as in Diablo II.
 
 ## 2. The Tavern (a Lot facility)
-**The Holding Pen** (bar and grill), in the Commissary district next to Craft Services. It replaces the open
-lounge where retirees "looking for work" stand today (`LotLayout.LOUNGE`).
+**Status: built (C0, 2026-12-09).** **The Holding Pen** (bar and grill) is a room east of the Commissary, through
+an opening in its east wall (`LotLayout.TAVERN_ROOM`). Retirees "looking for work" now wait here
+(`LotLayout.LOUNGE`) instead of on the Plaza.
 
 - **The unemployed live here.** Unhired retirees walk in and out, sit at tables, lean on the bar, and wander off
-  to the Plaza for a while. The bar becomes their home in `LotHub._retiree_home`. The Help Wanted signs still
-  work, and you can also hire someone from their table.
+  to the Plaza for a while (`LotLayout.OUTINGS`, at most half of them at once, seeded by `Rng.stream(&"lot_tavern")`).
+  The Help Wanted signs still work.
 - **The barman is staff.** It's a Help Wanted facility: the bar opens once you hire a retiree to tend it, and
-  that retiree's stars set its tier (max 3). Until then the room is open and full of people, but the counter
-  has a System AI notice: "BAR CLOSED. STAFF SHORTAGE. DRINK YOUR FEELINGS ELSEWHERE."
-- **The menu (Residuals).** One dish or drink per season, applied when the season starts. It uses the same path
-  as the Merch and Craft loadouts. Higher tiers unlock more of the menu. Examples (System AI text):
+  that retiree's stars set its tier (max 3). Until then the room is open and full of people, and the counter
+  opens its Help Wanted sign.
+- **The menu (Residuals).** **One dish or drink per season** (decided), on top of the Merch and Craft orders,
+  served to player 1 when the season starts (`Profile.outfit`). Higher tiers unlock more of the menu. The
+  shipped menu is `MetaRules.TAVERN_MENU`:
 
-  | Item | Effect (one season) | Tier |
-  |---|---|---|
-  | The House Red | +10% max health. "Red is the colour. House is the generous word." | 1 |
-  | Staff Meal | +1 starting skill rank. "Leftovers. You are welcome." | 1 |
-  | Hair of the Dog | Your first death this season is a free Bailout. | 2 |
-  | The Regular | +15% gold find. "We know your order. We have opinions about it." | 2 |
-  | Last Orders | +1 level-up card choice for your first three levels. | 3 |
+  | Item | Effect (one season) | Tier | R |
+  |---|---|---|---|
+  | The House Red | max health +20 | 1 | 30 |
+  | Staff Meal | damage +5% | 1 | 30 |
+  | Bottomless Coffee | cooldown rate +0.1 | 1 | 35 |
+  | Hair of the Dog | one extra Bailout | 2 | 60 |
+  | The Regular | gold find +15% | 2 | 50 |
+  | Chef's Special | armor +6, damage +8% | 3 | 90 |
 
-- **Rumours.** Talking to a retiree at a table gets you a line about their own run, a tip, or a hint at the
-  central thread ("Someone orders from the terminal at 3 a.m. Nobody is ever there.").
+- **Rumours.** The barman's lines and the regulars' barks (listed at the bottom of the menu) give their own runs,
+  tips, and hints at the central thread.
 - **The central thread starts here.** After your first win (or at a Fame threshold), the terminal opens a
   private channel: the Prologue below.
 
-Build notes: a `LotKiosk` building with interior furniture, plus a facility id in `MetaRules`. The menu is a pure
-`TavernMenu` table (id, price, tier, modifier strings, System AI text) with a validator. The season's order is
-stored in the Profile as `tavern_order` and consumed in `RunState` when the season starts; `test_meta` covers
-it. Retirees' comings and goings use a seeded stream so screenshots stay stable.
+Build notes (as built): the `tavern` facility in `MetaRules` (`FACILITIES`, `STAFFED`, `TAVERN_MENU` with
+`validate_tavern_menu`), painted by `art/lot_art.py` (`tavern`, `bar_table`, `keg`, `jukebox`). The order is
+`Profile.tavern_order`; `Profile.outfit` moves its modifiers into `CharacterBuild.boons` (a stat source saved with
+the run, so it lasts the whole season) and its Bailouts into the season's extras. `test_meta`, `test_lot_layout`
+and the `lot` scenario cover it; `--open=lot_tavern` / `lot_help_tavern` open its menus.
 
 ## 3. The central thread: *Last Call* (played straight)
 ### The situation
@@ -104,7 +108,7 @@ Act 2, Lowfield:
 - **Mabel Thresh:** "You're from down there? Then tell it to give my barn back."
 - **The System AI:** "Barn 7 is filed under Floor 31, Feature: Rustic. It is very popular with the rats."
 
-Ending (open question): **burn it down** (the Dungeon collapses, Marrowfield gets its fields back, and the System
+Ending (decided: **the player chooses**): **burn it down** (the Dungeon collapses, Marrowfield gets its fields back, and the System
 AI signs off for the last time) or **take the charter for yourself** (the Dungeon stops growing and keeps running,
 under new management: yours). The System AI disapproves of the second ending in writing.
 
@@ -152,7 +156,7 @@ Others for later seasons: Riverside docks, the Moor, a quarry, an orchard, a rai
 - A campaign character has its own save (`CampaignState`, next to `RunState`). It levels more slowly, keeps its
   gear and is never retired by death. GAME_DESIGN §4 "Progression by series format" already sketches slower
   ranks.
-- Open question: can a retired roguelike contestant start a campaign? Recommended yes.
+- Decided: a retired roguelike contestant can be brought back to start a campaign.
 
 ### Death: recover your corpse
 Diablo II's rules, softened for the relaxed-difficulty pillar:
@@ -182,6 +186,8 @@ a `PlayerCorpse` entity, pure `CorpseRules` (penalties, retrieval price), and an
   `FloorBuilder.populate`, fog, the minimap and pathing all work unchanged. Optional dressing slots vary the loot
   and pack picks inside fixed areas.
 - Cleared areas stay mostly cleared; packs come back when you leave the map and return.
+- **Difficulty is set by zone** (decided): each map and area has a fixed enemy level band, like Diablo II's
+  acts. Going back to an early zone is easy; pushing ahead under-levelled is hard. Nothing scales to you.
 - Each act has a **town** (Wychwood's charcoal-burners' camp, Lowfield village, Ashgate's old quarter) with
   vendors, retirees as quest-givers and a Continuity Pod. Quests use GAME_DESIGN §8's `QuestDefinition`, issued
   by the System AI as tickets.
@@ -191,7 +197,7 @@ a `PlayerCorpse` entity, pure `CorpseRules` (penalties, retrieval price), and an
 ## 6. Implementation plan (proposed order)
 | Step | What | Size | Depends on |
 |---|---|---|---|
-| C0 | **The Tavern**: building, interior, retirees' new home and comings and goings, barman Help Wanted, `TavernMenu`, rumours, a scenario check (`--open=lot_tavern`) | Small to medium; can go before M7 | none |
+| C0 | **Done.** **The Tavern**: building, interior, retirees' new home and comings and goings, barman Help Wanted, `TavernMenu`, rumours, a scenario check (`--open=lot_tavern`) | Small to medium; can go before M7 | none |
 | C1 | **`wilds` layout style** + soft cover + ambient daylight, with **Wychwood** as the first outdoor biome on roguelike floors (it can join a season's set list) | Medium | none |
 | C2 | **Corpse-run death** as a module, prototyped behind a dev flag on normal floors | Medium | none |
 | C3 | **`CampaignMap` → `FloorPlan`** pipeline, one test map, perf check on a big outdoor map | Medium | C1 |
@@ -199,9 +205,9 @@ a `PlayerCorpse` entity, pure `CorpseRules` (penalties, retrieval price), and an
 | C5 | **Prologue + Act 1 *Wychwood*** as the campaign vertical slice; new looks `scientist`, `warden` | Large | C0, C4 |
 | C6 | Acts 2-4 (Lowfield, Ashgate streets, the Root) and the ending | Content (M8) | C5 |
 
-## 7. Open questions
-1. Ending: burn it down, take the charter, or let the player choose?
-2. Can retired roguelike contestants start a campaign? (Recommended yes.)
-3. Tavern menu: one item per season, or stacking with the Merch and Craft loadouts?
-4. Build the Tavern (C0) and Wychwood (C1) now, before M7?
-5. Campaign difficulty: fixed per map (Diablo II style) or scaled to your level?
+## 7. Decisions (2026-12-09)
+1. Ending: **the player chooses** between burning it down and taking the charter.
+2. Retired roguelike contestants **can** be brought back to start a campaign.
+3. Tavern menu: **one item per season**.
+4. Build the Tavern before M7: **yes** (C0 done). Wychwood (C1) waits.
+5. Campaign difficulty **scales by zone** (fixed per map, Diablo II style), not by your level.

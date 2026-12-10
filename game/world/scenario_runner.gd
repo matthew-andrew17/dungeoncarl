@@ -896,6 +896,35 @@ func _lot() -> void:
 		var k := p.retirees_at(r.post).find(r.data)
 		var post_at := hub.map.cell_to_world(LotLayout.staff_cell(r.post, k))
 		_expect(r.post != &"" and r.global_position.distance_to(post_at) < 12.0, "%s reached the %s" % [r.data.get("name", "?"), r.post])
+	# The Tavern (CAMPAIGN.md C0): closed until a barman is hired, then one dish a season.
+	var bar_build := CharacterBuild.new()
+	bar_build.set_class(&"fighter")
+	p.retire({"build": bar_build.to_dict()}, GameContent.org(&"velocorp"), 0, "Test barman", 6)
+	hub._refresh_banner()
+	var closed_bar := hub.open_booth("tavern")
+	await _frames(3)
+	_expect(closed_bar != null and closed_bar.row_texts().size() > 0 and p.facility_tier(&"tavern") == 0,
+		"the Tavern without a barman opens its Help Wanted sign")
+	if closed_bar:
+		closed_bar.close()
+		await _frames(2)
+	var bar_help := hub.open_booth("help_tavern")
+	await _frames(3)
+	_expect(bar_help != null and bar_help.press_row("Hire Test barman") and p.facility_tier(&"tavern") == 2, "the Tavern's sign hires a barman")
+	if bar_help:
+		bar_help.close()
+		await _frames(2)
+	var bar := hub.open_booth("tavern")
+	await _frames(3)
+	_expect(bar != null and bar.press_row("Staff Meal") and p.tavern_order == "staff_meal", "the Tavern serves the dish of the season")
+	if bar:
+		await _frames(2)
+		var before_order := p.residuals
+		bar.press_row("The House Red")
+		await _frames(2)
+		_expect(p.tavern_order == "staff_meal" and p.residuals == before_order, "one Tavern dish per season")
+		bar.close()
+		await _frames(2)
 	_expect(hub.open_booth("training") == null, "The Lot has no Training Guild booth any more")
 	_expect(p.next_step() != "", "The Lot suggests a next step")
 	for booth: String in ["tour", "accounts", "fame", "merch", "craft", "prop", "network", "stage"]:
@@ -1024,7 +1053,7 @@ func _lot() -> void:
 	summary.reroll_name()
 	var rolled: String = summary.retiree_name_text()
 	var retiree := summary.confirm_retire()
-	_expect(not retiree.is_empty() and p.retirees.size() == 4, "Retire adds an NPC")
+	_expect(not retiree.is_empty() and p.retirees.size() == 5, "Retire adds an NPC")
 	_expect(rolled != "", "the naming dialog suggests a stage name")
 	_expect(not summary.can_retire(), "a contestant retires once")
 	game.go_to_lot()
@@ -1036,7 +1065,7 @@ func _lot() -> void:
 		hub = get_tree().get_first_node_in_group("lot_hub") as LotHub
 	_expect(hub != null, "the summary goes back to The Lot")
 	await _frames(10)
-	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 4, "every retiree stands in The Lot")
+	_expect(get_tree().get_nodes_in_group("lot_retirees").size() == 5, "every retiree stands in The Lot")
 	_expect(get_tree().get_nodes_in_group("lot_kiosks").size() >= 10, "the buildings are up (tour, stage, accounts, fame, two facilities and their Help Wanted signs, the prop plot, the Network Door)")
 	_expect(get_tree().get_nodes_in_group("lot_props").size() >= 20, "the deck is furnished")
 	_expect(get_tree().get_nodes_in_group("lot_signposts").size() == LotLayout.DISTRICTS.size(), "every district has a signpost")

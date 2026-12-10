@@ -38,6 +38,8 @@ var starting_skill := ""
 var preorder: Dictionary = {}
 ## Starting consumables for the next season: MetaRules.LOADOUT id -> count.
 var loadout: Dictionary = {}
+## The Tavern dish ordered for the next season (a MetaRules.TAVERN_MENU id; "" = none): one per season.
+var tavern_order := ""
 ## Retired contestants: {name, race, class, facility, stars, org, level, item (Item.to_dict or {}), season}
 var retirees: Array[Dictionary] = []
 ## Orientation tips already shown (tip id -> true): each appears once per career.
@@ -508,6 +510,32 @@ func buy_loadout(id: StringName) -> bool:
 	return true
 
 
+## Why a Tavern dish can't be ordered ("" = it can): the barman's tier, one order a season, Residuals.
+func tavern_blocker(id: StringName) -> String:
+	var dish: Dictionary = MetaRules.TAVERN_MENU.get(id, {})
+	if dish.is_empty():
+		return "Not on the menu."
+	var tier := facility_tier(&"tavern")
+	if tier < int(dish.tier):
+		return "Needs the %s at tier %d." % [MetaRules.facility_name(&"tavern"), int(dish.tier)] if tier > 0 \
+			else "The %s has no barman. Hire a retiree at its Help Wanted sign." % MetaRules.facility_name(&"tavern")
+	if tavern_order == String(id):
+		return "On order for your next season."
+	if tavern_order != "":
+		return "One order per season. You already have %s coming." % MetaRules.TAVERN_MENU.get(StringName(tavern_order), {}).get("name", "something")
+	if residuals < int(dish.cost):
+		return "Needs R%d." % int(dish.cost)
+	return ""
+
+
+func buy_tavern(id: StringName) -> bool:
+	if tavern_blocker(id) != "":
+		return false
+	residuals -= int(MetaRules.TAVERN_MENU[id].cost)
+	tavern_order = String(id)
+	return true
+
+
 ## Kits out a fresh contestant for a new season: drills and the starting skill go on the build; perks
 ## and (for player 1 only, used up) the pre-order and loadout come back as extras for the player:
 ## {gold, bailouts, potions, mana_potions, items: Array[Item]}. Ammo goes straight on the build.
@@ -540,6 +568,11 @@ func outfit(build: CharacterBuild, first: bool) -> Dictionary:
 				if GameContent.ammo_def(StringName(id)) and rounds > 0:
 					build.add_ammo(StringName(id), rounds * count)
 	loadout = {}
+	var dish: Dictionary = MetaRules.TAVERN_MENU.get(StringName(tavern_order), {})
+	if not dish.is_empty():
+		build.boons.append_array(PackedStringArray(dish.get("mods", [])))
+		extras.bailouts += int(dish.get("bailouts", 0))
+	tavern_order = ""
 	return extras
 
 
@@ -596,7 +629,7 @@ func _bind_notes() -> void:
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "grandfathered": grandfathered, "notes": notes.to_dict(), "residuals": residuals,
 		"residuals_total": residuals_total, "seasons": seasons, "series": series, "ledger": ledger, "unlocks": unlocks,
-		"training": training, "starting_skill": starting_skill, "preorder": preorder, "loadout": loadout,
+		"training": training, "starting_skill": starting_skill, "preorder": preorder, "loadout": loadout, "tavern_order": tavern_order,
 		"retirees": retirees, "tips_seen": tips_seen}
 
 
@@ -634,6 +667,9 @@ static func from_dict(data: Dictionary) -> Profile:
 	var raw_loadout: Dictionary = d.get("loadout", {})
 	for id: Variant in raw_loadout:
 		p.loadout[str(id)] = int(raw_loadout[id])
+	p.tavern_order = str(d.get("tavern_order", ""))
+	if not MetaRules.TAVERN_MENU.has(StringName(p.tavern_order)):
+		p.tavern_order = ""
 	for r: Variant in d.get("retirees", []):
 		if r is Dictionary:
 			p.retirees.append(r)

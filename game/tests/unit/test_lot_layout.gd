@@ -97,3 +97,17 @@ func test_staff_posts_stand_clear_by_their_facility() -> void:
 			assert_false(taken.has(cell), "%s staff post %d clashes with %s" % [facility, k, taken.get(cell, "")])
 			assert_true(absi(cell.x - feet.x) + absi(cell.y - feet.y) <= 4, "%s staff post %d is by the counter" % [facility, k])
 			taken[cell] = "another staff post"
+
+
+func test_idle_retirees_sit_in_the_tavern_and_stroll_to_the_plaza() -> void:
+	var layout := _layout()
+	var reachable := layout.reachable_from(layout.spawn_cells[0])
+	var lanes := LotLayout.lane_cells()
+	assert_true(LotLayout.TAVERN_ROOM.has_point(LotLayout.TAVERN), "the bar stands in the Tavern")
+	for cell in LotLayout.LOUNGE:
+		assert_true(LotLayout.TAVERN_ROOM.has_point(cell), "lounge spot %s is in the Tavern" % cell)
+		assert_true(reachable.has(cell), "lounge spot %s is reachable" % cell)
+		assert_false(lanes.has(cell), "lounge spot %s is off the lanes" % cell)
+	for cell in LotLayout.OUTINGS:
+		assert_true(LotLayout.PLAZA.has_point(cell) and reachable.has(cell), "outing spot %s is on the Plaza" % cell)
+		assert_false(lanes.has(cell), "outing spot %s is off the lanes" % cell)

@@ -47,6 +47,8 @@ var bag: Array[Item] = []
 var ammo: Dictionary = {}
 ## The ammo the next bow shot uses (&"" = plain).
 var ammo_selected: StringName = &""
+## Season-long modifiers from outside the build (ModifierText strings): the Tavern's dish of the season.
+var boons: PackedStringArray = PackedStringArray()
 
 
 static func create(p_race: StringName = GameContent.DEFAULT_RACE) -> CharacterBuild:
@@ -460,6 +462,7 @@ func apply_to(stats: StatBlock, level: int) -> void:
 	stats.replace_source(&"training", trained_mods)
 	stats.replace_source(&"perks", perk_mods)
 	stats.replace_source(&"items", item_mods)
+	stats.replace_source(&"boons", ModifierText.parse_all(boons))
 	Attributes.refresh(stats)
 
 
@@ -492,7 +495,7 @@ func to_dict() -> Dictionary:
 		"basic_rank": basic_rank, "dodge_rank": dodge_rank, "stat_points": stat_points,
 		"offer": offer.duplicate(true), "equipment": eq, "bag": bag_out, "ammo": ammo_out,
 		"ammo_selected": String(ammo_selected), "banished": Array(banished), "banishes_left": banishes_left,
-		"rerolls_left": rerolls_left}
+		"rerolls_left": rerolls_left, "boons": Array(boons)}
 
 
 static func from_dict(d: Dictionary) -> CharacterBuild:
@@ -532,6 +535,8 @@ static func from_dict(d: Dictionary) -> CharacterBuild:
 		build.banished.append(str(key))
 	build.banishes_left = maxi(0, int(d.get("banishes_left", 0)))
 	build.rerolls_left = maxi(0, int(d.get("rerolls_left", 0)))
+	for text: Variant in d.get("boons", []):
+		build.boons.append(str(text))
 	build.picks = maxi(0, int(d.get("picks", 0)))
 	build.levels_banked = maxi(1, int(d.get("levels_banked", 1)))
 	for card: Variant in d.get("offer", []):

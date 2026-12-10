@@ -21,7 +21,7 @@ strike timer, boss, save/resume) and M3 (builds: species, Casting Call classes, 
 with ranks, level-up cards, items with affixes, inventory) and M4 (the show: Gravemark org with LightMap darkness,
 hype meter and finisher, data-driven barks with an ON AIR show-runner banner, loot boxes, two patrons, pack leaders,
 morale/fear, the ghoul-raising Generator, the Trash Panda ally, M4 achievements) and M5 (meta: Profile save with
-Residuals/Fame/unlocks in `systems/meta`, The Lot space-deck hub, retirement, Help Wanted staffing of the Merch Store and Craft Services, the Network Door; retirees also open in-run class Guild Halls) are
+Residuals/Fame/unlocks in `systems/meta`, The Lot space-deck hub, retirement, Help Wanted staffing of the Merch Store and Craft Services, the Network Door, the Tavern (Holding Pen: idle retirees, a hired barman, one Residuals dish a season); retirees also open in-run class Guild Halls) are
 done, with seven M3 and five M4 playtest passes (see the ROADMAP). M6 (vertical slice) was closed on 2026-12-08 with audio, an Act 1 special floor and the external playtest deferred; the title key art and logo landed just after. Next: M7 (local co-op).
 
 ## 2. Commands
@@ -53,7 +53,7 @@ godot --path game -- --seed=7 --class=fighter --items=12 --open=inventory --scre
 godot --path game -- --seed=7 --depth=2 --screenshot=out.png --screenshot-frames=200     # the Casting Call picker
 ```
 Useful game options (after `--`): `--seed=N --depth=N --arena --bot --players=N --lazy-bot --debug
---genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --weapon=A,B --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --story-season=N --rerun=N --premiere --dialogue --dev-tools --god --title --lot --demo-profile --tips --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|summary_death|summary_win|guild|green_room|guild_room|lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_craft|lot_help_merch|lot_help_craft|lot_prop|lot_network|notebook_rules|notebook_story|show_quests|show_cast|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
+--genview --fog=los|radius|off --vision=PX --smoke-test --floors=N --org=velocorp|gravemark --race=ID --class=A,B,C --items=N --weapon=A,B --ranks=N --prompts=auto|keyboard|controller --perf=N --scenario=menus|show|title|lot|dev --story-season=N --rerun=N --premiere --dialogue --dev-tools --god --title --lot --demo-profile --tips --open=inventory|character|controls|guide|guide_tree|guide_armory|guide_bestiary|exit|shop|shop_gear|shop_sell|shop_boxes|shop_sponsors|shop_unbox|level_up|summary_death|summary_win|guild|green_room|guild_room|lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_craft|lot_help_merch|lot_help_craft|lot_tavern|lot_help_tavern|lot_prop|lot_network|notebook_rules|notebook_story|show_quests|show_cast|dev|options_game` (`dev` needs `--dev-tools`; `options_game` needs `--title`). Without `--seed`/`--depth` or an automation
 flag, the game opens the title screen (new season / continue). In-game admin keys are listed on the pause menu's Controls page (Esc).
 
 ## 3. Architecture in one screen
