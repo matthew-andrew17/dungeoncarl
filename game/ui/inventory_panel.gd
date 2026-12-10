@@ -11,6 +11,10 @@ extends VBoxContainer
 
 const SLOT_WIDTH := 150.0
 const CELL := Vector2(62, 30)
+## Bag cells beside a side detail panel (the shop's Sell tab): shorter, so the whole panel fits the
+## shop body without scrolling (a scrolling body jumps as the d-pad moves focus).
+const SIDE_CELL := Vector2(62, 26)
+const UPGRADE_HINT := "+ = better than what you wear (by rarity and depth)"
 ## Item pictures in bag cells.
 const ICON := 16.0
 const BAG_COLUMNS := 4
@@ -99,24 +103,25 @@ func rebuild() -> void:
 	bag_box.add_child(grid)
 	for i in CharacterBuild.BAG_SIZE:
 		if i >= b.bag.size():
-			var empty := _slot_button("", DIM, CELL)
+			var empty := _slot_button("", DIM, _cell())
 			empty.disabled = true
 			empty.focus_mode = Control.FOCUS_NONE
 			grid.add_child(empty)
 			continue
 		var item: Item = b.bag[i]
 		var mark := "+ " if _is_upgrade(item) else ""
-		var cell := _slot_button("%s%s\n%s" % [mark, _short(item.name), Item.SLOT_LABELS[item.slot]], item.color(), CELL)
+		var cell := _slot_button("%s%s\n%s" % [mark, _short(item.name), Item.SLOT_LABELS[item.slot]], item.color(), _cell())
 		cell.add_theme_font_size_override("font_size", Term.size(7))
 		cell.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		for state in [&"normal", &"hover", &"pressed", &"focus", &"disabled"]:
 			var style := cell.get_theme_stylebox(state) as StyleBoxFlat
 			if style:
 				style.content_margin_left = ICON + 4
-		cell.add_child(_icon(item, item.slot, Vector2(ICON + 4, CELL.y)))
+		cell.add_child(_icon(item, item.slot, Vector2(ICON + 4, _cell().y)))
 		_wire(cell, {"kind": "bag", "key": i})
 		grid.add_child(cell)
-	bag_box.add_child(_text("+ = better than what you wear (by rarity and depth)", 7, DIM))
+	if side_width <= 0.0:
+		bag_box.add_child(_text(UPGRADE_HINT, 7, DIM))
 	if player.uses_ammo() or not b.ammo.is_empty():
 		bag_box.add_child(_quiver())
 
@@ -297,6 +302,8 @@ func _show_detail() -> void:
 	if item == null:
 		_detail.add_child(_worn_list())
 		_detail.add_child(_wrapped("Click or A picks an item, B lets go, double-click wears or takes off. Right stick scrolls long descriptions.", 7, DIM))
+		if side_width > 0.0:
+			_detail.add_child(_wrapped(UPGRADE_HINT, 7, DIM))
 		return
 	var b := player.build
 	_detail.add_child(detail_label(item.name, 8, item.color(), _detail_width()))
@@ -364,6 +371,10 @@ func _detail_width() -> float:
 	if side_width > 0.0:
 		return side_width - 16.0
 	return SLOT_WIDTH + CELL.x * BAG_COLUMNS + 3
+
+
+func _cell() -> Vector2:
+	return SIDE_CELL if side_width > 0.0 else CELL
 
 
 func _bag_columns() -> int:

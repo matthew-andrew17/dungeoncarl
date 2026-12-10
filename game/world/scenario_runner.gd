@@ -26,11 +26,16 @@ const MAX_PRESSES_PER_MENU := 160
 ## The title and lot scenarios start from main once, on the root; main reloads after New Season and
 ## must not restart them.
 static var title_started := false
+## show: the run the death screen's restart replaced. The runner is main's child and dies with the
+## reload, so the next scene's runner checks the fresh run instead of replaying the scenario.
+static var restart_from: RunState = null
 
 var scenario := ""
 var game: Node
 var _failures: PackedStringArray = []
 var _presses := 0
+## Set when this runner hands off to the next scene's (the death restart); it neither passes nor quits.
+var _handed_off := false
 
 
 func setup(p_game: Node, p_scenario: String) -> ScenarioRunner:
@@ -56,6 +61,23 @@ func _ready() -> void:
 
 func _run() -> void:
 	await _frames(30)
+	var note := ""
+	if restart_from != null:
+		await _after_restart()
+		note = " (after restart)"
+	else:
+		await _scenario()
+	if _handed_off:
+		return
+	if _failures.is_empty():
+		print("[scenario] %s result=pass presses=%d%s" % [scenario, _presses, note])
+		get_tree().quit(0)
+	else:
+		print("[scenario] %s result=fail%s" % [scenario, note])
+		get_tree().quit(1)
+
+
+func _scenario() -> void:
 	match scenario:
 		"menus":
 			await _menus()
@@ -69,12 +91,6 @@ func _run() -> void:
 			await _dev()
 		_:
 			_fail("unknown scenario '%s'" % scenario)
-	if _failures.is_empty():
-		print("[scenario] %s result=pass presses=%d" % [scenario, _presses])
-		get_tree().quit(0)
-	else:
-		print("[scenario] %s result=fail" % scenario)
-		get_tree().quit(1)
 
 
 # --- menus ---
@@ -134,6 +150,23 @@ func _menus() -> void:
 				var focus := get_viewport().gui_get_focus_owner()
 				_expect(pc.build.bag.size() == before - 1, "Sell sells")
 				_expect(focus != null and focus.has_meta(&"sel") and focus.get_meta(&"sel").kind == "bag", "after a sale focus moves to the next bag item")
+				# The shop body scrolls to follow focus with no visible bar: if the Sell panel overflows it, the
+				# d-pad makes the doll and bag jump up and down (Steam Deck playtest).
+				var sell_inv: Control = null
+				for c in panel.find_children("*", "VBoxContainer", true, false):
+					if c is InventoryPanel:
+						sell_inv = c
+				var body_scroll: ScrollContainer = null
+				var up: Node = sell_inv.get_parent() if sell_inv else null
+				while up and body_scroll == null:
+					body_scroll = up as ScrollContainer
+					up = up.get_parent()
+				_expect(body_scroll != null and sell_inv.get_combined_minimum_size().y <= body_scroll.size.y,
+					"the Sell panel fits the shop body (%s in %s)" % [sell_inv.get_combined_minimum_size().y if sell_inv else -1.0, body_scroll.size.y if body_scroll else -1.0])
+				for btn in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP]:
+					_pad_press(btn)
+					await _frames(3)
+					_expect(body_scroll == null or body_scroll.scroll_vertical == 0, "the d-pad doesn't scroll the Sell panel (pressed %d)" % btn)
 		else:
 			_expect(false, "the Sell tab has an inventory with at least two bag items (bag %d)" % pc.build.bag.size())
 		# A box press either opens the next box or skips the running reveal: keep pressing the real
@@ -445,6 +478,37 @@ func _show() -> void:
 	await _stealth(pc, director)
 	await _ghouls(pc)
 	await _attack_styles(pc)
+	await _death_restart(director)
+
+
+## Steam Deck playtest: the death screen restarts the run on the same show (pad Y, R or its button).
+func _death_restart(director: RunDirector) -> void:
+	var old_run := director.run
+	var org := old_run.org_id
+	director.end_run(false)
+	await _frames(5)
+	var summary := get_tree().get_first_node_in_group("run_summary") as RunSummary
+	_expect(summary != null and not summary.victory, "dying opens the summary")
+	if summary == null:
+		return
+	_expect(summary.find_child("Action_restart", true, false) is Button, "the death screen has a RESTART RUN button")
+	var wait := 0
+	while summary._age < 0.7 and wait < 600:
+		await _frames(1)
+		wait += 1
+	if not _failures.is_empty():
+		return
+	restart_from = old_run
+	_handed_off = true
+	_pad_press(JOY_BUTTON_Y)
+
+
+func _after_restart() -> void:
+	var fresh := RunState.current
+	var old := restart_from
+	restart_from = null
+	_expect(fresh != null and fresh != old and fresh.depth == 1 and fresh.org_id == old.org_id, "pad Y on the death screen starts a new season on the same show")
+	_expect(not get_tree().paused and _player() != null and get_tree().get_first_node_in_group("run_summary") == null, "the restarted run is live")
 
 
 ## The season storyline: the floor has its story prop; picking it up pays hype, files the chapter in the

@@ -5,7 +5,8 @@ extends CanvasLayer
 ## first small show-runner component (GAME_DESIGN §6 "Voices"). M5: the Residuals the season paid,
 ## Fame and any new key. A win retires player 1 into an NPC for The Lot automatically; the player
 ## only picks the stage name.
-## Enter / A: The Lot. Esc / B: title screen. After a win the RETIRE TO THE LOT button opens a
+## Enter / A: The Lot. Esc / B: title screen. After a death R / Y (or the RESTART RUN button) starts a
+## new season on the same show straight away (Steam Deck playtest). After a win the RETIRE TO THE LOT button opens a
 ## naming dialog: type a stage name, Enter signs it, Tab moves between the buttons, Esc cancels.
 
 const WIDTH := 380.0
@@ -126,6 +127,8 @@ func _ready() -> void:
 	side.add_child(Broadcast.wrapped(_sign_off(), 7, SYSTEM_COLOR, 278))
 	_retire_label = Broadcast.wrapped("", 8, Color(1.0, 0.9, 0.6), 278)
 	side.add_child(_retire_label)
+	if not victory:
+		side.add_child(_death_buttons())
 
 	_hint = Broadcast.label("", 9, Broadcast.ORANGE, &"bold", HORIZONTAL_ALIGNMENT_RIGHT)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -149,6 +152,22 @@ func _ready() -> void:
 	var tween := chyron.create_tween()
 	tween.tween_interval(0.3)
 	tween.tween_property(chyron, "modulate:a", 1.0, 0.08)
+
+
+## Death: clickable ways out (mouse, touchscreen). Not focusable: A / B / Y are read in _input.
+func _death_buttons() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var pad := Keybinds.pad_prompts()
+	for b: Array in [["restart", "[%s] RESTART RUN" % ("Y" if pad else "R"), Color(0.5, 1.0, 0.6)],
+			["lot", "[%s] THE LOT" % ("A" if pad else "Enter"), Color(1.0, 0.85, 0.5)],
+			["cancel", "[%s] TITLE" % ("B" if pad else "Esc"), Color(0.75, 0.8, 0.9)]]:
+		var button := _dialog_button(row, b[1], b[2])
+		button.custom_minimum_size.x = 0
+		button.focus_mode = Control.FOCUS_NONE
+		button.name = "Action_" + b[0]
+		button.pressed.connect(_act.bind(b[0]))
+	return row
 
 
 func _notice() -> String:
@@ -179,6 +198,8 @@ func _hint_text() -> String:
 			if Keybinds.pad_prompts():
 				return "[A] Sign   [X] Roll a name   [B] Suggested name"
 			return "[Enter] Sign   [Esc] Suggested name"
+	if not victory:
+		return ""  # the death buttons carry their own prompts
 	if Keybinds.pad_prompts():
 		return "[A] The Lot     [B] Title screen"
 	return "[Enter] The Lot     [Esc] Title screen"
@@ -344,6 +365,7 @@ func _input(event: InputEvent) -> void:
 		JOY_BUTTON_A, JOY_BUTTON_START: action = "lot"
 		JOY_BUTTON_B: action = "cancel"
 		JOY_BUTTON_X: action = "roll"
+		JOY_BUTTON_Y: action = "restart"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
@@ -360,13 +382,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.keycode:
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: action = "lot"
 			KEY_ESCAPE: action = "cancel"
+			KEY_R: action = "restart"
 	if action == "":
 		return
 	get_viewport().set_input_as_handled()
 	_act(action)
 
 
-## One summary action ("lot", "cancel", "roll") from a key or a pad button.
+## One summary action ("lot", "cancel", "roll", "restart") from a key, a pad button or a button.
 func _act(action: String) -> void:
 	if _retire_state == "naming":
 		match action:
@@ -374,9 +397,16 @@ func _act(action: String) -> void:
 			"cancel": _reset_name()
 			"roll": reroll_name()
 		return
-	if action == "roll":
+	if action == "roll" or (action == "restart" and victory):
 		return
 	var scene := get_tree().current_scene
+	if action == "restart":
+		# Same show, a fresh seed; the dead season is already booked and its save deleted.
+		if run and run.org_id != &"":
+			RunState.chosen_org = run.org_id
+		if scene.has_method("restart_run"):
+			scene.restart_run()
+		return
 	if action == "lot" and scene.has_method("go_to_lot"):
 		scene.go_to_lot()
 	elif scene.has_method("quit_to_title"):

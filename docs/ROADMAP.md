@@ -1054,6 +1054,17 @@ Done. See the detailed plan above. Original scope:
     the landing and comes down as the aftershock. Arrow rain drops a straw archery butt that takes three strays.
     Fireworks launch from a pyro rack whose tubes cough smoke. Confetti fires from a brass cannon swung in on a
     rope. Timings and damage are unchanged. The captures in `docs/art/20261210_finishers` are refreshed.
+  - *Restart run on the death screen:* the deceased stamp now has a RESTART RUN action (`[R]` / pad `[Y]`,
+    also a button) that starts a fresh season on the same show at floor 1 with a new seed, next to The Lot and
+    the title screen. The `show` scenario dies, presses Y and checks the new run is live.
+  - *Sell tab jumping on the d-pad:* not a scaling bug. The Sell panel was 179 px tall in a 170 px shop body
+    whose scroll follows focus, so each d-pad move scrolled the list (headers and quiver row clipped). Bag cells
+    are smaller in the side-by-side layout and the "+ = better" legend moved to the detail panel, so it fits;
+    the `menus` scenario asserts the fit and that five d-pad presses don't scroll.
+  - *Flame Nova like Diablo 2:* the nova was an instant blast disc. It is now `FlameNova`: a ring of pixel
+    flame tongues that starts at the caster's feet and rolls out to the radius in 0.38 s, throwing embers and
+    smoke and leaving a scorched ring. The hitbox grows with the front, so enemies burn when the fire reaches
+    them. Damage, burn and radius are unchanged.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that
