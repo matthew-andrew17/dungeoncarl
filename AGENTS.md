@@ -119,8 +119,11 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
    **System AI**: sarcastic, insulting, bureaucratic, indifferent to ratings. Only show-runner components
    talk about the show (hype, ratings, sponsors), and sparingly: see `docs/STORY_GUIDE.md`. Satire punches at systems and the show, not real groups.
 8. **Placeholder art** is drawn in code until M6; don't add art assets without a plan.
-9. **Relaxed difficulty:** every enemy attack is telegraphed (validator enforces ≥ 0.25 s); nothing hits
-   from outside the vision radius.
+9. **Fun and accessible, not easy:** fights should be fair and readable, not uniform. Vary enemy attacks
+   (quick jabs, bursts, sweeps, charges, lobs, area denial, ambushes): a heavy hit needs a tell to match its
+   weight, a light one doesn't need a wind-up at all (`telegraph_time` can be 0). Nothing hits from outside
+   the vision radius. Accessibility comes from settings and safety nets (game speed, damage slider,
+   bailouts), not from making every attack slow (decided 2026-12-10).
 
 ## 5. Adding things
 | Task | How |

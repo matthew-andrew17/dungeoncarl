@@ -75,7 +75,7 @@ func test_bosses_only_pick_their_own_moves() -> void:
 func test_enemy_validator_reports_problems() -> void:
 	var def := EnemyDefinition.new()
 	def.behavior = &"interpretive_dance"
-	def.telegraph_time = 0.1
+	def.telegraph_time = -0.1
 	def.gold_min = 5
 	def.gold_max = 2
 	def.attack_range = 200.0
@@ -83,7 +83,7 @@ func test_enemy_validator_reports_problems() -> void:
 	def.budget_cost = 0
 	def.move_speed = 0.0
 	var text := " | ".join(def.validate())
-	for expected: String in ["missing id", "unknown behavior", "too short to react", "gold range",
+	for expected: String in ["missing id", "unknown behavior", "telegraph_time can't be negative", "gold range",
 			"aggro_radius", "budget_cost", "move_speed must be > 0", "description are required"]:
 		assert_true(text.contains(expected), "expected '%s' in: %s" % [expected, text])
 
@@ -108,7 +108,7 @@ func test_biome_validator_reports_problems() -> void:
 func test_biome_validator_checks_its_enemy_definitions() -> void:
 	var bad := EnemyDefinition.new()
 	bad.id = &"lazy_intern"
-	bad.telegraph_time = 0.0
+	bad.telegraph_time = -1.0
 	var biome: BiomeDefinition = (load("res://data/biomes/sewers.tres") as BiomeDefinition).duplicate()
 	biome.enemies = {&"grunt": bad}
 	var text := " | ".join(biome.validate())

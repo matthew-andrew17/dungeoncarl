@@ -136,8 +136,8 @@ func to_stats() -> Dictionary:
 	}
 
 
-## Returns a list of data problems; empty means valid. Encodes the design rules: every attack is
-## telegraphed (so it can be dodged on reaction) and an enemy can always notice what it can hit.
+## Returns a list of data problems; empty means valid. Encodes the design rule that an enemy can always
+## notice what it can hit. Wind-ups vary by attack (rule 9): a quick jab may have none.
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
 	var who := String(id) if id != &"" else resource_path
@@ -152,8 +152,8 @@ func validate() -> PackedStringArray:
 	for field: String in ["max_health", "move_speed", "body_radius", "attack_range", "attack_time", "recover_time"]:
 		if float(get(field)) <= 0.0:
 			errors.append("%s: %s must be > 0" % [who, field])
-	if telegraph_time < 0.25:
-		errors.append("%s: telegraph_time %.2fs is too short to react to (min 0.25s)" % [who, telegraph_time])
+	if telegraph_time < 0.0:
+		errors.append("%s: telegraph_time can't be negative" % who)
 	if damage < 0.0 or armor < 0.0 or attack_cooldown < 0.0:
 		errors.append("%s: damage, armor and attack_cooldown can't be negative" % who)
 	if aggro_radius < attack_range:

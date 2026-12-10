@@ -563,14 +563,19 @@ starting-loadout options, and an achievement codex.
 
 ## 9. Difficulty Curve
 
-Target: approachable and relaxed, with optional depth.
+Target: fun and accessible, not easy, with optional depth.
 
 - **Velocorp (starter org)** is short, loot-heavy, and forgiving.
 - **Relaxed, not trivial** (M3 playtest): the player should still drink potions, run low on mana in
   long fights and have something worth saving gold for. As built, Velocorp has enemy HP ×1.25 and damage
   ×1.2, +20% HP / +10% damage per floor, loot ×1.15, and gear in the shop at 4× its sell value. Check
   changes with `dev.gd -- bench` (levels, damage taken, potions, gold per floor) before and after.
-- **Early floors are generous:** a long timer, telegraphed enemy attacks, and frequent healing.
+- **Early floors are generous:** a long timer, frequent healing and enemies that teach their attacks.
+- **Readable, not uniform** (2026-12-10): attack variety is what keeps fights fun, so enemies don't all
+  share a long wind-up. Heavy hits get a tell to match their weight; quick jabs, bursts, area denial and
+  ambushes can land with little or none. Fairness rules stay: nothing hits from outside your vision, and
+  the danger is shown on screen. Accessibility comes from the settings and safety nets below, not from
+  slowing every attack down.
 - **Power outpaces enemies slightly** on the main path. Scaling is tuned so a player of average skill
   reaches Act 2 on the first runs and finishes a season within a few hours of play.
 - **Safety nets:** one "Sponsor Bailout" revive per run (more with Catfolk/upgrades); Residuals always
@@ -725,6 +730,7 @@ Summary: **M0** combat prototype → **M1** procgen floor → **M2** run loop �
 | 2026-12-08 | Playtest: **finishers make you untouchable and stun the room**: no damage for the whole move (plus a beat), and every enemy within reach is stunned when it airs, about 1 s, set per sponsor (`PatronDefinition.finisher_stun`) and longer per sponsorship tier; bosses take half. **Loot must read on dark sets**: crates look like crates everywhere (no scenery skins for loot), and dark floors light vault chests and cracked walls. |
 | 2026-12-09 | Matt's meta idea, written up as a proposal in [CAMPAIGN.md](CAMPAIGN.md): a **Tavern** on the Lot for unemployed retirees, with a hired barman and Residuals power-ups; the long-term story is the **System AI recruiting you to burn the Dungeon down**; a mad scientist's **resurrection prototype**, shelved by the Board as too expensive, enables a persistent **campaign** with **corpse-run death** (Diablo II) and large hand-built levels. Follow-up: the central thread is **not meta** (played straight in Marrowfield, the county above the Dungeon), and sets can be **outdoors** (woods, fields, city) through a `wilds` layout style. |
 | 2026-12-09 | Campaign decisions (Matt): the ending is **the player's choice**; retired contestants **can** start a campaign; the Tavern serves **one item per season**; campaign difficulty **scales by zone**, not by level. The **Tavern was built** before M7 (CAMPAIGN.md C0). |
+| 2026-12-10 | Difficulty principle (Matt): **fun and accessible, not easy**. The old rule that every enemy attack is telegraphed (min 0.25 s) is dropped: attack variety matters more, heavy hits get a tell to match their weight, light ones may have none (`telegraph_time` can be 0). Nothing hits from outside your vision. **Open outdoor sets belong on roguelike seasons too**, not only the campaign. |
 | 2026-12-09 | Steam Deck playtest response: a calm title (still tableau, flickering lamps); the class is picked on **floor 1**; pickers and the premiere fit a safe area; the Concierge gets a wide two-pane layout and every weapon shows hits/DPS; **Cleave** is a full spin that causes **bleed**; dashes travel 10% further per rank; winners **retire automatically** and only choose a stage name; **finishers** hit harder (42), hype builds about 20% slower, and the move is a cinematic; the Sewers get three new enemies with new attack styles (**pounce, burst, spin**) for variety; the **Tavern** is an enterable timber room with its own art. |
 | 2026-12-09 | Enemy rosters (Matt): planned enemies **come from their set** (would it be there if the cameras left?) and from **all of fantasy**, with Dungeon Crawl Stone Soup as a source: at most two people-shaped enemies per set and at least five attack styles. Every Season 2, Bureau and campaign roster was redrawn (crate mimics and kobolds on the Docks, toads and marsh wisps on the Grounds, silverfish and paper golems in the Archive, boars and spriggans in Wychwood). [CONCEPTS.md](CONCEPTS.md) has the rosters and a Season 1 backlog; the concept painters are `art/fantasy_bestiary.py`. |
 | 2026-12-09 | **Code-drawn effects are pixel art** (Matt: finishers should look less abstract and angular, more like the sprites): finishers draw with `PixelBrush` (whole-pixel positions, iso 2:1 rings plotted per pixel, outlined and shaded shapes, layered flames, small arrow/rocket sprites), and their `FxParticles` / `Explosion` run in an opt-in pixel mode. New code-drawn effects should follow suit. |

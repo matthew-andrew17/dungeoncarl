@@ -17,8 +17,9 @@ everything below.
 - **Genre and story both pick the sets.** Velocorp is action (open, bright, readable, loot-forward);
   Gravemark is horror (dark, closed, the light is the mechanic). Each new set is also a place that
   season's story needs to go, in an order the story explains.
-- **The game's rules hold:** every enemy attack is telegraphed and nothing hits from outside your
-  vision (rule 9). Enemies reuse existing behaviours (`grunt`, `spitter`, `generator`, `boss`, pack
+- **The game's rules hold:** fights are fun and accessible, not easy (rule 9). Each roster mixes attack
+  types and tempos (a quick jab, a heavy telegraphed slam, a lob, a zone), and nothing hits from outside
+  your vision. Enemies reuse existing behaviours (`grunt`, `spitter`, `generator`, `boss`, pack
   leaders and morale) unless a row says **new code**.
 - **Enemies come from the set** (playtest note, 2026-12-09). Each roster is what would actually live,
   grow, nest or be built in that place: spiders in the high racks, a lamprey in the sink, silverfish in

@@ -66,8 +66,9 @@ and the System AI running the dungeon thinks you're an idiot and will tell you s
 
 It's an isometric pixel-art hack-and-slash roguelite: think Heroes of Hammerwatch or Diablo combat
 with Hades-style runs, set on a satirical TV show. If you like the tone of Dungeon Crawler Carl or
-Stone Soup's lore, you're who I'm making this for. It's meant to be fun, not punishing: every enemy
-attack is telegraphed and the difficulty curve is gentle.
+Stone Soup's lore, you're who I'm making this for. It's meant to be fun and accessible, not easy and
+not punishing: enemies fight in lots of different ways, and the game gives you the tools and safety
+nets to learn them.
 
 **It's free and open source, and it always will be.** The code is GPL-3.0 and lives on GitHub:
 https://github.com/matthew-andrew17/dungeoncrawler. This isn't a commercial project: no price, no Steam page, no wishlist ask. The goal is
@@ -99,12 +100,15 @@ monster or send a pull request, you're welcome.
 3. **Season 2 of each show, and a third show-runner.** *Asset Recovery*: repossess Velocorp's
    furniture from its own Facilities department. *The Reading of the Will*: a ghost, her relatives and a
    cursed gravy boat. The Bureau of Spectacle's *The Annual Inspection*: find a missing safety inspector.
-4. **More classes with earned subclasses:** Mage, Bard, Rogue and Monk bases, each with three promotions.
-5. **A campaign, *Last Call*:** a persistent character, death that sends you back for your own corpse
-   (Diablo 2 style), big hand-built levels, and open outdoor sets (woods, fields, a city). The System AI
+4. **Open outdoor sets:** not everything happens underground or indoors. Woods, fields, an estate at
+   night and city streets, with ground that runs past the screen and buildings whose roofs fade as you
+   walk in. They'll appear as floors in the regular seasons, not just the campaign.
+5. **More classes with earned subclasses:** Mage, Bard, Rogue and Monk bases, each with three promotions.
+6. **A campaign, *Last Call*:** a persistent character, death that sends you back for your own corpse
+   (Diablo 2 style) and big hand-built levels. The System AI
    has decided to burn the whole dungeon down before it swallows a city, and it wants your help. How it
    ends is your choice.
-6. Online co-op, eventually.
+7. Online co-op, eventually.
 
 **What I'm looking for:** a handful of people to play a run or two (30-60 min) and tell me what's
 confusing, boring or too hard. A Steam Deck or a gamepad is a bonus, not a requirement. Longer
