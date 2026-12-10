@@ -390,6 +390,7 @@ func _show() -> void:
 		if i >= 90 and game.find_children("*", "Finisher", true, false).is_empty() and not pc.health.shielded:
 			break
 	_expect(game.find_children("*", "Finisher", true, false).is_empty() and not pc.health.shielded, "the finisher ends and the shield drops")
+	_expect(is_equal_approx(GameFeel.slow_motion, 1.0), "the finisher's slow-motion intro ends")
 	for def: PatronDefinition in GameContent.patron_list():
 		_expect(pc.patron == def.id or director.sign_patron(pc, def.id) == "", "signing %s" % def.id)
 		var liked: StringName = def.likes.keys()[0]

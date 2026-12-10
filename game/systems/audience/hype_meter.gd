@@ -13,16 +13,17 @@ const GRACE := 5.0
 ## Kills within this window keep a streak going; each streak kill past the first adds STREAK_BONUS
 ## (capped at STREAK_CAP extra kills).
 const STREAK_WINDOW := 3.0
-const STREAK_BONUS := 1.5
+const STREAK_BONUS := 1.2
 const STREAK_CAP := 8
 ## Two kills this close together are a multi-kill: MULTI_BONUS extra for the second and every one after.
 const MULTI_WINDOW := 0.4
-const MULTI_BONUS := 3.0
-## Points by event. A kill can stack several (a crit ambush kill on a leader...).
+const MULTI_BONUS := 2.5
+## Points by event. A kill can stack several (a crit ambush kill on a leader...). Steam Deck playtest
+## 2026-12-09: about 20% slower than before, so a finisher is an occasion.
 const GAINS := {
-	&"kill": 3.0, &"low_hp_kill": 5.0, &"crit_kill": 2.0, &"ambush": 5.0, &"trap_kill": 5.0, &"sneak_kill": 3.0,
-	&"leader_kill": 8.0, &"flee_kill": 2.0, &"ghoul_kill": 0.5, &"close_dodge": 2.0, &"boss_hit": 0.5,
-	&"hit": 0.3, &"super_effective": 1.0, &"secret": 6.0, &"story": 8.0, &"boss_kill": 40.0,
+	&"kill": 2.4, &"low_hp_kill": 4.0, &"crit_kill": 1.6, &"ambush": 4.0, &"trap_kill": 4.0, &"sneak_kill": 2.4,
+	&"leader_kill": 6.5, &"flee_kill": 1.6, &"ghoul_kill": 0.4, &"close_dodge": 1.6, &"boss_hit": 0.4,
+	&"hit": 0.24, &"super_effective": 0.8, &"secret": 5.0, &"story": 6.5, &"boss_kill": 40.0,
 }
 ## Finishers air from this floor of a season on (the pilot doesn't get one): a full meter on floor 1
 ## holds until then. Runs without floors (the arena) have no gate. Playtest 2026-12-07.

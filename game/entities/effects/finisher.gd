@@ -42,8 +42,19 @@ const VIRAL_WAVE := 1.15
 const VIRAL_LAST_SPIKE := 1.05
 const VIRAL_CYAN := Color(0.3, 0.95, 1.0)
 const VIRAL_PINK := Color(1.0, 0.3, 0.75)
-## Height of the letterbox bars (base pixels).
-const LETTERBOX := 22.0
+## Height of the letterbox bars (base pixels); the move's name runs in the bottom bar, the billing in the top.
+const LETTERBOX := 28.0
+## The cinematic (Steam Deck playtest: "much more epic"): the move opens in slow motion for INTRO_TIME
+## game seconds; the big hit flashes the screen, throws speed lines and shakes hard.
+const INTRO_SLOW := 0.3
+const INTRO_TIME := 0.16
+const LINES_TIME := 0.45
+const LINE_COUNT := 28
+const IMPACT_SHAKE := 16.0
+## The lower third (base pixels from the top of the 640x360 screen): under the contestant, above the
+## announcer banner.
+const RIBBON_Y := 252.0
+const RIBBON_H := 26.0
 const SHOW_COLORS: Array[Color] = [Color(1.0, 0.4, 0.85), Color(1.0, 0.85, 0.3), Color(0.4, 0.9, 1.0), Color(0.6, 1.0, 0.5)]
 
 var kind: StringName = &"confetti"
@@ -70,6 +81,13 @@ var _rng := RandomNumberGenerator.new()
 var _glow: FxParticles
 var _dust: FxParticles
 var _fx_done := {}
+var _layer: CanvasLayer
+var _flash: ColorRect
+var _lines: Control
+var _lines_age := -1.0
+var _slowed := false
+## When the move's biggest hit lands (the impact: white flash, speed lines).
+var _impact_t := 0.0
 
 
 ## spec carries the crit stats and source; its amount is scaled per hit. targets are enemy positions
@@ -85,6 +103,11 @@ func setup(p_kind: StringName, at: Vector2, p_radius: float, spec: DamageSpec, t
 	source = spec.source as Node2D
 	_rng.seed = seed_value
 	_plan(targets)
+	var best := -1.0
+	for h: Dictionary in _hits:
+		if float(h.mult) > best:
+			best = float(h.mult)
+			_impact_t = float(h.t)
 	return self
 
 
@@ -208,6 +231,7 @@ func lift() -> float:
 func _ready() -> void:
 	z_index = 2
 	_letterbox()
+	_cinematic()
 	if get_parent():
 		_glow = FxParticles.make(get_parent(), true, 3)
 		_glow.auto_free = false
@@ -218,6 +242,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_end_slow()
 	for fx: FxParticles in [_glow, _dust]:
 		if fx and is_instance_valid(fx):
 			fx.auto_free = true
@@ -395,6 +420,11 @@ func _viral_fx(at: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if _slowed and _t >= INTRO_TIME:
+		_end_slow()
+	if _lines_age >= 0.0:
+		_lines_age += delta
+		_lines.queue_redraw()
 	if source and is_instance_valid(source) and kind == &"slam" and _t < 0.42:
 		position = source.global_position
 	_fire_due()
@@ -426,9 +456,15 @@ func _fire_due() -> void:
 			blast.ring_only = float(h.radius) >= radius * 0.5
 			blast.own_fx = kind == &"flambe"
 			parent.add_child(blast)
-		if float(h.mult) >= 0.7:
+		if is_equal_approx(float(h.t), _impact_t) and not _fx_done.has("impact_cine"):
+			_fx_done["impact_cine"] = true
+			_impact()
+		elif float(h.mult) >= 0.7:
 			GameFeel.hitstop(0.1)
 			GameFeel.shake(10.0, 0.4)
+		elif float(h.radius) >= radius * 0.5:
+			_flash_screen(Color(title_color, 0.22), 0.18)
+			GameFeel.shake(6.0, 0.2)
 		elif kind != &"arrow_rain":
 			GameFeel.shake(4.0, 0.15)
 
@@ -438,6 +474,7 @@ func _letterbox() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 4
 	add_child(layer)
+	_layer = layer
 	var bars: Array[ColorRect] = []
 	for top in [true, false]:
 		var bar := ColorRect.new()
@@ -449,11 +486,9 @@ func _letterbox() -> void:
 		bar.offset_bottom = 0.0 if top else _bar()
 		layer.add_child(bar)
 		bars.append(bar)
-	if title != "" and get_parent():
-		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -44), title, title_color, 10 + tier, 1.6))
-	if billing != "" and get_parent():
-		get_parent().add_child.call_deferred(FloatingText.new().setup(global_position + Vector2(0, -58 - tier), billing, billing_color, 7, 1.6))
 	var total := duration_of(kind)
+	if title != "":
+		_lower_third()
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(bars[0], "offset_top", 0.0, 0.12)
@@ -465,6 +500,126 @@ func _letterbox() -> void:
 	tween.parallel().tween_property(bars[0], "offset_bottom", 0.0, 0.15)
 	tween.parallel().tween_property(bars[1], "offset_top", 0.0, 0.15)
 	tween.parallel().tween_property(bars[1], "offset_bottom", _bar(), 0.15)
+
+
+## The move's name as a broadcast lower third over the HUD (above the announcer banner): a ribbon
+## unrolls under the contestant, the sponsor's billing above it, the name sweeping in.
+func _lower_third() -> void:
+	var top := CanvasLayer.new()
+	top.layer = 35
+	add_child(top)
+	var ribbon := ColorRect.new()
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon.color = Color(0.0, 0.0, 0.02, 0.72)
+	ribbon.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	ribbon.offset_top = RIBBON_Y
+	ribbon.offset_bottom = RIBBON_Y + RIBBON_H
+	top.add_child(ribbon)
+	var edge := ColorRect.new()
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.color = title_color
+	edge.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	edge.offset_top = -1.0
+	ribbon.add_child(edge)
+	var name_label := _caption(title, title_color, 16 + tier)
+	ribbon.add_child(name_label)
+	var bill: Label = null
+	if billing != "":
+		bill = _caption(billing, billing_color, 9)
+		bill.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		bill.offset_top = -13.0
+		bill.offset_bottom = 0.0
+		ribbon.add_child(bill)
+	ribbon.pivot_offset = Vector2(320.0, RIBBON_H * 0.5)
+	ribbon.scale = Vector2(0.0, 1.0)
+	name_label.position.x = 200.0
+	var hold := maxf(0.2, duration_of(kind) - 0.35)
+	var tween := ribbon.create_tween()
+	tween.tween_property(ribbon, "scale:x", 1.0, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(name_label, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(hold)
+	tween.tween_property(ribbon, "modulate:a", 0.0, 0.2)
+
+
+func _caption(text: String, color: Color, font_size: int) -> Label:
+	var label := Broadcast.label(text, font_size, color, &"head", HORIZONTAL_ALIGNMENT_CENTER)
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	return label
+
+
+## The screen side of the cinematic: a flash layer, speed lines, a sponsor-coloured opening flash
+## and the slow-motion intro.
+func _cinematic() -> void:
+	if _layer == null:
+		return
+	_flash = ColorRect.new()
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.color = Color(1, 1, 1, 0)
+	_layer.add_child(_flash)
+	_layer.move_child(_flash, 0)
+	_lines = Control.new()
+	_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lines.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lines.draw.connect(_draw_lines)
+	_layer.add_child(_lines)
+	_layer.move_child(_lines, 1)
+	_flash_screen(Color(title_color, 0.3), 0.22)
+	if is_equal_approx(GameFeel.slow_motion, 1.0):
+		GameFeel.set_slow_motion(INTRO_SLOW)
+		_slowed = true
+
+
+func _end_slow() -> void:
+	if not _slowed:
+		return
+	_slowed = false
+	# Only undo our own slow motion (a level-up picker may have taken over meanwhile).
+	if is_equal_approx(GameFeel.slow_motion, INTRO_SLOW):
+		GameFeel.set_slow_motion(1.0)
+
+
+## The big hit: a white flash, speed lines out of the contestant, a long hit-stop and a heavy shake.
+func _impact() -> void:
+	_flash_screen(Color(1.0, 0.97, 0.9, 0.62), 0.3)
+	_lines_age = 0.0
+	GameFeel.hitstop(0.14)
+	GameFeel.shake(IMPACT_SHAKE + 2.0 * tier, 0.55)
+
+
+func _flash_screen(color: Color, fade: float) -> void:
+	if _flash == null:
+		return
+	_flash.color = color
+	var tween := _flash.create_tween()
+	tween.tween_property(_flash, "color:a", 0.0, fade).set_ease(Tween.EASE_OUT)
+
+
+## Manga speed lines: wedges from just outside the contestant to past the screen edge, collapsing
+## inward as they fade; two screen rings race out with them.
+func _draw_lines() -> void:
+	if _lines_age < 0.0 or _lines_age > LINES_TIME:
+		return
+	var k := _lines_age / LINES_TIME
+	var centre := get_global_transform_with_canvas().origin
+	var far := _lines.size.length()
+	var inner := lerpf(46.0, 110.0, k)
+	for i in LINE_COUNT:
+		var jitter := sin(float(i) * 12.9898) * 0.5
+		var a := TAU * (float(i) + jitter) / float(LINE_COUNT)
+		var w := 0.035 + 0.02 * absf(sin(float(i) * 4.1))
+		var near := inner * (1.0 + 0.35 * absf(jitter))
+		var pts := PackedVector2Array([centre + Vector2.from_angle(a) * near,
+			centre + Vector2.from_angle(a - w) * far, centre + Vector2.from_angle(a + w) * far])
+		var c := (Color.WHITE if i % 3 else title_color)
+		_lines.draw_colored_polygon(pts, Color(c, 0.42 * (1.0 - k)))
+	for ring in 2:
+		var r := lerpf(20.0, far * 0.6, clampf(k * (1.4 - 0.4 * ring), 0.0, 1.0))
+		_lines.draw_arc(centre, r, 0.0, TAU, 64, Color(title_color.lightened(0.3), 0.7 * (1.0 - k)), 3.0 - ring)
 
 
 ## Letterbox bar height: the bigger the sponsorship, the more widescreen the moment.

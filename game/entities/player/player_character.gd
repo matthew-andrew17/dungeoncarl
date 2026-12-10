@@ -85,7 +85,7 @@ const DENY_COOLDOWN := 0.8
 ## The finisher (full hype): a big nova around the contestant. Damage = base x level factor x DAMAGE
 ## stat; kills within FINISHER_WINDOW seconds count toward its multikill.
 const FINISHER_RADIUS := 120.0
-const FINISHER_DAMAGE := 32.0
+const FINISHER_DAMAGE := 42.0
 const FINISHER_PER_LEVEL := 0.12
 const FINISHER_WINDOW := 0.5
 const FINISHER_TITLES: Array[String] = ["OBLITERATED!", "TOTAL CARNAGE!", "WIPEOUT!", "CLEAN SWEEP!",
