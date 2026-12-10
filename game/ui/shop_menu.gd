@@ -118,6 +118,7 @@ func _show_tab(id: String, focus_first := true) -> void:
 		var fresh := ShopChrome.make_tab_button(str(TAB_LABELS[t]).to_upper(), on, ACCENT)
 		fresh.pressed.connect(_show_tab.bind(t))
 		old_b.replace_by(fresh)
+		old_b.queue_free()  # replace_by only detaches it
 		_tab_buttons[t] = fresh
 	UiUtil.clear(_body)
 	_detail = null

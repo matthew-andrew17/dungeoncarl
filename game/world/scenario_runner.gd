@@ -1155,6 +1155,13 @@ func _lot() -> void:
 	await _frames(2)
 	var rolled: String = summary.retiree_name_text()
 	_expect(rolled != suggested, "pad X rolls a new stage name")
+	summary._roll_button.grab_focus()
+	_pad_press(JOY_BUTTON_A)
+	await _frames(2)
+	_expect(summary.retired.is_empty() and summary.retiree_name_text() != rolled,
+		"pad A on ROLL NAME rolls a name instead of signing")
+	rolled = summary.retiree_name_text()
+	summary._sign_button.grab_focus()
 	_pad_press(JOY_BUTTON_A)
 	await _frames(2)
 	var retiree: Dictionary = summary.retired

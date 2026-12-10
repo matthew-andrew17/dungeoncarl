@@ -31,6 +31,7 @@ var retired: Dictionary = {}
 var _name_dialog: PanelContainer
 var _name_field: LineEdit
 var _sign_button: Button
+var _roll_button: Button
 
 
 func setup(p_run: RunState, p_org: OrgDefinition, p_victory: bool, p_cause: String, p_level: int, p_payout: Dictionary = {}) -> RunSummary:
@@ -258,7 +259,8 @@ func _build_name_dialog() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	box.add_child(row)
-	_dialog_button(row, "ROLL NAME", Color(0.7, 0.75, 0.85)).pressed.connect(reroll_name)
+	_roll_button = _dialog_button(row, "ROLL NAME", Color(0.7, 0.75, 0.85))
+	_roll_button.pressed.connect(reroll_name)
 	_sign_button = _dialog_button(row, "SIGN", Color(0.5, 1.0, 0.6))
 	_sign_button.pressed.connect(func() -> void: confirm_retire())
 	_retire_label.get_parent().add_child(_name_dialog)
@@ -389,11 +391,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	_act(action)
 
 
+## A / Enter while naming acts on the focused control: _input takes pad A before the GUI, so the
+## buttons' own presses never fire on a pad.
+func _accept_naming() -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus != null and focus == _roll_button:
+		reroll_name()
+	elif focus != null and focus == _name_field and not _name_field.is_editing():
+		_name_field.virtual_keyboard_enabled = true
+		_name_field.edit()
+	else:
+		confirm_retire()
+
+
 ## One summary action ("lot", "cancel", "roll", "restart") from a key, a pad button or a button.
 func _act(action: String) -> void:
 	if _retire_state == "naming":
 		match action:
-			"lot": confirm_retire()
+			"lot": _accept_naming()
 			"cancel": _reset_name()
 			"roll": reroll_name()
 		return
