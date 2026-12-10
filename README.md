@@ -87,7 +87,7 @@ Everything runs through one error-checked entry point (fails on any script/engin
 exit code or missing expected output). From `game/`:
 ```powershell
 godot --headless -s res://tools/dev.gd -- setup     # first time, and after adding class_name scripts
-godot --headless -s res://tools/dev.gd -- test      # unit tests
+godot --headless -s res://tools/dev.gd -- test      # unit tests (~9 min; tests/run_tests.gd -- --only=meta for one file)
 godot --headless -s res://tools/dev.gd -- smoke     # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark
 godot --headless -s res://tools/dev.gd -- scenario  # in-game scripted button/flow checks: menus, show, title, lot, dev
 godot --headless -s res://tools/dev.gd -- ci        # everything CI runs

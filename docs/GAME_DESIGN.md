@@ -135,8 +135,8 @@ the same contestants, which is a natural source of show-runner satire.
 Script (sold by a Prop Master who turns up once a Gravemark season reaches floor 3). Only the roguelike format exists so
 far; the campaign format is M8.
 
-Open questions: how many formats ship at launch, whether retired roguelike characters can join a
-campaign series, and how co-op works for campaign saves.
+Open questions: how many formats ship at launch and how co-op works for campaign saves. Decided (2026-12-09):
+retired roguelike contestants **can** be brought back to start a campaign.
 
 **Proposal (2026-12-09, [CAMPAIGN.md](CAMPAIGN.md)):** the central thread is *Last Call*, played straight. The Dungeon under
 the county of Marrowfield grows, swallowing the surface, and the Board that owns it has ordered the System AI to take
@@ -145,7 +145,8 @@ it recruits you. Act 1 is finding Dr. Ottoline Vask's **Continuity Engine** in t
 Board shelved as too expensive. That prototype is what makes the campaign format possible: a persistent character,
 Diablo II-style corpse recovery instead of permadeath, and large hand-built levels across outdoor sets (Wychwood,
 Lowfield's fields, Ashgate's streets) and the existing dungeon biomes. Acts are gated by the ledger; the story never
-mentions the shows.
+mentions the shows. Decided (2026-12-09): the ending is **the player's choice** (burn it down or take the charter),
+and campaign difficulty is **set by zone** (a fixed enemy level band per map), not scaled to your level.
 
 ### What each show-runner satirises (plan, 2026-12-06)
 Each show-runner is a different kind of media, so their voices, rules and floor twists spoof different targets.
@@ -535,6 +536,7 @@ and the Lot's facilities are no longer picked by class: a retiree retires *looki
 them at a facility's **Help Wanted** sign (up to 3 staff; tier = their stars). The Merch Store (replicas, prop arrows)
 and **Craft Services** (potions) stay closed until staffed. The Lot itself is Station Deck 7, a sci-fi space deck: a central Plaza with four signposted districts off it
 (Soundstages, Front Office, Commissary, Backlot), lit floor lanes to every building and a minimap (`LotLayout`).
+Unhired retirees wait in the **Tavern** off the Commissary (below), not on the Plaza.
 
 **Built (2026-12-09, [CAMPAIGN.md](CAMPAIGN.md) §2):** the **Tavern** (The Holding Pen), a room off the Commissary, is the
 home of unhired retirees, who sit at its tables and wander out to the Plaza and back. It is a Help Wanted facility:

@@ -1,6 +1,7 @@
 # Campaign concepts: the Tavern, *Last Call*, Continuity and the surface
 
-Status: **proposal** (Matt's idea, 2026-12-09). Nothing here is built yet. This document fills in two things
+Status: **plan** (Matt's idea, 2026-12-09; open questions decided the same day, see §7). **C0, the Tavern, is
+built**; the rest (C1-C6) is not built yet. This document fills in two things
 [GAME_DESIGN.md](GAME_DESIGN.md) already planned without detail: the **campaign series** format and the
 **central thread** (§3, "Series and the central thread"), plus campaign quests (§8). It also adds a Lot
 facility (the Tavern) and **outdoor sets**. [STORY_GUIDE.md](STORY_GUIDE.md) applies in full: the central
@@ -197,7 +198,7 @@ a `PlayerCorpse` entity, pure `CorpseRules` (penalties, retrieval price), and an
 ## 6. Implementation plan (proposed order)
 | Step | What | Size | Depends on |
 |---|---|---|---|
-| C0 | **Done.** **The Tavern**: building, interior, retirees' new home and comings and goings, barman Help Wanted, `TavernMenu`, rumours, a scenario check (`--open=lot_tavern`) | Small to medium; can go before M7 | none |
+| C0 | **Done.** **The Tavern**: building, interior, retirees' new home and comings and goings, barman Help Wanted, `MetaRules.TAVERN_MENU`, rumours, a scenario check (`--open=lot_tavern`) | Small to medium; can go before M7 | none |
 | C1 | **`wilds` layout style** + soft cover + ambient daylight, with **Wychwood** as the first outdoor biome on roguelike floors (it can join a season's set list) | Medium | none |
 | C2 | **Corpse-run death** as a module, prototyped behind a dev flag on normal floors | Medium | none |
 | C3 | **`CampaignMap` → `FloorPlan`** pipeline, one test map, perf check on a big outdoor map | Medium | C1 |

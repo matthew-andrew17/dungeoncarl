@@ -9,7 +9,7 @@ first; it is the shortest path to being productive and not breaking things.
 |---|---|
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What's done, what's next, and the plan/status of the current milestone |
 | [`docs/CONCEPTS.md`](docs/CONCEPTS.md) | Season 2 concepts, played straight per STORY_GUIDE: Velocorp S2 *Asset Recovery*, Gravemark S2 *The Reading of the Will*, the third show-runner (The Bureau of Spectacle, *The Annual Inspection*), their new biomes/enemies, and the implementation plan |
-| [`docs/CAMPAIGN.md`](docs/CAMPAIGN.md) | Proposal: the Lot's Tavern (unemployed retirees, barman, Residuals menu), the central thread *Last Call* (played straight: the System AI wants to burn the growing Dungeon down before it swallows a city), the Continuity Engine, outdoor sets (woods, fields, city; the `wilds` layout) and the campaign format (persistent character, corpse-run death, large hand-built levels) |
+| [`docs/CAMPAIGN.md`](docs/CAMPAIGN.md) | Plan (decided 2026-12-09: player-chosen ending, retirees can start a campaign, difficulty by zone): the Lot's Tavern (**built**, C0: unemployed retirees, barman, one Residuals dish a season), the central thread *Last Call* (played straight: the System AI wants to burn the growing Dungeon down before it swallows a city), the Continuity Engine, outdoor sets (woods, fields, city; the `wilds` layout) and the campaign format (persistent character, corpse-run death, large hand-built levels) |
 | [`docs/CLASS_CONCEPTS.md`](docs/CLASS_CONCEPTS.md) | Base classes and earned subclass promotions: Mage/Bard/Rogue/Monk bases, 3 subclasses each, the promotion flow and data model |
 | [`docs/MODEL_GUIDE.md`](docs/MODEL_GUIDE.md) | **If you are qwen4:latest or another small-context model:** work little by little — one task per session, minimal file reads, smallest test first, commit between steps |
 | [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md) | Design intent: pillars, systems, tone (§6 **Voices**), tech structure (§10), decisions log (§12) |
@@ -32,7 +32,8 @@ Use the **console** executable on Windows so output is visible.
 Everything goes through one error-checked entry point. Run from the `game/` folder:
 ```
 godot --headless -s res://tools/dev.gd -- setup        # import; needed after cloning and after adding a class_name script
-godot --headless -s res://tools/dev.gd -- test         # unit tests (~2 min)
+godot --headless -s res://tools/dev.gd -- test         # unit tests (~9 min)
+godot --headless -s res://tests/run_tests.gd -- --only=meta,builds   # only the test files whose names contain these words
 godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark (~8-9 min)
 godot --headless -s res://tools/dev.gd -- smoke floor  # one suite
 godot --headless -s res://tools/dev.gd -- scenario     # in-game scripted checks that press real buttons: menus, show, title, lot, dev (~40 s)
@@ -149,6 +150,7 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 | New storyline season | Follow [`docs/STORY_GUIDE.md`](docs/STORY_GUIDE.md). Append to `seasons` in `data/stories/<org>.json` (`StoryBook`; numbered in order): `season`, `title`, `blurb` (logline), `premise` (2-3 sentences: who everyone is and what's going on), `cast` [{`name`, `role` (who they are to the story), `line`, and a portrait: `sprite` (an ActorSprite sheet) or `look` (`StoryBook.PORTRAIT_LOOKS`, drawn in `CastPortrait`)}] for the premiere and the Cast tab, `difficulty` {`enemy_health`, `enemy_damage`, `enemy_level`}, optional `biomes` (biome ids: the season's set mix), `finale`, and one chapter per floor of the org's season (`title`, `set` (the biome that floor is shot on: the story must follow the floor order), `objective` ("Infiltrate the Sewers and find..."), `intro`, `found`, `cliffhanger` on all but the last, `prop` {`kind` from `StoryBook.PROP_KINDS`, `title`, `text`}, and the plot beats as dialogue: `dialogue` (floor start) and `found_dialogue` (prop found), [{`speaker` (a cast name or "The System AI"), `text` (≤ 200 chars)}], 2-4 snarky lines each, plus the season's `host` (the show-runner's cast name) and `finale_dialogue`). With a person playing, beats pause the game in `StoryDialogue` (portrait + speech bubble); automated runs put the one-line `intro`/`found`/`finale` on the ON AIR banner instead. Look with `--dialogue`. Show-runner voice for intro/found/finale; the prop text is an in-world document. Play the show's format straight (a satirical take on a normal TV show); only Velocorp S1 is about the show itself. Players reach season N after N-1 wins on that show; won seasons can air as reruns (harder, better paid; title screen Airing row). Test with `--story-season=N --rerun=N`. `test_story.gd` validates it. |
 | New tip (onboarding) | A row in `data/tips/orientation.json` (id, `event`, `voice` system/showrunner, `chapter`, title, text with `{action}` tokens for controls). A new moment: add it to `Orientation.EVENTS`, then map a bus event to it in `TipTracker._ready` or emit `EventBus.tip_moment.emit("<moment>")` where it happens. `test_orientation` validates the file. |
 | New perk | A row in `Perks.ALL` (System AI text). |
+| New Tavern dish | A row in `MetaRules.TAVERN_MENU` (name, cost, tier 1-3, `mods` as `ModifierText` strings, System AI `text`, optional `bailouts`); `validate_tavern_menu` (run by `test_meta`) checks it. `Profile.outfit` serves it to player 1 as `CharacterBuild.boons` for the season. |
 | New stat | A constant on `StatBlock`, a base in `CharacterDefinition.to_stats`, a label in `ModifierText.LABELS`, and the code that **reads** it (a stat nobody reads does nothing; `gold_find` was silently ignored until M3 shipped). |
 | New shop item | A row in `ShopCatalog.ITEMS` (System AI text) and a `match` branch in `RunDirector.buy`. Gear stock (`ShopCatalog.roll_stock`, seeded per floor) and skill licenses (generic skills) need no code. |
 | Tuning XP / difficulty | `data/progression/contestant_curve.tres`, the org's ramp fields, enemy `xp_value`. Check with the `season` smoke suite (asserts the level band) and `dev.gd -- bench`. |
@@ -232,6 +234,8 @@ Data flow: input → intents → character → Hitbox/Hurtbox → `Combat.apply_
 - **Unit tests run before the scene tree is live**: nodes added there never get `_ready`, physics rays don't
   work and `TestCase` has no `get_tree()`. Anything needing live nodes (sight, alarms, UI buttons) belongs in a
   `ScenarioRunner` check (`dev.gd -- scenario`).
+- **A smoke seed can tip after any loot or RNG-order change** (`floors3` moved from seed 7 to 8 after class-affinity
+  loot). Bisect first; if the change is innocent and `bench` shows no regression, pick a nearby seed with margin.
 - The `season` smoke suite is the slowest (~3 min) and depends on bot skill; if a balance change breaks it,
   check `dev.gd -- bench` before loosening the assertion.
 

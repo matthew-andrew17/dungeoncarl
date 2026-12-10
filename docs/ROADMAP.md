@@ -738,7 +738,7 @@ Questions for the next playtest:
 - **Central thread, first gate** (design §3): the Network Door needs the **Velocorp Staff Lanyard** (win a Velocorp season)
   and the **Gravemark Shooting Script**, sold by a Prop Master who appears in The Lot once a Gravemark season reaches
   floor 3. Opening it pays R150 and +5 Fame. What lies behind it is M8.
-- Options: `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career for screenshots), `--open=lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_craft|lot_help_merch|lot_help_craft|lot_prop|lot_network`.
+- Options: `--lot` (start in The Lot), `--demo-profile` (a sample in-memory career for screenshots), `--open=lot_stage|lot_tour|lot_accounts|lot_fame|lot_merch|lot_craft|lot_help_merch|lot_help_craft|lot_tavern|lot_help_tavern|lot_prop|lot_network`.
 - Tests: `test_meta.gd` (Residuals, Fame, gating, retirement, facilities, replicas, outfit, the Network Door, save /
   load / migration, corrupt files, unpersisted profiles); unlock data validation; a `lot` scenario that walks the booths.
 
@@ -965,6 +965,19 @@ Done. See the detailed plan above. Original scope:
 - Downed/revive mechanic, enemy HP/count scaling per player, per-player instanced loot.
 - Co-op-specific hype bonuses (synergy kills, "friendly fire incidents" as jokes).
 - Co-op shopping without a pause (M2 decision) and co-op retirement (M5 deferral).
+- **The Tavern (2026-12-09, CAMPAIGN.md C0), before M7:** the Holding Pen, a room off the Commissary's east
+  wall (the deck widens to 56 columns; `LotLayout.TAVERN_ROOM`). Unhired retirees wait at its tables
+  (`LotLayout.LOUNGE`) and up to half of them stroll out to the Plaza and back (`LotLayout.OUTINGS`,
+  `Rng.stream(&"lot_tavern")`). It is the fourth staffed facility (`MetaRules.STAFFED`): a hired barman opens
+  `MetaRules.TAVERN_MENU`, six dishes over three tiers (R30-90), **one per season**, which player 1 carries for
+  the whole next season (`Profile.tavern_order` -> `CharacterBuild.boons`, a stat source saved with the run;
+  Hair of the Dog adds a Bailout instead). Art: `tavern`, `bar_table`, `keg`, `jukebox` in `art/lot_art.py`.
+  Tests: `test_meta` (menu validator, barman, tiers, one order a season, outfit, save), `test_lot_layout`
+  (lounge in the Tavern, outings on the Plaza, off the lanes) and the `lot` scenario (hire a barman, order,
+  refuse a second order). Campaign decisions recorded the same day: the player chooses the ending, retirees can
+  start a campaign, difficulty by zone. **Smoke note:** `floors3` moved from seed 7 to seed 8: since the
+  class-affinity loot change (`31ec1ea`) seed 7's bot dies to the floor-3 boss; `bench` showed no difficulty
+  regression.
 - **Season-content visuals (2026-12-09):** every show-runner's seasons now have a poster and a
   season-arc strip in `docs/art/20261209_seasoncontent/` (`art/season_content_boards.py`), and
   CONCEPTS.md carries the level-design rule: a season's biomes must serve the show-runner's genre
@@ -998,7 +1011,7 @@ Done. See the detailed plan above. Original scope:
 - Balance simulator tuned against target curves; difficulty "Network Mandates".
 - More series formats and show-runners for the central thread; more ghoul variants; skill and weapon rank
   breakpoints for the whole roster.
-- **Campaign format and the central thread** (proposal: [CAMPAIGN.md](CAMPAIGN.md)): steps C0-C6.
+- **Campaign format and the central thread** (plan, decisions taken 2026-12-09: [CAMPAIGN.md](CAMPAIGN.md)): steps C0-C6.
   - ✅ C0, the Lot's **Tavern** (The Holding Pen: unemployed retirees, hired barman, a one-per-season Residuals menu) landed on 2026-12-09, before M7. Decisions: the player chooses the ending, retirees can start a campaign, campaign difficulty scales by zone.
   - C1, the **`wilds` outdoor layout** (soft cover, daylight) with Wychwood as the first outdoor biome, and C2, **corpse-run death**, can run alongside M7.
   - C3, the **hand-built `CampaignMap` -> `FloorPlan`** pipeline with a perf check on a big outdoor map.
