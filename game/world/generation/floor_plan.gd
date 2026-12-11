@@ -38,6 +38,10 @@ var story_cell: Vector2i = Vector2i(-1, -1)
 var boss: Dictionary = {}
 ## Green Room doors: each an Array[Vector2i] of adjacent '+' cells (one door per corridor mouth).
 var doors: Array[Array] = []
+## Boss floors: the arena (the stairs room) and its gates, each an Array[Vector2i] of adjacent floor
+## cells in a corridor mouth (BossGate shuts them during the fight).
+var boss_arena: Rect2i = Rect2i()
+var boss_gates: Array[Array] = []
 ## Cracked walls hiding a room: each an Array[Vector2i] of adjacent '%' cells, smashed together.
 var secrets: Array[Array] = []
 ## [{id: int, room: int, anchor: Vector2i, level: int (EnemyLevel), enemies: [{kind: StringName, cell: Vector2i}]}]
@@ -175,6 +179,12 @@ func validate() -> PackedStringArray:
 		errors.append("story prop at %s unreachable or on top of something" % story_cell)
 	if not boss.is_empty() and not reach.has(boss.cell):
 		errors.append("boss at %s unreachable" % boss.cell)
+	for gate in boss_gates:
+		for c: Vector2i in gate:
+			if not lay.is_walkable(c) or blocked.has(c) or occupied.has(c) or boss_arena.has_point(c):
+				errors.append("boss gate cell %s isn't a clear doorway" % c)
+	if not boss_gates.is_empty() and boss_arena.has_point(start_cell):
+		errors.append("start %s inside the boss arena" % start_cell)
 	return errors
 
 

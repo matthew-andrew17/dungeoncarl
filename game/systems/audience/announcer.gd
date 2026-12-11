@@ -42,6 +42,7 @@ func _ready() -> void:
 	EventBus.boss_phase_changed.connect(func(_b: Node, phase: int) -> void:
 		if phase == 2:
 			_system("boss_phase"))
+	EventBus.boss_arena_sealed.connect(func(_b: Node) -> void: _system("arena_sealed"))
 	EventBus.wave_started.connect(func(index: int, _total: int) -> void: _system("wave", {}, index - 1))
 	EventBus.floor_started.connect(func(depth: int, biome_name: String, _seed: int) -> void:
 		var vars := {"biome": biome_name, "depth": depth}

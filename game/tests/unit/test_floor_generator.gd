@@ -141,6 +141,39 @@ func test_boss_floor_guards_the_stairs() -> void:
 		for pack in plan.packs:
 			assert_true(int(pack.room) != stairs_room, "seed %d: no packs crowd the boss arena" % s)
 		assert_true(plan.budget < normal.generate(5, s).budget, "seed %d: the boss floor has fewer mobs" % s)
+	assert_true(normal.generate(5, 1).boss_gates.is_empty(), "only boss floors have gates")
+
+
+func test_boss_arenas_are_compact_and_gated_on_every_layout() -> void:
+	for path in ["res://data/biomes/sewers.tres", "res://data/biomes/cubicle_farm.tres",
+			"res://data/biomes/ossuary_set.tres", "res://data/biomes/hollowmere_manor.tres"]:
+		var gen := FloorGenerator.new(load(path) as BiomeDefinition)
+		gen.boss_floor = true
+		for s in 30:
+			var plan := gen.generate(3, s)
+			var tag := "%s seed %d" % [path.get_file(), s]
+			assert_eq(gen.last_errors, PackedStringArray(), tag)
+			var arena := plan.boss_arena
+			assert_eq(arena, plan.rooms[plan.room_at(plan.stairs_cell)].rect, tag + ": the arena is the stairs room")
+			assert_true(arena.size.x <= FloorGenerator.BOSS_ARENA_MAX and arena.size.y <= FloorGenerator.BOSS_ARENA_MAX,
+				tag + ": arena %s is compact" % arena.size)
+			assert_true(mini(arena.size.x, arena.size.y) >= FloorGenerator.MIN_ROOM, tag + ": arena %s has room" % arena.size)
+			assert_false(plan.boss_gates.is_empty(), tag + ": the arena has a gate")
+			var lay := plan.layout()
+			for gate in plan.boss_gates:
+				for c: Vector2i in gate:
+					assert_true(arena.grow(1).has_point(c) and not arena.has_point(c), tag + ": gate %s rings the arena" % c)
+			# With the gates shut nothing gets in or out: every way in is gated.
+			var gated := {}
+			for gate in plan.boss_gates:
+				for c: Vector2i in gate:
+					gated[c] = true
+			for y in range(arena.position.y - 1, arena.end.y + 1):
+				for x in range(arena.position.x - 1, arena.end.x + 1):
+					var c := Vector2i(x, y)
+					var ring := not arena.has_point(c) and (x >= arena.position.x and x < arena.end.x or y >= arena.position.y and y < arena.end.y)
+					if ring and lay.is_walkable(c):
+						assert_true(gated.has(c), tag + ": opening %s has a gate" % c)
 
 
 func test_org_scales_floor_size_and_budget() -> void:

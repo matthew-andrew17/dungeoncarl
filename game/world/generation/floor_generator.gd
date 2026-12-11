@@ -18,6 +18,13 @@ const DOOR := 43
 const SECRET := 37
 ## Corridor mouths up to this wide get a door (or a secret wall); corridors are two cells wide.
 const DOOR_MAX_WIDTH := 3
+## The boss arena: at most this many cells a side (big enough to dodge a charge, small enough to
+## stay frantic), in the roomiest leaf among the farthest from the start. Its openings get gates
+## (BossGate) that shut once a contestant is inside with the boss; a side opening wider than
+## BOSS_GATE_MAX is walled off unless it's the only way in.
+const BOSS_ARENA_MAX := 15
+const BOSS_ARENA_GOOD := 12
+const BOSS_GATE_MAX := 5
 const HIDDEN_ROOM_CRATES := 2
 ## Open plan: share of combat rooms walled in as meeting rooms.
 const OPEN_PLAN_WALLED := 0.45
@@ -145,6 +152,7 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 		_erode_caverns()
 	_wrap_walls()
 	_add_green_room_doors()
+	_gate_boss_arena()
 	_pick_exit()
 	_hide_vault(adjacency)
 	_place_props(depth)
@@ -237,6 +245,8 @@ func _assign_roles(leaves: Array[Rect2i], adjacency: Array[PackedInt32Array]) ->
 	var roles := PackedStringArray()
 	roles.resize(n)
 	roles.fill("combat")
+	if boss_floor:
+		b = _roomiest_far_leaf(leaves, adjacency, a, b)
 	roles[a] = "start"
 	roles[b] = "stairs"
 	_plan.critical_path = _path(adjacency, a, b)
@@ -318,6 +328,18 @@ func _farthest(leaves: Array[Rect2i], adjacency: Array[PackedInt32Array], from: 
 	return best
 
 
+## Boss floors: the leaf (as far from the start as b, or one step closer) with the most room for
+## an arena, capped at BOSS_ARENA_GOOD so a huge leaf doesn't beat a far one; b wins ties.
+func _roomiest_far_leaf(leaves: Array[Rect2i], adjacency: Array[PackedInt32Array], a: int, b: int) -> int:
+	var dist := _bfs(adjacency, a)
+	var room := func(i: int) -> int: return mini(mini(leaves[i].size.x, leaves[i].size.y) - 2, BOSS_ARENA_GOOD)
+	var best := b
+	for i in leaves.size():
+		if i != a and dist[i] >= dist[b] - 1 and room.call(i) > room.call(best):
+			best = i
+	return best
+
+
 func _path(adjacency: Array[PackedInt32Array], from: int, to: int) -> PackedInt32Array:
 	var parent := {from: -1}
 	var queue: Array[int] = [from]
@@ -359,7 +381,7 @@ func _place_room(leaf: Rect2i, role: String, depth: int) -> void:
 		_plan.guild_room = _plan.rooms.size()
 	var rect := Rect2i(pos, size)
 	_stamp(rows, pos)
-	if biome.layout_style == "manor":
+	if biome.layout_style == "manor" and not boss_arena:
 		# Manor rooms fill their whole leaf (the prefab sits inside), so neighbours share thick walls.
 		rect = Rect2i(leaf.position + Vector2i.ONE, avail)
 		for y in range(rect.position.y, rect.end.y):
@@ -397,13 +419,13 @@ func _pick_prefab(role: String, depth: int, avail: Vector2i) -> Dictionary:
 
 
 ## A plain rectangle with optional pillars or a sludge pool and a few crates. The boss arena uses
-## the whole leaf.
+## the whole leaf, up to BOSS_ARENA_MAX a side.
 func _procedural_room(avail: Vector2i, role: String) -> PackedStringArray:
 	var w := _rng.randi_range(maxi(MIN_ROOM, int(avail.x * 0.6)), avail.x)
 	var h := _rng.randi_range(maxi(MIN_ROOM, int(avail.y * 0.6)), avail.y)
 	if role == "stairs" and boss_floor:
-		w = avail.x
-		h = avail.y
+		w = mini(avail.x, BOSS_ARENA_MAX)
+		h = mini(avail.y, BOSS_ARENA_MAX)
 	var grid: Array[PackedByteArray] = []
 	for y in h:
 		var line := PackedByteArray()
@@ -633,7 +655,7 @@ func _manor_doorway(a: int, b: int) -> void:
 func _erode_caverns() -> void:
 	var keep: Array[Rect2i] = []
 	for room in _plan.rooms:
-		if room.role in ["green_room", "guild", "vault"]:
+		if room.role in ["green_room", "guild", "vault"] or (room.role == "stairs" and boss_floor):
 			keep.append((room.rect as Rect2i).grow(2))
 	var protected := func(c: Vector2i) -> bool:
 		if c.x < 2 or c.y < 2 or c.x >= _w - 2 or c.y >= _h - 2:
@@ -911,6 +933,30 @@ func _add_green_room_doors() -> void:
 				_set_cell(c, DOOR if is_door else WALL)
 			if is_door:
 				_plan.doors.append(run.duplicate())
+
+
+## Boss floors: every corridor mouth of the arena becomes a gate (plan.boss_gates); a long side
+## opening (a corridor grazing the room) is walled off unless it's the only one.
+func _gate_boss_arena() -> void:
+	if not boss_floor or biome.boss == null:
+		return
+	var room := _plan.room_at(_plan.stairs_cell)
+	if room < 0:
+		return
+	_plan.boss_arena = _plan.rooms[room].rect
+	var runs := _openings(_plan.boss_arena)
+	var gated: Array[Array] = []
+	for run in runs:
+		if run.size() <= BOSS_GATE_MAX:
+			gated.append(run)
+	if gated.is_empty() and not runs.is_empty():
+		gated.append(runs[0])
+	for run in runs:
+		if not gated.has(run):
+			for c: Vector2i in run:
+				_set_cell(c, WALL)
+	for run in gated:
+		_plan.boss_gates.append(run.duplicate())
 
 
 ## Sometimes the vault is a hidden room: when it's a dead end with a single corridor mouth, that

@@ -80,7 +80,7 @@ game/
               VisionBeacon, RemoteCharge), enemies
               (EnemyBase state machine + Grunt/Spitter/Boss/Generator, pack leaders + morale, EnemyFactory),
               allies (Ally: leashed summon that credits its owner), props (incl. GreenRoom safe zone,
-              ShopTerminal, Door (Green Room doors), SecretWall (cracked walls), FallingRig overtime hazard), projectiles, pickups (gold/health/XP), effects
+              ShopTerminal, Door (Green Room doors), BossArena/BossGate (the boss room's portcullises), SecretWall (cracked walls), FallingRig overtime hazard), projectiles, pickups (gold/health/XP), effects
   world/      main.gd (the game scene; builds everything in code), RunDirector (season rules on a floor: timer,
               saves, shop, XP bonuses, end of run), ArenaLayout/ArenaMap (grid, tiles, collision, A*),
               generation/ (FloorGenerator → FloorPlan → FloorBuilder), fog_of_war, camera, wave spawner (arena), LotHub (The Lot:

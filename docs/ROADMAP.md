@@ -1141,6 +1141,12 @@ Done. See the detailed plan above. Original scope:
     (armour, acolytes, supervisors, script doctors) start on floor 2-3 instead of floor 4, which the manor never
     reached. Budget per floor 6 -> 7. Bench (fighter bot, 5 Gravemark seeds): ~15-40% more damage taken over a
     season, same win rate (2/5; the bot is weak at stealth). Gravemark's Ossuary half is next if it still feels flat.
+  - **Boss arenas lock** ("You need a boss room - which can lock during a boss battle"): the boss floor's
+    stairs room is now at most 15 cells a side (`FloorGenerator.BOSS_ARENA_MAX`; it used to be the whole leaf, up to
+    20 cells), picked from the roomiest of the farthest leaves. Every corridor mouth gets a portcullis (`BossGate`,
+    `FloorPlan.boss_gates`; a long grazing opening is walled off unless it's the only way in). `BossArena` drops
+    them once a contestant is inside with the boss, pulls co-op stragglers in, and lifts them when the boss falls or
+    nobody alive is left inside (a respawn lands outside). System AI bark `arena_sealed`; unit test on every layout.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

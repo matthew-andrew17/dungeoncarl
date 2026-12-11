@@ -42,6 +42,9 @@ signal item_bought(player: Node, item_id: String)
 ## The run was autosaved ("stairs" or "green_room").
 signal run_saved(reason: String)
 signal boss_phase_changed(boss: Node, phase: int)
+## The boss arena's gates shut behind the contestants (BossArena) / opened again when the boss fell.
+signal boss_arena_sealed(boss: Node)
+signal boss_arena_opened(boss: Node)
 signal run_ended(victory: bool)
 ## A cracked wall was smashed open (key = its checkpoint id).
 signal secret_found(key: String, position: Vector2)

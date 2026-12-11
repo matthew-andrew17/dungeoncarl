@@ -144,6 +144,8 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 		boss.scale_for_depth(health_scale, damage_scale)
 		stairs.locked_by = boss
 		out.boss = boss
+		if not plan.boss_gates.is_empty():
+			world.add_child(BossArena.new().setup(plan.boss_arena, plan.boss_gates, map, world, boss))
 	return out
 
 
