@@ -160,6 +160,7 @@ func _build(depth: int, floor_seed: int) -> FloorPlan:
 	_populate(depth)
 	_plan.rows = _to_rows()
 	_place_story()
+	_place_npc()
 	_furnish_safe_rooms()
 	return _plan
 
@@ -1252,6 +1253,37 @@ func _place_story() -> void:
 	_plan.story_cell = pool[pick]
 
 
+## Where a story character waits to be talked to (a chapter's `npc`, StoryNpc): an open floor cell a few
+## steps from the start, in the start room when it has one, picked by its own hash like the story prop.
+func _place_npc() -> void:
+	var blocked := {}
+	for p in _plan.props:
+		if FloorPlan.SOLID_PROPS.has(p.kind):
+			blocked[p.cell] = true
+	var reach := FloorPlan._reachable(_plan.layout(), _plan.start_cell, blocked)
+	var start_room := _plan.room_at(_plan.start_cell)
+	var taken := {_plan.start_cell: true, _plan.stairs_cell: true, _plan.terminal_cell: true, _plan.guild_cell: true,
+		_plan.story_cell: true}
+	var open: Array[Vector2i] = []
+	var any: Array[Vector2i] = []
+	for y in range(_plan.start_cell.y - 4, _plan.start_cell.y + 5):
+		for x in range(_plan.start_cell.x - 4, _plan.start_cell.x + 5):
+			var c := Vector2i(x, y)
+			if maxi(absi(x - _plan.start_cell.x), absi(y - _plan.start_cell.y)) < 2:
+				continue
+			if _cell_at(c) != FLOOR or not reach.has(c) or _occupied.has(c) or taken.has(c):
+				continue
+			if start_room >= 0 and _plan.room_at(c) != start_room:
+				continue
+			any.append(c)
+			if _open_neighbours(c, true) == 8:
+				open.append(c)
+	var pool := open if not open.is_empty() else any
+	if pool.is_empty():
+		return
+	_plan.npc_cell = pool[absi(hash("npc:%s:%d:%d" % [biome.id, _plan.floor_seed, _plan.depth])) % pool.size()]
+
+
 func _random_room_cell(room: int, interior_only: bool) -> Vector2i:
 	var rect: Rect2i = _plan.rooms[room].rect
 	var inset := 1 if interior_only else 0
@@ -1354,7 +1386,7 @@ func _furnish_safe_rooms() -> void:
 
 
 func _furniture_spot(c: Vector2i, rect: Rect2i, center: Vector2i) -> bool:
-	if _occupied.has(c) or c == _plan.story_cell or maxi(absi(c.x - center.x), absi(c.y - center.y)) < 2:
+	if _occupied.has(c) or c == _plan.story_cell or c == _plan.npc_cell or maxi(absi(c.x - center.x), absi(c.y - center.y)) < 2:
 		return false
 	var against_wall := false
 	for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:

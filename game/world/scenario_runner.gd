@@ -507,6 +507,7 @@ func _show() -> void:
 		_expect(not contents.is_empty(), "box tier %d opens" % tier)
 		if contents.is_empty():
 			break
+	await _story_npc()
 	await _stealth(pc, director)
 	await _ghouls(pc)
 	await _attack_styles(pc)
@@ -614,6 +615,32 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 	_expect(item_title == "" or held, "the found item is held up inside the dialogue while it's discussed")
 	_expect(not is_instance_valid(box) and not get_tree().paused, "after the last line the dialogue closes and play resumes")
 
+
+
+## Hollowmere floor 1: the intern stands near the start; Interact reads his lines over his head in an
+## automated run, and plays them in the dialogue box with a person watching.
+func _story_npc() -> void:
+	var npcs := get_tree().get_nodes_in_group("story_npcs")
+	_expect(npcs.size() == 1, "Hollowmere floor 1 has one story character (got %d)" % npcs.size())
+	if npcs.is_empty():
+		return
+	var npc := npcs[0] as StoryNpc
+	_expect(npc.label == "The Intern", "the story character is the intern (got %s)" % npc.label)
+	var was := StoryDialogue.enabled
+	StoryDialogue.enabled = false
+	npc.talk()
+	await _frames(2)
+	_expect(npc.talked and npc._prompt.text.contains(str(npc.lines[0].text)), "unwatched, his first line goes over his head")
+	StoryDialogue.enabled = true
+	npc.talk()
+	await _frames(2)
+	var box := get_tree().get_first_node_in_group("story_dialogue") as StoryDialogue
+	_expect(box != null and box.lines.size() == npc.lines.size() and box.current_speaker().get("name", "") == "The Intern",
+		"watched, talking to him opens the dialogue box with the Intern speaking")
+	if box:
+		box.close()
+	StoryDialogue.enabled = was
+	await _frames(2)
 
 ## Gravemark: the floor is on its own set, an enemy that spots you raises the alarm, alarmed enemies
 ## don't shout on; ambush hits count toward the Critics' Choice and unalerted residents toward Clean Exit.

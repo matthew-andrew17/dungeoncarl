@@ -170,6 +170,11 @@ func _show_line() -> void:
 	var who := current_speaker()
 	if who.is_empty():
 		who = {"name": str(line.get("speaker", "")), "look": "system_ai"}
+	# A line can show the speaker differently (Edmund, unmasked, has the Intern's face).
+	if str(line.get("look", "")) != "":
+		who = who.duplicate()
+		who.erase("sprite")
+		who["look"] = str(line.look)
 	var named := str(who.get("name", ""))
 	var on_left := story == null or named == story.host
 	var portrait_box := PanelContainer.new()

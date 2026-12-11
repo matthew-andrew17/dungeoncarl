@@ -34,6 +34,8 @@ var guild_room: int = -1
 var guild_cell: Vector2i = Vector2i(-1, -1)
 ## Where the floor's story prop lies (StoryBook; (-1, -1) = none): a free, reachable cell in a combat room.
 var story_cell: Vector2i = Vector2i(-1, -1)
+## Where a chapter's story character stands (StoryNpc); (-1, -1) = nowhere free near the start.
+var npc_cell: Vector2i = Vector2i(-1, -1)
 ## {kind: StringName, cell: Vector2i} on the boss floor, else empty.
 var boss: Dictionary = {}
 ## Green Room doors: each an Array[Vector2i] of adjacent '+' cells (one door per corridor mouth).
@@ -158,7 +160,7 @@ func validate() -> PackedStringArray:
 		occupied[p.cell] = true
 	for f in furniture:
 		if not lay.is_walkable(f.cell) or occupied.has(f.cell) or f.cell == start_cell or f.cell == stairs_cell \
-				or f.cell == terminal_cell or f.cell == guild_cell or f.cell == story_cell:
+				or f.cell == terminal_cell or f.cell == guild_cell or f.cell == story_cell or f.cell == npc_cell:
 			errors.append("furniture %s overlaps something at %s" % [f.kind, f.cell])
 		occupied[f.cell] = true
 	if rooms.size() < 4:
@@ -177,6 +179,8 @@ func validate() -> PackedStringArray:
 				errors.append("pack %d spawned inside the guild hall" % pack.id)
 	if story_cell.x >= 0 and (not reach.has(story_cell) or occupied.has(story_cell)):
 		errors.append("story prop at %s unreachable or on top of something" % story_cell)
+	if npc_cell.x >= 0 and (not reach.has(npc_cell) or occupied.has(npc_cell) or npc_cell == story_cell):
+		errors.append("story character at %s unreachable or on top of something" % npc_cell)
 	if not boss.is_empty() and not reach.has(boss.cell):
 		errors.append("boss at %s unreachable" % boss.cell)
 	for gate in boss_gates:

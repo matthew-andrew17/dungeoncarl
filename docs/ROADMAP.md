@@ -1148,6 +1148,7 @@ Done. See the detailed plan above. Original scope:
     them once a contestant is inside with the boss, pulls co-op stragglers in, and lifts them when the boss falls or
     nobody alive is left inside (a respawn lands outside). System AI bark `arena_sealed`; unit test on every layout.
   - **Story-appropriate exits:** biomes have an `exit_theme` (office, sewer, manor, crypt) on top of the exit shape (stairs, ladder, door). The Sewers get grated hatches, manholes and iron hatch doors; Hollowmere gets cellar trapdoors, carpeted steps and oak servants' doors; the Ossuary gets skull-lined crypt steps and stone sepulchre arches. Each theme has its own System AI exit names.
+  - **Meet the Hollowmere cast:** a chapter can put a story character on the floor (`npc`: label, outfit, lines; `StoryNpc`), standing a few steps from the start (`FloorPlan.npc_cell`). Hollowmere's unnamed, unpaid Intern (a new cast member with his own portrait) talks to you on floors 1-3, dropping hints about the key and the crypt; after the ledger gives him away, he is Edmund on floor 4, with the Intern's face (a line's `look` can override the portrait). Interact plays the lines in the dialogue box; automated runs read them over his head.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

@@ -30,7 +30,9 @@ const RERUN_REWARD := 0.25
 ## The hardest rerun a show offers.
 const MAX_RERUN := 5
 ## Code-drawn cast portraits (CastPortrait) a cast member can name as "look" instead of a "sprite".
-const PORTRAIT_LOOKS: Array[String] = ["corporate_bro", "system_ai", "auteur", "missing_poster", "contestant"]
+const PORTRAIT_LOOKS: Array[String] = ["corporate_bro", "system_ai", "auteur", "missing_poster", "contestant", "intern"]
+## Costumes a chapter's story character can wear on the floor (StoryNpc.OUTFITS).
+const NPC_OUTFITS: Array[String] = ["intern"]
 ## The System AI can butt into any season's dialogue, cast list or not (it runs every floor).
 const SYSTEM_AI := {"name": "The System AI", "role": "Runs the dungeon", "look": "system_ai",
 	"line": "Administers every floor for whoever pays the bills. Has opinions about you."}
@@ -339,6 +341,19 @@ func found_item(depth: int) -> Dictionary:
 		"chapter": str(chapter(depth).get("title", ""))}
 
 
+## The story character standing on a floor, met in person (StoryNpc): the chapter's `npc`, {label,
+## outfit, lines: [{speaker, text}]}; {} when the floor has none.
+func floor_npc(depth: int) -> Dictionary:
+	if not has_chapter(depth):
+		return {}
+	var npc: Variant = chapter(depth).get("npc", {})
+	if not (npc is Dictionary) or _lines((npc as Dictionary).get("lines", [])).is_empty():
+		return {}
+	var out := (npc as Dictionary).duplicate()
+	out["lines"] = _lines(npc.get("lines", []))
+	return out
+
+
 ## The fall of a set's boss on a mid-season floor as a dialogue: the chapter's `boss_dialogue` (may be empty).
 func boss_dialogue(depth: int) -> Array[Dictionary]:
 	if not has_chapter(depth):
@@ -454,6 +469,14 @@ func validate(season_floors: int = -1, p_org: OrgDefinition = null) -> PackedStr
 			errors.append("%s: missing cliffhanger (every chapter but the last has one)" % at)
 		if last and str(c.get("cliffhanger", "")) != "":
 			errors.append("%s: the last chapter ends in the finale, not a cliffhanger" % at)
+		var npc: Variant = c.get("npc", null)
+		if npc != null:
+			if not (npc is Dictionary) or str(npc.get("label", "")) == "" or _lines(npc.get("lines", [])).is_empty():
+				errors.append("%s: npc needs a label and lines" % at)
+			else:
+				if not NPC_OUTFITS.has(str(npc.get("outfit", "intern"))):
+					errors.append("%s: npc outfit must be one of %s" % [at, NPC_OUTFITS])
+				errors.append_array(_validate_lines(_lines(npc.get("lines", [])), "%s npc" % at))
 		var prop: Variant = c.get("prop", null)
 		if not (prop is Dictionary):
 			errors.append("%s: missing prop" % at)
@@ -479,4 +502,7 @@ func _validate_lines(lines: Array[Dictionary], at: String) -> PackedStringArray:
 			errors.append("%s: a line from %s has no text" % [at, who])
 		elif text.length() > DIALOGUE_MAX_CHARS:
 			errors.append("%s: a line from %s is %d characters (max %d per bubble)" % [at, who, text.length(), DIALOGUE_MAX_CHARS])
+		var look := str(l.get("look", ""))
+		if look != "" and not PORTRAIT_LOOKS.has(look):
+			errors.append("%s: a line's look must be one of %s" % [at, PORTRAIT_LOOKS])
 	return errors

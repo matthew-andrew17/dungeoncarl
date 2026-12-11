@@ -27,6 +27,12 @@
 					"line": "Lady Hollowmere's son. Ran away twenty years ago rather than sign for the house, and hasn't been seen since. Or so the family thinks; nobody ever looks at the staff."
 				},
 				{
+					"name": "The Intern",
+					"role": "Below Stairs, Unpaid",
+					"look": "intern",
+					"line": "Winds the Curator every season and has done for twenty years. Nobody remembers hiring him, and he'd rather you didn't ask."
+				},
+				{
 					"name": "The Ossuary Curator",
 					"role": "Keeper of the Family Crypt",
 					"sprite": "ossuary_curator",
@@ -53,7 +59,8 @@
 				},
 				{
 					"speaker": "Edmund Hollowmere",
-					"text": "Goodbye, Mother. I'll wash the gravy boat. Eventually."
+					"text": "Goodbye, Mother. I'll wash the gravy boat. Eventually.",
+					"look": "intern"
 				},
 				{
 					"speaker": "Viktor Gravemark",
@@ -88,6 +95,24 @@
 							"text": "They do. Floorboard twelve has been telling everyone about your boots."
 						}
 					],
+					"npc": {
+						"label": "The Intern",
+						"outfit": "intern",
+						"lines": [
+							{
+								"speaker": "The Intern",
+								"text": "Oh. Another finder. Her Ladyship hires one every few years. Most of them end up in the gallery. On the wall, I mean."
+							},
+							{
+								"speaker": "The Intern",
+								"text": "The young master's letter? I wouldn't know. I only dust. Try the study. Or don't. Nobody would blame you."
+							},
+							{
+								"speaker": "The System AI",
+								"text": "Member of staff detected. No name on file. No wages on file. A model employee."
+							}
+						]
+					},
 					"prop": {
 						"kind": "letter",
 						"title": "An Unsent Letter",
@@ -129,6 +154,24 @@
 							"text": "Art restoration is outside my remit. Art vandalism is filed under 'decor'."
 						}
 					],
+					"npc": {
+						"label": "The Intern",
+						"outfit": "intern",
+						"lines": [
+							{
+								"speaker": "The Intern",
+								"text": "Please don't stare at portrait fourteen. Nobody does. That's rather the point of it."
+							},
+							{
+								"speaker": "The Intern",
+								"text": "A key? There are lots of keys in this house. I wind things. It's very dull. Could you stop looking at my hands?"
+							},
+							{
+								"speaker": "The System AI",
+								"text": "He is holding a brass key. I mention it for no reason."
+							}
+						]
+					},
 					"prop": {
 						"kind": "report",
 						"title": "Restoration Report",
@@ -174,6 +217,24 @@
 							"text": "Staff ledger: somewhere on this floor. Staff morale: nowhere on this floor."
 						}
 					],
+					"npc": {
+						"label": "The Intern",
+						"outfit": "intern",
+						"lines": [
+							{
+								"speaker": "The Intern",
+								"text": "The winding's overdue. I'm going down to the crypt tonight, and I'd rather go alone."
+							},
+							{
+								"speaker": "The Intern",
+								"text": "If you find the butler's ledger, there's a line in it with no name. Leave it that way. Please."
+							},
+							{
+								"speaker": "The System AI",
+								"text": "Unpaid for twenty years and still says please. Statistically, this man is a ghost."
+							}
+						]
+					},
 					"prop": {
 						"kind": "ledger",
 						"title": "The Butler's Ledger",
@@ -229,6 +290,26 @@
 							"text": "Every coffin down here is labelled. One says 'NOT YET' in very cross handwriting."
 						}
 					],
+					"npc": {
+						"label": "Edmund Hollowmere",
+						"outfit": "intern",
+						"lines": [
+							{
+								"speaker": "Edmund Hollowmere",
+								"text": "You read the ledger, then. Yes. Edmund. Twenty years winding a clock so nobody would look at my face.",
+								"look": "intern"
+							},
+							{
+								"speaker": "Edmund Hollowmere",
+								"text": "Don't tell Mother I'm down here. She'll want a pen. There's an old deed further in, and I'm looking for a way out that isn't my signature.",
+								"look": "intern"
+							},
+							{
+								"speaker": "The System AI",
+								"text": "Heir located. Heir requests not to be located. I have logged both and will act on neither."
+							}
+						]
+					},
 					"prop": {
 						"kind": "letter",
 						"title": "Lady Hollowmere's Instructions",

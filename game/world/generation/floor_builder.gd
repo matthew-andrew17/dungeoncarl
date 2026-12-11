@@ -97,6 +97,10 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 			out.story = StoryProp.new().setup(map.cell_to_world(plan.story_cell), story.org, plan.depth, str(prop.get("kind", "memo")),
 				str(prop.get("title", "")))
 			world.add_child(out.story)
+	if story and plan.npc_cell.x >= 0:
+		var npc := story.floor_npc(plan.depth)
+		if not npc.is_empty():
+			world.add_child(StoryNpc.new().setup(map.cell_to_world(plan.npc_cell), npc))
 	for cells in plan.doors:
 		world.add_child(Door.new().setup(cells, map))
 	for cells in plan.secrets:

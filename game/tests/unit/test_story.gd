@@ -215,6 +215,37 @@ func test_story_cell_is_reachable_free_and_deterministic() -> void:
 				assert_eq(FloorGenerator.new(biome, org).generate(depth, 100 + s).story_cell, plan.story_cell, where)
 
 
+
+func test_hollowmere_cast_is_met_in_person() -> void:
+	var book := StoryBook.load_for(&"gravemark")
+	for depth in range(1, 4):
+		var npc := book.floor_npc(depth)
+		assert_eq(str(npc.get("label", "")), "The Intern", "floor %d: the intern is on the floor" % depth)
+		assert_false((npc.lines as Array).is_empty(), "floor %d: and has something to say" % depth)
+	assert_eq(str(book.floor_npc(4).get("label", "")), "Edmund Hollowmere", "after the ledger he's himself")
+	assert_true(book.floor_npc(5).is_empty() and book.floor_npc(6).is_empty(), "then he waits by the gate")
+	var broken := StoryBook.load_for(&"gravemark")
+	var floor_one := broken.chapters[0].duplicate()
+	floor_one["npc"] = {"label": "The Intern", "outfit": "tuxedo", "lines": [{"speaker": "The Intern", "text": "hi", "look": "nope"}]}
+	broken.chapters[0] = floor_one
+	var errors := " ".join(broken.validate())
+	assert_true(errors.contains("npc outfit must be one of"), errors)
+	assert_true(errors.contains("a line's look must be one of"), errors)
+
+
+func test_npc_cell_is_near_the_start_and_free() -> void:
+	var org := GameContent.org(&"gravemark")
+	for depth in range(1, org.season_floors + 1):
+		var biome := org.biome_for(depth)
+		for s in 12:
+			var plan := FloorGenerator.new(biome, org).generate(depth, 300 + s)
+			var where := "depth %d seed %d" % [depth, 300 + s]
+			assert_true(plan.npc_cell.x >= 0, "%s: has a spot for the story character" % where)
+			var d := plan.npc_cell - plan.start_cell
+			assert_true(maxi(absi(d.x), absi(d.y)) in range(2, 5), "%s: a few steps from the start" % where)
+			assert_true(plan.npc_cell != plan.story_cell and plan.npc_cell != plan.stairs_cell, where)
+			assert_true(plan.validate().is_empty(), "%s: %s" % [where, plan.validate()])
+
 func test_exits_follow_the_sets_elevation() -> void:
 	# Velocorp climbs out of the sewers into the office; Gravemark goes down from the manor into the ossuary.
 	var velocorp := GameContent.org(&"velocorp")

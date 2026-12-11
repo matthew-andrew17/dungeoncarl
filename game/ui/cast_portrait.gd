@@ -76,6 +76,7 @@ func _draw() -> void:
 			"system_ai": _draw_system_ai()
 			"auteur": _draw_auteur()
 			"missing_poster": _draw_missing_poster()
+			"intern": _draw_intern()
 			_: _draw_contestant()
 		draw_set_transform(Vector2.ZERO)
 	var edge := accent
@@ -171,6 +172,31 @@ func _draw_missing_poster() -> void:
 	draw_string(font, Vector2(10, 31), "?", HORIZONTAL_ALIGNMENT_CENTER, 28, 10, Color(0.9, 0.85, 0.7))
 	draw_string(font, Vector2(5, 51), "20 YRS", HORIZONTAL_ALIGNMENT_CENTER, 38, 6, Color(0.3, 0.25, 0.2))
 	draw_circle(Vector2(24, 4), 1.5, Color(0.75, 0.2, 0.2))
+
+
+## The Intern: young and tired, dark hair falling over his eyes, a shabby black waistcoat over a
+## once-white shirt, and a brass winding key on a string round his neck.
+func _draw_intern() -> void:
+	var skin := Color(0.89, 0.72, 0.59)
+	_shoulders(Color(0.9, 0.88, 0.82))
+	_poly([Vector2(4, 56), Vector2(7, 44), Vector2(15, 39), Vector2(20, 41), Vector2(21, 56)], Color(0.17, 0.15, 0.19))
+	_poly([Vector2(44, 56), Vector2(41, 44), Vector2(33, 39), Vector2(28, 41), Vector2(27, 56)], Color(0.17, 0.15, 0.19))
+	draw_rect(Rect2(22, 48, 1, 1), Color(0.75, 0.62, 0.3))
+	draw_rect(Rect2(22, 52, 1, 1), Color(0.75, 0.62, 0.3))
+	draw_rect(Rect2(20, 34, 8, 6), skin.darkened(0.1))
+	_poly([Vector2(15, 17), Vector2(33, 17), Vector2(33, 28), Vector2(29, 34), Vector2(19, 34), Vector2(15, 28)], skin)
+	# Hair: overgrown, a fringe over one eye.
+	_poly([Vector2(13, 24), Vector2(13, 14), Vector2(19, 9), Vector2(29, 9), Vector2(35, 14), Vector2(35, 22), Vector2(32, 17),
+		Vector2(28, 25), Vector2(25, 18), Vector2(17, 18), Vector2(15, 24)], Color(0.18, 0.14, 0.12))
+	draw_rect(Rect2(18, 23, 3, 2), Color(0.12, 0.1, 0.1))
+	draw_line(Vector2(17, 26), Vector2(21, 26), skin.darkened(0.18), 1.0)
+	draw_line(Vector2(21, 30), Vector2(26, 30), Color(0.5, 0.32, 0.28), 1.0)
+	# The key on its string.
+	draw_line(Vector2(19, 40), Vector2(24, 47), Color(0.35, 0.3, 0.25), 1.0)
+	draw_line(Vector2(29, 40), Vector2(24, 47), Color(0.35, 0.3, 0.25), 1.0)
+	draw_circle(Vector2(24, 48.5), 2.0, Color(0.85, 0.66, 0.25))
+	draw_rect(Rect2(23.5, 50, 1, 5), Color(0.85, 0.66, 0.25))
+	draw_rect(Rect2(24.5, 53, 2, 1), Color(0.85, 0.66, 0.25))
 
 
 ## You: a buzz cut, an orange contestant jumpsuit and a number on a lanyard.
