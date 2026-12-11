@@ -80,6 +80,8 @@ func setup(p_sheet: StringName) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	material = mat
+	_flash_sent = -1.0
+	_tint_sent = Vector4(-1, -1, -1, -1)
 	_apply()
 
 
@@ -173,6 +175,12 @@ func set_swap(p_skin: Color, p_outfit: Color, p_accent: Color) -> void:
 ## Scale (look.width / look.height) stays the owner's, since it also crouches and squashes.
 func set_look(p_look: ContestantLook) -> void:
 	look = p_look
+	# Contestant rigs share anchors, so a look can swap the body without the owner noticing.
+	if look and String(sheet).begins_with("contestant") and look.sheet() != sheet \
+			and SpriteMeta.SHEETS.has(look.sheet()):
+		var keep := frame
+		setup(look.sheet())
+		frame = keep
 	if look == null:
 		(material as ShaderMaterial).set_shader_parameter("gear", false)
 		queue_redraw()

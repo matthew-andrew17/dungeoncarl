@@ -484,6 +484,11 @@ func _stage_rows() -> Array:
 			race.agility, race.intellect, race.vitality, race.charisma],
 		"action": func() -> String: return _step_race(races, 1),
 		"step": func(dir: int) -> String: return _step_race(races, dir)})
+	RunState.chosen_body = ContestantLook.body_or_default(RunState.chosen_body)
+	rows.append({"text": "Body:  < %s >" % ContestantLook.BODY_LABELS[RunState.chosen_body], "color": Color(0.8, 0.85, 1.0),
+		"detail": "How your contestant is drawn. Looks only; all gear fits either.",
+		"action": func() -> String: return _step_body(1),
+		"step": func(dir: int) -> String: return _step_body(dir)})
 	var org_id := org.id
 	var pick := TitleScreen.chosen_airing(org_id)
 	var book := StoryBook.load_for(org_id, pick[0], pick[1])
@@ -527,6 +532,12 @@ func _step_rerun(org_id: StringName, dir: int) -> String:
 	if Profile.active.rerun_cap(org_id, TitleScreen.chosen_airing(org_id)[0]) < 1:
 		return "Nothing to rerun yet. Win this season and its reruns open, one per win."
 	TitleScreen.step_rerun(org_id, dir)
+	return ""
+
+
+func _step_body(dir: int) -> String:
+	var bodies := ContestantLook.BODY_TYPES
+	RunState.chosen_body = bodies[wrapi(bodies.find(RunState.chosen_body) + dir, 0, bodies.size())]
 	return ""
 
 

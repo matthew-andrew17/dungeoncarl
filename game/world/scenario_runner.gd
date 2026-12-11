@@ -1094,6 +1094,13 @@ func _lot() -> void:
 				menu.step_row(row, -1)
 				await _frames(2)
 				_expect(RunState.chosen_race == before, "stepping back left restores it")
+				var body_row := Array(menu.row_texts()).find_custom(func(t: String) -> bool: return t.begins_with("Body"))
+				var body_before := RunState.chosen_body
+				_expect(body_row >= 0 and menu.step_row(body_row, 1), "the Stage Door's Body row steps")
+				await _frames(2)
+				_expect(RunState.chosen_body != body_before, "stepping the Body row changes the body type")
+				menu.step_row(body_row, -1)
+				await _frames(2)
 				# Season and Rerun are separate rows: with a win on the show, Rerun steps on its own.
 				var series_before: Dictionary = p.series.duplicate(true)
 				p.series[String(RunState.chosen_org)] = {"played": 1, "victories": 1, "best_floor": 5}

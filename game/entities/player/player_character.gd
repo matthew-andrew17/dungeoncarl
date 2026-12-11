@@ -210,6 +210,7 @@ func _ready() -> void:
 	body_radius = 5.0
 	if build == null:
 		build = CharacterBuild.create(RunState.chosen_race)
+		build.body_type = ContestantLook.body_or_default(RunState.chosen_body)
 	_setup_actor(definition.to_stats(), Faction.PLAYER, 7.0, Vector2(0, -9))
 	collision_layer = Layers.PLAYERS
 	collision_mask = Layers.WORLD | Layers.PITS

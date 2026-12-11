@@ -542,6 +542,20 @@ func test_retirees_look_like_they_finished() -> void:
 	assert_true(old.beard)
 	assert_eq(ContestantLook.for_retiree({}, bases).skin, GameContent.race(&"human").skin_color, "an empty record still draws")
 
+func test_body_type_is_saved_and_drawn() -> void:
+	var build := CharacterBuild.create(&"goblin")
+	assert_eq(ContestantLook.for_build(build, Color.RED).sheet(), &"contestant", "male by default")
+	build.body_type = &"female"
+	var back := CharacterBuild.from_dict(build.to_dict())
+	assert_eq(back.body_type, &"female", "the body survives a save")
+	assert_eq(ContestantLook.for_build(back, Color.RED).sheet(), &"contestant_f")
+	var old := build.to_dict()
+	old.erase("body_type")
+	assert_eq(CharacterBuild.from_dict(old).body_type, &"male", "older saves draw the male rig")
+	assert_eq(ContestantLook.body_or_default("robot"), &"male")
+	assert_eq(ContestantLook.for_retiree({"race": "human", "body_type": "female"}).sheet(), &"contestant_f",
+		"retirees keep their body")
+
 func test_hydration_break_cooldown_shrinks_with_rank() -> void:
 	# Playtest 2026-12-07: it was too strong on 18 s; now a long cooldown that ranks bring down.
 	var def := GameContent.skill(&"hydration_break")

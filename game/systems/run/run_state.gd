@@ -14,6 +14,8 @@ const STAT_KEYS: Array[String] = ["kills", "deaths", "damage_taken", "floors", "
 static var current: RunState = null
 ## Species picked on the title screen; new contestants (empty "build" records) start as it.
 static var chosen_race: StringName = &"human"
+## Body type picked on the title screen (ContestantLook.BODY_TYPES) for new contestants.
+static var chosen_body: StringName = &"male"
 ## Show-runner picked on the title screen for the next new season.
 static var chosen_org: StringName = &"velocorp"
 ## Season and rerun picked on the title screen for the next new season (-1: the career's default,

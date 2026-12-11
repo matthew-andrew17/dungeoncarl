@@ -4,8 +4,8 @@ Status: **style locked 2026-12-17: A base + B broadcast UI/lighting + D impact F
 (see "Locked style" below). Detailed numbers (master palette, outline colours) are filled in with the first
 slice. The four options are kept below for reference.
 
-All four concepts show the same scene so they compare fairly: Carl-alike (boxers, leather jacket,
-folding chair) against three goblin "unpaid interns" with lanyards and mugs, on a sewer TV set with a
+All four concepts show the same scene so they compare fairly: a contestant (leather jacket,
+folding chair; the boxers in the mockups were dropped in playtest 3 for trousers) against three goblin "unpaid interns" with lanyards and mugs, on a sewer TV set with a
 camera drone, a loot box and a lower-third chyron. They are AI mockups for *mood only*: the pixel grid,
 proportions and text are not accurate. Final assets must be made or licensed separately.
 

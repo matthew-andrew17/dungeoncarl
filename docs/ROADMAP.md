@@ -1106,6 +1106,13 @@ Done. See the detailed plan above. Original scope:
     floor stopped. Now you walk and dodge through the move (the pose holds back attacks and skills only) and enemies
     in reach are slowed (`FINISHER_GAWP_SLOW`, for the sponsor's `finisher_stun` seconds); the `show` scenario
     checks both.
+  - *No more boxers; male or female:* the contestant wore heart-print boxers, a trope borrowed too directly
+    from Dungeon Crawler Carl. They now wear belted trousers. A second body (`contestant_f`: longer hair, a
+    narrower waist) is drawn on the same rig with identical hand, boot and weapon anchors, so all gear fits
+    both. Pick it on the title screen's **Body** row, the Lot's Stage Door or with `--body=male|female`.
+    `CharacterBuild.body_type` is saved with the run and with retirees. `ActorSprite.set_look` swaps the
+    sheet, so the player, paper doll, cast portraits, retirees and coaches all follow it. `test_art` checks
+    that the rigs match.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

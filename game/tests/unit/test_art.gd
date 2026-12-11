@@ -136,9 +136,28 @@ func test_contestant_gear_anchors_cover_both_hands_and_each_foot() -> void:
 	s.free()
 
 
+## Playtest 3: a female body on the same rig, so every hand, boot and weapon anchor (and so every
+## piece of gear) fits both.
+func test_body_types_share_the_contestant_rig() -> void:
+	var male: Dictionary = SpriteMeta.SHEETS[&"contestant"]
+	for body: StringName in ContestantLook.BODY_TYPES:
+		var sheet: StringName = ContestantLook.BODY_SHEETS[body]
+		assert_true(SpriteMeta.SHEETS.has(sheet), "a sheet for %s" % body)
+		var meta: Dictionary = SpriteMeta.SHEETS[sheet]
+		for key: String in ["anims", "hands", "back_hands", "feet"]:
+			assert_eq(meta[key], male[key], "%s: same %s as the male rig" % [body, key])
+		_check_landmarks(sheet)
+		_check_swap_colours(sheet)
+
+
 func test_contestant_frames_locate_head_and_torso_for_gear() -> void:
-	var marks: Array = ActorSprite.rig_landmarks(&"contestant")
-	var meta: Dictionary = SpriteMeta.SHEETS[&"contestant"]
+	_check_landmarks(&"contestant")
+	assert_true(ActorSprite.rig_landmarks(&"no_such_sheet").is_empty())
+
+
+func _check_landmarks(sheet: StringName) -> void:
+	var marks: Array = ActorSprite.rig_landmarks(sheet)
+	var meta: Dictionary = SpriteMeta.SHEETS[sheet]
 	assert_eq(marks.size(), int(meta.columns) * int(meta.rows))
 	var columns := int(meta.columns)
 	for anim: String in meta.anims:
@@ -146,16 +165,19 @@ func test_contestant_frames_locate_head_and_torso_for_gear() -> void:
 		for view in 2:
 			for i in int(info.count):
 				var n := (view * int(meta.view_rows) + int(info.row)) * columns + i
-				var label := "%s %s frame %d" % [anim, ActorSprite.VIEWS[view], i]
+				var label := "%s %s %s frame %d" % [sheet, anim, ActorSprite.VIEWS[view], i]
 				assert_true(marks[n].hair.size.x >= 5, "hair found (hats sit on it): " + label)
 				if anim != "death":
 					assert_true(marks[n].torso.size.x >= 6, "torso found (vests sit on it): " + label)
-	assert_true(ActorSprite.rig_landmarks(&"no_such_sheet").is_empty())
 
 
 func test_contestant_sheet_still_has_the_gear_colours_the_shader_swaps() -> void:
+	_check_swap_colours(&"contestant")
+
+
+func _check_swap_colours(sheet: StringName) -> void:
 	# actor_sprite.gdshader recolours these authored PLAYER_PAL colours (hair, tee, sneakers).
-	var img := (load(str(SpriteMeta.SHEETS[&"contestant"].path)) as Texture2D).get_image()
+	var img := (load(str(SpriteMeta.SHEETS[sheet].path)) as Texture2D).get_image()
 	var wanted := {"7a4a2a": false, "4e2e1a": false, "d9d4c7": false, "aaa496": false, "d23a3a": false, "8e2228": false}
 	for y in img.get_height():
 		for x in img.get_width():
@@ -165,7 +187,7 @@ func test_contestant_sheet_still_has_the_gear_colours_the_shader_swaps() -> void
 				if wanted.has(hex):
 					wanted[hex] = true
 	for hex: String in wanted:
-		assert_true(wanted[hex], "contestant.png still uses #%s" % hex)
+		assert_true(wanted[hex], "%s still uses #%s" % [sheet, hex])
 
 
 ## Playtest: square rooms. Diagonal steps in a wall stand as half blocks facing the open side.

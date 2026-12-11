@@ -14,6 +14,8 @@ const STAT_POINTS_PER_LEVEL := 2
 const WEAPON_AFFINITY := "damage +10%"
 
 var race: StringName = GameContent.DEFAULT_RACE
+## The contestant's body (ContestantLook.BODY_TYPES): which sprite rig draws them. Looks only.
+var body_type: StringName = &"male"
 var klass: StringName = GameContent.UNCLASSED
 ## skill id -> rank for slottable skills (weapon attacks and the dodge rank separately below).
 var skills: Dictionary = {}
@@ -490,7 +492,7 @@ func to_dict() -> Dictionary:
 	var ammo_out := {}
 	for a: StringName in ammo:
 		ammo_out[String(a)] = int(ammo[a])
-	return {"race": String(race), "class": String(klass), "skills": skill_out, "slots": slot_out,
+	return {"race": String(race), "body_type": String(body_type), "class": String(klass), "skills": skill_out, "slots": slot_out,
 		"trained": trained_out, "perks": perk_out, "picks": picks, "levels_banked": levels_banked,
 		"basic_rank": basic_rank, "dodge_rank": dodge_rank, "stat_points": stat_points,
 		"offer": offer.duplicate(true), "equipment": eq, "bag": bag_out, "ammo": ammo_out,
@@ -505,6 +507,7 @@ static func from_dict(d: Dictionary) -> CharacterBuild:
 	build.race = StringName(str(d.get("race", GameContent.DEFAULT_RACE)))
 	if not GameContent.races().has(build.race):
 		build.race = GameContent.DEFAULT_RACE
+	build.body_type = ContestantLook.body_or_default(d.get("body_type", ""))
 	build.klass = StringName(str(d.get("class", GameContent.UNCLASSED)))
 	if not GameContent.classes().has(build.klass):
 		build.klass = GameContent.UNCLASSED

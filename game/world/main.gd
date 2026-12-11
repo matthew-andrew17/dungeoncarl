@@ -13,6 +13,7 @@ extends Node2D
 ##   --lazy-bot        bots ignore telegraphs (difficulty probe)
 ##   --org=ID          show-runner for a new season (velocorp, gravemark; default: the title-screen pick)
 ##   --race=ID         species for new contestants (human, hill_dwarf, goblin; default: the title-screen pick)
+##   --body=male|female body type for new contestants (default: the title-screen pick)
 ##   --class=A,B,..    give contestant i class i (cycling) from the start instead of at the Casting Call
 ##   --items=N         each new contestant starts with N random items (inventory testing)
 ##   --ranks=N         each new contestant learns its class's whole skill pool, every skill at rank N
@@ -135,6 +136,8 @@ func _ready() -> void:
 		DebugFlags.show_hitboxes = true
 	if _options.has("race"):
 		RunState.chosen_race = StringName(str(_options.race))
+	if _options.has("body"):
+		RunState.chosen_body = ContestantLook.body_or_default(_options.body)
 	if _options.has("org"):
 		RunState.chosen_org = StringName(str(_options.org))
 	if _options.has("genview"):

@@ -324,7 +324,8 @@ func retire(record: Dictionary, org: OrgDefinition, bailouts_used: int, stage_na
 		if best == null or item.score() > best.score():
 			best = item
 	# A new retiree is looking for work: the player hires them at a Help Wanted sign in The Lot.
-	var retiree := {"name": stage_name, "race": String(build.race), "class": String(build.klass),
+	var retiree := {"name": stage_name, "race": String(build.race), "body_type": String(build.body_type),
+		"class": String(build.klass),
 		"facility": "", "stars": MetaRules.retirement_stars(org, bailouts_used),
 		"org": String(org.id), "level": level, "item": best.to_dict() if best else {}, "season": seasons, "wear": wear}
 	retirees.append(retiree)

@@ -22,6 +22,12 @@ const SHAPES := {
 	&"steel_toes": &"boots", &"foam_clogs": &"clogs", &"socks_sandals": &"socks",
 }
 
+## Body types and the rig that draws each (art/make_slice.py: same anchors, so all gear fits both).
+const BODY_TYPES: Array[StringName] = [&"male", &"female"]
+const BODY_SHEETS := {&"male": &"contestant", &"female": &"contestant_f"}
+const BODY_LABELS := {&"male": "Male", &"female": "Female"}
+
+var body_type: StringName = &"male"
 var skin := Color("e8c39e")
 var outfit := Color.WHITE
 ## The colour the sprite's jacket takes: the player colour, or worn body armour over it (the P1/P2
@@ -53,6 +59,7 @@ static func for_build(build: CharacterBuild, p_outfit: Color, bases: Dictionary 
 	var look := ContestantLook.new()
 	look.outfit = p_outfit
 	look.jacket = p_outfit
+	look.body_type = build.body_type
 	look.accent = build.class_def().accent if build.has_class() else p_outfit
 	var race := build.race_def()
 	if race:
@@ -94,6 +101,7 @@ static func for_build(build: CharacterBuild, p_outfit: Color, bases: Dictionary 
 ## retirees without it wear their signature item over the class colours.
 static func for_retiree(data: Dictionary, bases: Dictionary = {}) -> ContestantLook:
 	var build := CharacterBuild.create(StringName(str(data.get("race", "human"))))
+	build.body_type = body_or_default(data.get("body_type", ""))
 	var klass := StringName(str(data.get("class", "")))
 	if klass != &"" and GameContent.get_class_def(klass):
 		build.set_class(klass)
@@ -117,6 +125,17 @@ static func for_retiree(data: Dictionary, bases: Dictionary = {}) -> ContestantL
 static func item_color(item: Item, bases: Dictionary) -> Color:
 	var base := bases.get(item.base) as ItemBaseDefinition
 	return base.color if base else item.color()
+
+
+## A stored body type, or male for anything unknown (older saves have none).
+static func body_or_default(value: Variant) -> StringName:
+	var id := StringName(str(value))
+	return id if BODY_TYPES.has(id) else &"male"
+
+
+## The sprite sheet that draws this look.
+func sheet() -> StringName:
+	return BODY_SHEETS.get(body_type, &"contestant")
 
 
 ## The colour the sprite's hair pixels take: the head piece, else the species' hair.

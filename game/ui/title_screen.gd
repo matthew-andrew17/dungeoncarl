@@ -35,6 +35,7 @@ var _saved: RunState
 var _buttons: Array[Button] = []
 var _new_button: Button
 var _race_button: Button
+var _body_button: Button
 var _season_button: Button
 var _org_button: Button
 var _info_title: Label
@@ -108,6 +109,8 @@ func _ready() -> void:
 	_season_button.gui_input.connect(_on_picker_input.bind(_cycle_season))
 	_race_button = _add_button(menu, "", Color(0.75, 0.9, 1.0), _cycle_race.bind(1), _info_race)
 	_race_button.gui_input.connect(_on_picker_input.bind(_cycle_race))
+	_body_button = _add_button(menu, "", Color(0.8, 0.85, 1.0), _cycle_body.bind(1), _info_body_type)
+	_body_button.gui_input.connect(_on_picker_input.bind(_cycle_body))
 	_add_button(menu, "Options", Color(0.85, 0.8, 1.0), _open_options, _info_options)
 	_add_button(menu, "Quit", Color(0.75, 0.75, 0.8), get_tree().quit, _info_quit)
 	_status = _label("", 8, Color(1.0, 0.6, 0.4))
@@ -144,6 +147,7 @@ func _ready() -> void:
 	add_child(hint)
 
 	_refresh_race()
+	_refresh_body()
 	_refresh_org()
 	_buttons[0].grab_focus()
 
@@ -317,6 +321,24 @@ func _cycle_race(step: int) -> void:
 	_refresh_race()
 	_race_button.grab_focus()
 	_info_race()
+
+
+func _cycle_body(step: int) -> void:
+	var bodies := ContestantLook.BODY_TYPES
+	RunState.chosen_body = bodies[posmod(maxi(0, bodies.find(RunState.chosen_body)) + step, bodies.size())]
+	_refresh_body()
+	_body_button.grab_focus()
+	_info_body_type()
+
+
+func _refresh_body() -> void:
+	RunState.chosen_body = ContestantLook.body_or_default(RunState.chosen_body)
+	_body_button.text = "Body:  < %s >" % ContestantLook.BODY_LABELS[RunState.chosen_body]
+
+
+func _info_body_type() -> void:
+	_show_info("BODY: %s" % str(ContestantLook.BODY_LABELS[RunState.chosen_body]).to_upper(),
+		"How your contestant is drawn. Looks only: the stats come from your species and class, and all gear fits either.\n\nClick or D: next.  Right-click or A: previous. Applies to new seasons.")
 
 
 func _refresh_race() -> void:
@@ -569,7 +591,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	match action:
 		"race-", "race+":
-			var cycle := _cycle_org if focus == _org_button else (_cycle_season if focus == _season_button else _cycle_race)
+			var cycle := _cycle_org if focus == _org_button else (_cycle_season if focus == _season_button \
+				else (_cycle_body if focus == _body_button else _cycle_race))
 			cycle.call(1 if action == "race+" else -1)
 		"up", "down":
 			var i := _buttons.find(focus)

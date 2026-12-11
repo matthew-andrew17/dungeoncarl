@@ -8,6 +8,7 @@ sheets plus a generated GDScript metadata class. Re-run after editing a grid:
 
 Outputs (committed, imported by Godot):
     game/assets/sprites/contestant.png      the player (palette-swapped in game: skin, jacket, accent)
+    game/assets/sprites/contestant_f.png    the same rig with the female body (ContestantLook.body_type)
     game/assets/sprites/unpaid_intern.png   the Unpaid Intern
     game/assets/sprites/<enemy>.png         the later biomes' cast (art/enemy_art.py), each at its own size
     game/assets/sprites/pools.png           baked hazard pools (art/fx_art.py), tinted in SkillZone
@@ -67,7 +68,8 @@ PLAYER_PAL.update({
     "H": hexc("7a4a2a"), "h": hexc("4e2e1a"),           # hair
     "e": hexc("1d1626"), "m": hexc("8a3a2e"),           # eyes, mouth
     "T": hexc("d9d4c7"), "t": hexc("aaa496"),           # tee
-    "W": hexc("f4f0e8"), "w": hexc("c9c2b8"), "r": hexc("e0323c"),  # heart boxers
+    "N": hexc("4a5574"), "n": hexc("323a54"),           # trousers
+    "b": hexc("3a2a20"), "y": hexc("c9a646"),           # belt, buckle
     "R": hexc("d23a3a"), "D": hexc("8e2228"), "E": hexc("ecebe6"),  # sneakers
 })
 
@@ -126,15 +128,63 @@ P_TORSO_BACK = [
     "qqjjjjjjjq",
     ".qqjjjjjq.",
 ]
-P_BOXERS_FRONT = [
-    "wWrWWWrWWW",
-    "wrrrWWWrWr",
-    "wwrW..WWrW",
+P_PANTS_FRONT = [
+    "bbbbbbbybb",
+    "nNNNNNnNNN",
+    "nnNN..NNNn",
 ]
-P_BOXERS_BACK = [
-    "wWWWrWWWrW",
-    "wrWrrrWWWW",
-    "wwWr..WrWW",
+P_PANTS_BACK = [
+    "bbbbbbbbbb",
+    "nNNNNNNNNn",
+    "nnNN..NNnn",
+]
+# The female body (contestant_f): the same rig, anchors and gear areas, with longer hair and a
+# narrower waist.
+P_HEAD_FRONT_F = [
+    "..hhHHh..",
+    ".hHHHHHHh",
+    "hHHHHHhHH",
+    "hHHHSHSSH",
+    "hHHSSeSeS",
+    "hHHSSSSSS",
+    "hHhSSSmmS",
+    "hHhsSkkSs",
+    "hhH.skks.",
+    "hHh......",
+    ".hh......",
+]
+P_HEAD_BACK_F = [
+    "..hhHHh..",
+    ".hHHHHHh.",
+    "hHHHHHHHh",
+    "hHHhHHHHh",
+    "hHHHHhHHh",
+    "hHHHHHHHh",
+    "hHHHhHHHh",
+    "hhHHHHHhh",
+    ".hHHHHHh.",
+    ".hhHhHhh.",
+    "..hhhhh..",
+]
+P_TORSO_FRONT_F = [
+    "aAAjjTTTAa",
+    "qjjjJTTTJj",
+    "qjjjJTTTJj",
+    ".qjjJTTTJ.",
+    ".qjjJTTTq.",
+    ".qjjJtttJ.",
+    "qqjjJtttJq",
+    ".qqjjjjjq.",
+]
+P_TORSO_BACK_F = [
+    "aAAAAAAAAa",
+    "qjjjjjjjjj",
+    "qjjJJJJjjj",
+    ".qjJjjJjj.",
+    ".qjjJJjjq.",
+    ".qjjjjjjq.",
+    "qqjjjjjjjq",
+    ".qqjjjjjq.",
 ]
 P_SHOE = ["DRRR", "EEEE"]
 
@@ -251,8 +301,8 @@ def outline(img: Image.Image) -> Image.Image:
 
 # --- The contestant rig --------------------------------------------------------------------------
 
-def contestant(view: str, pose: dict) -> tuple[Image.Image, tuple[int, int]]:
-    """One frame. pose keys: bob, lean, legs (front_dx, front_lift, back_dx, back_lift),
+def contestant(view: str, pose: dict, body: str = "m") -> tuple[Image.Image, tuple[int, int]]:
+    """One frame of the male (body "m") or female ("f") contestant. pose keys: bob, lean, legs (front_dx, front_lift, back_dx, back_lift),
     hand (front hand xy), back_hand, head_dx. Returns the frame, the front hand anchor and the gear
     anchors: the back hand, and each foot's boot area (back foot first) as (x, top, w, h), where top is
     where the leg starts or three rows above the shoe, whichever is lower, and the last two rows are
@@ -285,33 +335,40 @@ def contestant(view: str, pose: dict) -> tuple[Image.Image, tuple[int, int]]:
         boot_top = max(top, shoe_y - 3)
         feet.append((x, boot_top, len(P_SHOE[0]), shoe_y + 2 - boot_top))
         for y in range(top, shoe_y):
-            put(img, x, y, KEYS["s"])
-            put(img, x + 1, y, KEYS["S"])
-            put(img, x + 2, y, KEYS["S"])
+            put(img, x, y, pal["n"])
+            put(img, x + 1, y, pal["N"])
+            put(img, x + 2, y, pal["N"])
         stamp(img, P_SHOE, x, shoe_y, pal)
 
+    fem = body == "f"
     if front:
         arm(sh_back, back_hand, KEYS["q"], KEYS["s"])
-        stamp(img, P_BOXERS_FRONT, 11 + lean, 20 + bob, pal)
-        stamp(img, P_TORSO_FRONT, 11 + lean, 12 + bob, pal)
-        stamp(img, P_HEAD_FRONT, 11 + lean + pose.get("head_dx", 0), 3 + bob, pal)
+        stamp(img, P_PANTS_FRONT, 11 + lean, 20 + bob, pal)
+        stamp(img, P_TORSO_FRONT_F if fem else P_TORSO_FRONT, 11 + lean, 12 + bob, pal)
+        stamp(img, P_HEAD_FRONT_F if fem else P_HEAD_FRONT, 11 + lean + pose.get("head_dx", 0), 3 + bob, pal)
         arm(sh_front, hand, KEYS["j"], KEYS["S"])
     else:
         arm(sh_back, back_hand, KEYS["q"], KEYS["s"])
         arm(sh_front, hand, KEYS["q"], KEYS["s"])
-        stamp(img, P_BOXERS_BACK, 11 + lean, 20 + bob, pal)
-        stamp(img, P_TORSO_BACK, 11 + lean, 12 + bob, pal)
-        stamp(img, P_HEAD_BACK, 11 + lean + pose.get("head_dx", 0), 3 + bob, pal)
+        stamp(img, P_PANTS_BACK, 11 + lean, 20 + bob, pal)
+        stamp(img, P_TORSO_BACK_F if fem else P_TORSO_BACK, 11 + lean, 12 + bob, pal)
+        stamp(img, P_HEAD_BACK_F if fem else P_HEAD_BACK, 11 + lean + pose.get("head_dx", 0), 3 + bob, pal)
     return img, (hand[0] + 1, hand[1] + 1), {"back_hand": (back_hand[0] + 1, back_hand[1] + 1), "feet": feet}
 
+
+_contestant = contestant
 
 # (front_dx, front_lift, back_dx, back_lift, bob) for the six run frames.
 RUN_LEGS = [(2, 0, -2, 0, 0), (1, 0, -1, 1, 1), (0, 0, 0, 2, 0), (-2, 0, 2, 0, 0), (-1, 1, 1, 0, 1), (0, 2, 0, 0, 0)]
 
 
-def contestant_frames(view: str) -> dict[str, list[tuple[Image.Image, tuple[int, int]]]]:
+def contestant_frames(view: str, body: str = "m") -> dict[str, list[tuple[Image.Image, tuple[int, int]]]]:
     back = view == "back"
     anims: dict[str, list] = {}
+
+    def contestant(v, pose):
+        return _contestant(v, pose, body)
+
     anims["idle"] = [contestant(view, {"bob": b}) for b in (0, 0, 1, 1)]
     anims["run"] = [contestant(view, {"bob": bob, "legs": (fdx, fl, bdx, bl),
                                       "hand": (21 - fdx, 19), "back_hand": (9 - bdx, 19)})
@@ -343,7 +400,7 @@ def roll_frame(i: int):
     fx, fy = cx - math.cos(a) * 5.5, cy - math.sin(a) * 5.5
     disc(img, fx, fy, 2, PLAYER_PAL["R"])
     bx, by = cx + math.cos(a + math.pi / 2) * 4, cy + math.sin(a + math.pi / 2) * 4
-    disc(img, bx, by, 1.6, PLAYER_PAL["W"])
+    disc(img, bx, by, 1.6, PLAYER_PAL["N"])
     return img, (cx, cy)
 
 
@@ -862,6 +919,7 @@ def preview(out_dir: str, sheets: list[str]) -> None:
 def main() -> None:
     sheets = {
         "contestant": build_sheet("contestant", contestant_frames),
+        "contestant_f": build_sheet("contestant_f", lambda v: contestant_frames(v, "f")),
         "unpaid_intern": build_sheet("unpaid_intern", intern_frames),
     }
     import enemy_art
