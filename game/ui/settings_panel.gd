@@ -75,7 +75,7 @@ func _build() -> void:
 		_stepper("screen_shake", "Screen shake", Settings.SHAKE_STEP, 1.5)
 		_toggle("hitstop", "Hit-stop (freeze on big hits)")
 		_cycle("prompts", "On-screen prompts", Settings.PROMPT_STYLES, PROMPT_LABELS)
-		_toggle("dpad_legend", "D-pad legend on the HUD")
+		_toggle("dpad_legend", "Quick-action legend on the HUD")
 		_toggle("tips", "Orientation tips")
 		var again := _button("Show every tip again", 8)
 		again.pressed.connect(func() -> void:
@@ -88,8 +88,8 @@ func _build() -> void:
 		add_child(_wrapped("Window size applies in windowed mode; fullscreen uses your screen's resolution. " +
 			"Text size scales menus, the shop, the notebook and notifications. " +
 			"Pixel-perfect keeps every pixel square (may leave a border); off fills the screen. " +
-			"Screen shake 0% turns it off. Prompts: which buttons the HUD and hints name. The d-pad legend " +
-			"shows under your panel while prompts name controller buttons. Orientation tips explain each mechanic the " +
+			"Screen shake 0% turns it off. Prompts: which buttons the HUD and hints name. The quick-action legend " +
+			"under your panel names the potion, mana, ammo and level-up keys (d-pad arrows on a controller). Orientation tips explain each mechanic the " +
 			"first time it comes up; the Notebook's Rulebook keeps them.", 7, DIM))
 	var reset := _button("Reset %s to defaults" % section, 8)
 	reset.pressed.connect(func() -> void:

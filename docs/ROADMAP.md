@@ -1120,6 +1120,9 @@ Done. See the detailed plan above. Original scope:
     direction) toward the living enemy nearest to it in angle (14 or 24 degree cone, 240 px), light only part way.
     Both only apply in a game a person plays (`Settings.gameplay_live`), so bots, smoke seeds and tests stay
     frame-exact whatever is saved. Enemies, loot and Residuals don't change with difficulty.
+  - *HUD differed between pad and keyboard/mouse:* the quick-action strip under the player panel (potion, mana,
+    ammo, level up) only showed on a pad. It now shows for every device, keyed by d-pad arrows on a pad and by
+    the bound keys (F / T / X / L by default) otherwise; the option is now **Quick-action legend on the HUD**.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

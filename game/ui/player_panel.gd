@@ -8,7 +8,7 @@ extends Control
 const PANEL_SIZE := Vector2(132, 68)
 const LEVEL_FLASH := 1.2
 const AMMO_ROW := 11.0
-## Height of the d-pad legend strip under the panel (gamepad prompts only).
+## Height of the quick-action legend strip under the panel (d-pad arrows on a pad, keys otherwise).
 const DPAD_ROW := 10.0
 const DPAD_ARROWS: Array[String] = ["^", "v", "<", ">"]
 ## Height of the LEVEL UP strip (only while a pick or attribute points are banked). It has its own row
@@ -142,20 +142,26 @@ func _ammo_height() -> float:
 
 
 func _shows_dpad() -> bool:
-	return bool(Settings.get_value("dpad_legend")) and _pad_prompts()
+	return bool(Settings.get_value("dpad_legend"))
 
 
-## A strip under the panel naming what each d-pad direction does.
+## A strip under the panel naming the quick actions (potion, mana, ammo, level up): the same strip for
+## every device, keyed by d-pad arrows on a pad and by the bound keys on keyboard and mouse.
 func _draw_dpad(font: Font) -> void:
 	var y := size.y - DPAD_ROW
 	draw_rect(Rect2(3, y, size.x - 3, 1), Color(1, 1, 1, 0.12))
+	var ids := Keybinds.dpad_action_ids()
 	var names := Keybinds.dpad_actions()
+	var pad := _pad_prompts()
 	var x := 6.0
 	for i in names.size():
 		if names[i] == "":
 			continue
-		draw_string(font, Vector2(x, y + 8), DPAD_ARROWS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(1.0, 0.85, 0.3))
-		draw_string(font, Vector2(x + 6, y + 8), names[i], HORIZONTAL_ALIGNMENT_LEFT, 24, 6, Color(0.8, 0.8, 0.85))
+		var key := DPAD_ARROWS[i] if pad else Keybinds.prompt_label(ids[i], false)
+		var key_w := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x
+		draw_string(font, Vector2(x, y + 8), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(1.0, 0.85, 0.3))
+		draw_string(font, Vector2(x + maxf(6.0, key_w + 2.0), y + 8), names[i], HORIZONTAL_ALIGNMENT_LEFT,
+			30.0 - maxf(6.0, key_w + 2.0), 6, Color(0.8, 0.8, 0.85))
 		x += 31.0
 
 

@@ -73,3 +73,16 @@ func test_pad_events_match_buttons_and_triggers() -> void:
 	assert_eq(Keybinds.code_label("axis:%d" % JOY_AXIS_TRIGGER_RIGHT), "RT")
 	trigger.axis_value = 0.2
 	assert_eq(Keybinds.pad_code_for_event(trigger), "", "a light touch isn't a bind")
+
+
+func test_quick_action_legend_names_the_same_actions_on_both_devices() -> void:
+	Keybinds.path = ""
+	Keybinds.reset_defaults()
+	var ids := Keybinds.dpad_action_ids()
+	var names := Keybinds.dpad_actions()
+	assert_eq(ids.size(), 4)
+	assert_eq(ids[0], &"potion", "d-pad up drinks")
+	for i in 4:
+		assert_eq(ids[i] == &"", names[i] == "", "a named direction has an action")
+		if ids[i] != &"":
+			assert_true(Keybinds.prompt_label(ids[i], false) != "unbound", "%s has a key too" % ids[i])

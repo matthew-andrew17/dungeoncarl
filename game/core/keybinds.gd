@@ -264,11 +264,20 @@ const DPAD_NAMES := {&"potion": "Potion", &"mana_potion": "Mana", &"level_up": "
 ## What each d-pad direction does right now, in [up, down, left, right] order ("" = nothing bound).
 static func dpad_actions() -> Array[String]:
 	var out: Array[String] = []
+	for action in dpad_action_ids():
+		out.append("" if action == &"" else String(DPAD_NAMES.get(action, action_label(action).get_slice(" ", 0))))
+	return out
+
+
+## The action on each d-pad direction (up, down, left, right; &"" when none): the HUD's quick-action
+## legend names these with their pad arrows or their keyboard keys.
+static func dpad_action_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
 	for button in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
-		var found := ""
+		var found := &""
 		for action in actions():
 			if pad_bindings(action).has("pad:%d" % button):
-				found = DPAD_NAMES.get(action, action_label(action).get_slice(" ", 0))
+				found = action
 				break
 		out.append(found)
 	return out
