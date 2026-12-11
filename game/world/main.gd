@@ -162,6 +162,7 @@ func _ready() -> void:
 	LootDropper.gold_mult = org.loot_mult if run else 1.0
 	LootDropper.xp_mult = org.xp_mult * StoryBook.for_run(run).reward_mult() if run else 1.0
 	LootDropper.rarity_bonus = org.rarity_bonus if run else 0.0
+	LootDropper.item_mult = org.item_drop_mult if run else 1.0
 	LootDropper.depth = depth
 	StealthRules.configure(org if run else null)
 	ShowObjectives.configure(org if run else null)

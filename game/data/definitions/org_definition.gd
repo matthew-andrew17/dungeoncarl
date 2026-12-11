@@ -47,6 +47,8 @@ const DEFAULT_BIOME := "res://data/biomes/sewers.tres"
 @export_range(0.0, 1.0) var elite_chance: float = 0.25
 ## Extra item rarity shift (in LootRoller depth steps) on top of loot_mult.
 @export var rarity_bonus: float = 0.0
+## Multiplier on every enemy's item_drop_chance (Gravemark: fewer enemies, so each one drops more often).
+@export var item_drop_mult: float = 1.0
 
 @export_group("Stealth")
 ## See StealthRules. Spotting a contestant alerts unaware enemies this close that can see the spotter.
@@ -67,6 +69,9 @@ const DEFAULT_BIOME := "res://data/biomes/sewers.tres"
 ## Express Delivery: reach the stairs with at least this share of the strike timer left and every
 ## contestant banks a Bronze box (0: off). Critics' Choice lives in the Stealth group.
 @export_range(0.0, 0.9) var express_fraction: float = 0.0
+## Finding the floor's story prop banks a box of this tier (LootBox.Tier) on every contestant (-1: off).
+## Playtest 3: Hollowmere reached floor 3 with almost no items; every floor's story beat now pays one.
+@export_range(-1, 3) var story_box: int = -1
 
 @export_group("Meta")
 ## Series format (GAME_DESIGN §3): "season" (roguelike, permadeath) is the only one built; "campaign"
@@ -158,7 +163,7 @@ func validate() -> PackedStringArray:
 	if casting_call_floor < 1:
 		errors.append("%s: casting_call_floor must be at least 1" % who)
 	for field: String in ["floor_size_mult", "budget_mult", "loot_mult", "xp_mult", "shop_price_mult",
-			"timer_mult", "enemy_health_mult", "enemy_damage_mult"]:
+			"timer_mult", "enemy_health_mult", "enemy_damage_mult", "item_drop_mult"]:
 		var v := float(get(field))
 		if v <= 0.0 or v > 4.0:
 			errors.append("%s: %s %.2f is outside (0, 4]" % [who, field, v])
@@ -180,6 +185,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: critics_ambushes must be >= 0 and clean_exit_xp in [0, 1]" % who)
 	if alarm_radius < 0.0 or unseen_bonus < 0.0 or melee_ambush < 1.0 or ranged_ambush < 1.0:
 		errors.append("%s: stealth fields can only reward stealth (alarm/bonus >= 0, ambush >= 1)" % who)
+	if story_box < -1 or story_box > LootBox.Tier.PLATINUM:
+		errors.append("%s: story_box %d must be -1 (off) or a LootBox tier up to Platinum" % [who, story_box])
 	if biomes.is_empty():
 		errors.append("%s: needs at least one biome" % who)
 	if biomes.size() > season_floors:

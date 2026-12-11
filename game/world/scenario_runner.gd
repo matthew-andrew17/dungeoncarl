@@ -565,6 +565,7 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 	var on_beat := func(text: String, _title: String, _s: float) -> void: beats.append(text)
 	EventBus.story_line.connect(on_beat)
 	var hype_before := pc.hype.value
+	var boxes_before := pc.boxes.size()
 	var home := pc.global_position
 	pc.global_position = prop.global_position
 	await _frames(10)
@@ -574,6 +575,7 @@ func _story(pc: PlayerCharacter, director: RunDirector) -> void:
 	_expect(FieldNotes.active == null or FieldNotes.active.discoveries.has(story.entry_id(depth)), "the chapter is filed in the Notebook")
 	_expect((director.run.checkpoint.broken as Array).has(FloorBuilder.STORY_KEY), "the checkpoint remembers the prop is taken")
 	_expect(director.run.story_found.has(depth), "the run logs the story item for the Quests tab")
+	_expect(director.org.story_box < 0 or pc.boxes.size() == boxes_before + 1, "the story lead pays a loot box")
 	_expect(not get_tree().get_nodes_in_group("story_documents").is_empty(), "the story item's document is held up on screen")
 	var tips := get_tree().get_first_node_in_group("tip_cards") as TipCard
 	if tips:

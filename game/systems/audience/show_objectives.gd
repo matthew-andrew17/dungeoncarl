@@ -35,6 +35,10 @@ static func rows(org: OrgDefinition, run: RunState, ambushes: int, clock_left: f
 	var overtime := clock_left <= 0.0
 	out.append(_row("Strike Timer", "Leave each floor before the crew strikes the set. After that, lighting rigs fall where you stand.",
 		"OVERTIME" if overtime else "%s left" % StrikeClock.format(clock_left), BLOWN if overtime else ON_TRACK))
+	if org.story_box >= 0:
+		var found := run.story_found.has(run.depth)
+		out.append(_row("The Story Lead", "Find this floor's story item: every contestant gets a %s box." % LootBox.SHORT[org.story_box],
+			"Found" if found else "Still out there", DONE if found else ON_TRACK))
 	if express_fraction > 0.0:
 		var need := clock_duration * express_fraction
 		var status := "No award on the finale" if final else ("%s to make the cut" % StrikeClock.format(clock_left - need) if clock_left >= need else "Missed this floor")

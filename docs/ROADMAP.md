@@ -1130,6 +1130,10 @@ Done. See the detailed plan above. Original scope:
     Dish Gloves and the Tinfoil Hat carry a matching implicit; armour can roll *Flame-Retardant*, *of Hazmat Compliance*
     and *of Grounding*. The Character sheet's Defense block lists all three. Next: resist-flavoured uniques and a
     Hazmat Suit base in the item plan.
+  - **Hollowmere loot** ("still doesn't have enough loot boxes for items"): finding a floor's story item now pays
+    every contestant a box (OrgDefinition.story_box: Silver on Gravemark, which always holds an Uncommon+ item;
+    Bronze on Velocorp), listed as *The Story Lead* on The Show page. Gravemark's fewer, tougher enemies also drop
+    items 1.5x as often (item_drop_mult). The gravemark smoke run went from 3 to 9 items over three floors.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

@@ -13,6 +13,8 @@ static var gold_mult := 1.0
 static var xp_mult := 1.0
 ## The org's extra rarity shift (Gravemark: better loot).
 static var rarity_bonus := 0.0
+## The org's item_drop_mult.
+static var item_mult := 1.0
 ## Current floor (item level and rarity shift).
 static var depth := 1
 const BOSS_ITEMS := 2
@@ -55,7 +57,7 @@ func _on_entity_died(entity: Node, _killer: Node) -> void:
 		return
 	if def.behavior == &"boss":
 		drop_items(world, pos, rng, BOSS_ITEMS, Item.Rarity.RARE)
-	elif rng.randf() < def.item_drop_chance:
+	elif rng.randf() < def.item_drop_chance * item_mult:
 		drop_items(world, pos, rng, 1)
 	maybe_drop_ammo(world, pos, AMMO_DROP_CHANCE, 0.5)
 

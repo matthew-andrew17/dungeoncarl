@@ -23,6 +23,7 @@ victory_key_name = "Velocorp Staff Lanyard"
 floor_size_mult = 0.9
 budget_mult = 1.15
 loot_mult = 1.15
+story_box = 0
 xp_mult = 1.0
 shop_price_mult = 1.0
 elite_chance = 0.25

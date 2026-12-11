@@ -108,6 +108,9 @@ func _ready() -> void:
 		(run.checkpoint.broken as Array).append(FloorBuilder.STORY_KEY)
 		if not run.story_found.has(depth):
 			run.story_found.append(depth)
+			if org.story_box >= 0:
+				for p in PlayerRegistry.get_players():
+					ShowTracker.award_box(p as PlayerCharacter, org.story_box, "the story lead")
 		run.add_stat("story_props"))
 	EventBus.stairs_used.connect(_on_stairs_used)
 	EventBus.enemy_alerted.connect(func(_e: Node, _t: Node) -> void: floor_alerts += 1)
