@@ -88,15 +88,20 @@ static func style_button(b: Button, solid: bool = true, margin_left: float = 5.0
 		focus.border_color = CYAN
 		focus.set_border_width_all(1)
 	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", focus)
 	b.add_theme_stylebox_override("focus", focus)
 	b.add_theme_stylebox_override("disabled", normal)
-	b.add_theme_color_override("font_hover_color", CYAN)
 	if solid:
+		# A hovered button draws its hover colour even while focused, and menus grab focus on hover: cyan
+		# text on the solid cyan focus box vanished (playtest 2026-12-10). Hover looks like the selection.
+		b.add_theme_stylebox_override("hover", focus)
+		b.add_theme_color_override("font_hover_color", BG)
 		b.add_theme_color_override("font_focus_color", BG)
 		b.add_theme_color_override("font_pressed_color", BG)
 		b.add_theme_color_override("font_hover_pressed_color", BG)
+	else:
+		b.add_theme_stylebox_override("hover", hover)
+		b.add_theme_color_override("font_hover_color", CYAN)
 	b.add_theme_color_override("font_disabled_color", Color(DIM, 0.6))
 
 

@@ -1089,6 +1089,13 @@ Done. See the detailed plan above. Original scope:
   - `dev.gd -- bench 3` (Velocorp, bot seasons): before 1/3 won, damage taken by depth 155 / 65 / 92 / 153;
     after 2/3 won, 90 / 101 / 200 / 213. Floor 1 is gentler, the heavy hitters deeper in cost more. Smoke seeds
     unchanged.
+- **Playtest 3 (2026-12-10, PC):** one commit per item.
+  - *Title rows vanished under the mouse:* menus focus a row on hover, and a hovered button draws its hover
+    colour even when focused, so the text went cyan on the solid cyan focus box. Solid `Term` buttons now
+    hover exactly like the focus (dark text on cyan); the `title` scenario checks every row's hover contrast.
+  - *Concierge Sell window stretching under the mouse:* moving off an item onto its description swapped in the
+    empty-state hint, which was sized for the inventory page (772 px) rather than the narrower Sell detail column,
+    and long worn-item names didn't clip. Both now fit the column; the `menus` scenario checks the width holds.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

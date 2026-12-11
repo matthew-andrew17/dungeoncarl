@@ -323,7 +323,7 @@ func _show_detail() -> void:
 	if sel == _selected:
 		_actions(sel, item, _action_row)
 	else:
-		_action_row.add_child(_text("Click / A to select for Wear, Take off or Sell.", 7, DIM))
+		_action_row.add_child(detail_label("Click / A to select for Wear, Take off or Sell.", 7, DIM, _detail_width()))
 
 
 ## Everything worn, slot by slot, in rarity colours (the detail box with nothing picked).
@@ -337,8 +337,14 @@ func _worn_list() -> Control:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 3)
 		row.custom_minimum_size.x = _detail_width() / 2.0 - 12.0
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(_text(Item.SLOT_LABELS[slot] + ":", 7, DIM))
-		row.add_child(_text(item.name if item else "-", 7, item.color() if item else DIM))
+		var name_label := _text(item.name if item else "-", 7, item.color() if item else DIM)
+		name_label.clip_text = true
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.custom_minimum_size.x = 1.0
+		row.add_child(name_label)
 		grid.add_child(row)
 	return grid
 
@@ -562,5 +568,7 @@ static func _text(text: String, font_size: int, color: Color) -> Label:
 func _wrapped(text: String, font_size: int, color: Color) -> Label:
 	var label := _text(text, font_size, color)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = SLOT_WIDTH + CELL.x * BAG_COLUMNS + 3
+	# The detail column's width, not the bag's: in the shop's narrower Sell tab the wider hint stretched
+	# the window whenever the mouse left an item for its description (playtest 2026-12-10).
+	label.custom_minimum_size.x = _detail_width()
 	return label

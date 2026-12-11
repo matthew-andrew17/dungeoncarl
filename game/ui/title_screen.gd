@@ -344,7 +344,6 @@ func _refresh_org() -> void:
 	RunState.chosen_org = org.id
 	_org_button.text = "Show:  < %s >" % org.display_name.get_slice(" ", 0)
 	_org_button.add_theme_color_override("font_color", org.accent)
-	_org_button.add_theme_color_override("font_hover_color", org.accent)
 	_refresh_season()
 
 

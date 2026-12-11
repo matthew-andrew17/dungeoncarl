@@ -167,6 +167,23 @@ func _menus() -> void:
 					_pad_press(btn)
 					await _frames(3)
 					_expect(body_scroll == null or body_scroll.scroll_vertical == 0, "the d-pad doesn't scroll the Sell panel (pressed %d)" % btn)
+				# Moving the mouse off an item onto its description swaps in the empty-state text; that
+				# mustn't widen the window (playtest 2026-12-10).
+				if sell_inv:
+					var cell_btn: Button = null
+					for c in sell_inv.find_children("*", "Button", true, false):
+						if c.has_meta(&"sel") and c.get_meta(&"sel").kind == "bag":
+							cell_btn = c
+					if cell_btn:
+						cell_btn.mouse_entered.emit()
+						await _frames(2)
+						var wide := sell_inv.get_combined_minimum_size().x
+						cell_btn.mouse_exited.emit()
+						sell_inv.set("_selected", {})
+						sell_inv.call("_show_detail")
+						await _frames(2)
+						_expect(sell_inv.get_combined_minimum_size().x <= wide + 0.5,
+							"the Sell panel keeps its width off an item (%.0f -> %.0f)" % [wide, sell_inv.get_combined_minimum_size().x])
 		else:
 			_expect(false, "the Sell tab has an inventory with at least two bag items (bag %d)" % pc.build.bag.size())
 		# A box press either opens the next box or skips the running reveal: keep pressing the real
@@ -743,6 +760,12 @@ func _title() -> void:
 	_expect(title != null, "the title screen loads")
 	if title == null:
 		return
+	# Playtest 2026-12-10: hovering a row (which focuses it) hid its text, cyan on the cyan focus box.
+	for b: Button in title.get("_buttons"):
+		var box := b.get_theme_stylebox("hover") as StyleBoxFlat
+		var ink := b.get_theme_color("font_hover_color")
+		_expect(box == null or absf(box.bg_color.get_luminance() - ink.get_luminance()) > 0.3 or box.bg_color.a < 0.5,
+			"hovered title row '%s' stays readable" % b.text)
 	for i in 4:
 		title._cycle_org(1)
 		title._cycle_race(1)
