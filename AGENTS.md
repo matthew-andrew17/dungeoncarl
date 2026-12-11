@@ -33,7 +33,7 @@ Use the **console** executable on Windows so output is visible.
 Everything goes through one error-checked entry point. Run from the `game/` folder:
 ```
 godot --headless -s res://tools/dev.gd -- setup        # import; needed after cloning and after adding a class_name script
-godot --headless -s res://tools/dev.gd -- test         # unit tests (~9 min)
+godot --headless -s res://tools/dev.gd -- test         # unit tests (~11 min)
 godot --headless -s res://tests/run_tests.gd -- --only=meta,builds   # only the test files whose names contain these words
 godot --headless -s res://tools/dev.gd -- smoke        # bot smoke suites: floor, floors3, coop, arena, season, classes, gravemark (~8-9 min)
 godot --headless -s res://tools/dev.gd -- smoke floor  # one suite

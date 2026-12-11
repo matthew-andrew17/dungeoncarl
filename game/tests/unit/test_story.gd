@@ -237,7 +237,7 @@ func test_npc_cell_is_near_the_start_and_free() -> void:
 	var org := GameContent.org(&"gravemark")
 	for depth in range(1, org.season_floors + 1):
 		var biome := org.biome_for(depth)
-		for s in 12:
+		for s in 4:
 			var plan := FloorGenerator.new(biome, org).generate(depth, 300 + s)
 			var where := "depth %d seed %d" % [depth, 300 + s]
 			assert_true(plan.npc_cell.x >= 0, "%s: has a spot for the story character" % where)

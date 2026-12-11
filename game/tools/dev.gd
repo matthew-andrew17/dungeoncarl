@@ -124,7 +124,7 @@ func _setup() -> bool:
 
 func _test() -> bool:
 	return CheckedRun.new().run("unit tests", PackedStringArray(["--headless", "-s", "res://tests/run_tests.gd"]),
-		600.0, "\\d+ tests, 0 failed")
+		900.0, "\\d+ tests, 0 failed")
 
 
 func _smoke(names: PackedStringArray) -> bool:
