@@ -31,9 +31,9 @@ const KINDS := PatronDefinition.FINISHER_KINDS
 const DURATION := {&"confetti": 0.7, &"slam": 1.0, &"arrow_rain": 1.15, &"fireworks": 1.2, &"flambe": 1.45, &"viral": 1.5}
 ## Invulnerable this long after the move ends (guard_of).
 const GUARD_TAIL := 0.25
-## Extra stun per sponsorship tier (stun_of).
+## Extra gawp (slow) seconds per sponsorship tier (stun_of).
 const TIER_STUN := 0.2
-## Seconds the contestant is locked in place.
+## Seconds the contestant holds the pose: free to move, but no attacks or skills.
 const LOCK := {&"confetti": 0.25, &"slam": 0.6, &"arrow_rain": 0.45, &"fireworks": 0.5, &"flambe": 0.55, &"viral": 0.6}
 ## Flambe: when the brandy goes up, and when each flaming dish lands.
 const FLAMBE_IGNITE := 0.42
@@ -132,7 +132,7 @@ static func guard_of(p_kind: StringName) -> float:
 	return duration_of(p_kind) + GUARD_TAIL
 
 
-## Seconds enemies within reach are stunned when the move airs: the sponsor's base
+## Seconds enemies within reach are slowed (gawping) when the move airs: the sponsor's base
 ## (PatronDefinition.finisher_stun) plus TIER_STUN per sponsorship tier.
 static func stun_of(base: float, p_tier: int) -> float:
 	return maxf(0.0, base) + TIER_STUN * clampi(p_tier, 0, MAX_TIER)

@@ -85,6 +85,8 @@ const DENY_COOLDOWN := 0.8
 ## The finisher (full hype): a big nova around the contestant. Damage = base x level factor x DAMAGE
 ## stat; kills within FINISHER_WINDOW seconds count toward its multikill.
 const FINISHER_RADIUS := 120.0
+## How much a finisher slows the enemies in reach (they gawp), for the sponsor's finisher_stun seconds.
+const FINISHER_GAWP_SLOW := 0.6
 const FINISHER_DAMAGE := 42.0
 const FINISHER_PER_LEVEL := 0.12
 const FINISHER_WINDOW := 0.5
@@ -672,7 +674,8 @@ func try_finisher() -> bool:
 	return true
 
 
-## Stuns every living enemy inside the finisher's reach (they stop to watch; bosses half as long).
+## Slows every living enemy inside the finisher's reach (they gawp at the spectacle). A slow, not
+## a stun: frozen crowds made the whole floor feel paused (playtest 2026-12-10).
 func _stun_nearby(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
@@ -681,7 +684,7 @@ func _stun_nearby(seconds: float) -> void:
 		if e == null or not is_instance_valid(e) or e.is_queued_for_deletion() or not e.is_alive():
 			continue
 		if e.global_position.distance_to(global_position) <= FINISHER_RADIUS:
-			e.apply_status({"stun_time": seconds}, self)
+			e.apply_status({"slow": FINISHER_GAWP_SLOW, "slow_time": seconds}, self)
 
 
 ## Living enemies inside the finisher's reach, nearest first (arrows and fireworks aim at them).
@@ -739,14 +742,12 @@ func _physics_process(delta: float) -> void:
 		if input.finisher_pressed:
 			try_finisher()
 
-	var move_velocity := Vector2.ZERO
 	if _finisher_lock > 0.0 and state != State.DEAD:
-		# Performing: rooted, and nothing queued up fires afterwards.
+		# Performing: free to walk or dodge (playtest 2026-12-10), but the weapon is up for the
+		# pose, so no attack or skill fires until it drops.
 		_attack_buffer = 0.0
-		_dodge_buffer = 0.0
 		_skill_buffer.fill(0.0)
-	else:
-		move_velocity = _process_state(delta)
+	var move_velocity := _process_state(delta)
 
 	velocity = Tuning.iso(move_velocity) + _tick_knockback(delta)
 	move_and_slide()
@@ -1437,7 +1438,7 @@ func _update_sprite(delta: float) -> void:
 		_:
 			_sprite.play(&"idle")
 			_sprite.advance(delta)
-	if _finisher_lock > 0.0 and state != State.DEAD:
+	if _finisher_lock > 0.0 and state == State.IDLE:
 		_sprite.play(&"cast")
 	# The finisher's jump (the shadow stays on the floor).
 	var lift := _finisher.lift() if is_instance_valid(_finisher) else 0.0

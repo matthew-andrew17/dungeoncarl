@@ -1102,6 +1102,10 @@ Done. See the detailed plan above. Original scope:
     pools are a pre-rendered sheet (`art/fx_art.py` -> `pools.png`, tinted, 8 wobble frames) redrawn every 3rd tick
     after the splat; circles and rings go through `FastDraw` (baked white disc/ring textures); enemies and their
     status bars redraw only when what they show changes; physics is capped at 4 steps a frame. Same crowd: 31-39 fps.
+  - *Frozen during finishers:* the contestant was rooted for the pose and every enemy in reach was stunned, so the
+    floor stopped. Now you walk and dodge through the move (the pose holds back attacks and skills only) and enemies
+    in reach are slowed (`FINISHER_GAWP_SLOW`, for the sponsor's `finisher_stun` seconds); the `show` scenario
+    checks both.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

@@ -47,8 +47,8 @@ const FINISHER_KINDS: Array[StringName] = [&"flambe", &"viral", &"slam", &"arrow
 @export var finisher_damage_type: StringName = &""
 ## Status the finisher's hits apply (Actor.apply_status keys, e.g. burn_dps / burn_time).
 @export var finisher_status: Dictionary = {}
-## Seconds the finisher stuns every enemy within its reach when it airs (playtest 2026-12-08; bosses
-## take half). Each sponsorship tier adds Finisher.TIER_STUN. 0..3.
+## Seconds the finisher slows every enemy within its reach when it airs (they gawp; a stun until
+## playtest 2026-12-10 froze the floor). Each sponsorship tier adds Finisher.TIER_STUN. 0..3.
 @export var finisher_stun: float = 1.0
 ## Share of a full hype meter handed back after the finisher (0..0.5).
 @export var finisher_refund: float = 0.0
