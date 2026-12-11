@@ -89,7 +89,7 @@ func _draw() -> void:
 	if art != &"":
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 11.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 11.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(-8, -22, 16, 22), color.darkened(0.6))
 	draw_rect(Rect2(-8, -22, 16, 22), color.darkened(0.8), false, 1.0)

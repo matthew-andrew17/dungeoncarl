@@ -61,13 +61,13 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var k := telegraph_progress()
 	if not _hit:
-		draw_circle(Vector2.ZERO, RADIUS * (0.3 + 0.7 * k), Color(0, 0, 0, 0.25 + 0.25 * k))
-		draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 24, Color(1.0, 0.8, 0.2, 0.8), 1.0)
+		FastDraw.disc(self, Vector2.ZERO, RADIUS * (0.3 + 0.7 * k), Color(0, 0, 0, 0.25 + 0.25 * k))
+		FastDraw.ring(self, Vector2.ZERO, RADIUS, Color(1.0, 0.8, 0.2, 0.8), 1.0)
 		var y := -DROP_HEIGHT * (1.0 - k * k)
 		draw_set_transform(Vector2(0, y))
 		draw_rect(Rect2(-9, -4, 18, 4), Color("2a2a30"))
 		for x: float in [-6.0, 0.0, 6.0]:
-			draw_circle(Vector2(x, 1), 2.0, Color(1.0, 0.95, 0.7))
+			FastDraw.disc(self, Vector2(x, 1), 2.0, Color(1.0, 0.95, 0.7))
 		draw_line(Vector2(0, -4), Vector2(0, -60), Color(0.2, 0.2, 0.22), 1.0)
 		draw_set_transform(Vector2.ZERO)
 	else:

@@ -70,7 +70,7 @@ func _refresh_coach() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2(0, 2), 11.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2(0, 2), 11.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	if SpriteMeta.PROPS.has(&"guild_lectern"):
 		PropSprite.draw(self, &"guild_lectern", Vector2(0, 4), Color.WHITE if _figure else Color(0.7, 0.7, 0.75))

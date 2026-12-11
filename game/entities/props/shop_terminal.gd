@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2(0, 2), 14.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2(0, 2), 14.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	if SpriteMeta.PROPS.has(&"concierge_desk"):
 		PropSprite.draw(self, &"concierge_desk", Vector2(0, 4))

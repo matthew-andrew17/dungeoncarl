@@ -80,8 +80,8 @@ func _draw() -> void:
 	var body := color.darkened(0.45)
 	if damage_type == &"fire" or damage_type == &"blast":
 		body = body.lerp(Color(0.12, 0.1, 0.08), 0.6)
-	draw_circle(Vector2(-1, -2), 6.0, body)
-	draw_circle(Vector2(6, -3), 3.5, body.lightened(0.08))
+	FastDraw.disc(self, Vector2(-1, -2), 6.0, body)
+	FastDraw.disc(self, Vector2(6, -3), 3.5, body.lightened(0.08))
 	draw_set_transform(Vector2.ZERO)
 	# Crossed-out eyes: the System AI's universal symbol for "processed".
 	var eye := Vector2(6 * s * _flip, -1.4 * s)

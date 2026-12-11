@@ -108,7 +108,7 @@ func _draw() -> void:
 		draw_line(Vector2(i * 4 - 2, -1), Vector2(i * 4 + 2, 1), Color(0.95, 0.8, 0.2, 0.8), 1.0)
 	if phase == Phase.TELEGRAPH:
 		var k := telegraph_progress()
-		draw_arc(Vector2.ZERO, HIT_RADIUS * (1.0 - k) + 2.0, 0.0, TAU, 16, Color(1, 0.3, 0.2, 0.9), 1.0)
+		FastDraw.ring(self, Vector2.ZERO, HIT_RADIUS * (1.0 - k) + 2.0, Color(1, 0.3, 0.2, 0.9), 1.0)
 	if phase == Phase.ACTIVE or (phase == Phase.COOLDOWN and _t < 0.3):
 		for p: Vector2 in [Vector2(-6, 0), Vector2(0, -3), Vector2(6, 0), Vector2(0, 3), Vector2(0, 0)]:
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-1.5, 0), p + Vector2(0, -9), p + Vector2(1.5, 0)]), Color("d8dde3"))

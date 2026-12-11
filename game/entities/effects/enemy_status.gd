@@ -20,6 +20,9 @@ const PIP_FULL_TIME := 3.0
 static var focused_id: int = 0
 
 var _enemy: EnemyBase
+## What the last redraw showed (health, focused, level gap); see _process.
+var _drawn := Vector3i(-2, 0, 0)
+var _was_animating := false
 
 
 func _ready() -> void:
@@ -28,7 +31,27 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	# Most enemies show nothing or a still bar: redraw only while something animates or changes.
+	if _enemy == null:
+		return
+	var key := Vector3i(_enemy.health.current if _enemy.is_alive() else -1, 1 if _enemy.get_instance_id() == focused_id else 0,
+		_enemy.level_gap)
+	var animating := _animating()
+	if key != _drawn or animating or _was_animating:
+		_drawn = key
+		queue_redraw()
+	_was_animating = animating
+
+
+func _animating() -> bool:
+	if not _enemy.is_alive():
+		return false
+	if _enemy.is_searching():
+		return true
+	for id: StringName in STATUS_LOOKS:
+		if _enemy.status_time(id) > 0.0:
+			return true
+	return false
 
 
 func _draw() -> void:
@@ -79,8 +102,8 @@ func _draw_statuses() -> Array[StringName]:
 		active.append(&"root")
 		var col: Color = STATUS_LOOKS[&"root"]
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-		draw_arc(Vector2.ZERO, r + 2.0, 0.0, TAU, 16, Color(0.1, 0.1, 0.12, 0.8), 2.5)
-		draw_arc(Vector2.ZERO, r + 2.0, 0.0, TAU, 16, col, 1.0)
+		FastDraw.ring(self, Vector2.ZERO, r + 2.0, Color(0.1, 0.1, 0.12, 0.8), 2.5)
+		FastDraw.ring(self, Vector2.ZERO, r + 2.0, col, 1.0)
 		draw_set_transform(Vector2.ZERO)
 		for side: float in [-1.0, 1.0]:
 			var p := Vector2(side * (r + 2.0), 0.0)
@@ -91,15 +114,15 @@ func _draw_statuses() -> Array[StringName]:
 		for k in 2:
 			var y := -r * 2.0 + fposmod(t * 8.0 + k * 6.0, 12.0)
 			var x := (k * 2 - 1) * (r + 1.0)
-			draw_polyline(PackedVector2Array([Vector2(x - 2, y - 1.5), Vector2(x, y), Vector2(x + 2, y - 1.5)]),
-				Color(col, 0.85), 1.0)
+			draw_line(Vector2(x - 2, y - 1.5), Vector2(x, y), Color(col, 0.85), 1.0)
+			draw_line(Vector2(x, y), Vector2(x + 2, y - 1.5), Color(col, 0.85), 1.0)
 	if _enemy.status_time(&"burn") > 0.0:
 		active.append(&"burn")
 		var col: Color = STATUS_LOOKS[&"burn"]
 		for k in 3:
 			var phase := fposmod(t * 1.6 + k * 0.33, 1.0)
 			var p := Vector2(sin(k * 2.4 + t * 3.0) * r * 0.8, -r * 0.6 - phase * r * 2.0)
-			draw_circle(p, 1.2 * (1.0 - phase) + 0.3, Color(col.lerp(Color(1, 0.9, 0.4), phase), 1.0 - phase))
+			FastDraw.disc(self, p, 1.2 * (1.0 - phase) + 0.3, Color(col.lerp(Color(1, 0.9, 0.4), phase), 1.0 - phase))
 	if _enemy.status_time(&"bleed") > 0.0:
 		active.append(&"bleed")
 		var col: Color = STATUS_LOOKS[&"bleed"]

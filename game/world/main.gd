@@ -47,6 +47,7 @@ extends Node2D
 ##   --rerun=N         air that season as rerun N (harder, pays more; default: automated runs 0, players their career's)
 ##   --premiere        show the season premiere splash even in an automated run (it's skipped for bots and screenshots)
 ##   --tips            show Orientation tips even in an automated run (they're off for bots and screenshots)
+##   --crowd=N         spawn N hunting grunts/spitters around player 1 (stress test; pair with --perf and --god)
 ##   --perf=N          print FPS / frame time / node counts every second, quit after N seconds
 
 const MAX_PLAYERS := 4
@@ -72,6 +73,7 @@ var director: RunDirector
 var org: OrgDefinition
 ## The set this floor is shot on (org.biome_for(depth)); null in the arena.
 var biome: BiomeDefinition
+var _crowd_spawned := false
 var run_seed := 0
 var depth := 1
 var _options: Dictionary = {}
@@ -464,15 +466,48 @@ func go_to_lot() -> void:
 
 
 func _process(delta: float) -> void:
+	if _options.has("crowd") and not _crowd_spawned and biome and map and PlayerRegistry.count() > 0:
+		_spawn_crowd(int(_options.crowd))
 	if _options.has("perf"):
 		_tick_perf(delta)
 
 
+## --crowd=N: N of the set's grunts and spitters around player 1, hunting (a performance stress scene).
+func _spawn_crowd(count: int) -> void:
+	_crowd_spawned = true
+	var pc := PlayerRegistry.get_players()[0] as Node2D
+	var defs: Array[EnemyDefinition] = []
+	for kind: StringName in [&"grunt", &"spitter"]:
+		var def: EnemyDefinition = biome.enemies.get(kind)
+		if def:
+			defs.append(def)
+	if defs.is_empty():
+		return
+	var placed := 0
+	for i in count * 8:
+		if placed >= count:
+			break
+		var ring := 40.0 + 14.0 * float(i / 16)
+		var spot := pc.global_position + Vector2.from_angle(TAU * float(i % 16) / 16.0 + float(i / 16) * 0.37) * ring
+		if not map.layout.is_walkable(map.world_to_cell(spot)):
+			continue
+		var enemy := EnemyFactory.create(defs[placed % defs.size()], world, map, spot)
+		enemy.always_aggro = true
+		world.add_child(enemy)
+		enemy.alert()
+		placed += 1
+	print("[game] crowd=%d" % placed)
+
+
 ## --perf=N: every second, log FPS, frame time and node counts; quit after N seconds.
-func _tick_perf(delta: float) -> void:
-	_perf.t += delta
+func _tick_perf(_delta: float) -> void:
+	# Wall-clock frame time: delta is scaled by slow motion and hit-stop (finishers), which hid real drops.
+	var now := Time.get_ticks_usec()
+	var real := (now - int(_perf.get("last", now))) / 1000000.0
+	_perf.last = now
+	_perf.t += real
 	_perf.frames += 1
-	_perf.worst = maxf(_perf.worst, delta)
+	_perf.worst = maxf(_perf.worst, real)
 	if _perf.t < 1.0:
 		return
 	_perf.total += _perf.t

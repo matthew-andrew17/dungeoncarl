@@ -39,11 +39,11 @@ func _draw() -> void:
 	var bob := sin(_t * 3.0) * 1.5
 	var c := Vector2(0, -14 + bob)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 4.0, Color(0, 0, 0, 0.25 * fade))
+	FastDraw.disc(self, Vector2.ZERO, 4.0, Color(0, 0, 0, 0.25 * fade))
 	draw_set_transform(c, 0.0, Vector2(1.0, 0.6))
-	draw_circle(Vector2.ZERO, 6.0, Color(1, 1, 1, 0.9 * fade))
+	FastDraw.disc(self, Vector2.ZERO, 6.0, Color(1, 1, 1, 0.9 * fade))
 	draw_set_transform(Vector2.ZERO)
-	draw_circle(c, 2.5, Color(color, fade))
-	draw_circle(c, 1.2, Color(0, 0, 0, fade))
+	FastDraw.disc(self, c, 2.5, Color(color, fade))
+	FastDraw.disc(self, c, 1.2, Color(0, 0, 0, fade))
 	var pulse := fmod(_t, 1.2) / 1.2
-	draw_arc(c, 6.0 + pulse * 8.0, 0.0, TAU, 20, Color(color, (1.0 - pulse) * 0.6 * fade), 1.0)
+	FastDraw.ring(self, c, 6.0 + pulse * 8.0, Color(color, (1.0 - pulse) * 0.6 * fade), 1.0)

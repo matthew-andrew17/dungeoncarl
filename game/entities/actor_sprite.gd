@@ -21,6 +21,10 @@ var _time: float = 0.0
 var look: ContestantLook = null
 ## Glove shapes are mirrored about this frame x while drawing the back hand (0: not mirrored).
 var _mirror_x := 0
+## The last flash and tint sent to the shader: actors set them every physics frame, and a shader
+## parameter write costs far more than the comparison.
+var _flash_sent := -1.0
+var _tint_sent := Vector4(-1, -1, -1, -1)
 
 ## Sprite pixels that locate the head and torso in each frame (rig_landmarks): the authored hair and
 ## jacket/tee colours of art/make_slice.py.
@@ -478,11 +482,18 @@ func _px(r: Rect2i, color: Color) -> void:
 
 
 func set_flash(amount: float) -> void:
+	if amount == _flash_sent:
+		return
+	_flash_sent = amount
 	(material as ShaderMaterial).set_shader_parameter("flash", amount)
 
 
 func set_tint(color: Color, amount: float) -> void:
-	(material as ShaderMaterial).set_shader_parameter("tint", Vector4(color.r, color.g, color.b, amount))
+	var tint := Vector4(color.r, color.g, color.b, amount)
+	if tint == _tint_sent:
+		return
+	_tint_sent = tint
+	(material as ShaderMaterial).set_shader_parameter("tint", tint)
 
 
 ## An actor's status look (Actor._body_color's rules, as a tint): burning, rooted, slowed.

@@ -162,7 +162,7 @@ func _set_walking(on: bool) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 7.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 7.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	# Stars over the head: how well the season went.
 	var stars := int(data.get("stars", 1))

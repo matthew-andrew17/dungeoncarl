@@ -74,14 +74,14 @@ func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_t * 2.5)
 	# Spotlight pool on the floor.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 15.0, Color(GLOW, 0.10 + 0.08 * pulse))
-	draw_circle(Vector2.ZERO, 9.0, Color(GLOW, 0.16 + 0.08 * pulse))
+	FastDraw.disc(self, Vector2.ZERO, 15.0, Color(GLOW, 0.10 + 0.08 * pulse))
+	FastDraw.disc(self, Vector2.ZERO, 9.0, Color(GLOW, 0.16 + 0.08 * pulse))
 	draw_set_transform(Vector2.ZERO)
 	var bob := -6.0 - 2.0 * sin(_t * 2.0)
 	var paper: Color = PAPER.get(kind, PAPER.memo)
 	# Shadow, then the page floating above it, tilted a little.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 5.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 5.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2(0, bob), sin(_t * 1.3) * 0.12)
 	if kind == "ledger":
 		draw_rect(Rect2(-6, -8, 12, 15), paper)
@@ -98,7 +98,7 @@ func _draw() -> void:
 				draw_rect(Rect2(-4, -7, 1, 1), Color(0.6, 0.5, 0.2))
 				draw_rect(Rect2(-4, 4, 1, 1), Color(0.6, 0.5, 0.2))
 			"letter", "deed":
-				draw_circle(Vector2(0, 4), 2.0, Color(0.7, 0.1, 0.12))
+				FastDraw.disc(self, Vector2(0, 4), 2.0, Color(0.7, 0.1, 0.12))
 			"memo", "timesheet", "report":
 				draw_rect(Rect2(-5, -8, 10, 2), Color(0.85, 0.25, 0.25) if kind == "memo" else Color(0.3, 0.5, 0.8))
 			"slide":

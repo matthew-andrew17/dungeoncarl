@@ -38,9 +38,9 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(color, 0.18), 1.0)
+	FastDraw.ring(self, Vector2.ZERO, radius, Color(color, 0.18), 1.0)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(-4, -4, 8, 5), Color(0.35, 0.3, 0.25))
 	draw_rect(Rect2(-4, -4, 8, 5), Color(0.15, 0.12, 0.1), false, 1.0)
 	var blink := int(_t * 3.0) % 2 == 0
-	draw_circle(Vector2(0, -5), 1.2, color if blink else color.darkened(0.6))
+	FastDraw.disc(self, Vector2(0, -5), 1.2, color if blink else color.darkened(0.6))

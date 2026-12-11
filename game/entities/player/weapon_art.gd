@@ -54,8 +54,8 @@ static func draw_held(ci: CanvasItem, look: String, kick: float = 0.0, glow: Col
 			ci.draw_rect(Rect2(2, -1, 2, 2), Color("3c4043"))
 		"fists":
 			# Bare knuckles: a fist that jabs out on the active frames.
-			ci.draw_circle(Vector2(5 + jab, 0), 2.5, Color("e0b48c"))
-			ci.draw_arc(Vector2(5 + jab, 0), 2.5, 0.0, TAU, 8, Color("8d6e63"), 1.0)
+			FastDraw.disc(ci, Vector2(5 + jab, 0), 2.5, Color("e0b48c"))
+			FastDraw.ring(ci, Vector2(5 + jab, 0), 2.5, Color("8d6e63"), 1.0)
 		_:
 			# The folding chair: the unclassed contestant's gimmick weapon (seat, back and legs).
 			ci.draw_line(Vector2(3, 0), Vector2(6, 0), Color("5f6368"), 1.0)
@@ -73,15 +73,15 @@ static func _draw_staff(ci: CanvasItem, look: String, kick: float, glow: Color) 
 		ci.draw_rect(Rect2(16, -3, 2, 6), Color("263238"))
 		ci.draw_rect(Rect2(16.5, -2.5, 1, 5), Color("4fc3f7"))
 		if kick > 0.0:
-			ci.draw_circle(Vector2(18, 0), 2.0 + 5.0 * kick, Color(1, 1, 1, 0.8 * kick))
-			ci.draw_circle(Vector2(18, 0), 1.5 + 2.0 * kick, Color(glow, 0.9 * kick))
+			FastDraw.disc(ci, Vector2(18, 0), 2.0 + 5.0 * kick, Color(1, 1, 1, 0.8 * kick))
+			FastDraw.disc(ci, Vector2(18, 0), 1.5 + 2.0 * kick, Color(glow, 0.9 * kick))
 		return
 	ci.draw_line(Vector2(2, 0), Vector2(16, 0), Color("8d6e63"), 2.0)
 	ci.draw_line(Vector2(15, -2), Vector2(15, 2), Color("bcaaa4"), 1.0)
 	if kick > 0.0:
-		ci.draw_circle(Vector2(17, 0), 2.5 + 4.0 * kick, Color(glow, 0.35 * kick))
-	ci.draw_circle(Vector2(17, 0), 2.5 + 1.0 * kick, glow)
-	ci.draw_circle(Vector2(17, 0), 1.2 + 0.6 * kick, glow.lightened(0.6))
+		FastDraw.disc(ci, Vector2(17, 0), 2.5 + 4.0 * kick, Color(glow, 0.35 * kick))
+	FastDraw.disc(ci, Vector2(17, 0), 2.5 + 1.0 * kick, glow)
+	FastDraw.disc(ci, Vector2(17, 0), 1.2 + 0.6 * kick, glow.lightened(0.6))
 
 
 ## A bow (hobby bow or compound bow) around the grip at xf: limbs, riser, cams and the string pulled
@@ -131,9 +131,9 @@ static func draw_bow(ci: CanvasItem, look: String, xf: Transform2D, c: float, dr
 		for tip: Vector2 in [t2, b2]:
 			var sgn := -1.0 if tip.y < 0.0 else 1.0
 			ci.draw_set_transform_matrix(xf * Transform2D(0.6 * sgn + c * 2.0, Vector2(1.0, 0.75), 0.0, tip))
-			ci.draw_circle(Vector2.ZERO, 2.6, Color("eceff1"))
-			ci.draw_arc(Vector2.ZERO, 2.6, 0.0, TAU, 12, dark, 1.0)
-			ci.draw_circle(Vector2(0.8, -0.4), 0.9, dark)
+			FastDraw.disc(ci, Vector2.ZERO, 2.6, Color("eceff1"))
+			FastDraw.ring(ci, Vector2.ZERO, 2.6, dark, 1.0)
+			FastDraw.disc(ci, Vector2(0.8, -0.4), 0.9, dark)
 			ci.draw_set_transform_matrix(xf)
 		top = t2
 		bottom = b2

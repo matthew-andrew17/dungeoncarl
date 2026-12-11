@@ -103,7 +103,7 @@ func _draw() -> void:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 	var r := 24.0 if FOOTPRINTS.has(art) and FOOTPRINTS[art].x >= 18.0 else 9.0
-	draw_circle(Vector2(0, -2), r, Color(0, 0, 0, 0.25))
+	FastDraw.disc(self, Vector2(0, -2), r, Color(0, 0, 0, 0.25))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -115,6 +115,6 @@ func _draw_glow() -> void:
 		var color: Color = LotArtMeta.LIGHT_COLORS.get(light[1], Color.WHITE)
 		var pulse := 0.55 + 0.45 * sin(_t * 2.2 + i * 1.7)
 		var at := Vector2(light[0])
-		_glow.draw_circle(at, 7.0, Color(color, 0.10 * pulse))
-		_glow.draw_circle(at, 4.0, Color(color, 0.18 * pulse))
+		FastDraw.disc(_glow, at, 7.0, Color(color, 0.10 * pulse))
+		FastDraw.disc(_glow, at, 4.0, Color(color, 0.18 * pulse))
 		i += 1

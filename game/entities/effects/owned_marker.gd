@@ -35,4 +35,4 @@ func _draw() -> void:
 		var a := TAU * i / segments + _t * 0.6
 		draw_arc(Vector2.ZERO, radius, a, a + TAU / segments * 0.55, 4, Color(color, alpha), 1.0)
 	draw_set_transform(Vector2.ZERO)
-	draw_circle(Vector2.ZERO, 1.0, Color(color, alpha + 0.2))
+	FastDraw.disc(self, Vector2.ZERO, 1.0, Color(color, alpha + 0.2))

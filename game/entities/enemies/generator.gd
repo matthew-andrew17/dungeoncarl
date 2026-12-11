@@ -115,6 +115,10 @@ func _raise(corpse: Corpse) -> void:
 	EventBus.ghoul_raised.emit(ghoul, from_type)
 
 
+func _wants_redraw() -> bool:
+	return super() or (_raising != null and is_instance_valid(_raising))
+
+
 func _draw() -> void:
 	super()
 	if sprite == null:
@@ -126,4 +130,4 @@ func _draw() -> void:
 		var to := to_local(_raising.global_position)
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 60.0)
 		draw_line(Vector2(0, -8), to, Color(BEAM_COLOR, 0.4 + 0.5 * pulse), 1.0 + k * 2.0)
-		draw_arc(to, 6.0 + 4.0 * (1.0 - k), 0.0, TAU, 16, Color(BEAM_COLOR, 0.8), 1.0)
+		FastDraw.ring(self, to, 6.0 + 4.0 * (1.0 - k), Color(BEAM_COLOR, 0.8), 1.0)

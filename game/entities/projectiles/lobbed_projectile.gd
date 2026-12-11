@@ -141,24 +141,24 @@ static func lure_enemies(tree: SceneTree, point: Vector2, radius: float) -> int:
 func _draw() -> void:
 	var marker := target - position
 	if lure > 0.0:
-		draw_arc(marker, lure, 0.0, TAU, 40, Color(color, 0.25), 1.0)
+		FastDraw.ring(self, marker, lure, Color(color, 0.25), 1.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-		draw_circle(Vector2.ZERO, 2.0, Color(0, 0, 0, 0.35))
+		FastDraw.disc(self, Vector2.ZERO, 2.0, Color(0, 0, 0, 0.35))
 		draw_set_transform(Vector2.ZERO)
-		draw_circle(Vector2(0, -4.0 * arc_height * _t * (1.0 - _t) - 2.0), 2.0, color)
+		FastDraw.disc(self, Vector2(0, -4.0 * arc_height * _t * (1.0 - _t) - 2.0), 2.0, color)
 		return
-	draw_circle(marker, radius, Color(color, 0.1 + 0.2 * _t))
-	draw_circle(marker, radius * _t, Color(color, 0.25))
-	draw_arc(marker, radius, 0.0, TAU, 28, Color(color, 0.9), 1.0)
+	FastDraw.disc(self, marker, radius, Color(color, 0.1 + 0.2 * _t))
+	FastDraw.disc(self, marker, radius * _t, Color(color, 0.25))
+	FastDraw.ring(self, marker, radius, Color(color, 0.9), 1.0)
 	var height := 4.0 * arc_height * _t * (1.0 - _t)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 2.0 if bomblet else 3.0, Color(0, 0, 0, 0.35))
+	FastDraw.disc(self, Vector2.ZERO, 2.0 if bomblet else 3.0, Color(0, 0, 0, 0.35))
 	draw_set_transform(Vector2.ZERO)
 	if bomblet:
 		var body := Vector2(0, -height - 3.0)
-		draw_circle(body, 2.0, color.darkened(0.3))
+		FastDraw.disc(self, body, 2.0, color.darkened(0.3))
 		var blink := int(_t * 10.0) % 2 == 0
-		draw_circle(body + Vector2(1, -2), 1.0, Color(1, 0.95, 0.5) if blink else Color(1, 0.4, 0.2))
+		FastDraw.disc(self, body + Vector2(1, -2), 1.0, Color(1, 0.95, 0.5) if blink else Color(1, 0.4, 0.2))
 		return
-	draw_circle(Vector2(0, -height - 4.0), 3.0, color)
-	draw_circle(Vector2(-1, -height - 5.0), 1.0, Color(1, 1, 1, 0.8))
+	FastDraw.disc(self, Vector2(0, -height - 4.0), 3.0, color)
+	FastDraw.disc(self, Vector2(-1, -height - 5.0), 1.0, Color(1, 1, 1, 0.8))

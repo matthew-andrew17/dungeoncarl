@@ -246,6 +246,10 @@ func _physics_process(delta: float) -> void:
 		_update_burial(delta)
 
 
+func _wants_redraw() -> bool:
+	return super() or _slam_flash > 0.0 or is_buried() or _rise > 0.0
+
+
 func is_buried() -> bool:
 	return definition != null and definition.buried and not _risen
 
@@ -288,9 +292,9 @@ func _draw() -> void:
 		for i in 3:
 			var start := a + TAU * i / 3.0
 			draw_arc(Vector2(0, -4), SPIN_RADIUS, start, start + 1.3, 10, Color(1, 1, 1, 0.75), 2.0)
-		draw_arc(Vector2(0, -4), SPIN_RADIUS, 0.0, TAU, 28, Color(1.0, 0.3, 0.2, 0.35), 1.0)
+		FastDraw.ring(self, Vector2(0, -4), SPIN_RADIUS, Color(1.0, 0.3, 0.2, 0.35), 1.0)
 	if _slam_flash > 0.0:
-		draw_arc(Vector2.ZERO, _slam_radius * (1.2 - _slam_flash), 0.0, TAU, 28, Color(0.9, 0.8, 0.6, _slam_flash * 3.0), 2.0)
+		FastDraw.ring(self, Vector2.ZERO, _slam_radius * (1.2 - _slam_flash), Color(0.9, 0.8, 0.6, _slam_flash * 3.0), 2.0)
 	if is_buried():
 		_draw_mound()
 		return
@@ -305,9 +309,9 @@ func _draw() -> void:
 		base = Color(1.0, 0.25, 0.2)
 	var body := _body_color(base)
 	var hunch := 2.0 if ai == AI.TELEGRAPH else 0.0
-	draw_circle(Vector2(0, -6 + hunch * 0.5), 6.0, body)
-	draw_circle(Vector2(facing.x * 2.0, -12 + hunch), 4.0, body.lightened(0.1))
-	draw_circle(Vector2(facing.x * 3.5, -12.5 + hunch + facing.y), 1.0, Color.BLACK)
+	FastDraw.disc(self, Vector2(0, -6 + hunch * 0.5), 6.0, body)
+	FastDraw.disc(self, Vector2(facing.x * 2.0, -12 + hunch), 4.0, body.lightened(0.1))
+	FastDraw.disc(self, Vector2(facing.x * 3.5, -12.5 + hunch + facing.y), 1.0, Color.BLACK)
 	# Lanyard badge: "INTERN" (unpaid, obviously).
 	draw_line(Vector2(-2, -10), Vector2(0, -6), Color(0.2, 0.3, 0.9), 1.0)
 	draw_line(Vector2(2, -10), Vector2(0, -6), Color(0.2, 0.3, 0.9), 1.0)
@@ -327,9 +331,9 @@ func _draw_lunge_marker(progress: float) -> void:
 
 
 func _draw_ring_marker(center: Vector2, radius: float, progress: float) -> void:
-	draw_circle(center, radius, Color(1.0, 0.15, 0.1, 0.12 + 0.2 * progress))
-	draw_circle(center, radius * progress, Color(1.0, 0.2, 0.1, 0.25))
-	draw_arc(center, radius, 0.0, TAU, 28, Color(1.0, 0.3, 0.2, 0.9), 1.0)
+	FastDraw.disc(self, center, radius, Color(1.0, 0.15, 0.1, 0.12 + 0.2 * progress))
+	FastDraw.disc(self, center, radius * progress, Color(1.0, 0.2, 0.1, 0.25))
+	FastDraw.ring(self, center, radius, Color(1.0, 0.3, 0.2, 0.9), 1.0)
 
 
 ## The sweep: the hit circle in front, with an arc showing the swing.
@@ -366,8 +370,8 @@ func _draw_spin_marker(progress: float) -> void:
 func _draw_mound() -> void:
 	var dirt := _body_color(Color(0.32, 0.26, 0.2))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, body_radius + 4.0, dirt)
-	draw_circle(Vector2(-2, -2), body_radius, dirt.lightened(0.12))
+	FastDraw.disc(self, Vector2.ZERO, body_radius + 4.0, dirt)
+	FastDraw.disc(self, Vector2(-2, -2), body_radius, dirt.lightened(0.12))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var hand := _body_color(definition.color.lightened(0.2))
 	var twitch := sin(_state_time * 3.0) * 0.6

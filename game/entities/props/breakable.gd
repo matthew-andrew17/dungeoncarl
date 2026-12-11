@@ -113,7 +113,7 @@ func _break_furniture(rng: RandomNumberGenerator) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 9.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 9.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	var white := _flash > 0.0
 	if skin != &"":
@@ -129,7 +129,7 @@ func _draw() -> void:
 			var glow := Color(1.0, 0.97, 0.75, k)
 			draw_line(c - Vector2(0, 5.0 * k), c + Vector2(0, 5.0 * k), glow, 1.0)
 			draw_line(c - Vector2(4.0 * k, 0), c + Vector2(4.0 * k, 0), glow, 1.0)
-			draw_circle(c, 1.2 * k, glow)
+			FastDraw.disc(self, c, 1.2 * k, glow)
 	else:
 		_draw_box(Vector2(7, 3.5), 9.0, Color("a07850"), Color("74543a"), Color("5c4230"), white)
 		draw_line(Vector2(-7, -9), Vector2(0, -2), Color("4a3424"), 1.0)
@@ -161,10 +161,10 @@ func _draw_furniture(white: bool) -> void:
 		&"plant":
 			_draw_box(Vector2(4, 2), 5.0, Color("9a5a3a"), Color("74402a"), Color("5c3220"), white)
 			for leaf: Vector2 in [Vector2(-3, -10), Vector2(3, -10), Vector2(0, -13), Vector2(-1, -8), Vector2(2, -7)]:
-				draw_circle(leaf, 3.0, w.call(Color("3f8a3a")))
+				FastDraw.disc(self, leaf, 3.0, w.call(Color("3f8a3a")))
 		&"cooler":
 			_draw_box(Vector2(4, 2), 9.0, Color("e8e8e8"), Color("b8b8b8"), Color("9a9a9a"), white)
-			draw_circle(Vector2(0, -14), 4.0, w.call(Color(0.55, 0.78, 0.95, 0.9)))
+			FastDraw.disc(self, Vector2(0, -14), 4.0, w.call(Color(0.55, 0.78, 0.95, 0.9)))
 			draw_rect(Rect2(-1, -7, 2, 1), w.call(Color("3a6aa0")))
 		&"copier":
 			_draw_box(Vector2(8, 4), 11.0, Color("d0d0c8"), Color("9a9a92"), Color("7a7a72"), white)

@@ -75,7 +75,7 @@ func _set_covered(value: bool) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 10.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 10.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -83,7 +83,7 @@ func _draw_piece() -> void:
 	if covered:
 		# The sheet's hem pooled on the floor around the piece (the shader paints it sheet-coloured).
 		_piece.draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.45))
-		_piece.draw_circle(Vector2.ZERO, 11.0, Color(0.55, 0.55, 0.55))
+		FastDraw.disc(_piece, Vector2.ZERO, 11.0, Color(0.55, 0.55, 0.55))
 		_piece.draw_set_transform(Vector2.ZERO)
 	_piece.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
 	if SpriteMeta.PROPS.has(kind):

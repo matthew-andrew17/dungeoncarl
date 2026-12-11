@@ -26,4 +26,4 @@ func _draw() -> void:
 	for i in 4:
 		var offset := Vector2.from_angle(i * TAU / 4.0 + 0.4) * (3.0 + 8.0 * k)
 		offset.y *= 0.5
-		draw_circle(offset, 3.0 * (1.0 - k) + 1.0, Color(color, 0.6 * (1.0 - k)))
+		FastDraw.disc(self, offset, 3.0 * (1.0 - k) + 1.0, Color(color, 0.6 * (1.0 - k)))

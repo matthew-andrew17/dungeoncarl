@@ -10,6 +10,7 @@ Outputs (committed, imported by Godot):
     game/assets/sprites/contestant.png      the player (palette-swapped in game: skin, jacket, accent)
     game/assets/sprites/unpaid_intern.png   the Unpaid Intern
     game/assets/sprites/<enemy>.png         the later biomes' cast (art/enemy_art.py), each at its own size
+    game/assets/sprites/pools.png           baked hazard pools (art/fx_art.py), tinted in SkillZone
     game/assets/tiles/sewers.png            the Sewers tileset (floors, sludge, wall, low wall, wall variants)
     game/assets/sprites/sprite_meta.gd      frame layout, animations and hand anchors
     game/assets/shaders/palette_keys.gdshaderinc   the swap key colours for the sprite shader
@@ -871,6 +872,9 @@ def main() -> None:
     import lot_art
     tilesets.update(lot_art.build(TILES, SPRITES))
     write_meta(sheets, tilesets, props, loot)
+    import fx_art
+    fx_art.build(SPRITES)
+
     import title_art  # last: it reads the sheets and tiles written above
     title_art.build()
     if "--preview" in sys.argv:

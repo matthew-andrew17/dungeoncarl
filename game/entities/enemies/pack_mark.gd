@@ -32,13 +32,13 @@ func _draw() -> void:
 			c + Vector2(0, -4), c + Vector2(2.5, 0), c + Vector2(5, -3), c + Vector2(5, 2)]), gold)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 		var pulse := 0.5 + 0.5 * sin(_time * 3.0)
-		draw_arc(Vector2.ZERO, EnemyBase.AURA_RADIUS * 2.0, 0.0, TAU, 48, Color(gold, 0.06 + 0.05 * pulse), 1.0)
+		FastDraw.ring(self, Vector2.ZERO, EnemyBase.AURA_RADIUS * 2.0, Color(gold, 0.06 + 0.05 * pulse), 1.0)
 		draw_set_transform(Vector2.ZERO)
 	elif _enemy.aura_active:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-		draw_arc(Vector2.ZERO, _enemy.body_radius + 3.0, 0.0, TAU, 16, Color(1.0, 0.82, 0.25, 0.7), 1.0)
+		FastDraw.ring(self, Vector2.ZERO, _enemy.body_radius + 3.0, Color(1.0, 0.82, 0.25, 0.7), 1.0)
 		draw_set_transform(Vector2.ZERO)
 	if _enemy.is_fleeing():
 		var d := Vector2(_enemy.body_radius + 3.0, top + 4.0 + fmod(_time * 10.0, 4.0))
-		draw_circle(d, 1.6, Color(0.6, 0.85, 1.0))
+		FastDraw.disc(self, d, 1.6, Color(0.6, 0.85, 1.0))
 		draw_colored_polygon(PackedVector2Array([d + Vector2(-1.5, 0), d + Vector2(0, -3.5), d + Vector2(1.5, 0)]), Color(0.6, 0.85, 1.0))

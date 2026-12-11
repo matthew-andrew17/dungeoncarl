@@ -115,5 +115,5 @@ func _draw_rug(fill: Color, trim: Color, mat: bool) -> void:
 	draw_polyline(inner, Color(trim, trim.a * 0.6), 1.0)
 	if mat:
 		draw_set_transform(mid, 0.0, Vector2(1.0, 0.5))
-		draw_arc(Vector2.ZERO, half.x * 1.3, 0.0, TAU, 32, trim, 1.5)
+		FastDraw.ring(self, Vector2.ZERO, half.x * 1.3, trim, 1.5)
 		draw_set_transform(Vector2.ZERO)

@@ -76,7 +76,7 @@ func _draw() -> void:
 		var zone := enemy.danger_zone()
 		if not zone.is_empty():
 			var center: Vector2 = zone.position - actor.global_position
-			draw_arc(center, float(zone.radius), 0.0, TAU, 24, Color(1.0, 0.2, 0.15, 0.8), 1.0)
+			FastDraw.ring(self, center, float(zone.radius), Color(1.0, 0.2, 0.15, 0.8), 1.0)
 	var r := half_width
 	var bottom := -r * 0.5
 	# Wide, short actors would cross the two caps over; keep the outline a simple capsule.

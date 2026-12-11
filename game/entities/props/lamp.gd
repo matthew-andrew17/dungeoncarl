@@ -50,7 +50,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 	for i in 4:
 		var t := float(i) / 4.0
-		draw_circle(Vector2.ZERO, _radius * (1.0 - t * 0.7) * flicker, Color(1.0, 0.8, 0.45, 0.025 + t * 0.02))
+		FastDraw.disc(self, Vector2.ZERO, _radius * (1.0 - t * 0.7) * flicker, Color(1.0, 0.8, 0.45, 0.025 + t * 0.02))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not is_instance_valid(_stand):
 		_paint_stand(self, flicker)
@@ -66,10 +66,10 @@ func _paint_stand(c: CanvasItem, flicker: float) -> void:
 		for i in PropSprite.flames(style).size():
 			var tip: Vector2 = Vector2(PropSprite.flames(style)[i]) + Vector2(1, 1)
 			var f := 0.85 + 0.15 * sin(_time * (9.0 + i * 1.7) + i)
-			c.draw_circle(tip, 3.5 * f, Color(1.0, 0.7, 0.3, 0.22 * f))
-			c.draw_circle(tip, 1.5, Color(1.0, 0.95, 0.7, 0.6 * f))
+			FastDraw.disc(c, tip, 3.5 * f, Color(1.0, 0.7, 0.3, 0.22 * f))
+			FastDraw.disc(c, tip, 1.5, Color(1.0, 0.95, 0.7, 0.6 * f))
 		return
 	c.draw_line(Vector2(0, 0), Vector2(0, -16), Color(0.25, 0.22, 0.2), 2.0)
 	c.draw_line(Vector2(-4, 0), Vector2(4, 0), Color(0.25, 0.22, 0.2), 2.0)
-	c.draw_circle(Vector2(0, -18), 3.0, Color(1.0, 0.9, 0.6, flicker))
-	c.draw_circle(Vector2(0, -18), 6.0, Color(1.0, 0.75, 0.35, 0.25 * flicker))
+	FastDraw.disc(c, Vector2(0, -18), 3.0, Color(1.0, 0.9, 0.6, flicker))
+	FastDraw.disc(c, Vector2(0, -18), 6.0, Color(1.0, 0.75, 0.35, 0.25 * flicker))

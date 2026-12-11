@@ -32,9 +32,7 @@ var _fx_rng := RandomNumberGenerator.new()
 var _emit_debt := 0.0
 ## Ember specks in the bed: [offset index, position, phase, size], fixed when the zone starts.
 var _specks: Array = []
-## Liquid pools: per offset, the ragged outline's radius factors (POOL_POINTS of them) and their wobble
-## phases; stray droplets [offset index, position, size]; live bubbles [offset index, position, age, life, size].
-var _shape: Array = []
+## Liquid pools: stray droplets [offset index, position, size]; live bubbles [offset index, position, age, life, size].
 var _drops: Array = []
 var _bubbles: Array = []
 var _bubble_debt := 0.0
@@ -177,6 +175,10 @@ func _physics_process(delta: float) -> void:
 		_glow.queue_redraw()
 	else:
 		_process_pool(delta)
+		# A settled pool only wobbles and bubbles: 20 redraws a second is plenty, and a crowd of puddle
+		# spitters keeps dozens of them alive at once.
+		if _t > SPLAT_TIME and (Engine.get_physics_frames() + _phase) % POOL_REDRAW_EVERY != 0:
+			return
 	queue_redraw()
 
 
@@ -214,7 +216,7 @@ func _draw_scorch() -> void:
 			var a := TAU * float(k) / 18.0
 			ragged.append(Vector2.from_angle(a) * radius * (0.92 + 0.1 * sin(a * 5.0 + o.x)))
 		draw_colored_polygon(ragged, Color(0.07, 0.04, 0.03, 0.45 * fade))
-		draw_circle(Vector2.ZERO, radius * 0.7, Color(0.05, 0.03, 0.02, 0.35 * fade))
+		FastDraw.disc(self, Vector2.ZERO, radius * 0.7, Color(0.05, 0.03, 0.02, 0.35 * fade))
 		draw_set_transform(Vector2.ZERO)
 
 
@@ -226,11 +228,11 @@ func _draw_glow() -> void:
 	var breathe := 0.85 + 0.15 * sin(_t * 9.0) + 0.06 * sin(_t * 23.0)
 	for o in offsets:
 		_glow.draw_set_transform(o, 0.0, Vector2(1.0, SQUASH))
-		_glow.draw_circle(Vector2.ZERO, radius * 1.05, Color(0.55, 0.14, 0.02, 0.22 * fade * breathe))
-		_glow.draw_circle(Vector2.ZERO, radius * 0.75, Color(0.9, 0.32, 0.05, 0.22 * fade * breathe))
-		_glow.draw_circle(Vector2.ZERO, radius * 0.4, Color(1.0, 0.6, 0.2, 0.2 * heat * breathe))
+		FastDraw.disc(_glow, Vector2.ZERO, radius * 1.05, Color(0.55, 0.14, 0.02, 0.22 * fade * breathe))
+		FastDraw.disc(_glow, Vector2.ZERO, radius * 0.75, Color(0.9, 0.32, 0.05, 0.22 * fade * breathe))
+		FastDraw.disc(_glow, Vector2.ZERO, radius * 0.4, Color(1.0, 0.6, 0.2, 0.2 * heat * breathe))
 		# A faint hot rim, so the edge of what burns stays readable.
-		_glow.draw_arc(Vector2.ZERO, radius * 0.97, 0.0, TAU, 32, Color(1.0, 0.42, 0.1, 0.3 * fade * breathe), 1.0)
+		FastDraw.ring(_glow, Vector2.ZERO, radius * 0.97, Color(1.0, 0.42, 0.1, 0.3 * fade * breathe), 1.0)
 		_glow.draw_set_transform(Vector2.ZERO)
 	for sp: Array in _specks:
 		var o: Vector2 = offsets[int(sp[0])]
@@ -242,31 +244,34 @@ func _draw_glow() -> void:
 
 # --- Liquid pools -----------------------------------------------------------------------------------
 
-const POOL_POINTS := 28
-const POOL_HALF := 14
+## The pre-rendered pool sheet (art/fx_art.py; keep the layout in sync): POOL_VARIANTS splat shapes,
+## three rows each (stain in column 0, liquid body, white sheen), POOL_FRAMES columns of one wobble loop.
+## A pool of radius 1.0 is POOL_R px; frames are POOL_FW x POOL_FH, centred.
+const POOL_SHEET := preload("res://assets/sprites/pools.png")
+const POOL_VARIANTS := 4
+const POOL_FRAMES := 8
+const POOL_FW := 64
+const POOL_FH := 40
+const POOL_R := 24.0
+const POOL_WOBBLE_PERIOD := 2.85
+## Pools redraw every frame while they splat out, then every POOL_REDRAW_EVERY physics ticks
+## (staggered by _phase).
+const SPLAT_TIME := 0.3
+const POOL_REDRAW_EVERY := 3
+var _phase := 0
+var _variants := PackedInt32Array()
 ## Seconds the splat takes to spread to full size, and the share of the duration spent drying up.
 const POOL_SPREAD := 0.22
 const POOL_DRY := 0.35
 
 
-## The pool's fixed shape: a ragged outline (a few overlaid waves, so no two splats match) and the
-## droplets thrown clear of it. Cosmetic RNG seeded from the position, never a gameplay stream.
+## The pool's fixed shape: one of the painted splats per offset, and the droplets thrown clear of it.
+## Cosmetic RNG seeded from the position, never a gameplay stream.
 func _start_pool() -> void:
 	_fx_rng.seed = hash(Vector2i(global_position)) ^ int(duration * 1000.0)
+	_phase = _fx_rng.randi() % POOL_REDRAW_EVERY
 	for i in offsets.size():
-		var radii := PackedFloat32Array()
-		var phases := PackedFloat32Array()
-		var waves: Array[Vector2] = []
-		for w in 3:
-			waves.append(Vector2(float(2 + w * 2 + _fx_rng.randi() % 2), _fx_rng.randf() * TAU))
-		for k in POOL_POINTS:
-			var a := TAU * float(k) / POOL_POINTS
-			var f := 1.0
-			for w in waves.size():
-				f += (0.09 / (1.0 + w * 0.6)) * sin(a * waves[w].x + waves[w].y)
-			radii.append(f)
-			phases.append(_fx_rng.randf() * TAU)
-		_shape.append([radii, phases])
+		_variants.append(_fx_rng.randi() % POOL_VARIANTS)
 		for k in _fx_rng.randi_range(4, 7):
 			var a := _fx_rng.randf() * TAU
 			var d := radius * _fx_rng.randf_range(1.05, 1.4)
@@ -304,22 +309,16 @@ func _dryness() -> float:
 	return clampf(1.0 - (duration - _t) / dry_time, 0.0, 1.0)
 
 
-func _pool_outline(i: int, scale: float, wobble: float) -> PackedVector2Array:
-	var radii: PackedFloat32Array = _shape[i][0]
-	var phases: PackedFloat32Array = _shape[i][1]
-	var out := PackedVector2Array()
-	for k in POOL_POINTS:
-		var a := TAU * float(k) / POOL_POINTS
-		var r := radius * scale * (radii[k] + wobble * sin(_t * 2.2 + phases[k]))
-		out.append(Vector2(cos(a) * r, sin(a) * r * SQUASH))
-	return out
+## One layer of the painted pool, scaled to the radius (the sheet is already squashed to the floor).
+func _pool_layer(at: Vector2, scale: float, region: Rect2, tint: Color) -> void:
+	var k := radius * scale / POOL_R
+	draw_set_transform(at, 0.0, Vector2(k, k))
+	draw_texture_rect_region(POOL_SHEET, Rect2(-POOL_FW * 0.5, -POOL_FH * 0.5, POOL_FW, POOL_FH), region, tint)
 
 
 ## Layers, bottom up: a dark wet stain, the liquid body, a lighter surface, glints that drift with the
 ## wobble, then bubbles (a swelling dome with a highlight, popping into a ring and a few specks).
 func _draw_pool() -> void:
-	if _shape.is_empty():
-		return
 	var spread := _spread()
 	var dry := _dryness()
 	var shrink := spread * (1.0 - 0.35 * dry)
@@ -327,29 +326,17 @@ func _draw_pool() -> void:
 	var body := color.darkened(0.15)
 	var surface := color.lightened(0.15)
 	var alive := 1.0 - dry
+	var frame := int(_t * POOL_FRAMES / POOL_WOBBLE_PERIOD) % POOL_FRAMES
 	for i in offsets.size():
 		var o := offsets[i]
-		draw_set_transform(o)
+		var v: int = _variants[i]
 		# The damp stain where it has already soaked in (stays a touch larger as the pool shrinks).
-		draw_colored_polygon(_pool_outline(i, spread * 1.04, 0.0), Color(deep, 0.32 * (1.0 - 0.6 * dry)))
+		_pool_layer(o, spread, Rect2(0, POOL_FH * 3 * v, POOL_FW, POOL_FH), Color(color, 0.32 * (1.0 - 0.6 * dry)))
 		if shrink > 0.05 and alive > 0.0:
-			var edge := _pool_outline(i, shrink, 0.025)
-			draw_colored_polygon(edge, Color(body, 0.55 * alive + 0.1))
-			draw_colored_polygon(_pool_outline(i, shrink * 0.72, 0.035), Color(surface, 0.35 * alive))
-			# Meniscus: a thin bright rim on the near (lower) edge, a dark one on the far edge.
-			var rim := edge.duplicate()
-			rim.append(edge[0])
-			draw_polyline(rim.slice(0, POOL_HALF + 1), Color(surface.lightened(0.3), 0.5 * alive), 1.0)
-			draw_polyline(rim.slice(POOL_HALF, POOL_POINTS + 1), Color(deep, 0.6 * alive), 1.0)
-			# Glints: two small sheens that slide a little as the surface moves.
-			for g in 2:
-				var at := Vector2(-0.3 + 0.18 * g, -0.25 + 0.3 * g) * radius * shrink
-				at += Vector2(sin(_t * 1.3 + g * 2.0), cos(_t * 1.1 + g) * SQUASH) * radius * 0.06
-				var gw := radius * (0.22 - 0.08 * g) * shrink
-				draw_set_transform(o + at, -0.25, Vector2(1.0, 0.35))
-				draw_circle(Vector2.ZERO, gw, Color(1, 1, 1, (0.22 - 0.07 * g) * alive))
-				draw_set_transform(o)
-		draw_set_transform(Vector2.ZERO)
+			_pool_layer(o, shrink, Rect2(POOL_FW * frame, POOL_FH * (3 * v + 1), POOL_FW, POOL_FH),
+				Color(color, (0.55 * alive + 0.1) / 0.65))
+			_pool_layer(o, shrink, Rect2(POOL_FW * frame, POOL_FH * (3 * v + 2), POOL_FW, POOL_FH), Color(1, 1, 1, alive))
+	draw_set_transform(Vector2.ZERO)
 	# Stray droplets thrown clear of the splat; they soak in first.
 	for d: Array in _drops:
 		var at: Vector2 = offsets[int(d[0])] + (d[1] as Vector2) * Vector2(1.0, SQUASH) * spread
@@ -357,8 +344,8 @@ func _draw_pool() -> void:
 		if r <= 0.3:
 			continue
 		draw_set_transform(at, 0.0, Vector2(1.0, SQUASH))
-		draw_circle(Vector2.ZERO, r, Color(body, 0.7))
-		draw_circle(Vector2(-r * 0.3, -r * 0.3), r * 0.4, Color(surface.lightened(0.3), 0.5))
+		FastDraw.disc(self, Vector2.ZERO, r, Color(body, 0.7))
+		FastDraw.disc(self, Vector2(-r * 0.3, -r * 0.3), r * 0.4, Color(surface.lightened(0.3), 0.5))
 		draw_set_transform(Vector2.ZERO)
 	for b: Array in _bubbles:
 		var at: Vector2 = offsets[int(b[0])] + (b[1] as Vector2) * Vector2(1.0, SQUASH)
@@ -368,14 +355,14 @@ func _draw_pool() -> void:
 		if age < life:
 			# Swelling dome: lit from the top left, a dark lip where it meets the pool.
 			var r := size * sqrt(age / life)
-			draw_circle(at + Vector2(0, -r * 0.4), r, Color(body.lightened(0.1), 0.85))
-			draw_arc(at + Vector2(0, -r * 0.4), r, 0.2, PI - 0.2, 8, Color(deep, 0.7), 1.0)
-			draw_circle(at + Vector2(-r * 0.35, -r * 0.8), maxf(0.5, r * 0.3), Color(1, 1, 1, 0.6))
+			FastDraw.disc(self, at + Vector2(0, -r * 0.4 + 0.6), r, Color(deep, 0.7))
+			FastDraw.disc(self, at + Vector2(0, -r * 0.4), r, Color(body.lightened(0.1), 0.85))
+			FastDraw.disc(self, at + Vector2(-r * 0.35, -r * 0.8), maxf(0.5, r * 0.3), Color(1, 1, 1, 0.6))
 		else:
 			# Pop: a ring that spreads and fades, and a few specks flicked up.
 			var p := (age - life) / 0.15
 			draw_set_transform(at, 0.0, Vector2(1.0, SQUASH))
-			draw_arc(Vector2.ZERO, size * (1.0 + 1.2 * p), 0.0, TAU, 12, Color(surface.lightened(0.25), 0.6 * (1.0 - p)), 1.0)
+			FastDraw.ring(self, Vector2.ZERO, size * (1.0 + 1.2 * p), Color(surface.lightened(0.25), 0.6 * (1.0 - p)), 1.0)
 			draw_set_transform(Vector2.ZERO)
 			for k in 3:
 				var dir := Vector2.from_angle(-PI * 0.5 + (k - 1) * 0.9)

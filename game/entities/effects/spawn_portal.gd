@@ -28,7 +28,7 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var k := clampf(_t / duration, 0.0, 1.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 10.0 * k, Color(color, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 10.0 * k, Color(color, 0.3))
 	var spin := _t * 8.0
 	draw_arc(Vector2.ZERO, 10.0, spin, spin + PI * 1.2, 12, Color(color, 0.9), 2.0)
 	draw_arc(Vector2.ZERO, 10.0, spin + PI, spin + PI * 2.2, 12, Color(1, 1, 1, 0.6), 1.0)

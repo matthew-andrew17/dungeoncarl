@@ -328,23 +328,27 @@ func danger_zone() -> Dictionary:
 		"dir": _charge_dir}
 
 
+func _wants_redraw() -> bool:
+	return true
+
+
 func _draw() -> void:
 	if ai == AI.TELEGRAPH:
 		var k := telegraph_progress()
 		if _move == Move.SLAM or _move == Move.CLEAVE:
 			var c := Vector2.ZERO if _move == Move.SLAM else _charge_dir * CLEAVE_REACH
 			var r := SLAM_RADIUS if _move == Move.SLAM else CLEAVE_RADIUS
-			draw_circle(c, r, Color(1.0, 0.15, 0.1, 0.12 + 0.2 * k))
-			draw_circle(c, r * k, Color(1.0, 0.2, 0.1, 0.25))
-			draw_arc(c, r, 0.0, TAU, 40, Color(1.0, 0.3, 0.2, 0.9), 1.5)
+			FastDraw.disc(self, c, r, Color(1.0, 0.15, 0.1, 0.12 + 0.2 * k))
+			FastDraw.disc(self, c, r * k, Color(1.0, 0.2, 0.1, 0.25))
+			FastDraw.ring(self, c, r, Color(1.0, 0.3, 0.2, 0.9), 1.5)
 		elif _move == Move.SWIPE:
 			var a := _charge_dir.angle()
 			draw_arc(_charge_dir * body_radius * 0.5, body_radius + SWIPE_REACH, a - 0.9, a + 0.9, 10, Color(1.0, 0.85, 0.7, 0.4 + 0.5 * k), 2.0)
 		elif _move == Move.BARRAGE:
 			for spot in _barrage_spots:
 				var local := spot - global_position
-				draw_circle(local, VOLLEY_RADIUS * (0.4 + 0.6 * k), Color(1.0, 0.2, 0.1, 0.18))
-				draw_arc(local, VOLLEY_RADIUS, 0.0, TAU, 16, Color(1.0, 0.35, 0.25, 0.7), 1.0)
+				FastDraw.disc(self, local, VOLLEY_RADIUS * (0.4 + 0.6 * k), Color(1.0, 0.2, 0.1, 0.18))
+				FastDraw.ring(self, local, VOLLEY_RADIUS, Color(1.0, 0.35, 0.25, 0.7), 1.0)
 		elif _move == Move.LINE:
 			var side := _charge_dir.orthogonal() * LINE_WIDTH
 			var tip := _charge_dir * _charge_reach
@@ -373,10 +377,10 @@ func _draw() -> void:
 	draw_rect(Rect2(-13, -30 + crouch, 26, 23), suit)
 	draw_colored_polygon(PackedVector2Array([Vector2(-5, -30 + crouch), Vector2(5, -30 + crouch), Vector2(0, -20 + crouch)]), _body_color(Color.WHITE))
 	draw_colored_polygon(PackedVector2Array([Vector2(-1.5, -28 + crouch), Vector2(1.5, -28 + crouch), Vector2(2, -16 + crouch), Vector2(0, -13 + crouch), Vector2(-2, -16 + crouch)]), _body_color(Color(0.8, 0.1, 0.15)))
-	draw_circle(Vector2(0, -36 + crouch), 7.0, skin)
+	FastDraw.disc(self, Vector2(0, -36 + crouch), 7.0, skin)
 	draw_rect(Rect2(-6, -43 + crouch, 12, 3), _body_color(Color("3a2a1e")))
-	draw_circle(Vector2(facing.x * 3.0 - 2.5, -37 + crouch + facing.y), 1.2, Color.BLACK)
-	draw_circle(Vector2(facing.x * 3.0 + 2.5, -37 + crouch + facing.y), 1.2, Color.BLACK)
+	FastDraw.disc(self, Vector2(facing.x * 3.0 - 2.5, -37 + crouch + facing.y), 1.2, Color.BLACK)
+	FastDraw.disc(self, Vector2(facing.x * 3.0 + 2.5, -37 + crouch + facing.y), 1.2, Color.BLACK)
 	if phase == 2:
 		_draw_steam(-48.0)
 

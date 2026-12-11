@@ -318,6 +318,9 @@ func danger_zone() -> Dictionary:
 	return {}
 
 
+var _drew_live := true
+
+
 func _physics_process(delta: float) -> void:
 	if ai == AI.DEAD:
 		_state_time += delta
@@ -352,7 +355,7 @@ func _physics_process(delta: float) -> void:
 			sprite.set_facing(facing)
 			sprite.show_progress(&"hurt", 0.0)
 			sprite.set_flash(1.0 if _flash > 0.0 else 0.0)
-		queue_redraw()
+		_redraw_if_needed()
 		return
 	_acquire_target()
 	_aura_timer -= delta
@@ -395,7 +398,22 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if sprite:
 		_update_sprite(delta)
-	queue_redraw()
+	_redraw_if_needed()
+
+
+## Redraws only while the drawing changes (plus once after, to clear a marker): a crowd of enemies
+## that all redrew every frame cost more than everything else on screen.
+func _redraw_if_needed() -> void:
+	var wanted := _wants_redraw()
+	if wanted or _drew_live:
+		queue_redraw()
+	_drew_live = wanted
+
+
+## True while _draw changes from frame to frame: code-drawn bodies always, sprites only for the
+## attack markers.
+func _wants_redraw() -> bool:
+	return sprite == null or ai == AI.TELEGRAPH or ai == AI.ATTACK
 
 
 ## Sprite animation from the AI state: wind-up while telegraphing (flickering red, like the

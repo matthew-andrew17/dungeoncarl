@@ -139,7 +139,7 @@ func _draw() -> void:
 	if _age > lifetime - 5.0 and int(_age * 8.0) % 2 == 0:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 3.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 3.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	var center := Vector2(0, -3.0 - _z)
 	if kind == ITEM:
@@ -152,9 +152,9 @@ func _draw() -> void:
 		var s := 2.0 + minf(2.0, amount * 0.4)
 		var gem := PackedVector2Array([center + Vector2(0, -s), center + Vector2(s * 0.7, 0), center + Vector2(0, s), center + Vector2(-s * 0.7, 0)])
 		draw_colored_polygon(gem, Color(0.35, 0.95, 0.75))
-		draw_circle(center + Vector2(-0.6, -0.8), 0.7, Color(0.9, 1.0, 0.95))
+		FastDraw.disc(self, center + Vector2(-0.6, -0.8), 0.7, Color(0.9, 1.0, 0.95))
 	else:
-		draw_circle(center, 3.5, Color(0.9, 0.15, 0.2))
+		FastDraw.disc(self, center, 3.5, Color(0.9, 0.15, 0.2))
 		draw_rect(Rect2(center + Vector2(-0.5, -2.0), Vector2(1, 4)), Color.WHITE)
 		draw_rect(Rect2(center + Vector2(-2.0, -0.5), Vector2(4, 1)), Color.WHITE)
 
@@ -176,9 +176,9 @@ func _draw_gold(center: Vector2) -> void:
 	const OFFSETS: Array[Vector2] = [Vector2.ZERO, Vector2(-2.5, 1.0), Vector2(2.5, 1.0), Vector2(0, -2.0)]
 	for i in coins:
 		var c := center + OFFSETS[i]
-		draw_circle(c, 2.5, Color("f2c94c"))
-		draw_arc(c, 2.5, 0.0, TAU, 8, Color("b8892a"), 0.5)
-		draw_circle(c + Vector2(-0.8, -0.8), 0.8, Color("fff3b0"))
+		FastDraw.disc(self, c, 2.5, Color("f2c94c"))
+		FastDraw.ring(self, c, 2.5, Color("b8892a"), 0.5)
+		FastDraw.disc(self, c + Vector2(-0.8, -0.8), 0.8, Color("fff3b0"))
 
 
 ## A rarity-coloured loot bag; Rare and better get a light beam so they're spotted across a room.

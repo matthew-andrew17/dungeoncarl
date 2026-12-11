@@ -1096,6 +1096,12 @@ Done. See the detailed plan above. Original scope:
   - *Concierge Sell window stretching under the mouse:* moving off an item onto its description swapped in the
     empty-state hint, which was sized for the inventory page (772 px) rather than the narrower Sell detail column,
     and long worn-item names didn't clip. Both now fit the column; the `menus` scenario checks the width holds.
+  - *FPS drops with many enemies (and in finishers):* a crowd of 59 aggroed enemies (`--crowd=40`) ran at 4-5 fps.
+    Two causes: physics steps piling up (up to 8 per frame) and procedural `_draw`s redrawn every frame. Polygon
+    commands cost ~10-15 us each (`draw_circle`, `draw_arc`, `draw_polyline`), textured quads ~0.5 us. Now: spitter
+    pools are a pre-rendered sheet (`art/fx_art.py` -> `pools.png`, tinted, 8 wobble frames) redrawn every 3rd tick
+    after the splat; circles and rings go through `FastDraw` (baked white disc/ring textures); enemies and their
+    status bars redraw only when what they show changes; physics is capped at 4 steps a frame. Same crowd: 31-39 fps.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

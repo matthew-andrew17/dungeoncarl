@@ -162,7 +162,7 @@ func _finish() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 2.0, Color(0, 0, 0, 0.3))
+	FastDraw.disc(self, Vector2.ZERO, 2.0, Color(0, 0, 0, 0.3))
 	draw_set_transform(Vector2.ZERO)
 	var c := Vector2(0, -HEIGHT)
 	_draw_trail(c)
@@ -183,30 +183,30 @@ func _draw() -> void:
 			if _flames:
 				# A churning white-hot core inside an orange halo (additive: it glows).
 				var flick := 1.0 + 0.12 * sin(_age * 47.0) + 0.08 * sin(_age * 71.0)
-				draw_circle(c, radius * 1.6 * flick, Color(1.0, 0.35, 0.05, 0.25))
-				draw_circle(c, radius * 1.05 * flick, Color(1.0, 0.6, 0.15, 0.6))
-				draw_circle(c + direction * 0.8, radius * 0.6, Color(1.0, 0.92, 0.6, 0.95))
-				draw_circle(c + direction * 1.2, radius * 0.3, Color(1, 1, 1))
+				FastDraw.disc(self, c, radius * 1.6 * flick, Color(1.0, 0.35, 0.05, 0.25))
+				FastDraw.disc(self, c, radius * 1.05 * flick, Color(1.0, 0.6, 0.15, 0.6))
+				FastDraw.disc(self, c + direction * 0.8, radius * 0.6, Color(1.0, 0.92, 0.6, 0.95))
+				FastDraw.disc(self, c + direction * 1.2, radius * 0.3, Color(1, 1, 1))
 				return
-			draw_circle(c - direction * 4.0, radius * 0.7, Color(color, 0.35))
-			draw_circle(c, radius, color)
-			draw_circle(c + Vector2(-1, -1), radius * 0.45, Color(1, 0.95, 0.7))
+			FastDraw.disc(self, c - direction * 4.0, radius * 0.7, Color(color, 0.35))
+			FastDraw.disc(self, c, radius, color)
+			FastDraw.disc(self, c + Vector2(-1, -1), radius * 0.45, Color(1, 0.95, 0.7))
 		_:
 			if _flames:
 				var flick := 1.0 + 0.15 * sin(_age * 53.0)
-				draw_circle(c, radius * 1.2 * flick, Color(1.0, 0.4, 0.08, 0.35))
-				draw_circle(c, radius * 0.7, Color(1.0, 0.8, 0.4, 0.9))
-				draw_circle(c, radius * 0.35, Color(1, 1, 0.92))
+				FastDraw.disc(self, c, radius * 1.2 * flick, Color(1.0, 0.4, 0.08, 0.35))
+				FastDraw.disc(self, c, radius * 0.7, Color(1.0, 0.8, 0.4, 0.9))
+				FastDraw.disc(self, c, radius * 0.35, Color(1, 1, 0.92))
 				return
 			if trail == &"":
 				# Sparks left behind along the bolt's path.
 				var n := _history.size()
 				for i in n:
 					var t := float(i + 1) / float(n + 1)
-					draw_circle(_history[i] - global_position + c, radius * 0.25 + radius * 0.35 * t, Color(color, 0.15 + 0.4 * t))
+					FastDraw.disc(self, _history[i] - global_position + c, radius * 0.25 + radius * 0.35 * t, Color(color, 0.15 + 0.4 * t))
 			draw_line(c - direction * 7.0, c, Color(color, 0.5), radius * 0.8)
-			draw_circle(c, radius * 0.7, color)
-			draw_circle(c, radius * 0.35, Color(1, 1, 0.85))
+			FastDraw.disc(self, c, radius * 0.7, color)
+			FastDraw.disc(self, c, radius * 0.35, Color(1, 1, 0.85))
 
 ## Special-ammo flair, drawn behind the shot: flames and embers, glue drips, a steel glint, confetti.
 func _draw_trail(c: Vector2) -> void:
@@ -219,9 +219,9 @@ func _draw_trail(c: Vector2) -> void:
 		var wobble := direction.orthogonal() * sin(_age * 40.0 + i * 1.7) * 1.2
 		match trail:
 			&"fire":
-				draw_circle(p + wobble, 0.6 + t * 1.8, Color(1.0, 0.35 + 0.4 * t, 0.1, 0.25 + 0.5 * t))
+				FastDraw.disc(self, p + wobble, 0.6 + t * 1.8, Color(1.0, 0.35 + 0.4 * t, 0.1, 0.25 + 0.5 * t))
 			&"glue":
-				draw_circle(p + Vector2(0, (1.0 - t) * 3.0), 0.5 + t, Color(0.75, 0.95, 0.4, 0.2 + 0.5 * t))
+				FastDraw.disc(self, p + Vector2(0, (1.0 - t) * 3.0), 0.5 + t, Color(0.75, 0.95, 0.4, 0.2 + 0.5 * t))
 			&"steel":
 				if i > 0:
 					draw_line(_history[i - 1] - global_position + c, p, Color(0.85, 0.9, 1.0, 0.15 + 0.5 * t), 1.0)
@@ -231,9 +231,9 @@ func _draw_trail(c: Vector2) -> void:
 	match trail:
 		&"fire":
 			var flicker := 1.0 + 0.3 * sin(_age * 55.0)
-			draw_circle(c, 2.6 * flicker, Color(1.0, 0.45, 0.1, 0.55))
-			draw_circle(c, 1.4 * flicker, Color(1.0, 0.9, 0.45, 0.9))
+			FastDraw.disc(self, c, 2.6 * flicker, Color(1.0, 0.45, 0.1, 0.55))
+			FastDraw.disc(self, c, 1.4 * flicker, Color(1.0, 0.9, 0.45, 0.9))
 		&"glue":
-			draw_circle(c, 1.8, Color(0.75, 0.95, 0.4, 0.8))
+			FastDraw.disc(self, c, 1.8, Color(0.75, 0.95, 0.4, 0.8))
 		&"steel":
-			draw_circle(c, 1.2, Color(1, 1, 1, 0.6 + 0.4 * sin(_age * 30.0)))
+			FastDraw.disc(self, c, 1.2, Color(1, 1, 1, 0.6 + 0.4 * sin(_age * 30.0)))

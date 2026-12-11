@@ -136,16 +136,16 @@ func _draw() -> void:
 	var hop := absf(sin(_bob * 14.0)) * (1.5 if moving else 0.0)
 	var flip := -1.0 if facing.x < 0.0 else 1.0
 	var fade := clampf(life / 1.5, 0.3, 1.0)
-	draw_circle(Vector2(0, 1), 4.0, Color(0, 0, 0, 0.25 * fade))
+	FastDraw.disc(self, Vector2(0, 1), 4.0, Color(0, 0, 0, 0.25 * fade))
 	draw_set_transform(Vector2(0, -hop), 0.0, Vector2(flip, 1.0))
 	# Ringed tail, body, masked face: an employee of the month.
 	for i in 3:
 		var ring := Color(0.25, 0.25, 0.28, fade) if i % 2 == 0 else Color(color, fade)
-		draw_circle(Vector2(-6 - i * 2, -3 - i), 1.6, ring)
+		FastDraw.disc(self, Vector2(-6 - i * 2, -3 - i), 1.6, ring)
 	draw_rect(Rect2(Vector2(-4, -5), Vector2(8, 5)), Color(color, fade))
-	draw_circle(Vector2(4, -6), 3.0, Color(color, fade))
+	FastDraw.disc(self, Vector2(4, -6), 3.0, Color(color, fade))
 	draw_rect(Rect2(Vector2(2.5, -7), Vector2(4, 1.6)), Color(0.12, 0.12, 0.14, fade))
-	draw_circle(Vector2(6.5, -5.5), 0.8, Color(0.1, 0.1, 0.1, fade))
+	FastDraw.disc(self, Vector2(6.5, -5.5), 0.8, Color(0.1, 0.1, 0.1, fade))
 	if _bite_left > 0.0:
 		draw_arc(Vector2(7, -4), 4.0, -0.9, 0.9, 6, Color(1, 1, 1, 0.8), 1.0)
 	draw_set_transform(Vector2.ZERO)

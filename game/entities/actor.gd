@@ -194,7 +194,7 @@ func _on_died() -> void:
 
 func _draw_shadow(radius: float, alpha: float = 0.35) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, alpha))
+	FastDraw.disc(self, Vector2.ZERO, radius, Color(0, 0, 0, alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

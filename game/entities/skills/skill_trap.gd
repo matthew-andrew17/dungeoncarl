@@ -74,7 +74,7 @@ func _draw() -> void:
 		# Fade out over the last moment of the hold.
 		alpha = clampf((hold_time() - (_t - _sprung_at)) / 0.3, 0.0, 1.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 20, Color(color, 0.35 * alpha), 1.0)
+	FastDraw.ring(self, Vector2.ZERO, radius, Color(color, 0.35 * alpha), 1.0)
 	draw_set_transform(Vector2.ZERO)
 	var gap := 1.0 if is_sprung() else 4.0
 	for side: float in [-1.0, 1.0]:
@@ -83,4 +83,4 @@ func _draw() -> void:
 		for k in 4:
 			var x := -4.5 + k * 3.0
 			draw_line(Vector2(x, y), Vector2(x + 1.0, y - side * 2.0), Color(color.lightened(0.3), alpha), 1.0)
-	draw_circle(Vector2.ZERO, 1.5, Color(0.5, 0.35, 0.2, alpha))
+	FastDraw.disc(self, Vector2.ZERO, 1.5, Color(0.5, 0.35, 0.2, alpha))

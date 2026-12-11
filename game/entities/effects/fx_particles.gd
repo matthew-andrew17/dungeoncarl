@@ -121,7 +121,7 @@ func _draw() -> void:
 			continue
 		if bool(p.shadow) and float(p.z) > 0.5:
 			draw_set_transform(p.pos, 0.0, Vector2(1.0, 0.5))
-			draw_circle(Vector2.ZERO, maxf(1.0, s * 0.7), Color(0, 0, 0, 0.25 * c.a))
+			FastDraw.disc(self, Vector2.ZERO, maxf(1.0, s * 0.7), Color(0, 0, 0, 0.25 * c.a))
 			draw_set_transform(Vector2.ZERO)
 		match int(p.shape):
 			Shape.SQUARE:
@@ -140,17 +140,17 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO)
 			Shape.RING:
 				draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
-				draw_arc(Vector2.ZERO, s, 0.0, TAU, 40, c, maxf(1.0, float(p.spin)))
+				FastDraw.ring(self, Vector2.ZERO, s, c, maxf(1.0, float(p.spin)))
 				draw_set_transform(Vector2.ZERO)
 			Shape.SCORCH:
 				draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
-				draw_circle(Vector2.ZERO, s, Color(c, c.a * 0.5))
-				draw_circle(Vector2.ZERO, s * 0.65, c)
+				FastDraw.disc(self, Vector2.ZERO, s, Color(c, c.a * 0.5))
+				FastDraw.disc(self, Vector2.ZERO, s * 0.65, c)
 				draw_set_transform(Vector2.ZERO)
 			_:
 				# A soft puff: a dim rim and a brighter, smaller core.
-				draw_circle(at, s, Color(c, c.a * 0.45))
-				draw_circle(at, s * 0.66, c)
+				FastDraw.disc(self, at, s, Color(c, c.a * 0.45))
+				FastDraw.disc(self, at, s * 0.66, c)
 
 
 ## One particle in pixel mode: snapped blocks, a pixel shadow on the floor, iso pixel rings.

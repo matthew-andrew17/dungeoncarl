@@ -106,13 +106,13 @@ func _draw() -> void:
 		return
 	if fiery:
 		# The flames are particles; this is only a faint heat ring so the reach stays readable.
-		draw_arc(Vector2.ZERO, radius * (0.85 + 0.15 * k), 0.0, TAU, 40, Color(1.0, 0.7, 0.4, 0.45 * (1.0 - k)), 1.5)
+		FastDraw.ring(self, Vector2.ZERO, radius * (0.85 + 0.15 * k), Color(1.0, 0.7, 0.4, 0.45 * (1.0 - k)), 1.5)
 		return
 	if ring_only:
 		# A shockwave ring over a faint wash, so whoever set it off stays visible in the middle.
-		draw_circle(Vector2.ZERO, radius * (0.6 + 0.4 * k), Color(color, 0.12 * (1.0 - k)))
-		draw_arc(Vector2.ZERO, radius * (0.55 + 0.45 * k), 0.0, TAU, 40, Color(color, 0.9 * (1.0 - k)), 4.0 * (1.0 - k) + 1.0)
-		draw_arc(Vector2.ZERO, radius * (0.8 + 0.2 * k), 0.0, TAU, 40, Color(1, 1, 1, 1.0 - k), 2.0)
+		FastDraw.disc(self, Vector2.ZERO, radius * (0.6 + 0.4 * k), Color(color, 0.12 * (1.0 - k)))
+		FastDraw.ring(self, Vector2.ZERO, radius * (0.55 + 0.45 * k), Color(color, 0.9 * (1.0 - k)), 4.0 * (1.0 - k) + 1.0)
+		FastDraw.ring(self, Vector2.ZERO, radius * (0.8 + 0.2 * k), Color(1, 1, 1, 1.0 - k), 2.0)
 		return
-	draw_circle(Vector2.ZERO, radius * (0.6 + 0.4 * k), Color(color, 0.55 * (1.0 - k)))
-	draw_arc(Vector2.ZERO, radius * (0.8 + 0.2 * k), 0.0, TAU, 28, Color(1, 1, 1, 1.0 - k), 2.0)
+	FastDraw.disc(self, Vector2.ZERO, radius * (0.6 + 0.4 * k), Color(color, 0.55 * (1.0 - k)))
+	FastDraw.ring(self, Vector2.ZERO, radius * (0.8 + 0.2 * k), Color(1, 1, 1, 1.0 - k), 2.0)

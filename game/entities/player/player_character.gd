@@ -1408,7 +1408,7 @@ func _draw() -> void:
 	_draw_shadow(8.0 if state == State.DEAD else 7.0)
 	if state == State.DASH:
 		for i in 3:
-			draw_circle(Vector2(0, -6) - _dash_dir * (6.0 + i * 5.0), 4.0 - i, Color(_dash_def.color, 0.5 - i * 0.15))
+			FastDraw.disc(self, Vector2(0, -6) - _dash_dir * (6.0 + i * 5.0), 4.0 - i, Color(_dash_def.color, 0.5 - i * 0.15))
 
 
 ## Picks the sprite's animation, view and colours from the contestant's state: the jacket is the
@@ -1489,7 +1489,7 @@ func _draw_overlay() -> void:
 		for i in 2:
 			var kk := clampf(k * 1.3 - i * 0.3, 0.0, 1.0)
 			if kk > 0.0:
-				_overlay.draw_arc(Vector2(0, -14 - lift), 6.0 + 26.0 * kk, 0.0, TAU, 24, Color(_pose_color, 0.9 * (1.0 - kk)), 2.0 - i)
+				FastDraw.ring(_overlay, Vector2(0, -14 - lift), 6.0 + 26.0 * kk, Color(_pose_color, 0.9 * (1.0 - kk)), 2.0 - i)
 	if PlayerRegistry.count() > 1 and state != State.DEAD:
 		var font := ThemeDB.fallback_font
 		_overlay.draw_string(font, Vector2(-6, -31 * _sprite.scale.y), "P%d" % (player_index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
@@ -1661,7 +1661,7 @@ func _draw_bow(angle: float, look_id: String = "bow", raised: bool = false) -> v
 	var nock := WeaponArt.draw_bow(_weapon_layer, look_id, Transform2D(angle, at), c, drawing, pull)
 	if drawing:
 		_draw_nocked_arrow(nock, 15.0, c)
-		_weapon_layer.draw_circle(nock + Vector2(-1, 0), 1.6, look().skin)
+		FastDraw.disc(_weapon_layer, nock + Vector2(-1, 0), 1.6, look().skin)
 	elif r > 0.0:
 		_draw_release_streak(r, 10.0)
 	_weapon_layer.draw_set_transform(Vector2.ZERO)
@@ -1691,7 +1691,7 @@ func _draw_nocked_arrow(nock: Vector2, length: float, c: float) -> void:
 	_weapon_layer.draw_line(nock + Vector2(1, 0), nock + Vector2(-1, 2), fletch, 1.0)
 	if c >= 1.0:
 		var glint := 0.5 + 0.5 * sin(_state_time * 12.0)
-		_weapon_layer.draw_circle(tip + Vector2(1, 0), 1.5 + glint, Color(1, 1, 0.8, 0.35 + 0.4 * glint))
+		FastDraw.disc(_weapon_layer, tip + Vector2(1, 0), 1.5 + glint, Color(1, 1, 0.8, 0.35 + 0.4 * glint))
 
 
 func _draw_release_streak(r: float, from_x: float) -> void:
@@ -1710,7 +1710,7 @@ func _draw_aim_guide() -> void:
 		var reach := draw_range()
 		var col := basic_def().color
 		var full := draw_charge() >= 1.0
-		_aim_guide.draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, Color(1, 1, 1, 0.35 if full else 0.18), 1.0)
+		FastDraw.ring(_aim_guide, Vector2.ZERO, reach, Color(1, 1, 1, 0.35 if full else 0.18), 1.0)
 		var dir := facing
 		var from := Vector2(0, -7)
 		for i in 12:
@@ -1724,7 +1724,7 @@ func _draw_aim_guide() -> void:
 	var reach := aim_range()
 	var col := def.color
 	var charged := not p.has("charged_range") or reach >= float(p.charged_range) - 0.5
-	_aim_guide.draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, Color(1, 1, 1, 0.35 if charged else 0.18), 1.0)
+	FastDraw.ring(_aim_guide, Vector2.ZERO, reach, Color(1, 1, 1, 0.35 if charged else 0.18), 1.0)
 	var space := get_world_2d().direct_space_state
 	var target: Vector2
 	if def.delivery == &"lob":
@@ -1749,8 +1749,8 @@ func _draw_aim_guide() -> void:
 	if def.delivery == &"zone":
 		centers = SkillCaster.zone_offsets(self, target + global_position, p)
 	for c in centers:
-		_aim_guide.draw_circle(target + c, radius, Color(col, 0.15))
-		_aim_guide.draw_arc(target + c, radius, 0.0, TAU, 32, Color(col, 0.9), 1.0)
+		FastDraw.disc(_aim_guide, target + c, radius, Color(col, 0.15))
+		FastDraw.ring(_aim_guide, target + c, radius, Color(col, 0.9), 1.0)
 	if p.has("lure"):
 		# Throw Rock: who will hear it.
-		_aim_guide.draw_arc(target, float(p.lure), 0.0, TAU, 48, Color(col, 0.4), 1.0)
+		FastDraw.ring(_aim_guide, target, float(p.lure), Color(col, 0.4), 1.0)
