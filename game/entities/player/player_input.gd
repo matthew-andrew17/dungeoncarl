@@ -107,6 +107,21 @@ func poll(owner_node: Node2D, delta: float) -> void:
 	if source == Source.GAMEPAD or (source == Source.ANY and _using_gamepad):
 		_read_pad_menu(device)
 	_apply(raw, delta)
+	if is_using_gamepad() and not menu_lock:
+		_assist_aim(owner_node)
+
+
+## Bends a stick's aim toward the enemy nearest to where it points (Settings "aim_assist").
+func _assist_aim(owner_node: Node2D) -> void:
+	var strength := Settings.aim_assist()
+	if strength == "off":
+		return
+	var targets: Array[Vector2] = []
+	for node in owner_node.get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Actor
+		if enemy and enemy.is_alive() and enemy.visible:
+			targets.append(enemy.global_position)
+	aim = AimAssist.bend(aim, owner_node.global_position, targets, strength)
 
 
 func _apply(raw: Dictionary, delta: float = 0.0) -> void:

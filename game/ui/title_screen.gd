@@ -49,8 +49,8 @@ var _options: PanelContainer
 var _options_panel: ControlsPanel
 var _options_pages := {}
 var _options_tabs := {}
-var _options_tab := "sound"
-const OPTION_TABS: Array[String] = ["sound", "video", "controls", "game"]
+var _options_tab := "play"
+const OPTION_TABS: Array[String] = ["play", "sound", "video", "controls", "game"]
 var _options_status: Label
 ## Options tab to reopen after the title rebuilds itself (a career reset).
 static var _reopen_tab := ""
@@ -491,7 +491,7 @@ func _open_options() -> void:
 		var pages := VBoxContainer.new()
 		scroll.add_child(pages)
 		_options_status = _label("", 8, GOLD)
-		for id: String in ["sound", "video"]:
+		for id: String in ["play", "sound", "video"]:
 			var panel := SettingsPanel.new()
 			panel.section = id
 			panel.status.connect(func(text: String) -> void: _options_status.text = text)

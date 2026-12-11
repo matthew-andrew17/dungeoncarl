@@ -48,6 +48,8 @@ func grant_grace(seconds: float) -> void:
 func apply_damage(result: DamageResult) -> bool:
 	if not is_alive() or is_invulnerable():
 		return false
+	if player and result.amount > 0:
+		result.amount = maxi(1, roundi(result.amount * Settings.damage_taken_scale()))
 	current = maxi(0, current - result.amount)
 	result.killed = current == 0
 	_grace_left = grace_period

@@ -15,8 +15,13 @@ const DEFAULTS := {
 	"master_volume": 0.8, "music_volume": 0.7, "sfx_volume": 1.0, "mute": false, "commentary": "snarky",
 	"window_mode": "fullscreen", "vsync": true, "pixel_perfect": true, "screen_shake": 1.0, "hitstop": true,
 	"prompts": "auto", "dpad_legend": true, "text_size": 1.0, "resolution": "1280x720", "dev_tools": false,
-	"tips": true,
+	"tips": true, "difficulty": 1.0, "aim_assist": "light",
 }
+## Damage the contestants take, as a multiplier (Settings "difficulty"); labels in DIFFICULTY_LABELS.
+const DIFFICULTIES: Array[float] = [0.5, 0.7, 0.85, 1.0, 1.2, 1.4]
+const DIFFICULTY_LABELS: Array[String] = ["Story", "Relaxed", "Easier", "Standard", "Harder", "Brutal"]
+## Gamepad aim assist strength (AimAssist.LEVELS).
+const AIM_ASSIST: Array[String] = ["off", "light", "strong"]
 const VOLUME_STEP := 0.1
 const SHAKE_STEP := 0.25
 ## Menu text size multiplier (menus, shop, notebook, notifications; the drawn HUD keeps its layout).
@@ -30,6 +35,9 @@ static var _values := {}
 static var _loaded := false
 ## Only force the window mode once the player has chosen one (keeps --windowed dev runs windowed).
 static var _window_chosen := false
+## Gameplay settings (difficulty, aim assist) only count in a game a person plays: main.gd turns this on
+## unless the run is automated, so bots, smoke seeds and unit tests stay frame-exact whatever is saved.
+static var gameplay_live := false
 
 
 static func get_value(key: String) -> Variant:
@@ -69,6 +77,10 @@ static func _sanitize(key: String, value: Variant) -> Variant:
 		return value if PROMPT_STYLES.has(String(value)) else fallback
 	if key == "resolution":
 		return value if RESOLUTIONS.has(String(value)) else fallback
+	if key == "aim_assist":
+		return value if AIM_ASSIST.has(String(value)) else fallback
+	if key == "difficulty":
+		return _nearest(DIFFICULTIES, float(value))
 	if key == "text_size":
 		var best := 1.0
 		for size: float in TEXT_SIZES:
@@ -174,5 +186,28 @@ static func max_spice() -> int:
 
 
 ## "80%" style text for a 0..1 value.
+static func _nearest(options: Array[float], value: float) -> float:
+	var best := options[0]
+	for option: float in options:
+		if absf(option - value) < absf(best - value):
+			best = option
+	return best
+
+
+## Multiplier on damage the contestants take (1.0 outside a game a person plays).
+static func damage_taken_scale() -> float:
+	return float(get_value("difficulty")) if gameplay_live else 1.0
+
+
+## Gamepad aim assist strength ("off" outside a game a person plays).
+static func aim_assist() -> String:
+	return String(get_value("aim_assist")) if gameplay_live else "off"
+
+
+static func difficulty_label(value: float) -> String:
+	var i := DIFFICULTIES.find(_nearest(DIFFICULTIES, value))
+	return "%s (%s damage taken)" % [DIFFICULTY_LABELS[i], percent(DIFFICULTIES[i])]
+
+
 static func percent(value: float) -> String:
 	return "%d%%" % roundi(value * 100.0)

@@ -1113,6 +1113,13 @@ Done. See the detailed plan above. Original scope:
     `CharacterBuild.body_type` is saved with the run and with retirees. `ActorSprite.set_look` swaps the
     sheet, so the player, paper doll, cast portraits, retirees and coaches all follow it. `test_art` checks
     that the rigs match.
+  - *Difficulty setting; the gamepad played harder than mouse and keyboard:* a new **Play** settings page (title
+    Options and the pause menu) has **Difficulty** (Story 50% / Relaxed 70% / Easier 85% / Standard / Harder 120% /
+    Brutal 140% of the damage contestants take, applied in `HealthComponent.apply_damage` so hazards count too) and
+    **Aim assist (gamepad)**: off / light / strong. `AimAssist.bend` turns a stick's aim (right stick or move
+    direction) toward the living enemy nearest to it in angle (14 or 24 degree cone, 240 px), light only part way.
+    Both only apply in a game a person plays (`Settings.gameplay_live`), so bots, smoke seeds and tests stay
+    frame-exact whatever is saved. Enemies, loot and Residuals don't change with difficulty.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

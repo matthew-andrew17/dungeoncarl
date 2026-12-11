@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends VBoxContainer
-## Sound or video settings rows (section "sound" / "video"), used by the title screen's Options tabs
+## Sound, video or play settings rows (section "sound" / "video" / "play"), used by the title screen's Options tabs
 ## and the pause menu's Settings page. Every row is buttons, so mouse, keyboard and gamepad all work:
 ## "-" / "+" step a value, a toggle flips, a cycle button steps through choices. Saves immediately.
 
@@ -12,6 +12,7 @@ const TEXT := Term.TEXT
 const NAME_WIDTH := 150.0
 const COMMENTARY_LABELS := {"mild": "Mild (family hour)", "snarky": "Snarky", "uncensored": "Uncensored (crude)"}
 const PROMPT_LABELS := {"auto": "Auto (last device used)", "keyboard": "Keyboard & mouse", "controller": "Controller"}
+const AIM_LABELS := {"off": "Off", "light": "Light", "strong": "Strong"}
 const WINDOW_LABELS := {"fullscreen": "Fullscreen", "borderless": "Borderless window", "windowed": "Windowed"}
 
 var section := "sound"
@@ -57,6 +58,13 @@ func _build() -> void:
 		add_child(_wrapped("The show has no sound yet. The System AI is still negotiating the royalties, and " +
 			"losing. Your levels are kept for when it gives in. Commentary sets how rude the System AI and the " +
 			"show-runners may get.", 7, DIM))
+	elif section == "play":
+		add_child(_text("PLAY", 9, GOLD))
+		_difficulty()
+		_cycle("aim_assist", "Aim assist (gamepad)", Settings.AIM_ASSIST, AIM_LABELS)
+		add_child(_wrapped("Difficulty scales the damage you take; enemies, loot and Residuals stay the same, " +
+			"so nobody has to know. Aim assist nudges a stick's aim toward the enemy nearest to where it points; " +
+			"the mouse never needs it.", 7, DIM))
 	else:
 		add_child(_text("VIDEO", 9, GOLD))
 		_cycle("window_mode", "Window", Settings.WINDOW_MODES, WINDOW_LABELS)
@@ -100,6 +108,8 @@ func _build() -> void:
 func _keys() -> Array[String]:
 	if section == "sound":
 		return ["master_volume", "music_volume", "sfx_volume", "mute", "commentary"]
+	if section == "play":
+		return ["difficulty", "aim_assist"]
 	return ["window_mode", "resolution", "text_size", "vsync", "pixel_perfect", "screen_shake", "hitstop", "prompts", "dpad_legend", "tips"]
 
 
@@ -180,6 +190,27 @@ func _cycle(key: String, label: String, options: Array[String], labels: Dictiona
 		_rebuild(key))
 	_buttons[key] = b
 	row.add_child(b)
+
+
+func _difficulty() -> void:
+	var row := _row("Difficulty")
+	var options := Settings.DIFFICULTIES
+	var current := float(Settings.get_value("difficulty"))
+	for dir: int in [-1, 1]:
+		var b := _button("<" if dir < 0 else ">", 8)
+		b.custom_minimum_size = Vector2(20, 0)
+		b.pressed.connect(func() -> void:
+			var i := clampi(options.find(current) + dir, 0, options.size() - 1)
+			Settings.set_value("difficulty", options[i])
+			status.emit("Difficulty: %s" % Settings.difficulty_label(options[i]))
+			_rebuild("difficulty" + str(dir)))
+		_buttons["difficulty" + str(dir)] = b
+		row.add_child(b)
+		if dir < 0:
+			var shown := _text(Settings.difficulty_label(current), 8, GOLD)
+			shown.custom_minimum_size = Vector2(170, 0)
+			shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			row.add_child(shown)
 
 
 func _text_size() -> void:

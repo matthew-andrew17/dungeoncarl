@@ -54,7 +54,7 @@ dodge / sneak / health potion / mana potion. The whole UI works from a controlle
 | Action | Keyboard + mouse | Gamepad |
 |---|---|---|
 | Move | WASD / arrows | Left stick |
-| Aim | Mouse | Right stick (else move direction) |
+| Aim | Mouse | Right stick (else move direction); light aim assist by default (Options > Play) |
 | Range of aimed skills (grenade, fireball, bear trap...) | Mouse distance | Right-stick tilt: a nudge lobs short, full tilt reaches the maximum (it stays put while the stick springs back on release) |
 | Inspect an enemy (name, health, hunting/unaware) | Hover it, or hit it | Hit it |
 | Basic attack: set by your **weapon** (chair slam, sword slash, hammer bludgeon, staff zap, bow shot, fists with nothing equipped); your class swaps in its signature version for its weapons (Fighter: Longsword combo, Pyromancer: Fire Bolt, Hunter: Shortbow, hold to draw and release to fire, range and damage grow with the draw). Weapon **attack speed** changes the swing/draw rate. Hold to keep attacking | Left mouse / J | X |
@@ -73,7 +73,7 @@ dodge / sneak / health potion / mana potion. The whole UI works from a controlle
 | Map: corner radar / full map | Tab / M | R3 / Touchpad |
 | Pause menu: Resume, Inventory, Character (stats; reorder / remove skills, equip from the skill book), The Show (show-runner, quests with live status, the season's sets), Controls (rebinding), Field Guide, Notebook, Settings (fog), New Season, Back to The Lot, Quit to Title, Exit Game. The page scrolls to follow the selection; right stick scrolls text pages. B inside a page returns to the sidebar, B on the sidebar resumes | Esc | START (on your own pad) |
 | Run summary: Enter / A to The Lot, Esc / B to the title; after a death R / Y restarts the run (same show, floor 1); after a win R / Y retires player 1 (R re-rolls the name, Enter confirms) | Keys | A / B / Y |
-| Title screen: Continue, New Season (asks before replacing a save), The Lot, Show (org), Species (only unlocked ones), Options (Sound / Video / Controls tabs; Q / E or LB / RB switch), Quit. Mouse, or W/S + Enter; show / species with A/D or left/right (right-click: back). The Lot's Stage Door rows cycle the same way. Pause menu: Q/E or LB/RB switch Field Guide and Notebook tabs; right from the sidebar enters the page at its top | Mouse / keys | D-pad (left/right change), A, B, LB / RB |
+| Title screen: Continue, New Season (asks before replacing a save), The Lot, Show (org), Species (only unlocked ones), Options (Play (difficulty, aim assist) / Sound / Video / Controls / Game tabs; Q / E or LB / RB switch), Quit. Mouse, or W/S + Enter; show / species with A/D or left/right (right-click: back). The Lot's Stage Door rows cycle the same way. Pause menu: Q/E or LB/RB switch Field Guide and Notebook tabs; right from the sidebar enters the page at its top | Mouse / keys | D-pad (left/right change), A, B, LB / RB |
 | Debug overlay + hitboxes | F3 | — |
 | Cycle fog of war (radius → hybrid → line of sight → off) | F4 | — |
 | Fog vision radius bigger / smaller (admin setting) | PageUp / PageDown | — |

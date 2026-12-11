@@ -773,6 +773,7 @@ func _parse_args() -> void:
 			continue
 		var parts := arg.substr(2).split("=", true, 1)
 		_options[parts[0]] = parts[1] if parts.size() > 1 else true
+	Settings.gameplay_live = not _is_automated()
 	if _options.has("prompts"):
 		Settings.override("prompts", _options["prompts"])
 	if _options.has("dev-tools"):

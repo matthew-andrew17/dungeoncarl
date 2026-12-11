@@ -449,7 +449,7 @@ func _build_controls_page() -> void:
 # --- Settings ---
 
 func _build_settings_page() -> void:
-	for id: String in ["sound", "video"]:
+	for id: String in ["play", "sound", "video"]:
 		var panel := SettingsPanel.new()
 		panel.section = id
 		panel.status.connect(func(text: String) -> void: _status.text = text)
