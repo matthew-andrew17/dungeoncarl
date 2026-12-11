@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/definitions/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"suit_of_armour"
+display_name = "Suit of Armour"
+description = "Decorative, per the inventory. Nobody told the inventory. Clanks after you at a stroll, lifts its mace over its head for a good long while, then brings it down on wherever you were standing. Blunt instruments dent it nicely."
+color = Color(0.7, 0.74, 0.8, 1)
+sprite = &"suit_of_armour"
+body_radius = 8.0
+max_health = 90.0
+move_speed = 50.0
+armor = 6.0
+damage = 22.0
+knockback = 180.0
+aggro_radius = 110.0
+attack_range = 38.0
+telegraph_time = 0.8
+attack_time = 0.2
+recover_time = 1.2
+attack_cooldown = 0.7
+gold_min = 3
+gold_max = 5
+health_orb_chance = 0.3
+xp_value = 11
+budget_cost = 4
+behavior = &"grunt"
+family = &"household"
+creature_type = &"construct"
+attack_style = &"slam"

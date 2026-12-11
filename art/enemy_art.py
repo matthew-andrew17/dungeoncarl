@@ -1651,6 +1651,84 @@ def drain_unblocker():
                 torso=torso, head=head, prop=prop, attack="cleave", rest=rest)
 
 
+def suit_of_armour():
+    """The hallway's decorative suit, still on its rounds. Plate, a visored helm with a red plume and a
+    two-handed mace raised over the head before it comes down: the slowest, loudest hit in the house."""
+    plate, plate_hi, plate_lo = hexc("9aa4b4"), hexc("d4dae4"), hexc("5c6676")
+    plume, wood = hexc("b02630"), hexc("6a4a2e")
+
+    def torso(c, b, f):
+        coat(c, b, plate)
+        c.rect(b.x0, b.y0, b.x0 + 1, b.y1, plate_lo)
+        c.rect(b.x0 - 1, b.y0 - 1, b.x0 + 2, b.y0 + 1, plate_hi)                   # pauldrons
+        c.rect(b.x1 - 2, b.y0 - 1, b.x1 + 1, b.y0 + 1, plate_hi)
+        if f:
+            cx = (b.x0 + b.x1) // 2 + 1
+            c.line((cx, b.y0 + 1), (cx, b.y1 - 1), plate_hi, 0.6)                 # the breastplate ridge
+            for y in range(b.y0 + 3, b.y1, 2):
+                c.rect(b.x0 + 1, y, b.x1 - 1, y, plate_lo)                         # lames
+        else:
+            c.rect(b.x0 + 1, b.y0 + 2, b.x1 - 1, b.y0 + 3, plate_lo)
+
+    def head(c, b, f):
+        cx, cy = b.head
+        c.disc(cx, cy, 4.4, plate)
+        c.disc(cx + 1, cy - 1, 2.0, plate_hi, 1.2)
+        c.rect(cx - 1, cy - 8, cx + 1, cy - 4, plume)                              # the plume
+        c.disc(cx - 1, cy - 7, 1.6, plume)
+        if f:
+            c.rect(cx - 3, cy - 0.5, cx + 3, cy + 0.5, hexc("14141c"))              # visor slit
+            c.rect(cx - 3, cy + 2, cx + 3, cy + 2.4, plate_lo)
+        else:
+            c.rect(cx - 3, cy + 1, cx + 3, cy + 2, plate_lo)
+
+    def prop(c, b, f):
+        tip = held_line(c, b, 9, wood, w=0.9)                                      # the mace
+        c.disc(tip[0], tip[1], 2.4, plate_lo, 1.8)
+        c.disc(tip[0] - 0.6, tip[1] - 0.6, 1.0, plate_hi)
+
+    rest = dict(aim=(0.5, -1.0))
+    return dict(k=8 / 6, sleeve=plate, skin=plate_lo, hand_col=plate_lo, legs=("trousers", plate_lo),
+                shoes=plate_lo, torso=torso, head=head, prop=prop, attack="overhead", rest=rest)
+
+
+def scullery_maid():
+    """Below stairs, underpaid, overarmed: a mob cap, a grey dress, an apron and a paring knife she
+    uses three times a second. No wind-up worth the name, not much behind it either."""
+    skin, hair = hexc("e8bca0"), hexc("6a3a22")
+    dress, dress_lo, apron, cap = hexc("5e5a66"), hexc("44404c"), hexc("ece6da"), hexc("f4f0e8")
+
+    def torso(c, b, f):
+        coat(c, b, dress)
+        if f:
+            cx = (b.x0 + b.x1) // 2 + 1
+            c.rect(cx - 3, b.y0 + 1, cx + 2, b.y1 + 2, apron)                       # apron
+            c.rect(cx - 3, b.y0 + 1, cx - 2, b.y1 + 2, lo(apron, 0.85))
+            c.rect(b.x0 + 1, b.y0 + 4, b.x1 - 1, b.y0 + 4, lo(apron, 0.8))          # the apron string
+        else:
+            c.line((b.x0 + 2, b.y0 + 4), (b.x0 + 4, b.y0 + 6), apron, 0.6)          # the bow at the back
+            c.line((b.x1 - 2, b.y0 + 4), (b.x1 - 4, b.y0 + 6), apron, 0.6)
+
+    def head(c, b, f):
+        cx, cy = b.head
+        face(c, b, skin, r=3.4, front=f, cheeks=hexc("e89a8a"))
+        c.disc(cx, cy - 2.5, 4.4, cap, 2.6)                                         # mob cap
+        c.rect(cx - 4, cy - 2, cx + 4, cy - 1.5, lo(cap, 0.85))
+        if f:
+            c.rect(cx - 4, cy - 1, cx - 3, cy + 2, hair)
+            c.rect(cx + 3, cy - 1, cx + 4, cy + 1, hair)
+        else:
+            c.disc(cx, cy + 0.5, 3.8, hair)
+            c.disc(cx, cy - 2.5, 4.4, cap, 2.6)
+
+    def prop(c, b, f):
+        held_line(c, b, 4, STEEL, STEEL_HI, 0.5)                                    # paring knife
+
+    rest = dict(aim=(0.8, 0.6))
+    return dict(k=1.0, sleeve=dress, skin=skin, legs=("skirt", dress_lo, 3), shoes=hexc("2a2026"),
+                torso=torso, head=head, prop=prop, attack="lunge", rest=rest)
+
+
 
 NPCS = {"concierge": concierge}
 
@@ -1665,6 +1743,7 @@ ENEMIES = {
     "background_extra": background_extra, "candle_acolyte": candle_acolyte, "method_actor": method_actor,
     "lady_hollowmere": lady_hollowmere,
     "pipe_rat": pipe_rat, "fatberg": fatberg, "drain_unblocker": drain_unblocker,
+    "suit_of_armour": suit_of_armour, "scullery_maid": scullery_maid,
 }
 
 

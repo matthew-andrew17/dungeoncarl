@@ -1134,6 +1134,13 @@ Done. See the detailed plan above. Original scope:
     every contestant a box (OrgDefinition.story_box: Silver on Gravemark, which always holds an Uncommon+ item;
     Bronze on Velocorp), listed as *The Story Lead* on The Show page. Gravemark's fewer, tougher enemies also drop
     items 1.5x as often (item_drop_mult). The gravemark smoke run went from 3 to 9 items over three floors.
+  - **Hollowmere ramp** ("mid points of hollowmere could be tougher, with more different enemies"): two new
+    household enemies painted in rt/enemy_art.py: the **Suit of Armour** (slow, armoured, a long-telegraphed
+    overhead *slam*) and the **Scullery Maid** (fast, fragile, a three-stab *flurry* with almost no wind-up).
+    Candle Acolytes (fire puddles) now work the manor too. The manor's 13 packs became 22, and the mixed ones
+    (armour, acolytes, supervisors, script doctors) start on floor 2-3 instead of floor 4, which the manor never
+    reached. Budget per floor 6 -> 7. Bench (fighter bot, 5 Gravemark seeds): ~15-40% more damage taken over a
+    season, same win rate (2/5; the bot is weak at stealth). Gravemark's Ossuary half is next if it still feels flat.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

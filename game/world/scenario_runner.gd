@@ -691,6 +691,8 @@ func _ghouls(pc: PlayerCharacter) -> void:
 	var fired := false
 	for frame in 60 * 50:
 		pc.health.set_max(100000, true)
+		if is_instance_valid(rep):
+			rep.health.set_max(100000, true)
 		await get_tree().physics_frame
 		if not fired and raised[0] >= Generator.MAX_GHOULS:
 			fired = true
