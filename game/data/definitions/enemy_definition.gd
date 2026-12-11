@@ -35,7 +35,8 @@ const RANGED_STYLES: Array[StringName] = [&"lob", &"fan", &"bolt", &"puddle", &"
 const BOSS_MOVES: Array[StringName] = [&"slam", &"charge", &"cleave", &"barrage", &"line"]
 ## Creature types (Damage.TYPE_CHART keys) and their bestiary names.
 const CREATURE_TYPES := {&"flesh": "Flesh", &"undead": "Undead", &"construct": "Construct", &"ooze": "Ooze"}
-const DAMAGE_TYPE_NAMES := {&"physical": "physical", &"fire": "fire", &"blast": "blast", &"arcane": "arcane", &"blunt": "blunt"}
+const DAMAGE_TYPE_NAMES := {&"physical": "physical", &"fire": "fire", &"blast": "blast", &"arcane": "arcane", &"blunt": "blunt",
+	&"acid": "acid"}
 const STYLE_TEXT := {
 	&"lunge": "Lunges after a wind-up.", &"double": "Lunges twice in a row; the second one is the one that gets you.",
 	&"cleave": "Swings a wide arc in front of itself. Get behind it.", &"slam": "Slams the ground; the ring around it hurts.",
@@ -68,6 +69,8 @@ const STYLE_TEXT := {
 
 @export_group("Attack")
 @export var damage: float = 10.0
+## What its attacks deal (DAMAGE_TYPE_NAMES): fire, arcane and acid are what armour resistances stop.
+@export var damage_type: StringName = &"physical"
 @export var knockback: float = 100.0
 @export var aggro_radius: float = 120.0
 @export var attack_range: float = 30.0
@@ -135,6 +138,8 @@ func attack_text() -> String:
 		text += " Lies buried until you're close enough to regret it."
 	if opener_telegraph >= 0.0 and opener_telegraph < telegraph_time:
 		text += " The first strike comes fast."
+	if damage_type != &"physical":
+		text += " Deals %s damage." % DAMAGE_TYPE_NAMES.get(damage_type, damage_type)
 	return text
 
 
@@ -166,6 +171,8 @@ func validate() -> PackedStringArray:
 		errors.append("%s: telegraph_time can't be negative" % who)
 	if opener_telegraph < -1.0 or (opener_telegraph >= 0.0 and behavior == &"boss"):
 		errors.append("%s: opener_telegraph must be -1 (off) or >= 0, and bosses don't ambush" % who)
+	if not DAMAGE_TYPE_NAMES.has(damage_type):
+		errors.append("%s: unknown damage_type '%s'" % [who, damage_type])
 	if buried and behavior != &"grunt":
 		errors.append("%s: only grunts can be buried" % who)
 	if damage < 0.0 or armor < 0.0 or attack_cooldown < 0.0:

@@ -1123,6 +1123,13 @@ Done. See the detailed plan above. Original scope:
   - *HUD differed between pad and keyboard/mouse:* the quick-action strip under the player panel (potion, mana,
     ammo, level up) only showed on a pad. It now shows for every device, keyed by d-pad arrows on a pad and by
     the bound keys (F / T / X / L by default) otherwise; the option is now **Quick-action legend on the HUD**.
+  - **Armour resistances** ("Armor should have the option of adding resistances"): three new stats, `resist_fire`,
+    `resist_arcane` and `resist_acid` (capped at 75%, `Damage.RESIST_CAP`, applied after armour in `Damage.resolve` and to
+    burns in `Combat.apply_dot`). Enemies now have a `damage_type`: Candle Acolytes and Crispy Rehires deal fire, Sewer
+    Spitters and Fatbergs acid, Grieving Governesses and Reply-All Slingers arcane (the bestiary says so). Oven Mitts,
+    Dish Gloves and the Tinfoil Hat carry a matching implicit; armour can roll *Flame-Retardant*, *of Hazmat Compliance*
+    and *of Grounding*. The Character sheet's Defense block lists all three. Next: resist-flavoured uniques and a
+    Hazmat Suit base in the item plan.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

@@ -666,6 +666,7 @@ func _end_attack() -> void:
 func _make_spec() -> DamageSpec:
 	var spec := DamageSpec.new(definition.damage * damage_scale * (AURA_DAMAGE if aura_active else 1.0), definition.knockback)
 	spec.source = self
+	spec.damage_type = definition.damage_type
 	spec.hitstop = 0.05
 	spec.shake = 1.5
 	return spec

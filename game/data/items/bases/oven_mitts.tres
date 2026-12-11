@@ -9,5 +9,5 @@ display_name = "Oven Mitts"
 description = "Heat resistant. Grip optional. Dignity not included."
 slot = &"hands"
 family = &"armor"
-implicits = PackedStringArray("armor +2", "max_health +8")
+implicits = PackedStringArray("armor +2", "max_health +8", "resist_fire +0.15")
 color = Color(0.9, 0.35, 0.3, 1)

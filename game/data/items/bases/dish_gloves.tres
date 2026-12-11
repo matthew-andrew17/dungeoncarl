@@ -10,5 +10,5 @@ description = "Grippy, waterproof and canary yellow. Do the dishes, then do some
 slot = &"hands"
 family = &"armor"
 class_affinity = Array[StringName]([&"fighter"])
-implicits = PackedStringArray("attack_speed +0.03", "armor +1")
+implicits = PackedStringArray("attack_speed +0.03", "armor +1", "resist_acid +0.15")
 color = Color(1.0, 0.85, 0.2, 1)

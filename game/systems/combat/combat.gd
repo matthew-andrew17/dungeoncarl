@@ -10,7 +10,8 @@ static func apply_hit(hitbox: Hitbox, hurtbox: Hurtbox) -> DamageResult:
 	var armor := hurtbox.stats.get_value(StatBlock.ARMOR) if hurtbox.stats else 0.0
 	var target := hurtbox.get_parent()
 	var ambush: bool = target.has_method("is_aware") and not target.is_aware()
-	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf(), ambush, creature_type_of(target))
+	var result := Damage.resolve(spec, armor, Rng.stream(&"combat").randf(), ambush, creature_type_of(target),
+		resistance_of(hurtbox.stats, spec.damage_type))
 	# EnemyBase.is_aware() is false for AMBUSH_GRACE after the "!", so the waking blow and the
 	# follow-ups inside the window all read as ambushes.
 	result.unaware = ambush
@@ -41,6 +42,12 @@ static func creature_type_of(target: Node) -> StringName:
 	return enemy.definition.creature_type if enemy and enemy.definition else &""
 
 
+## The target's resistance to a damage type (0 without stats or a resist stat for it).
+static func resistance_of(stats: StatBlock, damage_type: StringName) -> float:
+	var stat := Damage.resist_stat(damage_type)
+	return stats.get_value(stat) if stats and stat != &"" else 0.0
+
+
 ## Damage over time (burning): ignores armor, crits, grace and knockback. Returns null if ignored.
 static func apply_dot(target: Actor, amount: float, damage_type: StringName, source: Node) -> DamageResult:
 	var health := target.health
@@ -49,7 +56,8 @@ static func apply_dot(target: Actor, amount: float, damage_type: StringName, sou
 	var result := DamageResult.new()
 	result.damage_type = damage_type
 	# Burning undead burn faster, but DoT ticks don't count as super-effective hits (no bark or hype spam).
-	result.amount = maxi(1, roundi(amount * Damage.effectiveness(damage_type, creature_type_of(target))))
+	var raw := amount * Damage.effectiveness(damage_type, creature_type_of(target))
+	result.amount = maxi(1, roundi(Damage.resist(raw, resistance_of(target.stats, damage_type))))
 	result.position = target.global_position + Vector2(0, -10)
 	# DoT ticks neither wait for nor restart the target's post-hit grace.
 	var grace := health.grace_period

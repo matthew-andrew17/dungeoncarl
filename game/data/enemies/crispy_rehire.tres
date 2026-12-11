@@ -14,6 +14,7 @@ max_health = 9.0
 move_speed = 88.0
 armor = 0.0
 damage = 6.0
+damage_type = &"fire"
 knockback = 60.0
 aggro_radius = 220.0
 attack_range = 20.0

@@ -104,3 +104,17 @@ func test_blunt_tagged_skills_deal_blunt_damage() -> void:
 	var undead: EnemyDefinition = load("res://data/enemies/rehired_intern.tres")
 	assert_true(undead.type_text().begins_with("Undead."), undead.type_text())
 	assert_true(undead.type_text().contains("blunt"), undead.type_text())
+
+
+func test_resistance_cuts_only_its_own_damage_type_and_is_capped() -> void:
+	var spec := DamageSpec.new(100.0)
+	spec.crit_chance = 0.0
+	spec.damage_type = &"fire"
+	var stats := StatBlock.new()
+	stats.set_base(StatBlock.RESIST_FIRE, 0.25)
+	var resisted := Damage.resolve(spec, 0.0, 0.5, false, &"", stats.get_value(Damage.resist_stat(spec.damage_type)))
+	assert_eq(resisted.amount, 75)
+	spec.damage_type = &"physical"
+	assert_eq(Damage.resist_stat(spec.damage_type), &"", "nothing resists physical")
+	assert_eq(Damage.resist(100.0, 2.0), 25.0, "resistance caps at RESIST_CAP")
+	assert_eq(Damage.resolve(spec, 0.0, 0.5, false, &"", 0.99).amount, 25)

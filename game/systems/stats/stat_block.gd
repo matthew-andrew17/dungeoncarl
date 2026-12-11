@@ -28,6 +28,10 @@ const GOLD_FIND := &"gold_find"
 const SHOP_DISCOUNT := &"shop_discount"
 ## Multiplier on how fast skill cooldowns recover (base 1.0).
 const COOLDOWN_RATE := &"cooldown_rate"
+## Resistances: the fraction of that damage type shrugged off (Damage.RESIST_STATS, capped at Damage.RESIST_CAP).
+const RESIST_FIRE := &"resist_fire"
+const RESIST_ARCANE := &"resist_arcane"
+const RESIST_ACID := &"resist_acid"
 
 var _base: Dictionary = {}
 var _modifiers: Array[Modifier] = []

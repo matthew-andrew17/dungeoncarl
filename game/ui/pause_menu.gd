@@ -802,6 +802,8 @@ func _stat_table(pc: PlayerCharacter) -> Control:
 		Color(1.0, 0.6, 0.55)))
 	right.add_child(_stat_block("DEFENSE", [["Health", "%d / %d" % [pc.health.current, pc.health.max_health]],
 		["Armor", "%d  (-%d%% damage)" % [int(armor), roundi((1.0 - Damage.mitigate(1.0, armor)) * 100.0)]],
+		["Resist fire/arcane/acid", "%d%% / %d%% / %d%%" % [_resist_pct(s, StatBlock.RESIST_FIRE),
+			_resist_pct(s, StatBlock.RESIST_ARCANE), _resist_pct(s, StatBlock.RESIST_ACID)]],
 		["Dodge cooldown", "%.1fs" % pc.dodge_cooldown_total()]], Color(0.6, 0.85, 1.0)))
 	right.add_child(_stat_block("RESOURCES & UTILITY", [["Mana", "%d (+%.1f/s)" % [int(pc.mana.maximum), s.get_value(StatBlock.MANA_REGEN)]],
 		["Move speed", "%d" % int(s.get_value(StatBlock.MOVE_SPEED))],
@@ -812,6 +814,10 @@ func _stat_table(pc: PlayerCharacter) -> Control:
 		attrs.append([String(a).capitalize(), "%d" % int(s.get_value(a))])
 	right.add_child(_stat_block("ATTRIBUTES", attrs, Color(0.85, 0.75, 1.0)))
 	return columns
+
+
+static func _resist_pct(s: StatBlock, stat: StringName) -> int:
+	return roundi(clampf(s.get_value(stat), 0.0, Damage.RESIST_CAP) * 100.0)
 
 
 func _stat_block(title: String, rows: Array, color: Color) -> PanelContainer:
