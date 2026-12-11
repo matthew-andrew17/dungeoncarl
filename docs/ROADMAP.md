@@ -1147,6 +1147,7 @@ Done. See the detailed plan above. Original scope:
     `FloorPlan.boss_gates`; a long grazing opening is walled off unless it's the only way in). `BossArena` drops
     them once a contestant is inside with the boss, pulls co-op stragglers in, and lifts them when the boss falls or
     nobody alive is left inside (a respawn lands outside). System AI bark `arena_sealed`; unit test on every layout.
+  - **Story-appropriate exits:** biomes have an `exit_theme` (office, sewer, manor, crypt) on top of the exit shape (stairs, ladder, door). The Sewers get grated hatches, manholes and iron hatch doors; Hollowmere gets cellar trapdoors, carpeted steps and oak servants' doors; the Ossuary gets skull-lined crypt steps and stone sepulchre arches. Each theme has its own System AI exit names.
 - **Cards and shops (2026-12-09):** the picker cards (Casting Call classes, level-up skills, perks)
   carry painted emblems (`ui/card_art.gd`, keyed by skill delivery / item family / class id); item
   bases have a `class_affinity` tag that smart loot and the shop's gear stock lean toward for that

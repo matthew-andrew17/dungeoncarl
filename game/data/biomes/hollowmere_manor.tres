@@ -279,4 +279,5 @@ floor_colors = PackedColorArray(0.2902, 0.2039, 0.1569, 1, 0.2588, 0.1882, 0.164
 wall_colors = PackedColorArray(0.3647, 0.2980, 0.4392, 1, 0.2549, 0.2078, 0.3216, 1, 0.1882, 0.1569, 0.2510, 1)
 pit_colors = PackedColorArray(0.0314, 0.0157, 0.0627, 1, 0.1176, 0.0784, 0.1882, 1)
 exit_styles = PackedStringArray("door", "stairs")
+exit_theme = "manor"
 elevation = 0

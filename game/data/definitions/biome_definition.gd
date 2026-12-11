@@ -5,6 +5,9 @@ extends Resource
 
 const LAYOUT_STYLES: Array[String] = ["dungeon", "caverns", "open_plan", "manor"]
 const EXIT_STYLES: Array[String] = ["stairs", "ladder", "door"]
+## What the exits are made of and called (Stairs.THEMES): an office stairwell, a sewer manhole,
+## the manor's cellar steps and servants' door, crypt steps.
+const EXIT_THEMES: Array[String] = ["office", "sewer", "manor", "crypt"]
 
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -51,6 +54,8 @@ const EXIT_STYLES: Array[String] = ["stairs", "ladder", "door"]
 ## How this set's floors are left: "door" (a fire exit), "ladder" or "stairs" (up or down, see
 ## elevation). One is picked per floor from the list.
 @export var exit_styles: PackedStringArray = PackedStringArray(["stairs"])
+## The exits' look and names (EXIT_THEMES), so a manor isn't left by an office fire door.
+@export_enum("office", "sewer", "manor", "crypt") var exit_theme: String = "office"
 ## Where this set sits in the world, relative to the others (higher = further up): the sewers are
 ## under the office, the ossuary under the manor. An exit leads toward the next floor's set, so
 ## leaving the sewers for the office is a way UP (StoryBook.exit_goes_up; playtest 2026-12-07).
@@ -156,6 +161,8 @@ func validate() -> PackedStringArray:
 	for s in exit_styles:
 		if not EXIT_STYLES.has(s):
 			errors.append("%s: unknown exit style '%s'" % [id, s])
+	if not EXIT_THEMES.has(exit_theme):
+		errors.append("%s: unknown exit theme '%s'" % [id, exit_theme])
 	if min_leaf * 2 > max_leaf + 1:
 		errors.append("%s: min_leaf too large for max_leaf" % id)
 	if boss == null:

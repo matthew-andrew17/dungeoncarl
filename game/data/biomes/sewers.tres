@@ -241,4 +241,5 @@ packs = Array[Dictionary]([{
 "weight": 0.8
 }])
 exit_styles = PackedStringArray("ladder")
+exit_theme = "sewer"
 elevation = -1

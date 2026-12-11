@@ -51,6 +51,7 @@ static func populate(plan: FloorPlan, biome: BiomeDefinition, map: ArenaMap, wor
 
 	var stairs := Stairs.new().setup(map.cell_to_world(plan.stairs_cell), plan.depth)
 	stairs.final = not plan.boss.is_empty() and bool(plan.boss.get("finale", true))
+	stairs.theme = biome.exit_theme
 	if plan.exit_style != "":
 		stairs.style = plan.exit_style
 		if plan.exit_style == "door" and plan.door_wall.x >= 0:
